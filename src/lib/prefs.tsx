@@ -40,7 +40,7 @@ export function readPrefs(info: AppInfo | null): UiPrefs {
     theme: THEMES.includes(u.theme as ThemeId) ? (u.theme as ThemeId) : "system",
     accent: typeof u.accent === "string" && /^#[0-9a-f]{6}$/i.test(u.accent) ? u.accent : ACCENTS[0].color,
     editorFontSize: FONT_SIZES.includes(Number(u.editorFontSize)) ? Number(u.editorFontSize) : 15,
-    startView: (["journal", "calendar", "library"] as ViewId[]).includes(u.startView as ViewId) ? (u.startView as ViewId) : "journal",
+    startView: (["today", "journal", "calendar", "library", "mail"] as ViewId[]).includes(u.startView as ViewId) ? (u.startView as ViewId) : "today",
   };
 }
 

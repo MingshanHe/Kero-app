@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Highlighter, Info, Maximize2, Minus, NotebookPen, Plus, Quote, Trash2 } from "lucide-react";
+import { ArrowLeft, Highlighter, Info, Maximize2, Minus, NotebookPen, Plus, Quote, Sparkles, Trash2 } from "lucide-react";
+import { ChatBox } from "../../components/ChatBox";
+import { openPdf, pagesText } from "../../lib/pdf";
 import { api, errorText } from "../../lib/api";
 import type { Annotations, Collection, Highlight, PaperMeta } from "../../lib/types";
 import { useI18n } from "../../i18n";
@@ -14,16 +16,18 @@ interface Props {
   onBack: () => void;
   onChange: (p: PaperMeta) => Promise<void>;
   onDeleted: () => void;
+  aiReady: boolean;
+  onOpenSettings: () => void;
 }
 
-type Tab = "highlights" | "notes" | "info";
+type Tab = "highlights" | "notes" | "info" | "ai";
 const ZOOMS = [0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 
 function newId() {
   return `h${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export function Reader({ paper, collections, onBack, onChange, onDeleted }: Props) {
+export function Reader({ paper, collections, onBack, onChange, onDeleted, aiReady, onOpenSettings }: Props) {
   const { t } = useI18n();
   const [data, setData] = useState<ArrayBuffer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -209,6 +213,9 @@ export function Reader({ paper, collections, onBack, onChange, onDeleted }: Prop
             <button className={tab === "info" ? "on" : ""} onClick={() => setTab("info")}>
               <Info size={13} /> {t("reader.info")}
             </button>
+            <button className={tab === "ai" ? "on" : ""} onClick={() => setTab("ai")}>
+              <Sparkles size={13} /> AI
+            </button>
           </div>
 
           {tab === "highlights" && (
@@ -265,6 +272,37 @@ export function Reader({ paper, collections, onBack, onChange, onDeleted }: Prop
                   className="compact"
                 />
               )}
+            </div>
+          )}
+
+          {tab === "ai" && (
+            <div className="reader-ai">
+              <ChatBox
+                tools={false}
+                disabledReason={aiReady ? (data ? null : t("common.loading")) : t("ai.needKey")}
+                onOpenSettings={onOpenSettings}
+                suggestions={[t("ai.paper.summary"), t("ai.paper.contrib"), t("ai.paper.method"), t("ai.paper.questions")]}
+                context={async () => {
+                  let full = "";
+                  if (data) {
+                    const doc = await openPdf(data);
+                    full = await pagesText(doc, doc.numPages);
+                    void doc.destroy();
+                  }
+                  const hl = ann.highlights.map((h) => `- p.${h.page}: "${h.text}"${h.note ? ` (note: ${h.note})` : ""}`).join("\n");
+                  return [
+                    `Paper: ${paper.title}`,
+                    `Authors: ${paper.authors.join(", ")}`,
+                    `Venue/year: ${paper.venue} ${paper.year ?? ""}`,
+                    `Abstract: ${paper.abstract}`,
+                    hl ? `The user's highlights:\n${hl}` : "",
+                    notes.current.current.trim() ? `The user's notes:\n${notes.current.current}` : "",
+                    `Full text (may be truncated):\n${full.slice(0, 60000)}`,
+                  ]
+                    .filter(Boolean)
+                    .join("\n\n");
+                }}
+              />
             </div>
           )}
 

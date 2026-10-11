@@ -15,7 +15,16 @@ export interface AppInfo {
   accounts: GoogleAccount[];
   hiddenCalendars: string[];
   ui: Record<string, unknown> | null;
+  ai: AiConfig;
   version: string;
+}
+
+export interface AiConfig {
+  baseUrl: string;
+  model: string;
+  hasKey: boolean;
+  allowGoogle: boolean;
+  autoBrief: boolean;
 }
 
 export interface CalendarInfo {
@@ -74,7 +83,7 @@ export interface DayDoc {
   content: string;
 }
 
-export type ViewId = "journal" | "calendar" | "library" | "mail" | "projects" | "submissions" | "settings";
+export type ViewId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "submissions" | "settings";
 
 export interface JumpTarget {
   kind: "journal" | "weekly" | "paper" | "project" | "card" | "submission";
@@ -300,4 +309,55 @@ export interface FileEntry {
   name: string;
   size: number;
   modified: string;
+}
+
+// ---------------------------------------------------------------- AI
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AiChatInput {
+  requestId: string;
+  messages: ChatMessage[];
+  tools: boolean;
+  context?: string;
+}
+
+export interface TaskInfo {
+  projectId: string;
+  project: string;
+  id: string;
+  title: string;
+  column: string;
+  done: boolean;
+  inProgress: boolean;
+  due: string;
+  labels: string[];
+  updatedAt: string;
+}
+
+export interface SubmissionInfo {
+  id: string;
+  title: string;
+  venue: string;
+  status: SubmissionStatus;
+  deadline: string;
+  openReviews: number;
+  totalReviews: number;
+}
+
+export interface BriefData {
+  date: string;
+  events: CalEvent[];
+  eventsError: string | null;
+  unread: ThreadSummary[];
+  tasksOverdue: TaskInfo[];
+  tasksDue: TaskInfo[];
+  tasksDoing: TaskInfo[];
+  submissions: SubmissionInfo[];
+  reading: PaperMeta[];
+  yesterdayPlan: string;
+  journalToday: boolean;
 }

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { addDays, startOfDay, startOfMonth } from "date-fns";
-import { AlertTriangle, CalendarClock, CopyCheck, ListPlus, RefreshCw } from "lucide-react";
+import { AlertTriangle, CalendarClock, CopyCheck, ListPlus, RefreshCw, Sparkles } from "lucide-react";
+import { AiDraftModal } from "../components/AiDraftModal";
+import { briefContext } from "./TodayView";
 import { MarkdownEditor } from "../components/MarkdownEditor";
 import { MiniCalendar } from "../components/MiniCalendar";
 import { api, errorText } from "../lib/api";
@@ -89,9 +91,10 @@ export function JournalView({ info, jump, onOpenSettings }: Props) {
       </aside>
       <section className="journal-main">
         {mode === "daily" ? (
-          <DailyPane date={ymd(selected)} onEntriesChanged={refreshMarked} />
+          <DailyPane date={ymd(selected)} onEntriesChanged={refreshMarked} aiReady={info.ai.hasKey} />
         ) : (
           <WeeklyPane
+            aiReady={info.ai.hasKey}
             weekKey={weekKey(selected)}
             anchor={selected}
             onOpenDay={(d) => {
@@ -107,8 +110,9 @@ export function JournalView({ info, jump, onOpenSettings }: Props) {
 
 // ------------------------------------------------------------------ daily
 
-function DailyPane({ date, onEntriesChanged }: { date: string; onEntriesChanged: () => void }) {
+function DailyPane({ date, onEntriesChanged, aiReady }: { date: string; onEntriesChanged: () => void; aiReady: boolean }) {
   const { t, fmt, lang } = useI18n();
+  const [drafting, setDrafting] = useState(false);
   const [conflicts, setConflicts] = useState<ConflictFile[]>([]);
   const [openConflict, setOpenConflict] = useState<ConflictFile | null>(null);
   const dateRef = useRef(date);
@@ -146,7 +150,44 @@ function DailyPane({ date, onEntriesChanged }: { date: string; onEntriesChanged:
           <span className={`save-status ${vd.status}`}>{statusLabel(vd.status, vd.doc?.exists ?? false, t)}</span>
           {vd.error && <span className="save-error">{vd.error}</span>}
         </div>
+        {aiReady && (
+          <button className="btn" onClick={() => setDrafting(true)} title={t("ai.draftJournalHint")}>
+            <Sparkles size={15} /> {t("ai.draftJournal")}
+          </button>
+        )}
       </header>
+
+      {drafting && (
+        <AiDraftModal
+          title={t("ai.draftJournal")}
+          build={async () => {
+            const [brief, tpl] = await Promise.all([api.briefData(date), api.journalTemplate(date, lang)]);
+            return {
+              prompt: t("ai.prompt.journal", { date }),
+              tools: true,
+              context: `${briefContext(brief)}\n\nJournal template:\n${tpl}\n\nWhat the user already wrote today:\n${vd.current.current}`,
+            };
+          }}
+          actions={[
+            {
+              label: t("ai.append"),
+              onClick: (text) => {
+                vd.replaceContent(`${vd.current.current.trimEnd()}\n\n${text.trim()}\n`);
+                setDrafting(false);
+              },
+            },
+            {
+              label: t("ai.replace"),
+              primary: true,
+              onClick: (text) => {
+                vd.replaceContent(`${text.trim()}\n`);
+                setDrafting(false);
+              },
+            },
+          ]}
+          onClose={() => setDrafting(false)}
+        />
+      )}
 
       {vd.external !== null && (
         <div className="banner warn">
@@ -269,8 +310,19 @@ function stripTitle(md: string): string {
     .replace(/^(#{1,5}) /gm, "#$1 "); // demote headings one level
 }
 
-function WeeklyPane({ weekKey: key, anchor, onOpenDay }: { weekKey: string; anchor: Date; onOpenDay: (d: Date) => void }) {
+function WeeklyPane({
+  weekKey: key,
+  anchor,
+  onOpenDay,
+  aiReady,
+}: {
+  weekKey: string;
+  anchor: Date;
+  onOpenDay: (d: Date) => void;
+  aiReady: boolean;
+}) {
   const { t, fmt, lang } = useI18n();
+  const [drafting, setDrafting] = useState(false);
   const days = weekDays(anchor);
   const start = ymd(days[0]);
   const end = ymd(days[6]);
@@ -318,10 +370,48 @@ function WeeklyPane({ weekKey: key, anchor, onOpenDay }: { weekKey: string; anch
             <span className={`save-status ${vd.status}`}>{statusLabel(vd.status, vd.doc?.exists ?? false, t)}</span>
             {vd.error && <span className="save-error">{vd.error}</span>}
           </div>
-          <button className="btn" onClick={compile} disabled={!dayDocs.length} title={t("weekly.rollupHint")}>
-            <ListPlus size={15} /> {t("weekly.rollup")}
-          </button>
+          <div className="head-actions">
+            {aiReady && (
+              <button className="btn" onClick={() => setDrafting(true)} disabled={!dayDocs.length}>
+                <Sparkles size={15} /> {t("ai.draftWeekly")}
+              </button>
+            )}
+            <button className="btn ghost" onClick={compile} disabled={!dayDocs.length} title={t("weekly.rollupHint")}>
+              <ListPlus size={15} /> {t("weekly.rollup")}
+            </button>
+          </div>
         </header>
+        {drafting && (
+          <AiDraftModal
+            title={t("ai.draftWeekly")}
+            build={async () => {
+              const tpl = await api.weeklyTemplate(key, lang);
+              const days = dayDocs.map((d) => `=== ${d.date} ===\n${d.content}`).join("\n\n");
+              return {
+                prompt: t("ai.prompt.weekly", { week: key }),
+                context: `Weekly report template:\n${tpl}\n\nDaily journal entries of this week:\n${days}\n\nCurrent weekly report draft:\n${vd.current.current}`,
+              };
+            }}
+            actions={[
+              {
+                label: t("ai.append"),
+                onClick: (text) => {
+                  vd.replaceContent(`${vd.current.current.trimEnd()}\n\n${text.trim()}\n`);
+                  setDrafting(false);
+                },
+              },
+              {
+                label: t("ai.replace"),
+                primary: true,
+                onClick: (text) => {
+                  vd.replaceContent(`${text.trim()}\n`);
+                  setDrafting(false);
+                },
+              },
+            ]}
+            onClose={() => setDrafting(false)}
+          />
+        )}
         {vd.external !== null && (
           <div className="banner warn">
             <RefreshCw size={16} />

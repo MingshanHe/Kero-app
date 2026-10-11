@@ -12,10 +12,15 @@ import {
   RefreshCw,
   Reply,
   Search,
+  ListChecks,
   Send,
+  Sparkles,
   Star,
   Trash2,
 } from "lucide-react";
+import { AiDraftModal } from "../../components/AiDraftModal";
+import { ExtractTasksModal } from "./ExtractTasksModal";
+import { htmlToText, threadText } from "../../lib/mailText";
 import { isSameDay, isSameYear } from "date-fns";
 import { api, errorText } from "../../lib/api";
 import { GMAIL_SCOPE, type AppInfo, type MailMessage, type SendInput, type ThreadSummary } from "../../lib/types";
@@ -58,6 +63,33 @@ export function MailView({ info, onInfo, onOpenSettings }: Props) {
   const [authBusy, setAuthBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const reqId = useRef(0);
+  const [aiReply, setAiReply] = useState<{ thread: ThreadSummary; messages: MailMessage[] } | null>(null);
+  const [extract, setExtract] = useState<{ thread: ThreadSummary; messages: MailMessage[] } | null>(null);
+
+  const makeReply = (th: ThreadSummary, msg: MailMessage, all: boolean, body: string): Partial<SendInput> => {
+    const me = th.account.toLowerCase();
+    const fromMe = msg.fromEmail.toLowerCase() === me;
+    const to = fromMe ? msg.to : msg.fromEmail;
+    const cc = all
+      ? [msg.to, msg.cc]
+          .join(",")
+          .split(",")
+          .map((s) => s.trim())
+          .filter((s) => s && !s.toLowerCase().includes(me) && !s.includes(msg.fromEmail))
+          .join(", ")
+      : "";
+    const quoted = (msg.text ?? htmlToText(msg.html ?? "")).split("\n").map((l) => `> ${l}`).join("\n");
+    return {
+      account: th.account,
+      to,
+      cc,
+      subject: /^re:/i.test(msg.subject) ? msg.subject : `Re: ${msg.subject}`,
+      body: `${body}\n\n${t("mail.quoteHeader", { date: `${fmt.date(new Date(msg.date))} ${fmt.time(new Date(msg.date))}`, from: msg.from })}\n${quoted}`,
+      threadId: th.id,
+      inReplyTo: msg.messageId,
+      references: msg.references,
+    };
+  };
   const colorOf = useMemo(() => Object.fromEntries(info.accounts.map((a) => [a.email, a.color])), [info.accounts]);
 
   const flash = (msg: string) => {
@@ -289,23 +321,10 @@ export function MailView({ info, onInfo, onOpenSettings }: Props) {
           <ThreadReader
             key={`${selected.account}:${selected.id}`}
             thread={selected}
-            onReply={(msg, all) => {
-              const me = selected.account.toLowerCase();
-              const fromMe = msg.fromEmail.toLowerCase() === me;
-              const to = fromMe ? msg.to : msg.fromEmail;
-              const cc = all ? [msg.to, msg.cc].join(",").split(",").map((s) => s.trim()).filter((s) => s && !s.toLowerCase().includes(me) && !s.includes(msg.fromEmail)).join(", ") : "";
-              const quoted = (msg.text ?? htmlToText(msg.html ?? "")).split("\n").map((l) => `> ${l}`).join("\n");
-              setCompose({
-                account: selected.account,
-                to,
-                cc,
-                subject: /^re:/i.test(msg.subject) ? msg.subject : `Re: ${msg.subject}`,
-                body: `\n\n${t("mail.quoteHeader", { date: `${fmt.date(new Date(msg.date))} ${fmt.time(new Date(msg.date))}`, from: msg.from })}\n${quoted}`,
-                threadId: selected.id,
-                inReplyTo: msg.messageId,
-                references: msg.references,
-              });
-            }}
+            onReply={(msg, all) => setCompose(makeReply(selected, msg, all, ""))}
+            aiReady={info.ai.hasKey}
+            onAiReply={(msgs) => setAiReply({ thread: selected, messages: msgs })}
+            onExtract={(msgs) => setExtract({ thread: selected, messages: msgs })}
             onArchive={() => archive(selected)}
             onTrash={() => trash(selected)}
             onToggleStar={() =>
@@ -347,17 +366,41 @@ export function MailView({ info, onInfo, onOpenSettings }: Props) {
           }}
         />
       )}
+      {aiReply && (
+        <AiDraftModal
+          title={t("ai.draftReply")}
+          build={async () => ({ prompt: t("ai.prompt.reply", { me: aiReply.thread.account }), context: threadText(aiReply.messages) })}
+          actions={[
+            {
+              label: t("ai.useReply"),
+              primary: true,
+              onClick: (text) => {
+                const last = aiReply.messages[aiReply.messages.length - 1];
+                setCompose(makeReply(aiReply.thread, last, false, text.trim()));
+                setAiReply(null);
+              },
+            },
+          ]}
+          onClose={() => setAiReply(null)}
+        />
+      )}
+      {extract && (
+        <ExtractTasksModal
+          thread={extract.thread}
+          messages={extract.messages}
+          onClose={() => setExtract(null)}
+          onDone={(n) => {
+            setExtract(null);
+            flash(t("ai.tasksCreated", { n }));
+          }}
+        />
+      )}
       {toast && <div className="toast">{toast}</div>}
     </div>
   );
 }
 
-export function htmlToText(html: string): string {
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  doc.querySelectorAll("br").forEach((b) => b.replaceWith("\n"));
-  doc.querySelectorAll("p, div, li, tr").forEach((b) => b.append("\n"));
-  return (doc.body.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim();
-}
+
 
 function ThreadReader({
   thread,
@@ -367,8 +410,14 @@ function ThreadReader({
   onToggleStar,
   onMarkUnread,
   onToTask,
+  aiReady,
+  onAiReply,
+  onExtract,
 }: {
   thread: ThreadSummary;
+  aiReady: boolean;
+  onAiReply: (msgs: MailMessage[]) => void;
+  onExtract: (msgs: MailMessage[]) => void;
   onReply: (m: MailMessage, all: boolean) => void;
   onArchive: () => void;
   onTrash: () => void;
@@ -419,6 +468,17 @@ function ThreadReader({
       <header className="mail-reader-head" data-tauri-drag-region>
         <h1>{thread.subject || t("mail.noSubject")}</h1>
         <div className="mail-actions">
+          {aiReady && (
+            <>
+              <button className="icon-btn" title={t("ai.draftReply")} onClick={() => messages && onAiReply(messages)} disabled={!messages}>
+                <Sparkles size={16} />
+              </button>
+              <button className="icon-btn" title={t("ai.extractTasks")} onClick={() => messages && onExtract(messages)} disabled={!messages}>
+                <ListChecks size={16} />
+              </button>
+              <span className="tb-sep" />
+            </>
+          )}
           <button className="icon-btn" title={t("mail.reply")} onClick={() => last && onReply(last, false)} disabled={!last}>
             <Reply size={16} />
           </button>

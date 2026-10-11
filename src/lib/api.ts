@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type {
+  AiChatInput,
+  BriefData,
   AppInfo,
   CalEvent,
   CalendarInfo,
@@ -92,6 +94,17 @@ export interface Api {
   submissionOpenFile(id: string, name: string, reveal: boolean): Promise<void>;
   submissionRemoveFile(id: string, name: string): Promise<void>;
 
+  aiSetConfig(input: { baseUrl: string; model: string; allowGoogle: boolean; autoBrief: boolean; apiKey?: string | null }): Promise<AppInfo>;
+  aiModels(): Promise<string[]>;
+  aiChat(input: AiChatInput): Promise<string>;
+  aiCancel(requestId: string): Promise<void>;
+  onAiStream(cb: (e: { id: string; delta: string }) => void): Promise<Unlisten>;
+  onAiTool(cb: (e: { id: string; name: string; args: Record<string, unknown> }) => void): Promise<Unlisten>;
+  briefData(date: string): Promise<BriefData>;
+  briefRead(date: string): Promise<string | null>;
+  briefWrite(date: string, content: string): Promise<void>;
+  mcpInfo(): Promise<{ command: string; args: string[] }>;
+
   pickFolder(title: string): Promise<string | null>;
   pickFiles(title: string): Promise<string[]>;
   saveAsDialog(title: string, defaultName: string): Promise<string | null>;
@@ -173,6 +186,17 @@ const tauriApi: Api = {
   submissionAttach: (id, paths) => invoke("submission_attach", { id, paths }),
   submissionOpenFile: (id, name, reveal) => invoke("submission_open_file", { id, name, reveal }),
   submissionRemoveFile: (id, name) => invoke("submission_remove_file", { id, name }),
+
+  aiSetConfig: (input) => invoke("ai_set_config", { input }),
+  aiModels: () => invoke("ai_models"),
+  aiChat: (input) => invoke("ai_chat", { input }),
+  aiCancel: (requestId) => invoke("ai_cancel", { requestId }),
+  onAiStream: (cb) => listen<{ id: string; delta: string }>("ai-stream", (e) => cb(e.payload)),
+  onAiTool: (cb) => listen<{ id: string; name: string; args: Record<string, unknown> }>("ai-tool", (e) => cb(e.payload)),
+  briefData: (date) => invoke("brief_data", { date }),
+  briefRead: (date) => invoke("brief_read", { date }),
+  briefWrite: (date, content) => invoke("brief_write", { date, content }),
+  mcpInfo: () => invoke("mcp_info"),
 
   pickFiles: async (title) => {
     const { open } = await import("@tauri-apps/plugin-dialog");

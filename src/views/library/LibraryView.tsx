@@ -46,7 +46,15 @@ function parseCollections(raw: string): Collection[] {
   }
 }
 
-export function LibraryView({ jump }: { jump: JumpTarget | null }) {
+export function LibraryView({
+  jump,
+  aiReady,
+  onOpenSettings,
+}: {
+  jump: JumpTarget | null;
+  aiReady: boolean;
+  onOpenSettings: () => void;
+}) {
   const { t, fmt } = useI18n();
   const [papers, setPapers] = useState<PaperMeta[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
@@ -273,6 +281,8 @@ export function LibraryView({ jump }: { jump: JumpTarget | null }) {
         paper={reading}
         collections={collections}
         onBack={() => setReaderId(null)}
+        aiReady={aiReady}
+        onOpenSettings={onOpenSettings}
         onChange={savePaper}
         onDeleted={() => {
           setReaderId(null);

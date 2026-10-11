@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, KanbanSquare, Mail, NotebookPen, Search, Send, Settings } from "lucide-react";
+import { BookOpen, CalendarDays, KanbanSquare, Mail, NotebookPen, Search, Send, Settings, Sparkles, Sun } from "lucide-react";
 import type { ViewId } from "../lib/types";
 import { isMac } from "../lib/api";
 import { useI18n, type TKey } from "../i18n";
@@ -7,9 +7,12 @@ interface Props {
   view: ViewId;
   onChange: (v: ViewId) => void;
   onSearch: () => void;
+  onAssistant: () => void;
+  assistantOpen: boolean;
 }
 
 const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }[] = [
+  { id: "today", label: "nav.today", icon: Sun },
   { id: "journal", label: "nav.journal", icon: NotebookPen },
   { id: "calendar", label: "nav.calendar", icon: CalendarDays },
   { id: "library", label: "nav.library", icon: BookOpen },
@@ -18,7 +21,7 @@ const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }
   { id: "submissions", label: "nav.submissions", icon: Send },
 ];
 
-export function Sidebar({ view, onChange, onSearch }: Props) {
+export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen }: Props) {
   const { t } = useI18n();
   return (
     <aside className="sidebar">
@@ -42,6 +45,11 @@ export function Sidebar({ view, onChange, onSearch }: Props) {
         ))}
       </nav>
       <div className="sidebar-foot">
+        <button className={`nav-item ${assistantOpen ? "active" : ""}`} onClick={onAssistant}>
+          <Sparkles size={17} />
+          <span>{t("ai.assistant")}</span>
+          <kbd className="nav-kbd">{isMac ? "⌘J" : "Ctrl J"}</kbd>
+        </button>
         <button className={`nav-item ${view === "settings" ? "active" : ""}`} onClick={() => onChange("settings")}>
           <Settings size={17} />
           <span>{t("nav.settings")}</span>

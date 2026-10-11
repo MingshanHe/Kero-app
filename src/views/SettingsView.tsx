@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, FileText, FolderOpen, FolderSync, Globe, Info, LogIn, Palette, RotateCcw, Trash2 } from "lucide-react";
+import { Check, ClipboardCopy, FileText, FolderOpen, FolderSync, Globe, Info, Loader2, LogIn, Palette, Plug, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import { api, errorText, isMac, type TemplateKind } from "../lib/api";
 import type { AppInfo, ViewId } from "../lib/types";
 import { LANGS, useI18n, type TKey } from "../i18n";
@@ -12,7 +12,7 @@ interface Props {
   onInfo: (i: AppInfo) => void;
 }
 
-type Section = "general" | "appearance" | "templates" | "data" | "accounts" | "about";
+type Section = "general" | "appearance" | "templates" | "data" | "accounts" | "ai" | "mcp" | "about";
 
 const SECTIONS: { id: Section; label: TKey; icon: typeof Globe }[] = [
   { id: "general", label: "settings.nav.general", icon: Globe },
@@ -20,6 +20,8 @@ const SECTIONS: { id: Section; label: TKey; icon: typeof Globe }[] = [
   { id: "templates", label: "settings.nav.templates", icon: FileText },
   { id: "data", label: "settings.nav.data", icon: FolderSync },
   { id: "accounts", label: "settings.nav.accounts", icon: LogIn },
+  { id: "ai", label: "settings.nav.ai", icon: Sparkles },
+  { id: "mcp", label: "settings.nav.mcp", icon: Plug },
   { id: "about", label: "settings.nav.about", icon: Info },
 ];
 
@@ -45,6 +47,8 @@ export function SettingsView({ info, onInfo }: Props) {
         {section === "templates" && <TemplatesSection />}
         {section === "data" && <DataFolderSection info={info} onInfo={onInfo} />}
         {section === "accounts" && <GoogleSection info={info} onInfo={onInfo} />}
+        {section === "ai" && <AiSection info={info} onInfo={onInfo} />}
+        {section === "mcp" && <McpSection />}
         {section === "about" && <AboutSection info={info} />}
       </div>
     </div>
@@ -57,9 +61,11 @@ function GeneralSection() {
   const { t } = useI18n();
   const { prefs, setPrefs } = usePrefs();
   const views: { id: ViewId; label: TKey }[] = [
+    { id: "today", label: "nav.today" },
     { id: "journal", label: "nav.journal" },
     { id: "calendar", label: "nav.calendar" },
     { id: "library", label: "nav.library" },
+    { id: "mail", label: "nav.mail" },
   ];
   return (
     <>
@@ -450,6 +456,167 @@ function GoogleSection({ info, onInfo }: Props) {
         </button>
         {error && <div className="banner error pre">{error}</div>}
       </section>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- AI
+
+function AiSection({ info, onInfo }: Props) {
+  const { t } = useI18n();
+  const [baseUrl, setBaseUrl] = useState(info.ai.baseUrl);
+  const [model, setModel] = useState(info.ai.model);
+  const [apiKey, setApiKey] = useState("");
+  const [allowGoogle, setAllowGoogle] = useState(info.ai.allowGoogle);
+  const [autoBrief, setAutoBrief] = useState(info.ai.autoBrief);
+  const [models, setModels] = useState<string[]>([]);
+  const [busy, setBusy] = useState<"save" | "test" | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async (silent = false) => {
+    setBusy("save");
+    setError(null);
+    try {
+      onInfo(await api.aiSetConfig({ baseUrl, model, allowGoogle, autoBrief, apiKey: apiKey.trim() ? apiKey.trim() : null }));
+      setApiKey("");
+      if (!silent) setMsg(t("save.saved"));
+      return true;
+    } catch (e) {
+      setError(errorText(e));
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const test = async () => {
+    if (!(await save(true))) return;
+    setBusy("test");
+    setMsg(null);
+    setError(null);
+    try {
+      const list = await api.aiModels();
+      setModels(list);
+      setMsg(t("ai.testOk", { n: list.length }));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const removeKey = async () => {
+    try {
+      onInfo(await api.aiSetConfig({ baseUrl, model, allowGoogle, autoBrief, apiKey: "" }));
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  return (
+    <>
+      <h2 className="section-title">{t("settings.nav.ai")}</h2>
+      <section className="card">
+        <h3>{t("ai.provider")}</h3>
+        <p className="muted">{t("ai.providerHint")}</p>
+        <label className="field">
+          <span>{t("ai.baseUrl")}</span>
+          <input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.openai.com/v1" />
+        </label>
+        <div className="field-row">
+          <label className="field grow">
+            <span>API Key</span>
+            <input
+              type="password"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              placeholder={info.ai.hasKey ? t("ai.keySaved") : "sk-…"}
+            />
+          </label>
+          <label className="field grow">
+            <span>{t("ai.model")}</span>
+            <input value={model} onChange={(e) => setModel(e.target.value)} list="ai-models" placeholder="gpt-5-mini" />
+            <datalist id="ai-models">
+              {models.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+          </label>
+        </div>
+        <label className="check">
+          <input type="checkbox" checked={allowGoogle} onChange={(e) => setAllowGoogle(e.target.checked)} /> {t("ai.allowGoogle")}
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={autoBrief} onChange={(e) => setAutoBrief(e.target.checked)} /> {t("ai.autoBrief")}
+        </label>
+        <div className="inline-row">
+          <button className="btn primary" onClick={() => save()} disabled={!!busy}>
+            {busy === "save" ? <Loader2 size={14} className="spin" /> : null} {t("common.save")}
+          </button>
+          <button className="btn" onClick={test} disabled={!!busy || (!info.ai.hasKey && !apiKey.trim())}>
+            {busy === "test" ? <Loader2 size={14} className="spin" /> : null} {t("ai.test")}
+          </button>
+          {info.ai.hasKey && (
+            <button className="btn danger-ghost" onClick={removeKey}>
+              {t("ai.removeKey")}
+            </button>
+          )}
+        </div>
+        {msg && <div className="banner ok">{msg}</div>}
+        {error && <div className="banner error pre">{error}</div>}
+      </section>
+      <section className="card">
+        <h3>{t("ai.privacy")}</h3>
+        <p className="muted">{t("ai.privacyHint")}</p>
+      </section>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- MCP
+
+function McpSection() {
+  const { t } = useI18n();
+  const [cmd, setCmd] = useState<{ command: string; args: string[] } | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  useEffect(() => {
+    api.mcpInfo().then(setCmd).catch(() => {});
+  }, []);
+  const claude = cmd ? JSON.stringify({ mcpServers: { kero: { command: cmd.command, args: cmd.args } } }, null, 2) : "";
+  const codex = cmd ? `[mcp_servers.kero]\ncommand = ${JSON.stringify(cmd.command)}\nargs = ${JSON.stringify(cmd.args)}` : "";
+  const copy = (key: string, text: string) =>
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopied(key);
+      window.setTimeout(() => setCopied(null), 2000);
+    });
+  const block = (key: string, title: string, hint: string, text: string) => (
+    <section className="card">
+      <div className="subsection-head">
+        <h3>{title}</h3>
+        <button className="btn small ghost" onClick={() => copy(key, text)}>
+          {copied === key ? <Check size={13} /> : <ClipboardCopy size={13} />} {copied === key ? t("ai.copied") : t("common.copy")}
+        </button>
+      </div>
+      <p className="muted">{hint}</p>
+      <pre className="layout-tree">{text}</pre>
+    </section>
+  );
+  return (
+    <>
+      <h2 className="section-title">{t("settings.nav.mcp")}</h2>
+      <section className="card">
+        <p className="muted">{t("mcp.intro")}</p>
+        <ul className="mcp-tools">
+          <li>search_kero · get_journal · get_weekly_report</li>
+          <li>list_papers · get_paper</li>
+          <li>list_tasks · list_submissions</li>
+          <li>create_task · append_to_journal</li>
+        </ul>
+        <p className="muted small">{t("mcp.remoteNote")}</p>
+      </section>
+      {cmd && block("claude", "Claude Desktop", t("mcp.claudeHint"), claude)}
+      {cmd && block("codex", "Codex CLI", t("mcp.codexHint"), codex)}
     </>
   );
 }

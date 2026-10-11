@@ -30,6 +30,7 @@ let info: AppInfo = {
   ],
   hiddenCalendars: [],
   ui: null,
+  ai: { baseUrl: "https://api.openai.com/v1", model: "gpt-5-mini", hasKey: true, allowGoogle: true, autoBrief: false },
   version: "0.2.0-mock",
 };
 
@@ -164,6 +165,18 @@ let projects: Project[] = [
   { id: "pr-grasp", name: "抓取稳定性研究", color: "#2a9d6a", description: "IROS 2027 投稿", createdAt: "2026-09-01",
     columns: [{ id: "todo", name: "待办" }, { id: "doing", name: "进行中" }, { id: "done", name: "完成" }] },
 ];
+
+type Listener<T> = (e: T) => void;
+const aiStreamListeners = new Set<Listener<{ id: string; delta: string }>>();
+const aiToolListeners = new Set<Listener<{ id: string; name: string; args: Record<string, unknown> }>>();
+const cancelled = new Set<string>();
+
+function mockAnswer(input: { messages: { content: string }[]; tools: boolean; context?: string }): string {
+  const q = input.messages[input.messages.length - 1]?.content ?? "";
+  if (/journal|日报|日報/i.test(q)) return "# 今天\n\n## 今日完成\n- 10:00 组会：汇报 baseline 结果\n- 整理第 3 组实验数据\n\n## 遇到的问题\n- reward 曲线震荡，怀疑归一化有问题\n\n## 明日计划\n- [ ] 和导师确认实验设计\n- [ ] 写 Related Work\n";
+  if (/brief|晨报|朝/i.test(q)) return "- **10:00 组会**，记得带上 baseline 曲线\n- 田中先生来信：下周组会改到周三，需要提前共享资料\n- 「写 Related Work」4 天后截止\n- RA-L 大修还有 **9 天**截止，R2 的意见尚未回复\n- 今天建议专注：完成审稿回复初稿";
+  return "根据你的数据：\n\n1. 本周完成了 **3 组 baseline 实验**并整理了数据\n2. 精读了 *Proximal Policy Optimization Algorithms*，高亮了 2 处\n3. 待办中「写 Related Work」将在 4 天后截止\n\n需要我把这些整理进周报吗？";
+}
 
 function samplePdf(): ArrayBuffer {
   const bin = atob(SAMPLE_PDF_BASE64);
@@ -308,6 +321,49 @@ export const mockApi: Api = {
   submissionAttach: async () => {},
   submissionOpenFile: async () => {},
   submissionRemoveFile: async () => {},
+  aiSetConfig: async (input) => {
+    info = { ...info, ai: { ...info.ai, baseUrl: input.baseUrl, model: input.model, allowGoogle: input.allowGoogle, autoBrief: input.autoBrief, hasKey: input.apiKey === "" ? false : input.apiKey ? true : info.ai.hasKey } };
+    return delay({ ...info });
+  },
+  aiModels: async () => delay(["gpt-5", "gpt-5-mini", "gpt-5-nano"], 300),
+  aiChat: async (input) => {
+    if (input.tools) {
+      await delay(null, 300);
+      aiToolListeners.forEach((l) => l({ id: input.requestId, name: "search_kero", args: { query: "实验" } }));
+      await delay(null, 400);
+      aiToolListeners.forEach((l) => l({ id: input.requestId, name: "list_tasks", args: {} }));
+    }
+    const answer = mockAnswer(input);
+    for (let i = 0; i < answer.length; i += 6) {
+      if (cancelled.has(input.requestId)) break;
+      await delay(null, 25);
+      aiStreamListeners.forEach((l) => l({ id: input.requestId, delta: answer.slice(i, i + 6) }));
+    }
+    return answer;
+  },
+  aiCancel: async (id) => void cancelled.add(id),
+  onAiStream: async (cb) => (aiStreamListeners.add(cb), () => void aiStreamListeners.delete(cb)),
+  onAiTool: async (cb) => (aiToolListeners.add(cb), () => void aiToolListeners.delete(cb)),
+  briefData: async (date) =>
+    delay({
+      date,
+      events: events.filter((e) => e.start.slice(0, 10) === date || new Date(e.start).toDateString() === new Date(date + "T00:00").toDateString()),
+      eventsError: null,
+      unread: threads.filter((t) => t.unread),
+      tasksOverdue: [],
+      tasksDue: [{ projectId: "pr-grasp", project: "抓取稳定性研究", id: "c-2", title: "写 Related Work", column: "待办", done: false, inProgress: false,
+        due: new Date(now + 4 * 86400e3).toISOString().slice(0, 10), labels: ["论文"], updatedAt: "" }],
+      tasksDoing: [{ projectId: "pr-grasp", project: "抓取稳定性研究", id: "c-1", title: "整理 baseline 实验数据", column: "进行中", done: false, inProgress: true, due: "", labels: ["实验"], updatedAt: "" }],
+      submissions: [{ id: "s-ral", title: "Sensor-Based Spatial Intelligence for Soft Robots", venue: "IEEE RA-L", status: "major_revision",
+        deadline: new Date(now + 9 * 86400e3).toISOString().slice(0, 10), openReviews: 1, totalReviews: 2 },
+        { id: "s-iros", title: "Learning Diverse and Stable Grasps", venue: "IROS 2027", status: "under_review", deadline: "", openReviews: 0, totalReviews: 0 }],
+      reading: papers.filter((p) => p.status === "reading"),
+      yesterdayPlan: "明日计划\n- [ ] 和导师讨论实验设计\n- [x] 更新周报",
+      journalToday: journal.has(date),
+    }, 300),
+  briefRead: async () => delay(null),
+  briefWrite: async () => {},
+  mcpInfo: async () => delay({ command: "/Applications/Kero.app/Contents/MacOS/kero", args: ["--mcp"] }),
   pickFiles: async () => ["/Users/demo/Downloads/manuscript_v3.pdf"],
   saveAsDialog: async (_t, name) => `/Users/demo/Downloads/${name}`,
 

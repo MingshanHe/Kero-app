@@ -13,6 +13,8 @@ import { LibraryView } from "./views/library/LibraryView";
 import { MailView } from "./views/mail/MailView";
 import { ProjectsView } from "./views/projects/ProjectsView";
 import { SubmissionsView } from "./views/submissions/SubmissionsView";
+import { TodayView } from "./views/TodayView";
+import { AssistantPanel } from "./components/AssistantPanel";
 
 export default function App() {
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -40,12 +42,16 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
   const [view, setView] = useState<ViewId>(startView);
   const [searchOpen, setSearchOpen] = useState(false);
   const [jump, setJump] = useState<JumpTarget | null>(null);
+  const [assistant, setAssistant] = useState(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen(true);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        setAssistant((a) => !a);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -64,16 +70,18 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
 
   return (
     <div className={`app ${platformClass}`}>
-      <Sidebar view={view} onChange={setView} onSearch={() => setSearchOpen(true)} />
+      <Sidebar view={view} onChange={setView} onSearch={() => setSearchOpen(true)} onAssistant={() => setAssistant((a) => !a)} assistantOpen={assistant} />
       <main className="main">
+        {view === "today" && <TodayView info={info} onNavigate={setView} onOpenSettings={openSettings} />}
         {view === "journal" && <JournalView info={info} jump={jump} onOpenSettings={openSettings} />}
         {view === "calendar" && <CalendarView info={info} onInfo={onInfo} onOpenSettings={openSettings} />}
-        {view === "library" && <LibraryView jump={jump} />}
+        {view === "library" && <LibraryView jump={jump} aiReady={info.ai.hasKey} onOpenSettings={openSettings} />}
         {view === "settings" && <SettingsView info={info} onInfo={onInfo} />}
         {view === "mail" && <MailView info={info} onInfo={onInfo} onOpenSettings={openSettings} />}
         {view === "projects" && <ProjectsView info={info} jump={jump} />}
         {view === "submissions" && <SubmissionsView info={info} jump={jump} />}
       </main>
+      {assistant && <AssistantPanel info={info} onClose={() => setAssistant(false)} onOpenSettings={openSettings} />}
       {searchOpen && (
         <SearchPalette
           onClose={() => setSearchOpen(false)}
