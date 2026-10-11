@@ -83,12 +83,12 @@ Kero-Data/                         ← 用户选择，放在网盘中
 
 ### 4.7 AI 助理（v0.4）
 - 内置：填入 OpenAI API Key，可以起草日报和周报、对文献提问、从邮件中提取待办、生成每日晨报。
-- Kero 提供 MCP Server（`Kero --mcp`，stdio），可接入 Claude Desktop、Codex CLI 等；ChatGPT / dots 需要远程 HTTPS MCP，后续可考虑提供网关。
+- （v0.7.1 起已移除）Kero 曾提供 MCP Server（`Kero --mcp`，stdio），可接入 Claude Desktop、Codex CLI 等；ChatGPT / dots 需要远程 HTTPS MCP，后续可考虑提供网关。
 
 ### 4.8 GitHub 同步与 dots 接入（v0.5）
 - 数据文件夹与 GitHub 私有仓库双向同步（Git Data API，三方比较：本地 / GitHub / 上次同步的版本），冲突时保留两份，删除进回收站；自动定时 + 修改后同步。
 - 登录：OAuth App Device Flow 或 Fine-grained token（只授权一个仓库）；令牌在系统钥匙串。
-- dots 接入两条路：① Kero 本机的 Streamable HTTP MCP（加隧道 → ChatGPT 开发者模式连接器）；② ChatGPT 的 GitHub 插件直接读仓库，仓库内附 AGENTS.md 说明数据结构。
+- （v0.7.1 起已移除）dots 接入两条路：① Kero 本机的 Streamable HTTP MCP（加隧道 → ChatGPT 开发者模式连接器）；② ChatGPT 的 GitHub 插件直接读仓库，仓库内附 AGENTS.md 说明数据结构。
 
 ### 4.9 文献收藏夹改进与桌面总览（v0.6）
 - 文献：多选、批量操作、拖到收藏夹、右键菜单、在收藏夹内添加 / 导入论文（后端批量修改，仍是每篇论文一个 meta.json）。
@@ -105,7 +105,7 @@ Kero-Data/                         ← 用户选择，放在网盘中
 | **v0.4** ✅ | AI 助理（流式对话 + Kero 工具调用）、「今天」晨报页、日报/周报/邮件一键起草与提取待办、阅读器内论文问答、MCP Server（stdio） |
 | **v0.5** ✅ | GitHub 同步（代替网盘，自动备份与历史）、远程 MCP 接口（ChatGPT / dots）、AGENTS.md |
 | **v0.6** ✅ | 文献收藏夹：多选 / 拖放 / 右键 / 批量；桌面总览：半透明桌面层窗口、可编辑网格面板、托盘常驻 |
-| **v0.7.1** ✅ | 多 Google 账号修复（按账号记住 OAuth 客户端、状态检查与重新登录、组织内部客户端）、崩溃追踪与诊断报告、Windows 中文字体、移除 ChatGPT / dots 远程 MCP、自建内测许可证服务器（docs/BETA.md） |
+| **v0.7.1** ✅ | 多 Google 账号修复（按账号记住 OAuth 客户端、状态检查与重新登录、组织内部客户端）、崩溃追踪与诊断报告、Windows 中文字体、移除全部 MCP（远程接口、`kero --mcp`、AGENTS.md），只保留 App 内 AI 助理、自建内测许可证服务器（docs/BETA.md） |
 | **v0.7** ✅ | 许可证（3 台设备、3 天试用、Pro 功能）、macOS 通用版、Release 流程、三语官网、销售方案（docs/SALES.md）、隐私政策、应用内免费更新与通知、应用内反馈 / 问题报告 |
 | v0.6c | 收藏夹面板、文献收件箱、AI 晨报面板、全局快捷键 |
 | v0.6d | Windows Win+D 恢复、开机启动、多显示器布局 |

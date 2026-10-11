@@ -525,24 +525,6 @@ pub fn brief_write(state: State<'_, AppState>, date: String, content: String) ->
     .map_err(to_err)
 }
 
-// ---------------------------------------------------------------- MCP info
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct McpInfo {
-    pub command: String,
-    pub args: Vec<String>,
-}
-
-#[tauri::command]
-pub fn mcp_info() -> CmdResult<McpInfo> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    Ok(McpInfo {
-        command: exe.to_string_lossy().to_string(),
-        args: vec!["--mcp".into()],
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

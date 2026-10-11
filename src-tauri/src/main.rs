@@ -2,10 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    // `kero --mcp` runs the MCP server on stdio instead of the app window.
-    if std::env::args().any(|a| a == "--mcp") {
-        kero_lib::mcp_main();
-        return;
-    }
     kero_lib::run()
 }

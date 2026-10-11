@@ -569,7 +569,6 @@ export const mockApi: Api = {
   },
   syncStatus: async () => delay(syncState),
   onSyncStatus: async (cb) => (syncListeners.add(cb), () => void syncListeners.delete(cb)),
-  mcpInfo: async () => delay({ command: "/Applications/Kero.app/Contents/MacOS/kero", args: ["--mcp"] }),
   pickFiles: async () => ["/Users/demo/Downloads/manuscript_v3.pdf"],
   saveAsDialog: async (_t, name) => `/Users/demo/Downloads/${name}`,
 

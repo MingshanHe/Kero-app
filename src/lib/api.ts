@@ -118,7 +118,6 @@ export interface Api {
   briefData(date: string): Promise<BriefData>;
   briefRead(date: string): Promise<string | null>;
   briefWrite(date: string, content: string): Promise<void>;
-  mcpInfo(): Promise<{ command: string; args: string[] }>;
 
   githubDeviceStart(clientId: string): Promise<DeviceCode>;
   githubDevicePoll(deviceCode: string): Promise<{ status: "pending" | "slow_down" | "ok"; info?: AppInfo | null }>;
@@ -257,7 +256,6 @@ const tauriApi: Api = {
   briefData: (date) => invoke("brief_data", { date }),
   briefRead: (date) => invoke("brief_read", { date }),
   briefWrite: (date, content) => invoke("brief_write", { date, content }),
-  mcpInfo: () => invoke("mcp_info"),
 
   githubDeviceStart: (clientId) => invoke("github_device_start", { clientId }),
   githubDevicePoll: (deviceCode) => invoke("github_device_poll", { deviceCode }),

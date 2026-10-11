@@ -10,7 +10,6 @@ mod google;
 mod index;
 mod library;
 mod license;
-mod mcp;
 mod records;
 mod state;
 mod sync;
@@ -22,10 +21,6 @@ mod widget;
 
 use tauri::Manager;
 
-/// Entry point for `kero --mcp`.
-pub fn mcp_main() {
-    mcp::serve_stdio();
-}
 
 pub fn run() {
     tauri::Builder::default()
@@ -119,7 +114,6 @@ pub fn run() {
             ai::brief_data,
             ai::brief_read,
             ai::brief_write,
-            ai::mcp_info,
             github::github_device_start,
             github::github_device_poll,
             github::github_set_token,

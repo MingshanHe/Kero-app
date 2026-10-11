@@ -3,7 +3,7 @@
 - **Multiple Google accounts** — each account keeps the OAuth client it signed in with, Settings → Accounts checks every account and explains what's wrong, with a one-click “Sign in again”; school or work accounts can use their own OAuth client.
 - **Crash reports** — a local log and crash details (no notes, mail or chat contents); after an unexpected quit Kero shows a tracking ID and can file a pre-filled bug report.
 - **Windows** — Chinese text now uses Microsoft YaHei instead of a Japanese font.
-- **AI** — API key only; the ChatGPT / dots remote MCP endpoint was removed. Fixed garbled characters in streamed Chinese answers.
+- **AI** — only the in-app assistant (with your API key) remains; all MCP features (the ChatGPT / dots endpoint and `kero --mcp`) were removed. Fixed garbled characters in streamed Chinese answers.
 
 ## Kero 0.7.0
 

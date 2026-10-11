@@ -1,7 +1,7 @@
 //! Licensing for direct sales: one license key (emailed by Lemon Squeezy
 //! after purchase) activates up to three computers. New installs get a
 //! 3-day trial of everything; afterwards the core app keeps working and the
-//! Pro features (AI assistant, GitHub sync, desktop overview, remote MCP)
+//! Pro features (AI assistant, GitHub sync, desktop overview)
 //! need a license.
 //!
 //! Builds without a configured store (KERO_LS_STORE_ID unset at compile
