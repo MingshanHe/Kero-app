@@ -32,12 +32,11 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          grep -h -B2 -A6 -E "error TS[0-9]+|error during build|Error:" build.log | head -200 > errors.txt || true
-          split -l 40 errors.txt chunk_ || true
-          for f in chunk_*; do
-            msg=$(sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g' "$f")
-            echo "::error title=Build log::$msg"
-          done
+          set +e
+          grep -E -B2 -A6 "error TS[0-9]+|error during build|Error:" build.log | head -200 | tr -d '\r' > errors.txt
+          [ -s errors.txt ] || tail -80 build.log | tr -d '\r' > errors.txt
+          awk '{ gsub(/%/, "%25"); c = c $0 "%0A"; n++; if (n == 40) { print "::error title=Build log::" c; c = ""; n = 0 } } END { if (n > 0) print "::error title=Build log::" c }' errors.txt
+          exit 0
       - uses: actions/upload-artifact@v4
         with:
           name: frontend-dist
@@ -95,12 +94,13 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          grep -h -A14 -E "^error(\[E[0-9]+\])?:|error TS[0-9]+|panicked at|FAILED|failed to bundle" build.log test.log 2>/dev/null | head -240 > errors.txt || true
-          split -l 40 errors.txt chunk_ || true
-          for f in chunk_*; do
-            msg=$(sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g' "$f")
-            echo "::error title=Build log::$msg"
-          done
+          set +e
+          for f in build.log test.log; do
+            [ -f "$f" ] && grep -E -A14 "^error|error\[|error TS[0-9]+|panicked at|FAILED|failed to " "$f"
+          done | head -300 | tr -d '\r' > errors.txt
+          [ -s errors.txt ] || tail -80 build.log | tr -d '\r' > errors.txt
+          awk '{ gsub(/%/, "%25"); c = c $0 "%0A"; n++; if (n == 40) { print "::error title=Build log::" c; c = ""; n = 0 } } END { if (n > 0) print "::error title=Build log::" c }' errors.txt
+          exit 0
       - name: Verify macOS code signature
         if: runner.os == 'macOS'
         run: |

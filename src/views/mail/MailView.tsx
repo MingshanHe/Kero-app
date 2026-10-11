@@ -470,12 +470,12 @@ function ThreadReader({
                 <span className="mail-msg-who">
                   <b>{m.from}</b> <span className="muted small">&lt;{m.fromEmail}&gt;</span>
                   {isOpen ? (
-                    <span className="muted small block">
+                    <span className="muted small d-block">
                       {t("mail.to")}: {m.to}
                       {m.cc ? ` · Cc: ${m.cc}` : ""}
                     </span>
                   ) : (
-                    <span className="muted small block ellipsis">{(m.text ?? htmlToText(m.html ?? "")).slice(0, 120)}</span>
+                    <span className="muted small d-block ellipsis">{(m.text ?? htmlToText(m.html ?? "")).slice(0, 120)}</span>
                   )}
                 </span>
                 <span className="muted small nowrap">

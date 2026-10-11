@@ -2437,7 +2437,7 @@ a {
   border-radius: 50%;
   flex-shrink: 0;
 }
-.block {
+.d-block {
   display: block;
 }
 .ellipsis {
@@ -3204,8 +3204,14 @@ a {
   background: var(--panel);
   color: var(--text);
 }
+.sub-detail .field-row .field,
+.card-fields .field {
+  min-width: 0;
+}
 .sub-detail .field input,
 .sub-detail .field select {
+  min-width: 0;
+  width: 100%;
   font-size: 13px;
   padding: 6px 8px;
 }

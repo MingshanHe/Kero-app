@@ -202,8 +202,12 @@ export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarge
                         <td>
                           <div className="lib-title">{s.title}</div>
                           <div className="lib-authors">
-                            {s.manuscriptId && <span>#{s.manuscriptId} · </span>}
-                            {s.reviews.length > 0 && t("sub.reviewProgress", { done: s.reviews.length - pending, total: s.reviews.length })}
+                            {[
+                              s.manuscriptId ? `#${s.manuscriptId}` : "",
+                              s.reviews.length ? t("sub.reviewProgress", { done: s.reviews.length - pending, total: s.reviews.length }) : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </div>
                         </td>
                         <td className="c-venue">{s.venue}</td>
