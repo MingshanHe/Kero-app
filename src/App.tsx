@@ -17,6 +17,7 @@ import { TodayView } from "./views/TodayView";
 import { AssistantPanel } from "./components/AssistantPanel";
 import { UpdateDialog, UpdateToast } from "./components/UpdateDialog";
 import { FeedbackModal } from "./components/FeedbackModal";
+import { BetaGate } from "./components/BetaGate";
 
 export default function App() {
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -24,6 +25,14 @@ export default function App() {
 
   useEffect(() => {
     api.getAppInfo().then(setInfo).catch((e) => setBootError(errorText(e)));
+    // Background license checks (e.g. a beta key revoked by the developer).
+    let un: (() => void) | undefined;
+    let alive = true;
+    api.onLicenseChanged((i) => setInfo(i)).then((u) => (alive ? (un = u) : u()));
+    return () => {
+      alive = false;
+      un?.();
+    };
   }, []);
 
   if (bootError) return <div className="boot-error">Kero: {bootError}</div>;
@@ -33,7 +42,11 @@ export default function App() {
     <PrefsProvider info={info} onInfo={setInfo}>
       {(prefs) => (
         <I18nProvider lang={prefs.lang}>
-          <Shell info={info} onInfo={setInfo} startView={prefs.startView} />
+          {info.license.locked ? (
+            <BetaGate info={info} onInfo={setInfo} />
+          ) : (
+            <Shell info={info} onInfo={setInfo} startView={prefs.startView} />
+          )}
         </I18nProvider>
       )}
     </PrefsProvider>

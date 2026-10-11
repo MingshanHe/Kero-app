@@ -115,6 +115,9 @@ fn on_screen(app: &AppHandle, x: f64, y: f64) -> bool {
 }
 
 pub fn open(app: &AppHandle) -> Result<()> {
+    if crate::license::status_of(&app.state::<AppState>().config_snapshot()).locked {
+        anyhow::bail!("license required");
+    }
     let cfg = app.state::<AppState>().config_snapshot().widget;
     if let Some(w) = app.get_webview_window(LABEL) {
         let _ = w.show();

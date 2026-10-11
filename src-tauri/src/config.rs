@@ -67,6 +67,8 @@ pub struct LicenseConfig {
     pub activated_at: Option<String>,
     pub last_validated: Option<String>,
     pub trial_started: Option<String>,
+    /// Beta: why the last key stopped working (shown on the lock screen).
+    pub notice: String,
 }
 
 /// The desktop overview window (per machine: screens differ).

@@ -46,6 +46,7 @@ export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, 
       <div className="brand" data-tauri-drag-region>
         <img src="/kero.svg" alt="" width={26} height={26} />
         <span>Kero</span>
+        {license.beta && <em className="beta-badge">Beta</em>}
       </div>
       <button className="search-trigger" onClick={onSearch}>
         <Search size={15} />

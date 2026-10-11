@@ -1,0 +1,10 @@
+# Kero beta license server. Deployed by .github/workflows/beta-server.yml,
+# which fills in the KV namespace id.
+name = "kero-beta"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "DB"
+id = "__KV_NAMESPACE_ID__"

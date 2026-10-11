@@ -1446,13 +1446,15 @@ function LicenseSection({ info, onInfo }: Props) {
   };
 
   const deactivate = async () => {
-    if (!(await api.confirm(t("lic.deactivateConfirm")))) return;
+    if (!(await api.confirm(lic.beta ? t("beta.deactivateConfirm") : t("lic.deactivateConfirm")))) return;
     await run("deactivate", api.licenseDeactivate, t("lic.deactivated"));
   };
 
   const headline =
     lic.state === "active"
-      ? t("lic.state.active")
+      ? lic.beta
+        ? t("beta.active")
+        : t("lic.state.active")
       : lic.state === "trial"
         ? t("lic.state.trial", { n: lic.trialDaysLeft })
         : lic.state === "expired"
@@ -1533,10 +1535,20 @@ function LicenseSection({ info, onInfo }: Props) {
       <section className="card">
         <h3>{t("lic.howTitle")}</h3>
         <ul className="help plain">
-          <li>{t("lic.how1")}</li>
-          <li>{t("lic.how2")}</li>
-          <li>{t("lic.how3")}</li>
-          <li>{t("lic.how4")}</li>
+          {lic.beta ? (
+            <>
+              <li>{t("beta.how1")}</li>
+              <li>{t("beta.how2")}</li>
+              <li>{t("beta.how3")}</li>
+            </>
+          ) : (
+            <>
+              <li>{t("lic.how1")}</li>
+              <li>{t("lic.how2")}</li>
+              <li>{t("lic.how3")}</li>
+              <li>{t("lic.how4")}</li>
+            </>
+          )}
         </ul>
       </section>
     </>

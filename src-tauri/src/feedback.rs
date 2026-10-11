@@ -52,7 +52,7 @@ fn diagnostics_text(app: &AppHandle) -> String {
     let cfg = app.state::<AppState>().config_snapshot();
     let lic = crate::license::status_of(&cfg);
     [
-        format!("Kero {}", env!("CARGO_PKG_VERSION")),
+        format!("Kero {}{}", crate::update::current_version(), if crate::license::beta_mode() { " (beta)" } else { "" }),
         format!("OS: {} {}", std::env::consts::OS, std::env::consts::ARCH),
         format!("Language: {}", cfg.lang()),
         format!("License: {}", lic.state),
@@ -114,7 +114,7 @@ pub async fn feedback_send(app: AppHandle, input: FeedbackInput) -> CmdResult<()
             "kind": input.kind,
             "title": input.title.trim(),
             "message": message,
-            "version": env!("CARGO_PKG_VERSION"),
+            "version": crate::update::current_version(),
             "os": format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
         });
         let email = input.email.trim();

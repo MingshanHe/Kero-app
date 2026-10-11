@@ -43,11 +43,17 @@ let info: AppInfo = {
   mcpRemote: { enabled: false, port: 47821, token: "", allowWrite: false, allowGoogle: false, publicUrl: "" },
   widget: { enabled: false, level: "bottom", effect: "blur", opacity: 0.72, allSpaces: true, layout: null },
   platform: "macos",
-  license: { state: "active", pro: true, trialDaysLeft: 0, email: "mingshan.demo@gmail.com", name: "Mingshan", product: "Kero Pro · 3 devices", keyHint: "38b1…4d51", activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString(), buyUrl: "https://mingshanhe.github.io/Kero-app/#pricing" },
+  license: { state: "active", pro: true, trialDaysLeft: 0, email: "mingshan.demo@gmail.com", name: "Mingshan", product: "Kero Pro · 3 devices", keyHint: "38b1…4d51", activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString(), buyUrl: "https://mingshanhe.github.io/Kero-app/#pricing", beta: false, locked: false, notice: "" },
   update: { autoCheck: true, skipVersion: "" },
   feedback: { direct: true, issuesUrl: "https://github.com/MingshanHe/kero-feedback/issues" },
   version: "0.7.0",
 };
+
+// Preview the beta lock screen: ?beta=1 (add &notice=revoked for a revoked key).
+if (typeof location !== "undefined" && /[?&]beta=1/.test(location.search)) {
+  const notice = (location.search.match(/notice=(\w+)/) || [])[1] || "";
+  info = { ...info, license: { ...info.license, state: "beta", beta: true, locked: true, pro: false, notice, product: "", keyHint: "", email: "", name: "" } };
+}
 
 const mockLatest = {
   version: "0.7.1",
@@ -491,11 +497,18 @@ export const mockApi: Api = {
   windowStartResize: async () => {},
   licenseActivate: async (key) => {
     if (key.trim().length < 8) throw "请粘贴完整的许可证";
+    if (info.license.beta) {
+      if (!/^KERO-/i.test(key.trim())) throw "许可证无效，请检查是否完整粘贴。";
+      info = { ...info, license: { ...info.license, state: "active", pro: true, locked: false, notice: "", name: "Mingshan", email: "", product: "Kero Beta",
+        keyHint: `${key.trim().slice(0, 4)}…${key.trim().slice(-4)}`, activationLimit: 1, activationUsage: 1, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString() } };
+      return delay({ ...info }, 600);
+    }
     info = { ...info, license: { ...info.license, state: "active", pro: true, email: "mingshan.demo@gmail.com", name: "Mingshan He", product: "Kero · 3 devices",
       keyHint: `${key.slice(0, 4)}…${key.slice(-4)}`, activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString() } };
     return delay({ ...info }, 600);
   },
   licenseRefresh: async () => delay({ ...info, license: { ...info.license, lastValidated: new Date().toISOString() } }, 400),
+  onLicenseChanged: async () => () => {},
   licenseDeactivate: async () => {
     info = { ...info, license: { ...info.license, state: "trial", email: "", name: "", product: "", keyHint: "", activationLimit: null, activationUsage: null, deviceName: "", lastValidated: null } };
     return delay({ ...info }, 400);

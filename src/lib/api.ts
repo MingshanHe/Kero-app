@@ -149,6 +149,7 @@ export interface Api {
   licenseActivate(key: string): Promise<AppInfo>;
   licenseRefresh(): Promise<AppInfo>;
   licenseDeactivate(): Promise<AppInfo>;
+  onLicenseChanged(cb: (info: AppInfo) => void): Promise<Unlisten>;
   updateCheck(): Promise<UpdateStatus>;
   updateStatus(): Promise<UpdateStatus>;
   updateInstall(): Promise<void>;
@@ -299,6 +300,7 @@ const tauriApi: Api = {
   licenseActivate: (key) => invoke("license_activate", { key }),
   licenseRefresh: () => invoke("license_refresh"),
   licenseDeactivate: () => invoke("license_deactivate"),
+  onLicenseChanged: (cb) => listen<AppInfo>("license-changed", (e) => cb(e.payload)),
   updateCheck: () => invoke("update_check"),
   updateStatus: () => invoke("update_status"),
   updateInstall: () => invoke("update_install"),

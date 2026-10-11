@@ -66,26 +66,61 @@ static STATUS: Mutex<Option<UpdateStatus>> = Mutex::new(None);
 static NOTIFIED: Mutex<String> = Mutex::new(String::new());
 static INSTALLING: AtomicBool = AtomicBool::new(false);
 
-/// "0.10.2" > "0.9.9"; pre-release suffixes are ignored.
+/// The version this build reports: the release tag when CI set one
+/// (e.g. "0.7.0-beta.2"), otherwise the crate version.
+pub fn current_version() -> &'static str {
+    option_env!("KERO_BUILD_VERSION")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(env!("CARGO_PKG_VERSION"))
+}
+
+/// Semver-style comparison: "0.10.2" > "0.9.9", "0.7.0" > "0.7.0-beta.3",
+/// "0.7.0-beta.10" > "0.7.0-beta.9".
 pub fn is_newer(candidate: &str, current: &str) -> bool {
-    let parse = |v: &str| -> Vec<u64> {
-        v.trim()
-            .trim_start_matches('v')
-            .split(['-', '+'])
-            .next()
-            .unwrap_or("")
-            .split('.')
-            .map(|p| p.parse::<u64>().unwrap_or(0))
-            .collect()
-    };
-    let (a, b) = (parse(candidate), parse(current));
+    use std::cmp::Ordering;
+    fn split(v: &str) -> (Vec<u64>, Option<String>) {
+        let v = v.trim().trim_start_matches('v');
+        let v = v.split('+').next().unwrap_or("");
+        let (core, pre) = match v.split_once('-') {
+            Some((c, p)) => (c, Some(p.to_string())),
+            None => (v, None),
+        };
+        (core.split('.').map(|p| p.parse::<u64>().unwrap_or(0)).collect(), pre)
+    }
+    fn cmp_pre(a: &str, b: &str) -> Ordering {
+        let (pa, pb): (Vec<&str>, Vec<&str>) = (a.split('.').collect(), b.split('.').collect());
+        for i in 0..pa.len().max(pb.len()) {
+            let o = match (pa.get(i), pb.get(i)) {
+                (Some(x), Some(y)) => match (x.parse::<u64>(), y.parse::<u64>()) {
+                    (Ok(m), Ok(n)) => m.cmp(&n),
+                    (Ok(_), Err(_)) => Ordering::Less,
+                    (Err(_), Ok(_)) => Ordering::Greater,
+                    _ => x.cmp(y),
+                },
+                (Some(_), None) => Ordering::Greater,
+                (None, Some(_)) => Ordering::Less,
+                (None, None) => Ordering::Equal,
+            };
+            if o != Ordering::Equal {
+                return o;
+            }
+        }
+        Ordering::Equal
+    }
+    let ((a, pa), (b, pb)) = (split(candidate), split(current));
     for i in 0..a.len().max(b.len()) {
         let (x, y) = (a.get(i).copied().unwrap_or(0), b.get(i).copied().unwrap_or(0));
         if x != y {
             return x > y;
         }
     }
-    false
+    match (pa, pb) {
+        (None, None) => false,
+        (None, Some(_)) => true,
+        (Some(_), None) => false,
+        (Some(x), Some(y)) => cmp_pre(&x, &y) == Ordering::Greater,
+    }
 }
 
 fn http() -> reqwest::Client {
@@ -148,7 +183,7 @@ fn notify(app: &AppHandle, latest: &Latest) {
 }
 
 pub async fn check(app: &AppHandle, user_initiated: bool) -> UpdateStatus {
-    let current = env!("CARGO_PKG_VERSION").to_string();
+    let current = current_version().to_string();
     let cfg = app.state::<AppState>().config_snapshot();
     let mut st = UpdateStatus {
         current: current.clone(),
@@ -200,11 +235,12 @@ struct Progress {
 }
 
 async fn download(app: &AppHandle, asset: &Asset, dest: &Path) -> Result<()> {
-    let resp = http()
-        .get(absolute(&asset.url))
-        .send()
-        .await
-        .context("下载更新失败")?;
+    let mut req = http().get(absolute(&asset.url));
+    // Beta builds download from the license server, which wants the key.
+    if let Some((key, device)) = crate::license::beta_download_auth() {
+        req = req.header("X-Kero-Key", key).header("X-Kero-Device", device);
+    }
+    let resp = req.send().await.context("下载更新失败")?;
     if !resp.status().is_success() {
         bail!("下载更新失败（HTTP {}）", resp.status());
     }
@@ -297,7 +333,7 @@ async fn install(app: &AppHandle) -> Result<()> {
         Some(l) => l,
         None => bail!("请先检查更新"),
     };
-    if !is_newer(&latest.version, env!("CARGO_PKG_VERSION")) {
+    if !is_newer(&latest.version, current_version()) {
         bail!("已经是最新版本");
     }
     let asset = platform_asset(&latest).cloned().ok_or_else(|| anyhow!("这个系统暂不支持自动更新"))?;
@@ -338,7 +374,7 @@ pub async fn update_check(app: AppHandle) -> UpdateStatus {
 #[tauri::command]
 pub fn update_status() -> UpdateStatus {
     STATUS.lock().unwrap().clone().unwrap_or(UpdateStatus {
-        current: env!("CARGO_PKG_VERSION").to_string(),
+        current: current_version().to_string(),
         ..Default::default()
     })
 }
@@ -385,6 +421,10 @@ mod tests {
         assert!(!is_newer("0.7.0", "0.7.0"));
         assert!(!is_newer("0.7.0-beta", "0.7.0"));
         assert!(!is_newer("0.6.9", "0.7.0"));
+        assert!(is_newer("0.7.0", "0.7.0-beta.3"));
+        assert!(is_newer("0.7.0-beta.10", "0.7.0-beta.9"));
+        assert!(is_newer("0.7.1-beta.1", "0.7.0"));
+        assert!(!is_newer("0.7.0-beta.1", "0.7.0-beta.1"));
     }
 
     #[test]

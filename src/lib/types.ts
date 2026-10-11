@@ -78,7 +78,13 @@ export interface FeedbackInput {
 
 export interface LicenseStatus {
   /** "unchecked" (no store configured in this build) | "active" | "trial" | "expired" | "offline" */
-  state: "unchecked" | "active" | "trial" | "expired" | "offline";
+  state: "unchecked" | "active" | "trial" | "expired" | "offline" | "beta";
+  /** Beta build: Kero's own license server, one computer per key. */
+  beta: boolean;
+  /** The whole app is unavailable until a valid key is entered (beta). */
+  locked: boolean;
+  /** Why the last beta key stopped working: "revoked" | "other_device" | "invalid" | "" */
+  notice: string;
   pro: boolean;
   trialDaysLeft: number;
   email: string;

@@ -716,6 +716,21 @@ const zhBase = {
   "about.feedback": "发送反馈",
   "about.website": "官网",
   "about.privacy": "隐私政策",
+  "beta.title": "Kero 内测版",
+  "beta.lede": "请输入开发者发给你的内测许可证。",
+  "beta.activate": "激活",
+  "beta.retry": "重新验证",
+  "beta.oneDevice": "每个内测许可证只能在一台电脑上使用。",
+  "beta.contact": "联系开发者",
+  "beta.revoked": "这个内测许可证已被收回，Kero 已停止使用。如有疑问请联系开发者。",
+  "beta.otherDevice": "这个内测许可证已在另一台电脑上使用。",
+  "beta.invalid": "之前的许可证已失效，请输入新的许可证。",
+  "beta.offline": "已经超过 3 天无法验证内测许可证。请连接网络后重新验证。",
+  "beta.active": "内测许可证已激活",
+  "beta.deactivateConfirm": "在本机移除内测许可证？Kero 会锁定，直到重新输入许可证。这台电脑仍然绑定这个许可证，如需换电脑请联系开发者。",
+  "beta.how1": "内测许可证只能在一台电脑上使用，第一次激活时绑定这台电脑。",
+  "beta.how2": "Kero 每次启动和之后每 6 小时联网检查一次；超过 3 天无法联网会暂时锁定。",
+  "beta.how3": "需要换电脑时请联系开发者解除绑定。",
 };
 
 export type Dict = Record<keyof typeof zhBase, string>;

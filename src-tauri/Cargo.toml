@@ -37,6 +37,7 @@ dirs = "5"
 sha1 = "0.10"
 gethostname = "0.5"
 tiny_http = "0.12"
+machine-uid = "0.5"
 keyring = { version = "3", features = ["apple-native", "windows-native"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]

@@ -6,6 +6,11 @@
 //!
 //! Builds without a configured store (KERO_LS_STORE_ID unset at compile
 //! time) don't check licenses at all.
+//!
+//! Beta builds (KERO_BETA_URL set at compile time) use Kero's own small
+//! license server instead (beta-server/): each beta key is bound to one
+//! computer on first activation, the app can't be used without a key, and a
+//! key the developer revokes stops working at the next check.
 
 use crate::commands::{to_err, AppInfo, CmdResult};
 use crate::config::{Config, LicenseConfig};
@@ -43,9 +48,22 @@ pub fn buy_url() -> &'static str {
     env_or_none(option_env!("KERO_BUY_URL")).unwrap_or("https://mingshanhe.github.io/Kero-app/#pricing")
 }
 
-pub fn licensing_enabled() -> bool {
-    store_id().is_some()
+/// Base URL of the beta license server (beta builds only).
+pub fn beta_url() -> Option<&'static str> {
+    env_or_none(option_env!("KERO_BETA_URL")).map(|s| s.trim_end_matches('/'))
 }
+
+pub fn beta_mode() -> bool {
+    beta_url().is_some()
+}
+
+pub fn licensing_enabled() -> bool {
+    store_id().is_some() || beta_mode()
+}
+
+/// Beta: re-check every few hours; locked after this long without a check.
+const BETA_CHECK_EVERY: std::time::Duration = std::time::Duration::from_secs(6 * 3600);
+const BETA_OFFLINE_GRACE_HOURS: i64 = 72;
 
 // ---------------------------------------------------------------- secrets
 
@@ -102,6 +120,12 @@ pub struct LicenseStatus {
     pub device_name: String,
     pub last_validated: Option<String>,
     pub buy_url: String,
+    /// Beta build: Kero's own license server, one computer per key.
+    pub beta: bool,
+    /// The whole app is unavailable until a valid key is entered (beta).
+    pub locked: bool,
+    /// Why the last key stopped working ("revoked" | "other_device" | "invalid" | "").
+    pub notice: String,
 }
 
 fn parse_time(s: &Option<String>) -> Option<DateTime<Utc>> {
@@ -125,6 +149,9 @@ pub fn compute(lic: &LicenseConfig, enabled: bool, now: DateTime<Utc>) -> Licens
         device_name: lic.instance_name.clone(),
         last_validated: lic.last_validated.clone(),
         buy_url: buy_url().to_string(),
+        beta: false,
+        locked: false,
+        notice: lic.notice.clone(),
     };
     if !enabled {
         return st;
@@ -153,8 +180,33 @@ pub fn compute(lic: &LicenseConfig, enabled: bool, now: DateTime<Utc>) -> Licens
     st
 }
 
+/// Beta builds: no trial — a bound, recently checked key or nothing.
+pub fn compute_beta(lic: &LicenseConfig, now: DateTime<Utc>) -> LicenseStatus {
+    let mut st = compute(lic, false, now);
+    st.beta = true;
+    st.buy_url = String::new();
+    if lic.activated {
+        let last = parse_time(&lic.last_validated).unwrap_or(now);
+        if now - last <= Duration::hours(BETA_OFFLINE_GRACE_HOURS) {
+            st.state = "active".into();
+            st.pro = true;
+            return st;
+        }
+        st.state = "offline".into();
+    } else {
+        st.state = "beta".into();
+    }
+    st.pro = false;
+    st.locked = true;
+    st
+}
+
 pub fn status_of(c: &Config) -> LicenseStatus {
-    compute(&c.license, licensing_enabled(), Utc::now())
+    if beta_mode() {
+        compute_beta(&c.license, Utc::now())
+    } else {
+        compute(&c.license, licensing_enabled(), Utc::now())
+    }
 }
 
 /// Error for Pro-only features when there's no license.
@@ -163,6 +215,13 @@ pub fn require_pro(state: &AppState) -> Result<()> {
     let st = status_of(&cfg);
     if st.pro {
         return Ok(());
+    }
+    if st.beta {
+        bail!("{}", match cfg.lang().as_str() {
+            "en" => "This beta build needs a valid beta license.",
+            "ja" => "このベータ版には有効なベータライセンスが必要です。",
+            _ => "内测版需要有效的内测许可证。",
+        });
     }
     let msg = match (cfg.lang().as_str(), st.state.as_str()) {
         ("en", "offline") => "Kero couldn't verify your license for a while. Connect to the internet and open Settings → License.",
@@ -177,6 +236,10 @@ pub fn require_pro(state: &AppState) -> Result<()> {
 
 /// Record the first launch (trial start) once.
 pub fn init(app: &AppHandle) {
+    if beta_mode() {
+        beta_start(app.clone());
+        return;
+    }
     if !licensing_enabled() {
         return;
     }
@@ -292,6 +355,9 @@ fn apply_key_info(l: &mut LicenseConfig, v: &Value) {
 }
 
 async fn activate(app: &AppHandle, key: &str) -> Result<()> {
+    if beta_mode() {
+        return beta_activate(app, key).await;
+    }
     let key = key.trim();
     if key.len() < 8 {
         bail!("请粘贴完整的许可证");
@@ -349,6 +415,9 @@ fn forget(app: &AppHandle) -> Result<()> {
 /// Online re-check. A revoked / expired key or a removed device clears the
 /// activation; network errors leave it alone (offline grace period).
 async fn validate(app: &AppHandle) -> Result<()> {
+    if beta_mode() {
+        return beta_validate(app).await;
+    }
     let Some(sec) = load_secret() else {
         forget(app)?;
         bail!("本机没有保存许可证，请重新激活");
@@ -370,6 +439,11 @@ async fn validate(app: &AppHandle) -> Result<()> {
 }
 
 async fn deactivate(app: &AppHandle) -> Result<()> {
+    if beta_mode() {
+        // The computer stays bound on the server; only the developer can
+        // move a beta key to another computer.
+        return forget(app);
+    }
     if let Some(sec) = load_secret() {
         let v = post("deactivate", &[("license_key", &sec.key), ("instance_id", &sec.instance_id)]).await?;
         let ok = v["deactivated"].as_bool().unwrap_or(false);
@@ -379,6 +453,167 @@ async fn deactivate(app: &AppHandle) -> Result<()> {
         }
     }
     forget(app)
+}
+
+// ---------------------------------------------------------------- beta server
+
+/// Stable, anonymous id of this computer (hash of the OS machine id).
+pub fn device_id() -> String {
+    use sha2::{Digest, Sha256};
+    let raw = machine_uid::get().map(|s| s.trim().to_string()).unwrap_or_default();
+    let raw = if raw.is_empty() {
+        // No machine id available: keep a random one in the keychain.
+        let e = entry("device").ok();
+        match e.as_ref().and_then(|e| e.get_password().ok()) {
+            Some(v) => v,
+            None => {
+                let bytes: [u8; 16] = rand::random();
+                let v: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+                if let Some(e) = e {
+                    let _ = e.set_password(&v);
+                }
+                v
+            }
+        }
+    } else {
+        raw
+    };
+    let digest = Sha256::digest(format!("kero-beta-device:{raw}").as_bytes());
+    digest.iter().take(16).map(|b| format!("{b:02x}")).collect()
+}
+
+/// Headers for downloading beta updates from the license server.
+pub fn beta_download_auth() -> Option<(String, String)> {
+    if !beta_mode() {
+        return None;
+    }
+    load_secret().map(|s| (s.key, device_id()))
+}
+
+async fn beta_post(path: &str, body: Value) -> Result<Value> {
+    let base = beta_url().ok_or_else(|| anyhow!("not a beta build"))?;
+    let resp = http()
+        .post(format!("{base}/api/{path}"))
+        .json(&body)
+        .send()
+        .await
+        .context("无法连接内测许可证服务器，请检查网络")?;
+    let status = resp.status();
+    let v: Value = resp.json().await.unwrap_or(Value::Null);
+    if v.is_null() {
+        bail!("许可证服务器返回错误（HTTP {status}）");
+    }
+    Ok(v)
+}
+
+fn beta_body(key: &str) -> Value {
+    serde_json::json!({
+        "key": key,
+        "deviceId": device_id(),
+        "deviceName": crate::github::default_device_name(),
+        "version": crate::update::current_version(),
+        "os": std::env::consts::OS,
+    })
+}
+
+fn beta_error(code: &str) -> &'static str {
+    match code {
+        "revoked" => "这个内测许可证已被收回。",
+        "other_device" => "这个内测许可证已经在另一台电脑上使用。每个内测许可证只能用于一台电脑，如需更换请联系开发者。",
+        _ => "许可证无效，请检查是否完整粘贴。",
+    }
+}
+
+fn apply_beta_info(l: &mut LicenseConfig, v: &Value) {
+    let lic = &v["license"];
+    if let Some(n) = lic["name"].as_str() {
+        l.name = n.to_string();
+    }
+    if let Some(e) = lic["email"].as_str() {
+        l.email = e.to_string();
+    }
+    l.product = "Kero Beta".into();
+    l.activation_limit = Some(1);
+    l.activation_usage = Some(1);
+}
+
+async fn beta_activate(app: &AppHandle, key: &str) -> Result<()> {
+    let key = key.trim().to_uppercase();
+    if key.len() < 8 {
+        bail!("请粘贴完整的许可证");
+    }
+    let v = beta_post("activate", beta_body(&key)).await?;
+    if !v["ok"].as_bool().unwrap_or(false) {
+        bail!("{}", beta_error(v["error"].as_str().unwrap_or("")));
+    }
+    save_secret(&Secret {
+        key: key.clone(),
+        instance_id: device_id(),
+    })?;
+    let now = Utc::now().to_rfc3339();
+    let name = device_label();
+    app.state::<AppState>().update_config(|c| {
+        let l = &mut c.license;
+        l.activated = true;
+        l.instance_id = device_id();
+        l.instance_name = name.clone();
+        l.key_hint = hint(&key);
+        l.activated_at = Some(now.clone());
+        l.last_validated = Some(now.clone());
+        l.notice.clear();
+        apply_beta_info(l, &v);
+    })?;
+    Ok(())
+}
+
+async fn beta_validate(app: &AppHandle) -> Result<()> {
+    let Some(sec) = load_secret() else {
+        forget(app)?;
+        bail!("本机没有保存许可证，请重新激活");
+    };
+    let v = beta_post("validate", beta_body(&sec.key)).await?;
+    if !v["ok"].as_bool().unwrap_or(false) {
+        let code = v["error"].as_str().unwrap_or("invalid").to_string();
+        forget(app)?;
+        let _ = app.state::<AppState>().update_config(|c| c.license.notice = code.clone());
+        bail!("{}", beta_error(&code));
+    }
+    let now = Utc::now().to_rfc3339();
+    app.state::<AppState>().update_config(|c| {
+        c.license.last_validated = Some(now.clone());
+        apply_beta_info(&mut c.license, &v);
+    })?;
+    Ok(())
+}
+
+/// Tell the windows about a changed license state; hide the overview when
+/// the app gets locked.
+fn broadcast(app: &AppHandle) {
+    use tauri::Emitter;
+    let cfg = app.state::<AppState>().config_snapshot();
+    let info = AppInfo::from_config(&cfg);
+    if info.license.locked {
+        if let Some(w) = app.get_webview_window("widget") {
+            let _ = w.hide();
+        }
+    }
+    let _ = app.emit("license-changed", &info);
+}
+
+/// Beta: check at start-up, then every few hours.
+fn beta_start(app: AppHandle) {
+    std::thread::spawn(move || loop {
+        let activated = app.state::<AppState>().config_snapshot().license.activated;
+        if activated {
+            let before = status_of(&app.state::<AppState>().config_snapshot());
+            let _ = tauri::async_runtime::block_on(validate(&app));
+            let after = status_of(&app.state::<AppState>().config_snapshot());
+            if before != after {
+                broadcast(&app);
+            }
+        }
+        std::thread::sleep(BETA_CHECK_EVERY);
+    });
 }
 
 // ---------------------------------------------------------------- commands
@@ -448,6 +683,30 @@ mod tests {
         let st = compute(&lic, true, t("2026-12-31T00:00:00Z"));
         assert_eq!(st.state, "offline");
         assert!(!st.pro);
+    }
+
+    #[test]
+    fn beta_needs_a_key_and_locks_when_offline_too_long() {
+        let st = compute_beta(&LicenseConfig::default(), t("2026-10-01T00:00:00Z"));
+        assert_eq!(st.state, "beta");
+        assert!(st.locked && !st.pro && st.beta);
+        let lic = LicenseConfig {
+            activated: true,
+            last_validated: Some("2026-10-01T00:00:00Z".into()),
+            ..Default::default()
+        };
+        let st = compute_beta(&lic, t("2026-10-03T00:00:00Z"));
+        assert_eq!(st.state, "active");
+        assert!(!st.locked && st.pro);
+        let st = compute_beta(&lic, t("2026-10-05T00:00:00Z"));
+        assert_eq!(st.state, "offline");
+        assert!(st.locked);
+    }
+
+    #[test]
+    fn device_id_is_stable() {
+        assert_eq!(device_id(), device_id());
+        assert_eq!(device_id().len(), 32);
     }
 
     #[test]

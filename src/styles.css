@@ -4417,3 +4417,85 @@ input[type="range"] {
 .link-btn:hover {
   text-decoration: underline;
 }
+
+/* ---------------------------------------------------------------- beta */
+.beta-gate {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--side);
+  padding: 24px 16px;
+}
+.beta-drag {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 32px;
+}
+.beta-card {
+  width: 440px;
+  max-width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: 32px 28px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+.beta-card img {
+  border-radius: 13px;
+}
+.beta-card h1 {
+  font-size: 21px;
+  margin: 6px 0 0;
+}
+.beta-card .banner {
+  align-self: stretch;
+  text-align: left;
+}
+.beta-form {
+  display: flex;
+  gap: 8px;
+  align-self: stretch;
+  margin-top: 6px;
+}
+.beta-key {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  padding: 8px 10px;
+  outline: none;
+}
+.beta-key:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.beta-card .link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.beta-badge {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 2px 7px;
+}

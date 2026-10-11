@@ -52,7 +52,7 @@ impl AppInfo {
             update: c.update.clone(),
             feedback: crate::feedback::info(),
             platform: std::env::consts::OS.to_string(),
-            version: env!("CARGO_PKG_VERSION").to_string(),
+            version: crate::update::current_version().to_string(),
         }
     }
 }
