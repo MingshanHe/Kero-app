@@ -265,12 +265,8 @@ pub async fn gmail_list(state: State<'_, AppState>, input: ListInput) -> CmdResu
 #[tauri::command]
 pub async fn gmail_unread_counts(state: State<'_, AppState>) -> CmdResult<HashMap<String, i64>> {
     let accounts = gmail_accounts(&state, &[]);
-    let results = futures::future::join_all(
-        accounts
-            .iter()
-            .map(|a| get_json(&state, a, &format!("{GMAIL}/labels/INBOX"), &[])),
-    )
-    .await;
+    let url = format!("{GMAIL}/labels/INBOX");
+    let results = futures::future::join_all(accounts.iter().map(|a| get_json(&state, a, &url, &[]))).await;
     let mut out = HashMap::new();
     for (a, r) in accounts.iter().zip(results) {
         if let Ok(v) = r {
