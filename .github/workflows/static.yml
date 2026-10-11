@@ -67,6 +67,7 @@ jobs:
           if [ "$PUBLIC" != true ]; then
             # Beta: the license server knows the current build; its download
             # links need the license, which the app sends.
+            echo "::notice title=Feed::public=$PUBLIC, reading $BETA_URL/latest.json"
             if curl -fsS "$BETA_URL/latest.json" -o feed.json; then
               python3 - <<'PY'
           import json, os
@@ -78,12 +79,16 @@ jobs:
                   if a.get("url") and not a["url"].startswith("http"):
                       a["url"] = f"{beta}/{a['url']}"
               json.dump(feed, open("site/downloads/latest.json", "w"), ensure_ascii=False, indent=2)
-              print("feed:", feed["version"])
+              print(f"::notice title=Feed::wrote latest.json for {feed['version']}")
+          else:
+              print("::warning title=Feed::license server has no build yet")
           PY
+            else
+              echo "::warning title=Feed::could not read the license server's feed"
             fi
             exit 0
           fi
-          if [ ! -f dist/Kero-mac-universal.dmg ]; then exit 0; fi
+          if [ ! -f dist/Kero-mac-universal.dmg ]; then echo "::notice title=Feed::no public release"; exit 0; fi
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,body,publishedAt > release.json
           python3 - <<'PY'
           import hashlib, json, os, re
