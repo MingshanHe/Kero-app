@@ -1,22 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CalendarClock, ExternalLink, History, Lightbulb, Link2, Loader2, Sparkles, Target, Trash2 } from "lucide-react";
-import { api, errorText } from "../../lib/api";
+import { useEffect, useState } from "react";
+import { BookOpen, CalendarClock, ExternalLink, FlaskConical, History, Lightbulb, Link2, Loader2, NotebookText, Target, Trash2 } from "lucide-react";
+import { api } from "../../lib/api";
 import { daysUntil } from "../../lib/records";
-import { ymd } from "../../lib/dates";
-import type { Card, PaperMeta, Project, SearchHit } from "../../lib/types";
+import type { Card, NotePage, PaperMeta, Project, SearchHit } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
 import { TagInput } from "../../components/TagInput";
 import { PaperPicker } from "../../components/PaperPicker";
-import { MarkdownEditor } from "../../components/MarkdownEditor";
-import { AiDraftModal } from "../../components/AiDraftModal";
 
-export type ProjectTab = "overview" | "board" | "papers" | "ideas";
+export type ProjectTab = "overview" | "notebook" | "board" | "experiments" | "papers";
 
 const TABS: { id: ProjectTab; label: TKey; icon: typeof Target }[] = [
   { id: "overview", label: "proj.tab.overview", icon: Target },
+  { id: "notebook", label: "proj.tab.notebook", icon: NotebookText },
   { id: "board", label: "proj.tab.board", icon: CalendarClock },
+  { id: "experiments", label: "proj.tab.experiments", icon: FlaskConical },
   { id: "papers", label: "proj.tab.papers", icon: BookOpen },
-  { id: "ideas", label: "proj.tab.ideas", icon: Lightbulb },
 ];
 
 /** All papers the project uses: linked to the project, or to one of its cards. */
@@ -82,6 +80,9 @@ const KIND_LABEL: Record<SearchHit["kind"], TKey> = {
   project: "kind.project",
   card: "kind.card",
   submission: "kind.submission",
+  page: "kind.page",
+  idea: "kind.idea",
+  review: "kind.review",
 };
 
 // ---------------------------------------------------------------- overview
@@ -90,16 +91,20 @@ export function ProjectOverview({
   project,
   cards,
   papers,
+  pages,
   onSave,
   onOpenHit,
   onTab,
+  onOpenPage,
 }: {
   project: Project;
   cards: Card[];
   papers: PaperMeta[];
+  pages: NotePage[];
   onSave: (p: Project) => void;
   onOpenHit: (h: SearchHit) => void;
   onTab: (t: ProjectTab) => void;
+  onOpenPage: (id: string) => void;
 }) {
   const { t, fmt } = useI18n();
   const [related, setRelated] = useState<SearchHit[] | null>(null);
@@ -190,6 +195,53 @@ export function ProjectOverview({
           )}
         </section>
       </div>
+
+      <section className="card">
+        <div className="subsection-head">
+          <h3>
+            <Lightbulb size={15} /> {t("proj.ideaPages")}
+          </h3>
+          <button className="link small" onClick={() => onTab("notebook")}>
+            {t("proj.openNotebook")}
+          </button>
+        </div>
+        {(() => {
+          const ideaPages = pages.filter((p) => p.type === "page" && p.status);
+          const exps = pages
+            .filter((p) => p.type === "experiment" && p.exp)
+            .sort((a, b) => (b.exp!.date || "").localeCompare(a.exp!.date || ""))
+            .slice(0, 6);
+          if (!ideaPages.length && !exps.length) return <p className="muted small">{t("proj.ideaPagesNone")}</p>;
+          return (
+            <div className="proj-ideas-grid">
+              {(["idea", "active", "verified", "dropped"] as const).map((st) => {
+                const list = ideaPages.filter((p) => p.status === st);
+                if (!list.length) return null;
+                return (
+                  <div key={st} className="proj-idea-col">
+                    <span className={`page-dot ${st}`} /> <b className="small">{t(`nb.status.${st}` as TKey)}</b>
+                    {list.map((p) => (
+                      <button key={p.id} className="proj-idea-item" onClick={() => onOpenPage(p.id)}>
+                        {p.icon || "💡"} {p.title || t("nb.untitled")}
+                      </button>
+                    ))}
+                  </div>
+                );
+              })}
+              {exps.length > 0 && (
+                <div className="proj-idea-col">
+                  <FlaskConical size={13} /> <b className="small">{t("proj.recentExperiments")}</b>
+                  {exps.map((p) => (
+                    <button key={p.id} className="proj-idea-item" onClick={() => onOpenPage(p.id)}>
+                      <i className={`exp-dot ${p.exp!.status}`} /> {p.title || t("nb.untitled")} <span className="muted small">{p.exp!.date}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+      </section>
 
       <section className="card">
         <h3>
@@ -294,192 +346,6 @@ export function ProjectPapers({
           </ul>
         )}
       </section>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- ideas / brainstorming
-
-const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
-
-async function buildContext(project: Project, cards: Card[], papers: PaperMeta[], notes: string, others: Project[]): Promise<string> {
-  const lines: string[] = [];
-  lines.push(`# Project: ${project.name}`);
-  if (project.question) lines.push(`Research question / direction: ${project.question}`);
-  if (project.description) lines.push(`Description: ${project.description}`);
-  if (project.keywords?.length) lines.push(`Keywords: ${project.keywords.join(", ")}`);
-
-  lines.push("", "## Board (progress)");
-  for (const col of project.columns) {
-    const list = cards.filter((c) => c.column === col.id);
-    if (!list.length) continue;
-    lines.push(`### ${col.name}`);
-    for (const c of list.slice(0, 25)) {
-      lines.push(`- ${c.title}${c.due ? ` (due ${c.due})` : ""}${c.body.trim() ? ` — ${cut(c.body.trim().replace(/\s+/g, " "), 200)}` : ""}`);
-    }
-  }
-
-  const ids = projectPaperIds(project, cards).slice(0, 15);
-  const linked = papers.filter((p) => ids.includes(p.id));
-  if (linked.length) {
-    lines.push("", "## Linked papers");
-    const notesList = await Promise.all(linked.map((p) => api.paperNotesRead(p.id).catch(() => null)));
-    linked.forEach((p, i) => {
-      lines.push(`### ${p.title} (${[p.authors.slice(0, 3).join(", "), p.year, p.venue].filter(Boolean).join(", ")}) [${p.status}] id=${p.id}`);
-      if (p.abstract) lines.push(`Abstract: ${cut(p.abstract.replace(/\s+/g, " "), 500)}`);
-      const n = notesList[i];
-      if (n && n.trim()) lines.push(`My notes: ${cut(n.trim().replace(/\s+/g, " "), 700)}`);
-    });
-  }
-
-  if (notes.trim()) lines.push("", "## My research notes so far", cut(notes.trim(), 3500));
-
-  const related = await relatedHits(project, 12);
-  if (related.length) {
-    lines.push("", "## Related past work found in Kero (journal, papers, other projects)");
-    for (const h of related) lines.push(`- [${h.kind}] ${h.title}: ${cut(strip(h.snippet).replace(/\s+/g, " "), 220)}`);
-  }
-
-  const rest = others.filter((o) => o.id !== project.id).slice(0, 10);
-  if (rest.length) {
-    lines.push("", "## My other projects");
-    for (const o of rest) lines.push(`- ${o.name}${o.archived ? " (archived)" : ""}${o.question || o.description ? `: ${cut(o.question || o.description, 160)}` : ""}`);
-  }
-  return cut(lines.join("\n"), 22000);
-}
-
-export function ProjectIdeas({
-  project,
-  cards,
-  papers,
-  projects,
-  aiReady,
-  onOpenSettings,
-}: {
-  project: Project;
-  cards: Card[];
-  papers: PaperMeta[];
-  projects: Project[];
-  aiReady: boolean;
-  onOpenSettings: () => void;
-}) {
-  const { t } = useI18n();
-  const [notes, setNotes] = useState<string | null>(null);
-  const [docKey, setDocKey] = useState(0);
-  const [saving, setSaving] = useState<"idle" | "saving" | "saved">("idle");
-  const [error, setError] = useState<string | null>(null);
-  const [ai, setAi] = useState<"brainstorm" | "connect" | null>(null);
-  const timer = useRef<number | undefined>(undefined);
-  const latest = useRef("");
-
-  useEffect(() => {
-    let alive = true;
-    setNotes(null);
-    api
-      .projectNotesRead(project.id)
-      .then((n) => {
-        if (!alive) return;
-        latest.current = n;
-        setNotes(n);
-        setDocKey((k) => k + 1);
-      })
-      .catch((e) => alive && setError(errorText(e)));
-    return () => {
-      alive = false;
-    };
-  }, [project.id]);
-
-  const save = useCallback(
-    (text: string) => {
-      latest.current = text;
-      setSaving("saving");
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => {
-        api
-          .projectNotesWrite(project.id, latest.current)
-          .then(() => setSaving("saved"))
-          .catch((e) => setError(errorText(e)));
-      }, 700);
-    },
-    [project.id],
-  );
-
-  // Flush pending edits when leaving the tab or project.
-  useEffect(
-    () => () => {
-      if (timer.current) {
-        window.clearTimeout(timer.current);
-        void api.projectNotesWrite(project.id, latest.current).catch(() => {});
-      }
-    },
-    [project.id],
-  );
-
-  const append = (title: string, text: string) => {
-    const next = `${latest.current.trimEnd()}${latest.current.trim() ? "\n\n" : ""}## ${ymd(new Date())} · ${title}\n\n${text.trim()}\n`;
-    setNotes(next);
-    setDocKey((k) => k + 1);
-    save(next);
-    setAi(null);
-  };
-
-  const prompts = useMemo(
-    () => ({
-      brainstorm: { title: t("proj.ai.brainstorm"), prompt: t("proj.ai.brainstormPrompt") },
-      connect: { title: t("proj.ai.connect"), prompt: t("proj.ai.connectPrompt") },
-    }),
-    [t],
-  );
-
-  return (
-    <div className="proj-pane proj-ideas">
-      <section className="card">
-        <div className="subsection-head">
-          <h3>
-            <Lightbulb size={15} /> {t("proj.ideasTitle")}
-          </h3>
-          <span className="muted small">{saving === "saving" ? t("save.saving") : saving === "saved" ? t("save.saved") : ""}</span>
-        </div>
-        <p className="muted small">{t("proj.ideasHint")}</p>
-        <div className="inline-row">
-          <button className="btn" onClick={() => setAi("brainstorm")} disabled={!aiReady}>
-            <Sparkles size={14} /> {t("proj.ai.brainstorm")}
-          </button>
-          <button className="btn" onClick={() => setAi("connect")} disabled={!aiReady}>
-            <History size={14} /> {t("proj.ai.connect")}
-          </button>
-          {!aiReady && (
-            <button className="link small" onClick={onOpenSettings}>
-              {t("ai.needKey")}
-            </button>
-          )}
-        </div>
-        {error && <div className="banner error pre">{error}</div>}
-        {notes === null ? (
-          <p className="muted small">
-            <Loader2 size={13} className="spin" /> {t("common.loading")}
-          </p>
-        ) : (
-          <div className="proj-notes">
-            <MarkdownEditor docKey={`${project.id}-${docKey}`} value={notes} onChange={save} placeholder={t("proj.ideasPh")} />
-          </div>
-        )}
-      </section>
-      {ai && (
-        <AiDraftModal
-          title={prompts[ai].title}
-          build={async () => ({
-            prompt: prompts[ai].prompt,
-            context: await buildContext(project, cards, papers, latest.current, projects),
-            tools: true,
-          })}
-          actions={[
-            { label: t("proj.ai.append"), primary: true, onClick: (text) => append(prompts[ai].title, text) },
-            { label: t("common.copy"), onClick: (text) => void navigator.clipboard?.writeText(text) },
-          ]}
-          onClose={() => setAi(null)}
-        />
-      )}
     </div>
   );
 }

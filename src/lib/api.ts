@@ -1,9 +1,10 @@
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type {
   AiChatInput,
   BriefData,
   BulkPatch,
+  Backlink,
   CrashReport,
   AccountStatus,
   AddAccountInput,
@@ -105,6 +106,22 @@ export interface Api {
   projectSave(project: Project): Promise<void>;
   projectDelete(id: string): Promise<void>;
   projectNotesRead(id: string): Promise<string>;
+  assetWrite(dir: string, name: string, base64: string): Promise<string>;
+  fileReadBase64(path: string): Promise<string>;
+  paperBacklinks(id: string): Promise<Backlink[]>;
+  dataRead(rel: string): Promise<string>;
+  dataWrite(rel: string, content: string): Promise<void>;
+  dataAppend(rel: string, line: string): Promise<void>;
+  cacheRead(name: string): Promise<string>;
+  cacheWrite(name: string, content: string): Promise<void>;
+  researchFetch(url: string, apiKey?: string): Promise<string>;
+  notify(title: string, body: string): Promise<void>;
+  trayStatus(text: string): Promise<void>;
+  audioList(dir: string): Promise<{ name: string; path: string }[]>;
+  onQuickCapture(cb: () => void): Promise<Unlisten>;
+  /** URL the web view can load for a local file (images, music). */
+  fileUrl(path: string): string;
+  pickImages(title: string): Promise<string[]>;
   projectNotesWrite(id: string, content: string): Promise<void>;
   submissionFiles(id: string): Promise<FileEntry[]>;
   submissionAttach(id: string, paths: string[]): Promise<void>;
@@ -245,6 +262,26 @@ const tauriApi: Api = {
   projectSave: (project) => invoke("project_save", { project }),
   projectDelete: (id) => invoke("project_delete", { id }),
   projectNotesRead: (id) => invoke("project_notes_read", { id }),
+  assetWrite: (dir, name, base64) => invoke("asset_write", { dir, name, data: base64 }),
+  fileReadBase64: (path) => invoke("file_read_base64", { path }),
+  paperBacklinks: (id) => invoke("paper_backlinks", { id }),
+  dataRead: (rel) => invoke("data_read", { rel }),
+  dataWrite: (rel, content) => invoke("data_write", { rel, content }),
+  dataAppend: (rel, line) => invoke("data_append", { rel, line }),
+  cacheRead: (name) => invoke("cache_read", { name }),
+  cacheWrite: (name, content) => invoke("cache_write", { name, content }),
+  researchFetch: (url, apiKey) => invoke("research_fetch", { url, apiKey: apiKey ?? null }),
+  notify: (title, body) => invoke("notify", { title, body }),
+  trayStatus: (text) => invoke("tray_status", { text }),
+  audioList: (dir) => invoke("audio_list", { dir }),
+  onQuickCapture: (cb) => listen("quick-capture", () => cb()),
+  fileUrl: (path) => convertFileSrc(path),
+  pickImages: async (title) => {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const res = await open({ multiple: true, title, filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp", "heic"] }] });
+    if (!res) return [];
+    return Array.isArray(res) ? res : [res];
+  },
   projectNotesWrite: (id, content) => invoke("project_notes_write", { id, content }),
   submissionFiles: (id) => invoke("submission_files", { id }),
   submissionAttach: (id, paths) => invoke("submission_attach", { id, paths }),

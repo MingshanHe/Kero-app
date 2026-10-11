@@ -55,6 +55,7 @@ if (typeof location !== "undefined" && /[?&]beta=1/.test(location.search)) {
 }
 
 const projectNotes: Record<string, string> = {};
+const dataFiles: Record<string, string> = {};
 
 const mockLatest = {
   version: "0.7.1",
@@ -403,6 +404,23 @@ export const mockApi: Api = {
   projectSave: async (p) => void (projects = [...projects.filter((x) => x.id !== p.id), p]),
   projectDelete: async (id) => void (projects = projects.filter((x) => x.id !== id)),
   projectNotesRead: async (id) => delay(projectNotes[id] ?? ""),
+  assetWrite: async (_dir, name) => delay(`assets/${name}`),
+  fileReadBase64: async () => "",
+  paperBacklinks: async () => delay([]),
+  dataRead: async (rel) => delay(dataFiles[rel] ?? ""),
+  dataWrite: async (rel, content) => void (dataFiles[rel] = content),
+  dataAppend: async (rel, line) => void (dataFiles[rel] = (dataFiles[rel] ?? "") + line + "\n"),
+  cacheRead: async (name) => delay(dataFiles[`cache:${name}`] ?? ""),
+  cacheWrite: async (name, content) => void (dataFiles[`cache:${name}`] = content),
+  researchFetch: async () => {
+    throw "（预览模式）不能联网获取";
+  },
+  notify: async (title, body) => void console.info("[notify]", title, body),
+  trayStatus: async () => {},
+  audioList: async () => delay([]),
+  onQuickCapture: async () => () => {},
+  fileUrl: (path) => path,
+  pickImages: async () => [],
   projectNotesWrite: async (id, content) => void (projectNotes[id] = content),
   submissionFiles: async (id) => delay(id === "s-ral" ? [{ name: "manuscript_v2.pdf", size: 2400000, modified: new Date().toISOString() }, { name: "response_letter.docx", size: 38000, modified: new Date(now - 86400e3).toISOString() }] : []),
   submissionAttach: async () => {},

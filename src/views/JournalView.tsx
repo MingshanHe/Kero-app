@@ -10,6 +10,7 @@ import { fromYmd, hm, journalRel, parseEventTime, weekDays, weekKey, weeklyRel, 
 import type { AppInfo, CalEvent, ConflictFile, DayDoc, JumpTarget } from "../lib/types";
 import { statusLabel, useVaultDoc } from "../lib/useVaultDoc";
 import { useI18n } from "../i18n";
+import { ReviewPane } from "./ReviewView";
 
 interface Props {
   info: AppInfo;
@@ -19,7 +20,7 @@ interface Props {
 
 export function JournalView({ info, jump, onOpenSettings }: Props) {
   const { t } = useI18n();
-  const [mode, setMode] = useState<"daily" | "weekly">("daily");
+  const [mode, setMode] = useState<"daily" | "weekly" | "review">("daily");
   const [selected, setSelected] = useState(() => startOfDay(new Date()));
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [marked, setMarked] = useState<Set<string>>(new Set());
@@ -44,7 +45,16 @@ export function JournalView({ info, jump, onOpenSettings }: Props) {
   }, [refreshMarked]);
 
   useEffect(() => {
-    if (!jump || jump.kind === "paper") return;
+    if (!jump) return;
+    if (jump.kind === "review") {
+      const [y, m] = jump.key.split("-").map(Number);
+      const d = new Date(y, (m || 1) - 1, 1);
+      setMode("review");
+      setSelected(d);
+      setMonth(startOfMonth(d));
+      return;
+    }
+    if (jump.kind !== "journal" && jump.kind !== "weekly") return;
     const d = jump.kind === "journal" ? fromYmd(jump.key) : weekStartFromKey(jump.key);
     setMode(jump.kind === "journal" ? "daily" : "weekly");
     setSelected(d);
@@ -66,6 +76,9 @@ export function JournalView({ info, jump, onOpenSettings }: Props) {
           </button>
           <button className={mode === "weekly" ? "on" : ""} onClick={() => setMode("weekly")}>
             {t("journal.weekly")}
+          </button>
+          <button className={mode === "review" ? "on" : ""} onClick={() => setMode("review")}>
+            {t("review.tab")}
           </button>
         </div>
         <MiniCalendar
@@ -90,7 +103,9 @@ export function JournalView({ info, jump, onOpenSettings }: Props) {
         <DayEvents date={selected} info={info} onOpenSettings={onOpenSettings} />
       </aside>
       <section className="journal-main">
-        {mode === "daily" ? (
+        {mode === "review" ? (
+          <ReviewPane anchor={month} aiReady={info.ai.hasKey} />
+        ) : mode === "daily" ? (
           <DailyPane date={ymd(selected)} onEntriesChanged={refreshMarked} aiReady={info.ai.hasKey} />
         ) : (
           <WeeklyPane

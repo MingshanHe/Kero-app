@@ -1,3 +1,25 @@
+## Kero 0.8.0 — research workbench
+
+**中文**
+- **项目笔记本**：像 OneNote 一样的页面树，子页面无限嵌套、拖动排序、图标和状态（想法 / 进行中 / 已验证 / 放弃）；可以粘贴图片；`@` 引用文献或某条高亮（点击直接跳到阅读器对应位置），`[[` 链接页面、日报、卡片和灵感，自动显示反向链接；`/` 命令菜单；页面 AI（头脑风暴、展开、挑刺、相关文献、实验步骤）。旧的项目笔记会自动迁移成第一页。
+- **实验记录本**：「实验」页面带结构化字段（目标、状态、日期、参数、数据、代码版本、结果、结论）；项目里新增「实验」标签页，可筛选、排序，并对比 2~3 个实验的差异。
+- **灵感**：侧边栏新增「灵感」，随时按 ⌘⇧I / Ctrl+Shift+I（或托盘菜单）记录；按状态分栏管理，AI 展开 / 挑刺 / 查找已有工作，一键转为项目页面；「今天」页每天帮你重温一个灵感。
+- **专注计时**：番茄钟可以绑定项目和目标，内置白噪音、雨声、海浪、咖啡馆等声音，也可以播放本地音乐文件夹；结束后记录到日报，菜单栏 / 托盘显示倒计时，附每周统计。
+- **新论文追踪**：按关键词、作者、arXiv 分类或「引用了库里某篇文献」订阅，每天自动检查 arXiv 和 Semantic Scholar，一键加入文献库。
+- **文献关系图**：获取库里文献的参考文献，画出引用网络，找出被你多篇文献共同引用、但还没读的关键论文。
+- **研究回顾**：日报里新增「回顾」，按月 / 年统计写日报天数、专注时长、文献、实验、灵感和完成的任务，附活跃度热力图和时间线，可以用 AI 生成回顾并保存；月底会在「今天」页提醒。
+
+**English**
+- **Project notebook** — a OneNote-style page tree with unlimited sub-pages, drag ordering, icons and statuses; paste images; `@` cites a paper or a specific highlight (click to jump to it in the reader), `[[` links pages, journal days, cards and ideas with backlinks; `/` command menu; page AI (brainstorm, expand, critique, related papers, experiment steps).
+- **Experiment log** — experiment pages with goal, status, date, parameters, data, code version, result and conclusion; an Experiments tab to filter, sort and compare 2–3 runs.
+- **Ideas** — capture anytime with ⌘⇧I / Ctrl+Shift+I or the tray menu; AI expand / critique / prior work; promote to a project page; one idea resurfaces on Today each day.
+- **Focus timer** — pomodoro tied to a project, built-in noise / rain / waves / café sounds or a local music folder, logged to the journal, countdown in the menu bar / tray.
+- **New-paper tracking** — subscribe to keywords, authors, arXiv categories or papers citing one in your library; checked daily via arXiv and Semantic Scholar.
+- **Citation graph** — references of your papers drawn as a network, plus key papers several of them cite that you haven't read.
+- **Research review** — monthly / yearly stats, heatmap and timeline in Journal → Review, with an AI summary saved to `reviews/`.
+
+**日本語**：プロジェクトノート（OneNote 風のページツリー、画像、@ で文献・ハイライトを引用、[[ リンクとバックリンク、/ コマンド、ページ AI）、実験ノートと比較、アイデア（⌘⇧I / Ctrl+Shift+I で記録）、集中タイマー（環境音・ローカル音楽）、新着論文の追跡、引用グラフ、研究の振り返りを追加しました。
+
 ## Kero 0.7.1
 
 - **Multiple Google accounts** — each account keeps the OAuth client it signed in with, Settings → Accounts checks every account and explains what's wrong, with a one-click “Sign in again”; school or work accounts can use their own OAuth client.

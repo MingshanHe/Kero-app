@@ -5,7 +5,11 @@ import { cardsDir, daysUntil, fromCard, newId, toCard } from "../../lib/records"
 import type { AppInfo, Card, JumpTarget, PaperMeta, Project, SearchHit } from "../../lib/types";
 import { useI18n } from "../../i18n";
 import { CardModal } from "./CardModal";
-import { ProjectIdeas, ProjectOverview, ProjectPapers, ProjectTabsBar, projectPaperIds, type ProjectTab } from "./ProjectTabs";
+import { ProjectOverview, ProjectPapers, ProjectTabsBar, projectPaperIds, type ProjectTab } from "./ProjectTabs";
+import { ProjectNotebook } from "./ProjectNotebook";
+import { ProjectExperiments } from "./ProjectExperiments";
+import { usePages } from "./usePages";
+import type { KeroLink } from "../../lib/notebook";
 
 const PROJECT_COLORS = ["#2a9d6a", "#3b6fe0", "#7c5ce0", "#e07a2e", "#d6458f", "#1597a5", "#5f6b7a"];
 
@@ -30,14 +34,17 @@ export function ProjectsView({
   jump,
   onOpenHit,
   onOpenSettings,
+  onOpenLink,
 }: {
   info: AppInfo;
   jump: JumpTarget | null;
   onOpenHit: (h: SearchHit) => void;
   onOpenSettings: () => void;
+  onOpenLink: (link: KeroLink) => void;
 }) {
   const { t } = useI18n();
   const [tab, setTab] = useState<ProjectTab>("overview");
+  const [pageId, setPageId] = useState<string | null>(null);
   const [papers, setPapers] = useState<PaperMeta[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectId, setProjectId] = useState<string | null>(null);
@@ -52,6 +59,11 @@ export function ProjectsView({
   const dragRef = useRef<Drag | null>(null);
   const colRefs = useRef(new Map<string, HTMLDivElement>());
   const project = projects.find((p) => p.id === projectId) ?? null;
+  const nb = usePages(projectId, t("nb.firstPage"));
+  const openPage = useCallback((id: string) => {
+    setPageId(id);
+    setTab("notebook");
+  }, []);
 
   const loadProjects = useCallback(async () => {
     try {
@@ -96,6 +108,11 @@ export function ProjectsView({
       setTab("board");
     } else if (jump.kind === "project") {
       setProjectId(jump.key);
+    } else if (jump.kind === "page") {
+      const [pid, id] = jump.key.split("/");
+      setProjectId(pid);
+      setPageId(id);
+      setTab("notebook");
     }
   }, [jump]);
 
@@ -453,10 +470,47 @@ export function ProjectsView({
             <ProjectTabsBar
               tab={tab}
               onTab={setTab}
-              counts={{ board: cards.length, papers: projectPaperIds(project, cards).length }}
+              counts={{
+                board: cards.length,
+                papers: projectPaperIds(project, cards).length,
+                notebook: nb.pages.filter((p) => p.type === "page").length,
+                experiments: nb.pages.filter((p) => p.type === "experiment").length,
+              }}
             />
             {tab === "overview" && (
-              <ProjectOverview project={project} cards={cards} papers={papers} onSave={saveProject} onOpenHit={onOpenHit} onTab={setTab} />
+              <ProjectOverview
+                project={project}
+                cards={cards}
+                papers={papers}
+                pages={nb.pages}
+                onSave={saveProject}
+                onOpenHit={onOpenHit}
+                onTab={setTab}
+                onOpenPage={openPage}
+              />
+            )}
+            {tab === "notebook" && (
+              <ProjectNotebook
+                project={project}
+                cards={cards}
+                papers={papers}
+                nb={nb}
+                dataDir={info.dataDir ?? ""}
+                aiReady={info.ai.hasKey}
+                selected={pageId}
+                onSelect={setPageId}
+                onOpenLink={onOpenLink}
+                onOpenSettings={onOpenSettings}
+              />
+            )}
+            {tab === "experiments" && (
+              <ProjectExperiments
+                pages={nb.pages}
+                onOpen={openPage}
+                onNew={() => {
+                  void nb.create({ type: "experiment", title: t("exp.newTitle") }).then((p) => openPage(p.id));
+                }}
+              />
             )}
             {tab === "papers" && (
               <ProjectPapers
@@ -465,16 +519,6 @@ export function ProjectsView({
                 papers={papers}
                 onSave={saveProject}
                 onOpenPaper={(id) => onOpenHit({ kind: "paper", key: id, title: "", path: "", snippet: "" })}
-              />
-            )}
-            {tab === "ideas" && (
-              <ProjectIdeas
-                project={project}
-                cards={cards}
-                papers={papers}
-                projects={projects}
-                aiReady={info.ai.hasKey}
-                onOpenSettings={onOpenSettings}
               />
             )}
             {tab === "board" && (

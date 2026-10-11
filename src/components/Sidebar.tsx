@@ -1,8 +1,9 @@
-import { ArrowDownCircle, BookOpen, CalendarDays, Cloud, CloudOff, KanbanSquare, KeyRound, Loader2, Mail, MessageSquarePlus, NotebookPen, Search, Send, Settings, Sparkles, Sun } from "lucide-react";
+import { ArrowDownCircle, Lightbulb, BookOpen, CalendarDays, Cloud, CloudOff, KanbanSquare, KeyRound, Loader2, Mail, MessageSquarePlus, NotebookPen, Search, Send, Settings, Sparkles, Sun } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import type { LatestRelease, LicenseStatus, SyncStatus, ViewId } from "../lib/types";
 import { isMac } from "../lib/api";
 import { useI18n, type TKey } from "../i18n";
+import { FocusTimer } from "./FocusTimer";
 
 interface Props {
   view: ViewId;
@@ -26,6 +27,7 @@ const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }
   { id: "library", label: "nav.library", icon: BookOpen },
   { id: "mail", label: "nav.mail", icon: Mail },
   { id: "projects", label: "nav.projects", icon: KanbanSquare },
+  { id: "ideas", label: "nav.ideas", icon: Lightbulb },
   { id: "submissions", label: "nav.submissions", icon: Send },
 ];
 
@@ -63,6 +65,7 @@ export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, 
         ))}
       </nav>
       <div className="sidebar-foot">
+        <FocusTimer />
         {update && (
           <button className="nav-item update-item" onClick={onUpdate}>
             <ArrowDownCircle size={17} />

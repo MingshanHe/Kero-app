@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { BookOpen, ClipboardCopy, FileUp, Folder, FolderOpen, Loader2, Plus, Search, Star, Trash2, X } from "lucide-react";
+import { BookOpen, Lightbulb, NotebookPen, ClipboardCopy, FileUp, Folder, FolderOpen, Loader2, Plus, Search, Star, Trash2, X } from "lucide-react";
 import { api, errorText, isMac } from "../../lib/api";
 import { toBibtex } from "../../lib/bibtex";
-import type { Collection, PaperMeta } from "../../lib/types";
+import type { Backlink, Collection, PaperMeta } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
 import { CollectionMenu, Popover } from "./CollectionMenu";
+import { openKeroHref } from "../../lib/notebook";
 
 export const STATUS_LABEL: Record<string, TKey> = {
   unread: "lib.status.unread",
@@ -299,6 +300,7 @@ export function PaperDetails({ paper, collections, onChange, onOpen, onDeleted, 
       </div>
 
       <TagEditor tags={draft.tags} onChange={(tags) => commit({ tags })} />
+      <PaperBacklinks id={paper.id} />
 
 
       <label className="field">
@@ -344,6 +346,40 @@ function TagEditor({ tags, onChange }: { tags: string[]; onChange: (t: string[])
           }}
           onBlur={add}
         />
+      </div>
+    </div>
+  );
+}
+
+/** Notebook pages and ideas that cite this paper. Clicking one opens it (handled by the app shell). */
+function PaperBacklinks({ id }: { id: string }) {
+  const { t } = useI18n();
+  const [links, setLinks] = useState<Backlink[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setLinks(null);
+    api
+      .paperBacklinks(id)
+      .then((l) => alive && setLinks(l))
+      .catch(() => alive && setLinks([]));
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+  if (!links || links.length === 0) return null;
+  return (
+    <div className="field">
+      <span>{t("lib.citedIn", { n: links.length })}</span>
+      <div className="backlinks">
+        {links.map((b) => (
+          <button
+            key={`${b.kind}:${b.key}`}
+            className="backlink"
+            onClick={() => openKeroHref(b.kind === "page" ? `kero://page/${b.key}` : `kero://idea/${b.key}`)}
+          >
+            {b.kind === "page" ? <NotebookPen size={12} /> : <Lightbulb size={12} />} {b.title || "…"}
+          </button>
+        ))}
       </div>
     </div>
   );

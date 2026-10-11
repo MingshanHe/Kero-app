@@ -4,7 +4,8 @@ import { api, errorText } from "../lib/api";
 import { runAi, type AiRun } from "../lib/ai";
 import { hm, parseEventTime, ymd } from "../lib/dates";
 import { daysUntil } from "../lib/records";
-import type { AppInfo, BriefData, ViewId } from "../lib/types";
+import type { AppInfo, BriefData, JumpTarget, ViewId } from "../lib/types";
+import { TodayResearch } from "./TodayResearch";
 import { useI18n } from "../i18n";
 import { MarkdownEditor } from "../components/MarkdownEditor";
 import { STATUS_KEY } from "./submissions/SubmissionsView";
@@ -13,6 +14,7 @@ interface Props {
   info: AppInfo;
   onNavigate: (v: ViewId) => void;
   onOpenSettings: () => void;
+  onGo: (view: ViewId, jump?: { kind: JumpTarget["kind"]; key: string }) => void;
 }
 
 export function briefContext(b: BriefData): string {
@@ -39,7 +41,7 @@ export function briefContext(b: BriefData): string {
   return lines.join("\n");
 }
 
-export function TodayView({ info, onNavigate, onOpenSettings }: Props) {
+export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
   const { t, fmt } = useI18n();
   const today = ymd(new Date());
   const [data, setData] = useState<BriefData | null>(null);
@@ -148,6 +150,8 @@ export function TodayView({ info, onNavigate, onOpenSettings }: Props) {
             !briefBusy && <p className="muted small">{info.ai.hasKey ? t("today.briefHint") : t("ai.needKey")}</p>
           )}
         </section>
+
+        <TodayResearch go={onGo} />
 
         {data && (
           <div className="today-grid">

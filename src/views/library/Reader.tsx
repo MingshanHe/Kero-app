@@ -18,6 +18,8 @@ interface Props {
   onDeleted: () => void;
   aiReady: boolean;
   onOpenSettings: () => void;
+  /** Open at a page or highlight (links from notebook pages). */
+  initial?: { page?: number; highlight?: string; nonce: number } | null;
 }
 
 type Tab = "highlights" | "notes" | "info" | "ai";
@@ -27,7 +29,7 @@ function newId() {
   return `h${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export function Reader({ paper, collections, onBack, onChange, onDeleted, aiReady, onOpenSettings }: Props) {
+export function Reader({ paper, collections, onBack, onChange, onDeleted, aiReady, onOpenSettings, initial }: Props) {
   const { t } = useI18n();
   const [data, setData] = useState<ArrayBuffer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -148,6 +150,23 @@ export function Reader({ paper, collections, onBack, onChange, onDeleted, aiRead
     setActiveId(h.id);
     setTarget({ page: h.page, y: h.rects[0]?.y ?? 0, nonce: Date.now() });
   };
+
+  // Jump requested by a kero:// link once the PDF and highlights are loaded.
+  const initialDone = useRef<number | null>(null);
+  const annLoaded = annSaved.current !== "" || ann.highlights.length > 0;
+  useEffect(() => {
+    if (!initial || !data || initialDone.current === initial.nonce) return;
+    const h = initial.highlight ? ann.highlights.find((x) => x.id === initial.highlight) : undefined;
+    if (initial.highlight && !h && !annLoaded) return; // wait for annotations
+    initialDone.current = initial.nonce;
+    if (h) {
+      setActiveId(h.id);
+      setTab("highlights");
+      setTarget({ page: h.page, y: h.rects[0]?.y ?? 0, nonce: Date.now() });
+    } else if (initial.page) {
+      setTarget({ page: initial.page, nonce: Date.now() });
+    }
+  }, [initial, data, ann.highlights, annLoaded]);
 
   const zoomStep = (dir: 1 | -1) => {
     const cur = zoom === "fit" ? info.scale : zoom;

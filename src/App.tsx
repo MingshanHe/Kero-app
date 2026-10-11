@@ -4,7 +4,7 @@ import { SearchPalette } from "./components/SearchPalette";
 import { api, errorText, isMac, isTauri } from "./lib/api";
 import type { AppInfo, CrashReport, JumpTarget, LatestRelease, SearchHit, SyncStatus, ViewId } from "./lib/types";
 import { PrefsProvider } from "./lib/prefs";
-import { I18nProvider } from "./i18n";
+import { I18nProvider, useI18n } from "./i18n";
 import { JournalView } from "./views/JournalView";
 import { CalendarView } from "./views/CalendarView";
 import { SettingsView, type Section } from "./views/SettingsView";
@@ -20,6 +20,9 @@ import { FeedbackModal } from "./components/FeedbackModal";
 import { CrashNotice } from "./components/CrashNotice";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { BetaGate } from "./components/BetaGate";
+import { IdeasView } from "./views/ideas/IdeasView";
+import { QuickCapture } from "./components/QuickCapture";
+import { parseKeroLink, type KeroLink } from "./lib/notebook";
 
 export default function App() {
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -56,6 +59,7 @@ export default function App() {
 }
 
 function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo) => void; startView: ViewId }) {
+  const { t } = useI18n();
   const [view, setView] = useState<ViewId>(startView);
   const [searchOpen, setSearchOpen] = useState(false);
   const [jump, setJump] = useState<JumpTarget | null>(null);
@@ -68,6 +72,56 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
   const [feedback, setFeedback] = useState<{ kind?: "bug" | "feature" | "other"; title?: string; body?: () => Promise<string> } | null>(null);
   const openFeedback = useCallback(() => setFeedback({}), []);
   const [crash, setCrash] = useState<CrashReport | null>(null);
+  const [capture, setCapture] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const go = useCallback((v: ViewId, j?: { kind: JumpTarget["kind"]; key: string }) => {
+    setView(v);
+    if (j) setJump({ ...j, nonce: Date.now() });
+  }, []);
+
+  /** Open a kero:// link (papers, notebook pages, journal days, cards, ideas). */
+  const openKero = useCallback(
+    (link: KeroLink) => {
+      if (link.kind === "paper") {
+        const frag = [link.page ? `page=${link.page}` : "", link.highlight ? `h=${link.highlight}` : ""].filter(Boolean).join("&");
+        go("library", { kind: "paper", key: frag ? `${link.key}#${frag}` : link.key });
+      } else if (link.kind === "page") go("projects", { kind: "page", key: link.key });
+      else if (link.kind === "card") go("projects", { kind: "card", key: link.key });
+      else if (link.kind === "project") go("projects", { kind: "project", key: link.key });
+      else if (link.kind === "journal") go("journal", { kind: "journal", key: link.key });
+      else if (link.kind === "idea") go("ideas", { kind: "idea", key: link.key });
+    },
+    [go],
+  );
+
+  // Links clicked in places without an onOpenLink prop (paper details, etc.).
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const href = (e as CustomEvent<string>).detail;
+      const link = typeof href === "string" ? parseKeroLink(href) : null;
+      if (link) openKero(link);
+    };
+    window.addEventListener("kero-open", onOpen);
+    return () => window.removeEventListener("kero-open", onOpen);
+  }, [openKero]);
+
+  // Global idea capture (⌘⇧I / Ctrl+Shift+I, tray menu).
+  useEffect(() => {
+    let un: (() => void) | undefined;
+    let alive = true;
+    api.onQuickCapture(() => setCapture(true)).then((u) => (alive ? (un = u) : u()));
+    return () => {
+      alive = false;
+      un?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), 3500);
+    return () => window.clearTimeout(id);
+  }, [toast]);
 
   // Did Kero end unexpectedly last time? Offer a pre-filled bug report.
   useEffect(() => {
@@ -167,6 +221,15 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
     } else if (hit.kind === "submission") {
       setView("submissions");
       setJump({ kind: "submission", key: hit.key, nonce });
+    } else if (hit.kind === "page") {
+      setView("projects");
+      setJump({ kind: "page", key: hit.key, nonce });
+    } else if (hit.kind === "idea") {
+      setView("ideas");
+      setJump({ kind: "idea", key: hit.key, nonce });
+    } else if (hit.kind === "review") {
+      setView("journal");
+      setJump({ kind: "review", key: hit.key, nonce });
     } else {
       setView("journal");
       setJump({ kind: hit.kind === "weekly" ? "weekly" : "journal", key: hit.key, nonce });
@@ -202,7 +265,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
       />
       <main className="main">
         <ErrorBoundary name={`view:${view}`} key={view}>
-        {view === "today" && <TodayView info={info} onNavigate={setView} onOpenSettings={openSettings} />}
+        {view === "today" && <TodayView info={info} onNavigate={setView} onOpenSettings={openSettings} onGo={go} />}
         {view === "journal" && <JournalView info={info} jump={jump} onOpenSettings={openSettings} />}
         {view === "calendar" && <CalendarView info={info} onInfo={onInfo} onOpenSettings={openSettings} />}
         {view === "library" && <LibraryView jump={jump} aiReady={info.ai.hasKey} onOpenSettings={openSettings} />}
@@ -210,7 +273,8 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
           <SettingsView info={info} onInfo={onInfo} sync={sync} jump={settingsJump} onUpdate={showUpdate} onFeedback={openFeedback} />
         )}
         {view === "mail" && <MailView info={info} onInfo={onInfo} onOpenSettings={openSettings} />}
-        {view === "projects" && <ProjectsView info={info} jump={jump} onOpenHit={openHit} onOpenSettings={openSettings} />}
+        {view === "projects" && <ProjectsView info={info} jump={jump} onOpenHit={openHit} onOpenSettings={openSettings} onOpenLink={openKero} />}
+        {view === "ideas" && <IdeasView info={info} jump={jump} onOpenLink={openKero} onOpenSettings={openSettings} onCapture={() => setCapture(true)} />}
         {view === "submissions" && <SubmissionsView info={info} jump={jump} />}
         </ErrorBoundary>
       </main>
@@ -244,6 +308,21 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
             setFeedback({ kind: "bug", title: `Crash ${id}`, body: () => api.diagReport(id) });
           }}
         />
+      )}
+      {capture && (
+        <QuickCapture
+          onClose={() => setCapture(false)}
+          onSaved={(idea) => {
+            setCapture(false);
+            setToast(t("idea.captured", { title: idea.title.slice(0, 40) }));
+            if (view === "ideas") setJump({ kind: "idea", key: idea.id, nonce: Date.now() });
+          }}
+        />
+      )}
+      {toast && (
+        <div className="toast" onClick={() => go("ideas")}>
+          {toast}
+        </div>
       )}
       {searchOpen && (
         <SearchPalette

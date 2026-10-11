@@ -1,6 +1,8 @@
 import type { Dict } from "./zh";
+import { ja08 } from "./v08";
 
 export const ja: Dict = {
+  ...ja08,
   "fmt.longDate": "yyyy年M月d日（EEEE）",
   "fmt.month": "yyyy年M月",
   "fmt.monthDay": "M月d日",

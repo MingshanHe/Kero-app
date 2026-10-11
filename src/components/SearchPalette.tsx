@@ -13,6 +13,9 @@ const KIND_LABEL: Record<SearchHit["kind"], TKey> = {
   project: "kind.project",
   card: "kind.card",
   submission: "kind.submission",
+  page: "kind.page",
+  idea: "kind.idea",
+  review: "kind.review",
 };
 
 interface Props {

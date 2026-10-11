@@ -15,6 +15,8 @@ import {
   FolderPlus,
   Library,
   Link2,
+  Network,
+  BellRing,
   Pencil,
   Plus,
   Star,
@@ -32,6 +34,9 @@ import { useI18n, type TKey } from "../../i18n";
 import { mergeLookup, PaperDetails, STATUS_LABEL } from "./PaperDetails";
 import { Reader } from "./Reader";
 import { AddPapersModal, CollectionMenu, MenuItem, Popover } from "./CollectionMenu";
+import { FeedsPane } from "./FeedsPane";
+import { GraphPane } from "./GraphPane";
+import { loadState, newCount } from "../../lib/feeds";
 
 type Menu =
   | { kind: "paper"; x: number; y: number }
@@ -93,6 +98,9 @@ export function LibraryView({
   const suppressClick = useRef(false);
   const groupRef = useRef<Group>("all");
   const [readerId, setReaderId] = useState<string | null>(null);
+  const [readerAt, setReaderAt] = useState<{ page?: number; highlight?: string; nonce: number } | null>(null);
+  const [pane, setPane] = useState<"papers" | "feeds" | "graph">("papers");
+  const [feedNew, setFeedNew] = useState(0);
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -140,13 +148,43 @@ export function LibraryView({
   }, [reload]);
 
   useEffect(() => {
+    void loadState().then((s) => setFeedNew(newCount(s))).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (jump?.kind === "paper") {
+      // "id" or "id#page=3&h=<highlight>" (links from notebook pages).
+      const [id, frag] = jump.key.split("#");
+      setPane("papers");
       setGroup("all");
       setQuery("");
-      setSelectedId(jump.key);
+      setSelectedId(id);
+      if (frag) {
+        const params = new URLSearchParams(frag);
+        const page = Number(params.get("page")) || undefined;
+        const highlight = params.get("h") || undefined;
+        setReaderAt({ page, highlight, nonce: jump.nonce });
+        setReaderId(id);
+      } else {
+        setReaderAt(null);
+        setReaderId(null);
+      }
+    } else if (jump?.kind === "feeds" || jump?.kind === "graph") {
       setReaderId(null);
+      setPane(jump.kind);
     }
   }, [jump, setSelectedId]);
+
+  const openFromPane = useCallback(
+    (id: string) => {
+      setPane("papers");
+      setGroup("all");
+      setQuery("");
+      setSelectedId(id);
+    },
+    [setSelectedId],
+  );
+  const addedFromPane = useCallback((p: PaperMeta) => setPapers((ps) => (ps.some((x) => x.id === p.id) ? ps : [p, ...ps])), []);
 
   useEffect(() => {
     groupRef.current = group;
@@ -507,7 +545,11 @@ export function LibraryView({
       <Reader
         paper={reading}
         collections={collections}
-        onBack={() => setReaderId(null)}
+        onBack={() => {
+          setReaderId(null);
+          setReaderAt(null);
+        }}
+        initial={readerAt}
         aiReady={aiReady}
         onOpenSettings={onOpenSettings}
         onChange={savePaper}
@@ -528,15 +570,33 @@ export function LibraryView({
           {SMART.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
-              className={`lib-group ${group === id ? "active" : ""} ${dropTarget === id ? "drop-hover" : ""}`}
+              className={`lib-group ${pane === "papers" && group === id ? "active" : ""} ${dropTarget === id ? "drop-hover" : ""}`}
               data-drop={id === "favorite" || (STATUSES as readonly string[]).includes(id) ? id : undefined}
-              onClick={() => setGroup(id)}
+              onClick={() => {
+                setPane("papers");
+                setGroup(id);
+              }}
             >
               <Icon size={15} />
               <span>{t(label)}</span>
               <em>{count(id)}</em>
             </button>
           ))}
+        </div>
+
+        <div className="lib-side-head">
+          <span>{t("lib.discover")}</span>
+        </div>
+        <div className="lib-side-section">
+          <button className={`lib-group ${pane === "feeds" ? "active" : ""}`} onClick={() => setPane("feeds")}>
+            <BellRing size={15} />
+            <span>{t("feeds.title")}</span>
+            {feedNew > 0 && <em className="badge-new">{feedNew}</em>}
+          </button>
+          <button className={`lib-group ${pane === "graph" ? "active" : ""}`} onClick={() => setPane("graph")}>
+            <Network size={15} />
+            <span>{t("graph.title")}</span>
+          </button>
         </div>
 
         <div className="lib-side-head">
@@ -567,9 +627,9 @@ export function LibraryView({
             ) : (
               <div
                 key={c.id}
-                className={`lib-group ${group === `c:${c.id}` ? "active" : ""} ${dropTarget === `c:${c.id}` ? "drop-hover" : ""}`}
+                className={`lib-group ${pane === "papers" && group === `c:${c.id}` ? "active" : ""} ${dropTarget === `c:${c.id}` ? "drop-hover" : ""}`}
                 data-drop={`c:${c.id}`}
-                onClick={() => setGroup(`c:${c.id}`)}
+                onClick={() => { setPane("papers"); setGroup(`c:${c.id}`); }}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   setMenu({ kind: "collection", x: e.clientX, y: e.clientY, c });
@@ -625,7 +685,7 @@ export function LibraryView({
             </div>
             <div className="lib-tags">
               {tags.map(([tag, n]) => (
-                <button key={tag} className={`chip ${group === `t:${tag}` ? "on" : ""}`} onClick={() => setGroup(group === `t:${tag}` ? "all" : `t:${tag}`)}>
+                <button key={tag} className={`chip ${group === `t:${tag}` ? "on" : ""}`} onClick={() => { setPane("papers"); setGroup(group === `t:${tag}` ? "all" : `t:${tag}`); }}>
                   <Tag size={11} /> {tag} <em>{n}</em>
                 </button>
               ))}
@@ -634,7 +694,17 @@ export function LibraryView({
         )}
       </aside>
 
-      <section className="lib-main">
+      {pane === "feeds" && (
+        <section className="lib-main">
+          <FeedsPane papers={papers} onAdded={addedFromPane} onOpenPaper={openFromPane} onCount={setFeedNew} />
+        </section>
+      )}
+      {pane === "graph" && (
+        <section className="lib-main">
+          <GraphPane papers={papers} onAdded={addedFromPane} onOpenPaper={openFromPane} />
+        </section>
+      )}
+      <section className="lib-main" hidden={pane !== "papers"}>
         <header className="lib-toolbar" data-tauri-drag-region>
           <input className="lib-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("lib.searchPlaceholder")} />
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="lib-sort">

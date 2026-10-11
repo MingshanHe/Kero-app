@@ -1,0 +1,325 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Coffee, FolderOpen, Music, Pause, Play, SkipForward, Square, Timer, Volume2, X } from "lucide-react";
+import { api } from "../lib/api";
+import {
+  getFocus,
+  minutesByDay,
+  mmss,
+  onSession,
+  pause,
+  remainingMs,
+  resume,
+  sessionsBetween,
+  setConfig,
+  setMusicPaths,
+  setTarget,
+  skip,
+  startBreak,
+  startFocus,
+  stop,
+  useFocus,
+} from "../lib/focus";
+import { listMusic, nowPlaying, skipTrack, SOUNDS, type SoundId } from "../lib/sounds";
+import type { FocusSession, Project } from "../lib/types";
+import { useI18n, type TKey } from "../i18n";
+
+const SOUND_LABEL: Record<SoundId, TKey> = {
+  white: "focus.sound.white",
+  pink: "focus.sound.pink",
+  brown: "focus.sound.brown",
+  rain: "focus.sound.rain",
+  waves: "focus.sound.waves",
+  cafe: "focus.sound.cafe",
+};
+const SOUND_ICON: Record<SoundId, string> = { white: "〰️", pink: "🌫️", brown: "🟤", rain: "🌧️", waves: "🌊", cafe: "☕" };
+const PRESETS = [25, 50, 90];
+
+function ymd(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Sidebar entry: shows the countdown while running and opens the focus panel. */
+export function FocusTimer() {
+  const { t } = useI18n();
+  const s = useFocus();
+  const [open, setOpen] = useState(false);
+  const running = s.phase !== "idle";
+  return (
+    <>
+      <button className={`nav-item focus-item ${running ? `on ${s.phase}` : ""} ${open ? "active" : ""}`} onClick={() => setOpen((o) => !o)}>
+        {s.phase === "break" ? <Coffee size={17} /> : <Timer size={17} />}
+        <span>{running ? `${s.phase === "focus" ? t("focus.focusing") : t("focus.onBreak")} ${mmss(remainingMs(s))}` : t("focus.title")}</span>
+        {running && s.paused && <em className="badge">⏸</em>}
+      </button>
+      {open && <FocusPanel onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+export function FocusPanel({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
+  const s = useFocus();
+  const box = useRef<HTMLDivElement>(null);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [tracks, setTracks] = useState<{ name: string; path: string }[]>([]);
+  const [week, setWeek] = useState<FocusSession[]>([]);
+  const [custom, setCustom] = useState(String(s.config.focusMin));
+  const [, force] = useState(0);
+  const c = s.config;
+  const running = s.phase !== "idle";
+
+  useEffect(() => {
+    api.projectsList().then(setProjects).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      const el = e.target as HTMLElement;
+      if (box.current && !box.current.contains(el) && !el.closest(".focus-item")) onClose();
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  // Local music folder.
+  useEffect(() => {
+    if (!c.musicDir) {
+      setTracks([]);
+      setMusicPaths([]);
+      return;
+    }
+    listMusic(c.musicDir)
+      .then((list) => {
+        setTracks(list);
+        setMusicPaths(list.map((x) => x.path));
+      })
+      .catch(() => setTracks([]));
+  }, [c.musicDir]);
+
+  // This week's minutes.
+  const loadWeek = () => {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(end.getDate() - 6);
+    void sessionsBetween(ymd(start), ymd(end)).then(setWeek);
+  };
+  useEffect(() => {
+    loadWeek();
+    return onSession(() => loadWeek());
+  }, []);
+
+  // Now-playing label refresh.
+  useEffect(() => {
+    if (c.sound !== "music") return;
+    const id = window.setInterval(() => force((x) => x + 1), 3000);
+    return () => window.clearInterval(id);
+  }, [c.sound]);
+
+  const days = useMemo(() => {
+    const byDay = minutesByDay(week);
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date();
+      d.setDate(d.getDate() - 6 + i);
+      const key = ymd(d);
+      return { key, d, min: byDay.get(key) ?? 0 };
+    });
+  }, [week]);
+  const todayMin = days[6]?.min ?? 0;
+  const todayCount = week.filter((x) => ymd(new Date(x.start)) === ymd(new Date())).length;
+  const maxMin = Math.max(60, ...days.map((d) => d.min));
+  const pct = s.total ? 1 - remainingMs(s) / s.total : 0;
+
+  const pickMusic = async () => {
+    const dir = await api.pickFolder(t("focus.pickMusic"));
+    if (dir) setConfig({ musicDir: dir, sound: "music" });
+  };
+
+  return (
+    <div className="focus-panel" ref={box}>
+      <div className="focus-head">
+        <b>
+          <Timer size={15} /> {t("focus.title")}
+        </b>
+        <span className="spacer" />
+        <button className="icon-btn" onClick={onClose}>
+          <X size={15} />
+        </button>
+      </div>
+
+      <div className={`focus-clock ${s.phase}`}>
+        <svg viewBox="0 0 100 100" className="focus-ring">
+          <circle cx="50" cy="50" r="44" className="track" />
+          <circle cx="50" cy="50" r="44" className="bar" strokeDasharray={`${2 * Math.PI * 44}`} strokeDashoffset={`${2 * Math.PI * 44 * (1 - pct)}`} />
+        </svg>
+        <div className="focus-time">
+          <div className="big">{running ? mmss(remainingMs(s)) : `${c.focusMin}:00`}</div>
+          <div className="muted small">{s.phase === "focus" ? t("focus.focusing") : s.phase === "break" ? t("focus.onBreak") : t("focus.ready")}</div>
+        </div>
+      </div>
+
+      <div className="focus-controls">
+        {!running && (
+          <>
+            <button className="btn primary" onClick={() => startFocus()}>
+              <Play size={14} /> {t("focus.start")}
+            </button>
+            <button className="btn ghost" onClick={() => startBreak(false)}>
+              <Coffee size={14} /> {t("focus.break")}
+            </button>
+          </>
+        )}
+        {running && (
+          <>
+            {s.paused ? (
+              <button className="btn primary" onClick={resume}>
+                <Play size={14} /> {t("focus.resume")}
+              </button>
+            ) : (
+              <button className="btn" onClick={pause}>
+                <Pause size={14} /> {t("focus.pause")}
+              </button>
+            )}
+            <button className="btn ghost" onClick={() => void skip()} title={t("focus.skipHint")}>
+              <SkipForward size={14} />
+            </button>
+            <button className="btn ghost" onClick={() => void stop()} title={t("focus.stopHint")}>
+              <Square size={14} />
+            </button>
+          </>
+        )}
+      </div>
+
+      {!running && (
+        <div className="focus-presets">
+          {PRESETS.map((m) => (
+            <button key={m} className={`chip ${c.focusMin === m ? "on" : ""}`} onClick={() => { setConfig({ focusMin: m }); setCustom(String(m)); }}>
+              {m} min
+            </button>
+          ))}
+          <input
+            className="focus-custom"
+            type="number"
+            min={1}
+            max={240}
+            value={custom}
+            onChange={(e) => setCustom(e.target.value)}
+            onBlur={() => {
+              const n = Math.max(1, Math.min(240, Number(custom) || 25));
+              setCustom(String(n));
+              setConfig({ focusMin: n });
+            }}
+          />
+          <span className="muted small">min</span>
+        </div>
+      )}
+
+      <label className="focus-field">
+        <span>{t("focus.target")}</span>
+        <input value={s.target.label} onChange={(e) => setTarget({ label: e.target.value })} placeholder={t("focus.targetPh")} />
+      </label>
+      <label className="focus-field">
+        <span>{t("focus.project")}</span>
+        <select
+          value={s.target.projectId}
+          onChange={(e) => {
+            const p = projects.find((x) => x.id === e.target.value);
+            setTarget({ projectId: e.target.value, kind: p ? "project" : "", ref: p?.id ?? "", label: getFocus().target.label || p?.name || "" });
+          }}
+        >
+          <option value="">—</option>
+          {projects.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <div className="focus-sounds">
+        <div className="focus-sub">
+          <Volume2 size={13} /> {t("focus.sounds")}
+        </div>
+        <div className="sound-grid">
+          <button className={`sound ${c.sound === "" ? "on" : ""}`} onClick={() => setConfig({ sound: "" })}>
+            <span>🔇</span>
+            {t("focus.sound.none")}
+          </button>
+          {SOUNDS.map((id) => (
+            <button key={id} className={`sound ${c.sound === id ? "on" : ""}`} onClick={() => setConfig({ sound: id })}>
+              <span>{SOUND_ICON[id]}</span>
+              {t(SOUND_LABEL[id])}
+            </button>
+          ))}
+          <button className={`sound ${c.sound === "music" ? "on" : ""}`} onClick={() => (c.musicDir ? setConfig({ sound: "music" }) : void pickMusic())}>
+            <span>🎵</span>
+            {t("focus.sound.music")}
+          </button>
+        </div>
+        {c.sound === "music" && (
+          <div className="music-row small">
+            <Music size={13} />
+            <span className="grow ellipsis" title={c.musicDir}>
+              {tracks.length ? nowPlaying() || t("focus.tracks", { n: tracks.length }) : t("focus.noTracks")}
+            </span>
+            {tracks.length > 1 && (
+              <button className="icon-btn" onClick={skipTrack} title={t("focus.nextTrack")}>
+                <SkipForward size={13} />
+              </button>
+            )}
+            <button className="icon-btn" onClick={() => void pickMusic()} title={t("focus.pickMusic")}>
+              <FolderOpen size={13} />
+            </button>
+          </div>
+        )}
+        <input type="range" min={0} max={1} step={0.01} value={c.volume} onChange={(e) => setConfig({ volume: Number(e.target.value) })} className="volume" />
+        {!running && c.sound && <p className="muted small">{t("focus.soundHint")}</p>}
+        <label className="check small">
+          <input type="checkbox" checked={c.soundInBreak} onChange={(e) => setConfig({ soundInBreak: e.target.checked })} /> {t("focus.soundInBreak")}
+        </label>
+      </div>
+
+      <details className="focus-more">
+        <summary className="small">{t("focus.settings")}</summary>
+        <div className="focus-grid small">
+          <label>
+            {t("focus.breakMin")}
+            <input type="number" min={1} max={60} value={c.breakMin} onChange={(e) => setConfig({ breakMin: Math.max(1, Number(e.target.value) || 5) })} />
+          </label>
+          <label>
+            {t("focus.longBreakMin")}
+            <input type="number" min={1} max={90} value={c.longBreakMin} onChange={(e) => setConfig({ longBreakMin: Math.max(1, Number(e.target.value) || 15) })} />
+          </label>
+          <label>
+            {t("focus.longEvery")}
+            <input type="number" min={2} max={10} value={c.longEvery} onChange={(e) => setConfig({ longEvery: Math.max(2, Number(e.target.value) || 4) })} />
+          </label>
+        </div>
+        <label className="check small">
+          <input type="checkbox" checked={c.autoBreak} onChange={(e) => setConfig({ autoBreak: e.target.checked })} /> {t("focus.autoBreak")}
+        </label>
+        <label className="check small">
+          <input type="checkbox" checked={c.logJournal} onChange={(e) => setConfig({ logJournal: e.target.checked })} /> {t("focus.logJournal")}
+        </label>
+      </details>
+
+      <div className="focus-stats">
+        <div className="focus-sub">
+          {t("focus.today", { min: todayMin, n: todayCount })}
+        </div>
+        <div className="week-bars">
+          {days.map((d) => (
+            <div key={d.key} className="wb" title={`${d.key} · ${d.min} min`}>
+              <div className="wb-bar" style={{ height: `${Math.round((d.min / maxMin) * 100)}%` }} />
+              <span>{d.d.getDate()}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

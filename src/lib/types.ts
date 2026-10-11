@@ -251,7 +251,7 @@ export interface NewEvent {
 }
 
 export interface SearchHit {
-  kind: "journal" | "weekly" | "paper" | "paper-notes" | "paper-annotations" | "project" | "card" | "submission";
+  kind: "journal" | "weekly" | "paper" | "paper-notes" | "paper-annotations" | "project" | "card" | "submission" | "page" | "idea" | "review";
   key: string;
   title: string;
   path: string;
@@ -269,12 +269,73 @@ export interface DayDoc {
   content: string;
 }
 
-export type ViewId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "submissions" | "settings";
+export type ViewId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "submissions" | "ideas" | "settings";
 
 export interface JumpTarget {
-  kind: "journal" | "weekly" | "paper" | "project" | "card" | "submission";
+  kind: "journal" | "weekly" | "paper" | "project" | "card" | "submission" | "page" | "idea" | "review" | "feeds" | "graph";
   key: string;
   nonce: number;
+}
+
+// ---------------------------------------------------------------- v0.8 workbench
+
+export type PageStatus = "" | "idea" | "active" | "verified" | "dropped";
+export type ExperimentStatus = "planned" | "running" | "done" | "failed";
+
+export interface Experiment {
+  goal: string;
+  status: ExperimentStatus;
+  date: string;
+  params: Record<string, string>;
+  data: string;
+  commit: string;
+  result: string;
+  conclusion: string;
+}
+
+/** A notebook page (projects/<pid>/pages/<id>.md). */
+export interface NotePage {
+  id: string;
+  title: string;
+  parent: string;
+  order: number;
+  icon: string;
+  status: PageStatus;
+  type: "page" | "experiment";
+  exp?: Experiment;
+  createdAt: string;
+  updatedAt: string;
+  body: string;
+}
+
+export type IdeaStatus = "spark" | "think" | "testing" | "promoted" | "shelved";
+
+/** An idea in the inbox (ideas/<id>.md). */
+export interface Idea {
+  id: string;
+  title: string;
+  status: IdeaStatus;
+  tags: string[];
+  papers: string[];
+  promotedTo: string;
+  createdAt: string;
+  updatedAt: string;
+  body: string;
+}
+
+export interface Backlink {
+  kind: "page" | "idea";
+  key: string;
+  title: string;
+}
+
+export interface FocusSession {
+  start: string;
+  minutes: number;
+  label: string;
+  projectId: string;
+  kind: string;
+  ref: string;
 }
 
 export type PaperStatus = "unread" | "reading" | "read";
