@@ -24,7 +24,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { api, errorText, isMac, type TemplateKind } from "../lib/api";
-import type { AppInfo, DeviceCode, McpRemoteStatus, RepoInfo, SyncStatus, ViewId } from "../lib/types";
+import type { AppInfo, DeviceCode, LatestRelease, McpRemoteStatus, RepoInfo, SyncStatus, UpdateStatus, ViewId } from "../lib/types";
 import { LANGS, useI18n, type TKey } from "../i18n";
 import { ACCENTS, FONT_SIZES, THEMES, usePrefs, type ThemeId } from "../lib/prefs";
 import { MarkdownEditor } from "../components/MarkdownEditor";
@@ -56,7 +56,14 @@ export function SettingsView({
   onInfo,
   sync,
   jump,
-}: Props & { sync: SyncStatus | null; jump?: { section: Section; n: number } | null }) {
+  onUpdate,
+  onFeedback,
+}: Props & {
+  sync: SyncStatus | null;
+  jump?: { section: Section; n: number } | null;
+  onUpdate: (l: LatestRelease) => void;
+  onFeedback: () => void;
+}) {
   const { t } = useI18n();
   const [section, setSection] = useState<Section>(jump?.section ?? "general");
   useEffect(() => {
@@ -86,7 +93,7 @@ export function SettingsView({
         {section === "ai" && <AiSection info={info} onInfo={onInfo} />}
         {section === "mcp" && <McpSection info={info} onInfo={onInfo} onGoSync={() => setSection("sync")} />}
         {section === "license" && <LicenseSection info={info} onInfo={onInfo} />}
-        {section === "about" && <AboutSection info={info} />}
+        {section === "about" && <AboutSection info={info} onInfo={onInfo} onUpdate={onUpdate} onFeedback={onFeedback} />}
       </div>
     </div>
   );
@@ -1538,8 +1545,44 @@ function LicenseSection({ info, onInfo }: Props) {
 
 // ---------------------------------------------------------------- about
 
-function AboutSection({ info }: { info: AppInfo }) {
-  const { t } = useI18n();
+export const SITE_URL = "https://mingshanhe.github.io/Kero-app/";
+
+function AboutSection({
+  info,
+  onInfo,
+  onUpdate,
+  onFeedback,
+}: {
+  info: AppInfo;
+  onInfo: (i: AppInfo) => void;
+  onUpdate: (l: LatestRelease) => void;
+  onFeedback: () => void;
+}) {
+  const { t, lang, locale } = useI18n();
+  const [status, setStatus] = useState<UpdateStatus | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  useEffect(() => {
+    api.updateStatus().then(setStatus).catch(() => {});
+  }, []);
+
+  const check = async () => {
+    setChecking(true);
+    try {
+      const s = await api.updateCheck();
+      setStatus(s);
+      if (s.available && s.latest) onUpdate(s.latest);
+    } catch (e) {
+      setStatus((p) => ({ current: info.version, available: false, latest: null, checkedAt: null, skipped: false, ...p, error: errorText(e) }));
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const setAuto = (autoCheck: boolean) => {
+    api.updatePrefs({ autoCheck }).then(onInfo).catch(() => {});
+  };
+
   return (
     <>
       <h2 className="section-title">{t("settings.nav.about")}</h2>
@@ -1548,6 +1591,51 @@ function AboutSection({ info }: { info: AppInfo }) {
         <div>
           <h3>Kero v{info.version}</h3>
           <p className="muted">{t("about.tagline")}</p>
+        </div>
+      </section>
+      <section className="card about-updates">
+        <h2>{t("upd.title")}</h2>
+        <p className="muted">{t("upd.free")}</p>
+        <div className="inline-row">
+          <button className="btn" onClick={check} disabled={checking}>
+            {checking ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />} {checking ? t("upd.checking") : t("upd.check")}
+          </button>
+          {status?.available && status.latest && !checking && (
+            <button className="btn primary" onClick={() => status.latest && onUpdate(status.latest)}>
+              {t("upd.available", { v: status.latest.version })}
+            </button>
+          )}
+        </div>
+        {status && !checking && (
+          <p className="muted small">
+            {status.error
+              ? t("upd.failed", { e: status.error })
+              : status.checkedAt && !status.available
+                ? t("upd.upToDate", { v: info.version })
+                : ""}
+            {status.checkedAt && ` · ${t("upd.lastChecked", { time: formatDistanceToNow(new Date(status.checkedAt), { addSuffix: true, locale }) })}`}
+          </p>
+        )}
+        <label className="check">
+          <input type="checkbox" checked={info.update.autoCheck} onChange={(e) => setAuto(e.target.checked)} /> {t("upd.auto")}
+        </label>
+      </section>
+      <section className="card">
+        <h2>{t("about.support")}</h2>
+        <p className="muted">{t("about.supportDesc")}</p>
+        <div className="about-links">
+          <button className="btn primary" onClick={onFeedback}>
+            {t("about.feedback")}
+          </button>
+          <button className="btn ghost" onClick={() => void api.openUrl(info.feedback.issuesUrl)}>
+            {t("fb.browse")}
+          </button>
+          <button className="btn ghost" onClick={() => void api.openUrl(SITE_URL)}>
+            {t("about.website")}
+          </button>
+          <button className="btn ghost" onClick={() => void api.openUrl(`${SITE_URL}privacy.html?lang=${lang}`)}>
+            {t("about.privacy")}
+          </button>
         </div>
       </section>
     </>

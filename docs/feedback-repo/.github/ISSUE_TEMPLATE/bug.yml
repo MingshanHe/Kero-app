@@ -1,0 +1,31 @@
+name: Bug report · 报告问题 · 不具合の報告
+description: Something in Kero doesn't work as expected.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? · 发生了什么？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce · 复现步骤
+      placeholder: |
+        1. Open …
+        2. Click …
+        3. See …
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect? · 预期结果
+  - type: textarea
+    id: env
+    attributes:
+      label: System info · 系统信息
+      description: Kero version and OS (Kero fills this in when you report from the app).
+      placeholder: "Kero 0.7.0 · macOS 15 (Apple silicon)"
+  - type: markdown
+    attributes:
+      value: "Please don't paste license keys, tokens or private data — issues are public."

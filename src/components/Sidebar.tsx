@@ -1,6 +1,6 @@
-import { BookOpen, CalendarDays, Cloud, CloudOff, KanbanSquare, KeyRound, Loader2, Mail, NotebookPen, Search, Send, Settings, Sparkles, Sun } from "lucide-react";
+import { ArrowDownCircle, BookOpen, CalendarDays, Cloud, CloudOff, KanbanSquare, KeyRound, Loader2, Mail, MessageSquarePlus, NotebookPen, Search, Send, Settings, Sparkles, Sun } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import type { LicenseStatus, SyncStatus, ViewId } from "../lib/types";
+import type { LatestRelease, LicenseStatus, SyncStatus, ViewId } from "../lib/types";
 import { isMac } from "../lib/api";
 import { useI18n, type TKey } from "../i18n";
 
@@ -14,6 +14,9 @@ interface Props {
   onSync: () => void;
   license: LicenseStatus;
   onLicense: () => void;
+  update: LatestRelease | null;
+  onUpdate: () => void;
+  onFeedback: () => void;
 }
 
 const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }[] = [
@@ -26,7 +29,7 @@ const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }
   { id: "submissions", label: "nav.submissions", icon: Send },
 ];
 
-export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync, license, onLicense }: Props) {
+export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync, license, onLicense, update, onUpdate, onFeedback }: Props) {
   const { t, locale } = useI18n();
   const syncLabel = !sync
     ? ""
@@ -59,6 +62,12 @@ export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, 
         ))}
       </nav>
       <div className="sidebar-foot">
+        {update && (
+          <button className="nav-item update-item" onClick={onUpdate}>
+            <ArrowDownCircle size={17} />
+            <span>{t("upd.sideItem", { v: update.version })}</span>
+          </button>
+        )}
         {(license.state === "trial" || license.state === "expired" || license.state === "offline") && (
           <button className={`nav-item license-item ${license.state}`} onClick={onLicense}>
             <KeyRound size={17} />
@@ -85,6 +94,10 @@ export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, 
           <Sparkles size={17} />
           <span>{t("ai.assistant")}</span>
           <kbd className="nav-kbd">{isMac ? "⌘J" : "Ctrl J"}</kbd>
+        </button>
+        <button className="nav-item" onClick={onFeedback}>
+          <MessageSquarePlus size={17} />
+          <span>{t("fb.sidebar")}</span>
         </button>
         <button className={`nav-item ${view === "settings" ? "active" : ""}`} onClick={() => onChange("settings")}>
           <Settings size={17} />

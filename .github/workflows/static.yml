@@ -38,6 +38,37 @@ jobs:
           else
             echo "No release yet; the site is published without installers."
           fi
+      # Update feed read by the app (Settings → About → Check for updates).
+      - name: Write update feed (downloads/latest.json)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f site/downloads/Kero-mac-universal.dmg ]; then exit 0; fi
+          gh release view --repo "$GITHUB_REPOSITORY" --json tagName,body,publishedAt > release.json
+          python3 - <<'PY'
+          import hashlib, json, os, re
+          rel = json.load(open("release.json"))
+          def asset(name):
+              path = os.path.join("site/downloads", name)
+              if not os.path.exists(path):
+                  return {"url": "", "sha256": "", "size": 0}
+              h = hashlib.sha256()
+              with open(path, "rb") as f:
+                  for chunk in iter(lambda: f.read(1 << 20), b""):
+                      h.update(chunk)
+              return {"url": name, "sha256": h.hexdigest(), "size": os.path.getsize(path)}
+          # What's new only: drop the install instructions and translations.
+          notes = re.split(r"\n### Install|\n---", rel.get("body") or "")[0].strip()
+          feed = {
+              "version": rel["tagName"].lstrip("v"),
+              "date": (rel.get("publishedAt") or "")[:10],
+              "notes": notes,
+              "mac": asset("Kero-mac-universal.dmg"),
+              "windows": asset("Kero-windows-x64-setup.exe"),
+          }
+          json.dump(feed, open("site/downloads/latest.json", "w"), ensure_ascii=False, indent=2)
+          print(json.dumps({k: v for k, v in feed.items() if k != "notes"}, indent=2))
+          PY
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

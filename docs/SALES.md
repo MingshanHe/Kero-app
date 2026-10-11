@@ -50,8 +50,21 @@
 1. **下载**：安装包随官网一起发布在 GitHub Pages 上（`/downloads/Kero-mac-universal.dmg`、`Kero-windows-x64-setup.exe`、`Kero-windows-x64.msi`）。官网按钮是同站链接，点了就在当前页面直接开始下载，不会跳转到 GitHub，也不需要公开仓库。每次在 Actions 里发布新版本，官网会自动带上新的安装包。
 2. **macOS 签名与公证**：加入 Apple Developer Program（年费），用 Developer ID 证书签名并公证，用户就不需要执行 `xattr` 命令。CI 里加证书和 App 专用密码即可。
 3. **Windows 代码签名**：Azure Trusted Signing 或 OV 证书，避免 SmartScreen 警告。（走 Microsoft Store 时由商店处理。）
-4. **官网**：域名、隐私政策、使用条款、退款政策、联系邮箱（Lemon Squeezy 要求商家有这些页面）。
-5. **支持渠道**：一个专用邮箱或 GitHub Discussions。
+4. **官网**：隐私政策已完成（`site/privacy.html`，三语）。还需要：使用条款、退款政策、联系邮箱（Lemon Squeezy 审核商店时会看这些页面）。联系邮箱填到 `site/privacy.html` 末尾的 `CONTACT_EMAIL` 即可显示。
+5. **支持渠道**：应用内「反馈与建议」已完成。建一个公开仓库 `kero-feedback`（模板在 `docs/feedback-repo/`），想要私下接收反馈时，再注册一个表单服务（Formspree / Web3Forms 免费版即可），把地址填到仓库变量 `KERO_FEEDBACK_URL`（Web3Forms 的 access key 放 Secret `KERO_FEEDBACK_KEY`）。
+
+## 4.1 Lemon Squeezy 费用
+
+- **没有月费、没有开店费**，注册和建商店免费。
+- 每笔成功交易收 **5% + US$0.50**；海外（非美国）买家、PayPal、订阅等会有少量附加费（以 Lemon Squeezy 官网当前价格页为准）。
+- 作为代收方，各国税费由它代缴，不另收费；退款时手续费一般不退。
+- 以 US$19.99 为例：每单大约到手 US$18.5 左右（不含附加费），提现到银行可能还有少量提现费。
+
+## 4.2 免费更新
+
+- 每次在 Actions 里发布新版本，官网部署时会自动生成 `downloads/latest.json`（版本号、更新说明、安装包 sha256 和大小）。
+- 已安装的 Kero 会在启动后及每 6 小时检查一次，有新版本时发系统通知，用户点「立即更新」即可下载、校验、安装并重启，**所有用户免费**。
+- 如果以后想做「买断 1 年内免费更新」，可以在 `update.rs` 里比较许可证的购买日期和新版本发布日期。
 
 ## 5. Mac App Store 与 Microsoft Store
 

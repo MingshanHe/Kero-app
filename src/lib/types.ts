@@ -20,9 +20,60 @@ export interface AppInfo {
   mcpRemote: McpRemoteConfig;
   widget: WidgetConfig;
   license: LicenseStatus;
+  update: UpdateConfig;
+  feedback: FeedbackInfo;
   /** "macos" | "windows" | "linux" */
   platform: string;
   version: string;
+}
+
+export interface UpdateConfig {
+  autoCheck: boolean;
+  skipVersion: string;
+}
+
+export interface UpdateAsset {
+  url: string;
+  sha256: string;
+  size: number;
+}
+
+export interface LatestRelease {
+  version: string;
+  date: string;
+  /** Markdown */
+  notes: string;
+  mac: UpdateAsset;
+  windows: UpdateAsset;
+}
+
+export interface UpdateStatus {
+  current: string;
+  available: boolean;
+  latest: LatestRelease | null;
+  checkedAt: string | null;
+  error: string | null;
+  skipped: boolean;
+}
+
+export interface UpdateProgress {
+  downloaded: number;
+  total: number;
+  phase: "download" | "install";
+}
+
+export interface FeedbackInfo {
+  /** Reports can be sent straight from the app. */
+  direct: boolean;
+  issuesUrl: string;
+}
+
+export interface FeedbackInput {
+  kind: "feature" | "bug" | "other";
+  title: string;
+  body: string;
+  email: string;
+  includeDiagnostics: boolean;
 }
 
 export interface LicenseStatus {

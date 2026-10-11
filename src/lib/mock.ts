@@ -44,8 +44,20 @@ let info: AppInfo = {
   widget: { enabled: false, level: "bottom", effect: "blur", opacity: 0.72, allSpaces: true, layout: null },
   platform: "macos",
   license: { state: "active", pro: true, trialDaysLeft: 0, email: "mingshan.demo@gmail.com", name: "Mingshan", product: "Kero Pro · 3 devices", keyHint: "38b1…4d51", activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString(), buyUrl: "https://mingshanhe.github.io/Kero-app/#pricing" },
-  version: "0.2.0-mock",
+  update: { autoCheck: true, skipVersion: "" },
+  feedback: { direct: true, issuesUrl: "https://github.com/MingshanHe/kero-feedback/issues" },
+  version: "0.7.0",
 };
+
+const mockLatest = {
+  version: "0.7.1",
+  date: "2026-10-20",
+  notes: "### New in 0.7.1\n- Send feature requests and bug reports from Kero (Help → Feedback)\n- Free in-app updates with notifications\n- Faster library search",
+  mac: { url: "Kero-mac-universal.dmg", sha256: "", size: 14_800_000 },
+  windows: { url: "Kero-windows-x64-setup.exe", sha256: "", size: 9_600_000 },
+};
+let mockUpdate: import("./types").UpdateStatus = { current: "0.7.0", available: false, latest: null, checkedAt: null, error: null, skipped: false };
+const progressListeners = new Set<(p: import("./types").UpdateProgress) => void>();
 
 const calendars: CalendarInfo[] = [
   { account: info.accounts[0].email, id: "primary-a", summary: L("个人", "Personal", "個人"), color: "#4f7cff", primary: true, accessRole: "owner", hidden: false },
@@ -488,6 +500,35 @@ export const mockApi: Api = {
     info = { ...info, license: { ...info.license, state: "trial", email: "", name: "", product: "", keyHint: "", activationLimit: null, activationUsage: null, deviceName: "", lastValidated: null } };
     return delay({ ...info }, 400);
   },
+  updateCheck: async () => {
+    mockUpdate = { ...mockUpdate, available: true, latest: mockLatest, checkedAt: new Date().toISOString(), skipped: false };
+    return delay({ ...mockUpdate }, 700);
+  },
+  updateStatus: async () => delay({ ...mockUpdate }),
+  updateInstall: async () => {
+    const total = mockLatest.mac.size;
+    for (let i = 1; i <= 10; i++) {
+      await delay(null, 180);
+      progressListeners.forEach((cb) => cb({ downloaded: (total * i) / 10, total, phase: "download" }));
+    }
+    progressListeners.forEach((cb) => cb({ downloaded: total, total, phase: "install" }));
+    await delay(null, 800);
+    throw "（预览模式）不会真正安装";
+  },
+  updatePrefs: async (input) => {
+    info = { ...info, update: { autoCheck: input.autoCheck, skipVersion: input.skipVersion ?? info.update.skipVersion } };
+    return delay({ ...info });
+  },
+  onUpdateAvailable: async () => () => {},
+  onUpdateProgress: async (cb) => (progressListeners.add(cb), () => void progressListeners.delete(cb)),
+  feedbackDiagnostics: async () =>
+    delay(["Kero 0.7.0", "OS: macos aarch64", `Language: ${MOCK_LANG}`, "License: active", "Data folder set: true", "Google accounts: 1", "GitHub sync: false", "Desktop overview: false"].join("\n")),
+  feedbackSend: async (input) => {
+    if (!input.title.trim() && !input.body.trim()) throw "请填写标题或内容";
+    await delay(null, 700);
+  },
+  feedbackIssueUrl: async (input) =>
+    delay(`https://github.com/MingshanHe/kero-feedback/issues/new?labels=${input.kind === "bug" ? "bug" : "enhancement"}&title=${encodeURIComponent(input.title)}&body=${encodeURIComponent(input.body)}`),
   syncNow: async () => {
     setSync({ ...syncState, state: "syncing", phase: "checking" });
     await delay(null, 500);

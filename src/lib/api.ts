@@ -4,6 +4,10 @@ import type {
   AiChatInput,
   BriefData,
   BulkPatch,
+  FeedbackInput,
+  LatestRelease,
+  UpdateProgress,
+  UpdateStatus,
   AppInfo,
   CalEvent,
   CalendarInfo,
@@ -145,6 +149,15 @@ export interface Api {
   licenseActivate(key: string): Promise<AppInfo>;
   licenseRefresh(): Promise<AppInfo>;
   licenseDeactivate(): Promise<AppInfo>;
+  updateCheck(): Promise<UpdateStatus>;
+  updateStatus(): Promise<UpdateStatus>;
+  updateInstall(): Promise<void>;
+  updatePrefs(input: { autoCheck: boolean; skipVersion?: string }): Promise<AppInfo>;
+  onUpdateAvailable(cb: (l: LatestRelease) => void): Promise<Unlisten>;
+  onUpdateProgress(cb: (p: UpdateProgress) => void): Promise<Unlisten>;
+  feedbackDiagnostics(): Promise<string>;
+  feedbackSend(input: FeedbackInput): Promise<void>;
+  feedbackIssueUrl(input: FeedbackInput): Promise<string>;
   syncNow(): Promise<SyncStatus>;
   syncStatus(): Promise<SyncStatus>;
   onSyncStatus(cb: (s: SyncStatus) => void): Promise<Unlisten>;
@@ -286,6 +299,15 @@ const tauriApi: Api = {
   licenseActivate: (key) => invoke("license_activate", { key }),
   licenseRefresh: () => invoke("license_refresh"),
   licenseDeactivate: () => invoke("license_deactivate"),
+  updateCheck: () => invoke("update_check"),
+  updateStatus: () => invoke("update_status"),
+  updateInstall: () => invoke("update_install"),
+  updatePrefs: (input) => invoke("update_prefs", { input }),
+  onUpdateAvailable: (cb) => listen<LatestRelease>("update-available", (e) => cb(e.payload)),
+  onUpdateProgress: (cb) => listen<UpdateProgress>("update-progress", (e) => cb(e.payload)),
+  feedbackDiagnostics: () => invoke("feedback_diagnostics"),
+  feedbackSend: (input) => invoke("feedback_send", { input }),
+  feedbackIssueUrl: (input) => invoke("feedback_issue_url", { input }),
   syncNow: () => invoke("sync_now"),
   syncStatus: () => invoke("sync_status"),
   onSyncStatus: (cb) => listen<SyncStatus>("sync-status", (e) => cb(e.payload)),

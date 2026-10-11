@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { SearchPalette } from "./components/SearchPalette";
 import { api, errorText, isMac, isTauri } from "./lib/api";
-import type { AppInfo, JumpTarget, SyncStatus, ViewId } from "./lib/types";
+import type { AppInfo, JumpTarget, LatestRelease, SyncStatus, ViewId } from "./lib/types";
 import { PrefsProvider } from "./lib/prefs";
 import { I18nProvider } from "./i18n";
 import { JournalView } from "./views/JournalView";
@@ -15,6 +15,8 @@ import { ProjectsView } from "./views/projects/ProjectsView";
 import { SubmissionsView } from "./views/submissions/SubmissionsView";
 import { TodayView } from "./views/TodayView";
 import { AssistantPanel } from "./components/AssistantPanel";
+import { UpdateDialog, UpdateToast } from "./components/UpdateDialog";
+import { FeedbackModal } from "./components/FeedbackModal";
 
 export default function App() {
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -45,6 +47,42 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
   const [assistant, setAssistant] = useState(false);
   const [sync, setSync] = useState<SyncStatus | null>(null);
   const [settingsJump, setSettingsJump] = useState<{ section: Section; n: number } | null>(null);
+  const [update, setUpdate] = useState<LatestRelease | null>(null);
+  const [updateOpen, setUpdateOpen] = useState(false);
+  const [updateToast, setUpdateToast] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+
+  // Free updates: the backend checks the website and emits `update-available`.
+  useEffect(() => {
+    let un: (() => void) | undefined;
+    let alive = true;
+    api
+      .updateStatus()
+      .then((s) => alive && s.available && !s.skipped && s.latest && setUpdate(s.latest))
+      .catch(() => {});
+    api
+      .onUpdateAvailable((l) => {
+        setUpdate(l);
+        setUpdateToast(true);
+      })
+      .then((u) => (alive ? (un = u) : u()));
+    return () => {
+      alive = false;
+      un?.();
+    };
+  }, []);
+
+  const showUpdate = useCallback((l: LatestRelease) => {
+    setUpdate(l);
+    setUpdateToast(false);
+    setUpdateOpen(true);
+  }, []);
+  const skipUpdate = useCallback(() => {
+    if (update) api.updatePrefs({ autoCheck: info.update.autoCheck, skipVersion: update.version }).then(onInfo).catch(() => {});
+    setUpdate(null);
+    setUpdateOpen(false);
+    setUpdateToast(false);
+  }, [update, info.update.autoCheck, onInfo]);
 
   // The desktop overview asks the main window to show something.
   useEffect(() => {
@@ -116,6 +154,9 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         sync={sync}
         onSync={onSyncClick}
         license={info.license}
+        update={update}
+        onUpdate={() => update && showUpdate(update)}
+        onFeedback={() => setFeedbackOpen(true)}
         onLicense={() => {
           setSettingsJump({ section: "license", n: Date.now() });
           setView("settings");
@@ -126,12 +167,21 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         {view === "journal" && <JournalView info={info} jump={jump} onOpenSettings={openSettings} />}
         {view === "calendar" && <CalendarView info={info} onInfo={onInfo} onOpenSettings={openSettings} />}
         {view === "library" && <LibraryView jump={jump} aiReady={info.ai.hasKey} onOpenSettings={openSettings} />}
-        {view === "settings" && <SettingsView info={info} onInfo={onInfo} sync={sync} jump={settingsJump} />}
+        {view === "settings" && (
+          <SettingsView info={info} onInfo={onInfo} sync={sync} jump={settingsJump} onUpdate={showUpdate} onFeedback={() => setFeedbackOpen(true)} />
+        )}
         {view === "mail" && <MailView info={info} onInfo={onInfo} onOpenSettings={openSettings} />}
         {view === "projects" && <ProjectsView info={info} jump={jump} />}
         {view === "submissions" && <SubmissionsView info={info} jump={jump} />}
       </main>
       {assistant && <AssistantPanel info={info} onClose={() => setAssistant(false)} onOpenSettings={openSettings} />}
+      {update && updateToast && !updateOpen && (
+        <UpdateToast latest={update} onView={() => showUpdate(update)} onDismiss={() => setUpdateToast(false)} />
+      )}
+      {update && updateOpen && (
+        <UpdateDialog latest={update} current={info.version} onClose={() => setUpdateOpen(false)} onSkip={skipUpdate} />
+      )}
+      {feedbackOpen && <FeedbackModal info={info} onClose={() => setFeedbackOpen(false)} />}
       {searchOpen && (
         <SearchPalette
           onClose={() => setSearchOpen(false)}

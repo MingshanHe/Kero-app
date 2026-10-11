@@ -32,6 +32,23 @@ pub struct Config {
     pub mcp_remote: McpRemoteConfig,
     pub widget: WidgetConfig,
     pub license: LicenseConfig,
+    pub update: UpdateConfig,
+}
+
+/// Free in-app updates.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct UpdateConfig {
+    /// Check the website for new versions in the background.
+    pub auto_check: bool,
+    /// A version the user chose to skip (no reminder for it).
+    pub skip_version: String,
+}
+
+impl Default for UpdateConfig {
+    fn default() -> Self {
+        Self { auto_check: true, skip_version: String::new() }
+    }
 }
 
 /// License activation on this computer (the key itself is in the keychain).

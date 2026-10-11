@@ -105,6 +105,10 @@ jobs:
           KERO_LS_STORE_ID: ${{ secrets.KERO_LS_STORE_ID }}
           KERO_LS_PRODUCT_IDS: ${{ secrets.KERO_LS_PRODUCT_IDS }}
           KERO_BUY_URL: ${{ vars.KERO_BUY_URL }}
+          # Feedback: form endpoint (optional) and public issue repository.
+          KERO_FEEDBACK_URL: ${{ vars.KERO_FEEDBACK_URL }}
+          KERO_FEEDBACK_KEY: ${{ secrets.KERO_FEEDBACK_KEY }}
+          KERO_FEEDBACK_REPO: ${{ vars.KERO_FEEDBACK_REPO }}
         run: |
           set -o pipefail
           if [ -n "${{ matrix.target }}" ]; then

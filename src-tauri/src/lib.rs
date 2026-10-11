@@ -1,6 +1,7 @@
 mod ai;
 mod commands;
 mod config;
+mod feedback;
 mod fsutil;
 mod github;
 mod google;
@@ -13,6 +14,7 @@ mod records;
 mod state;
 mod sync;
 mod tools;
+mod update;
 mod vault;
 mod watcher;
 mod widget;
@@ -28,6 +30,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let handle = app.handle().clone();
             let st = state::AppState::init(&handle)?;
@@ -36,6 +39,7 @@ pub fn run() {
             sync::start(handle.clone());
             mcp_http::start_from_config(&handle);
             widget::init(&handle);
+            update::start(handle.clone());
 
             // Open the data folder (if one is configured) without blocking the UI.
             std::thread::spawn(move || {
@@ -136,6 +140,13 @@ pub fn run() {
             license::license_refresh,
             license::license_deactivate,
             license::license_status,
+            update::update_check,
+            update::update_status,
+            update::update_install,
+            update::update_prefs,
+            feedback::feedback_diagnostics,
+            feedback::feedback_send,
+            feedback::feedback_issue_url,
         ])
         .on_window_event(|window, event| {
             // With the desktop overview on, closing the main window only hides it;

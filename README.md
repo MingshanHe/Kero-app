@@ -11,6 +11,9 @@
 
 - **许可证**（设置 → 许可证）：一个许可证可在 3 台电脑上激活，新安装 3 天全功能试用；试用结束后核心功能继续可用，AI 助理、GitHub 同步、桌面总览、远程 MCP 需要许可证。通过 Lemon Squeezy 销售，付款后许可证自动发到买家邮箱。没有配置商店信息的构建不检查许可证。详见 [docs/SALES.md](docs/SALES.md)。
 - **发布**：macOS 改为通用版本（Apple 芯片 + Intel）。在 Actions → Build → Run workflow 中填写 `release_tag`（如 `v0.7.0`）即可构建并发布 GitHub Release。
+- **免费更新**：Kero 启动后及每 6 小时检查官网的 `downloads/latest.json`（发布时自动生成，含 sha256 校验），有新版本时发系统通知并在侧栏/右下角提示；「立即更新」会下载、校验并替换安装（macOS 自动替换 Kero.app 并重启，Windows 启动安装程序）。设置 → 关于 可手动检查、关闭自动检查，也可以跳过某个版本。
+- **反馈与问题报告**：侧栏底部「反馈与建议」，可选功能建议 / 报告问题 / 其他，附带可预览的系统信息（不含文件名和内容）。配置了 `KERO_FEEDBACK_URL`（Formspree、Web3Forms 等表单服务）时直接私下发送；否则打开预填内容的公开 GitHub Issue（`KERO_FEEDBACK_REPO`，默认 `MingshanHe/kero-feedback`，模板见 `docs/feedback-repo/`）。
+- **隐私政策**：`site/privacy.html`（三语），官网页脚和 设置 → 关于 都有链接。
 - **官网**：`site/` 下的静态网页（English / 中文 / 日本語），介绍全部功能，附各语言截图；可用 Actions → Website 发布到 GitHub Pages。
 
 ## v0.6 新增

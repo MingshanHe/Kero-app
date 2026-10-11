@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kero Privacy Policy</title>
+<meta name="description" content="How Kero handles your data: local-first, no account, no analytics.">
+<link rel="icon" type="image/svg+xml" href="kero.svg">
+<link rel="apple-touch-icon" href="kero.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>
+:root {
+  --paper: #f4f6f3;
+  --sheet: #ffffff;
+  --ink: #111614;
+  --muted: #59655e;
+  --line: #e1e6e0;
+  --frog: #1f9a62;
+  --frog-ink: #127047;
+  --frog-soft: #e2f3ea;
+  --hero-bg: #111614;
+  --hero-fg: #f1f5f2;
+  --hero-muted: #a5b2aa;
+  --hero-line: #26302b;
+  --display: "Nunito", "Nunito Sans", "PingFang SC", "Hiragino Sans", "Noto Sans CJK SC", "Noto Sans JP", system-ui, sans-serif;
+  --body: "Nunito Sans", -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans", "Microsoft YaHei", "Yu Gothic UI", "Noto Sans CJK SC", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0d110f; --sheet: #151b18; --ink: #e8eee9; --muted: #9aa8a0; --line: #242d28;
+    --frog: #36c47e; --frog-ink: #6fdca5; --frog-soft: #163024; --hero-bg: #080b0a; --hero-line: #1d2521;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0d110f; --sheet: #151b18; --ink: #e8eee9; --muted: #9aa8a0; --line: #242d28;
+  --frog: #36c47e; --frog-ink: #6fdca5; --frog-soft: #163024; --hero-bg: #080b0a; --hero-line: #1d2521;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.7 var(--body); -webkit-font-smoothing: antialiased; }
+a { color: var(--frog-ink); }
+:focus-visible { outline: 2px solid var(--frog); outline-offset: 3px; border-radius: 4px; }
+.wrap { max-width: 860px; margin: 0 auto; padding-inline: 16px; }
+.top { position: sticky; top: 0; z-index: 20; background: var(--hero-bg); border-bottom: 1px solid var(--hero-line); }
+.top .wrap { max-width: 1160px; display: flex; align-items: center; gap: 16px; min-height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 900 21px/1 var(--display); color: var(--hero-fg); text-decoration: none; }
+.brand img { width: 30px; height: 30px; border-radius: 8px; }
+.spacer { flex: 1; }
+.langs { display: inline-flex; border: 1px solid var(--hero-line); border-radius: 999px; padding: 3px; }
+.langs button { border: 0; background: none; color: var(--hero-muted); font: 600 13px/1 var(--body); padding: 7px 11px; border-radius: 999px; cursor: pointer; }
+.langs button[aria-pressed="true"] { background: var(--hero-fg); color: var(--hero-bg); }
+main { padding-block: 48px 72px; }
+article { background: var(--sheet); border: 1px solid var(--line); border-radius: 22px; padding: clamp(22px, 5vw, 52px); }
+article[hidden] { display: none; }
+h1 { font: 900 clamp(30px, 5vw, 42px)/1.15 var(--display); margin: 0 0 6px; letter-spacing: -0.01em; }
+.date { color: var(--muted); margin: 0 0 28px; font-size: 15px; }
+.summary { background: var(--frog-soft); border-radius: 14px; padding: 16px 20px; margin: 0 0 28px; }
+.summary ul { margin: 6px 0 0; padding-left: 20px; }
+h2 { font: 800 21px/1.3 var(--display); margin: 36px 0 8px; }
+h3 { font: 700 16px/1.4 var(--body); margin: 20px 0 4px; }
+p, li { color: var(--ink); }
+li { margin: 4px 0; }
+.muted { color: var(--muted); }
+footer { padding-block: 0 48px; color: var(--muted); font-size: 14px; }
+footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="kero.svg" alt="">Kero</a>
+    <span class="spacer"></span>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="zh" aria-pressed="false">中文</button>
+      <button type="button" data-lang="ja" aria-pressed="false">日本語</button>
+    </div>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+
+<!-- ================================================================ English -->
+<article lang="en" data-lang="en">
+  <h1>Privacy Policy</h1>
+  <p class="date">Effective October 11, 2026</p>
+
+  <div class="summary">
+    <strong>In short</strong>
+    <ul>
+      <li>Kero is a desktop app. Your notes, papers, PDFs, boards and submissions are files in a folder on your computer.</li>
+      <li>There is no Kero account, no analytics or telemetry, no advertising, and we never sell data.</li>
+      <li>Kero only talks to other services when you use a feature that needs them, directly from your computer — never through a Kero server.</li>
+    </ul>
+  </div>
+
+  <p>This policy explains what the Kero desktop app (“Kero”) and this website do with information. Kero is made by Mingshan He (“we”, “us”).</p>
+
+  <h2>1. Data that stays on your computer</h2>
+  <ul>
+    <li><strong>Your data folder</strong> — journal entries, weekly reports, the paper library and its PDFs, notes and annotations, project boards and submissions. You choose where it is. We have no access to it.</li>
+    <li><strong>Settings and search index</strong> — kept in the app's own folder on each computer.</li>
+    <li><strong>Secrets</strong> — Google sign-in tokens, your AI API key, your GitHub token and your license key are stored in the system keychain (macOS Keychain / Windows Credential Manager), not in files.</li>
+  </ul>
+
+  <h2>2. Services Kero connects to</h2>
+  <p>Each of these is used only if you turn on or use the related feature.</p>
+
+  <h3>Google Calendar and Gmail</h3>
+  <p>When you sign in with Google, Kero receives an access token and reads or changes your calendars and mail on your request (for example, showing events, creating an event, sending or archiving a message). This data goes directly between your computer and Google; it is not sent to us. If you allow the AI assistant to read calendar and mail, the items it needs are sent to the AI provider you configured (see below). You can sign out in Settings → Accounts, and revoke access at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+  <p>Kero's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Google user data is used only to provide the features you see in Kero, is not used for advertising, is not sold, and is not used to train AI models.</p>
+
+  <h3>AI assistant</h3>
+  <p>The assistant uses your own API key with OpenAI or another provider you choose. The messages you send, and the context you allow (for example notes, paper details, events or mail), are sent from your computer to that provider and handled under its terms and privacy policy. Nothing goes through us.</p>
+
+  <h3>GitHub sync</h3>
+  <p>If you turn on GitHub sync, files in your data folder are uploaded to a repository in your own GitHub account. Commit messages include the device name you set. We recommend a private repository.</p>
+
+  <h3>Paper details</h3>
+  <p>When you add a paper by DOI or arXiv ID, that identifier is sent to Crossref or arXiv to fetch the title, authors and other details.</p>
+
+  <h3>Remote MCP (ChatGPT / OpenAI)</h3>
+  <p>The remote MCP endpoint runs only on your computer and is off by default and read-only unless you change it. If you make it reachable from the internet (for example with a tunnel), anyone with the address and its secret token can read the data it exposes.</p>
+
+  <h3>License checks</h3>
+  <p>When you activate a license, and about once a week after that, Kero contacts Lemon Squeezy's license service with your license key and an instance name (“Kero · ” followed by your computer's name). As with any internet request, your IP address is visible to Lemon Squeezy. The response — license status and the name and email on the order — is shown in Settings → License. Deactivating removes the computer from your license.</p>
+
+  <h3>Updates</h3>
+  <p>Kero checks for new versions by downloading a small file from this website, a few seconds after start-up and then every six hours. You can turn this off in Settings → About. When you choose to update, the installer is downloaded from this website. The website is hosted on GitHub Pages; GitHub may log IP addresses as any web host does. These checks contain no personal information.</p>
+
+  <h3>Feedback and bug reports</h3>
+  <p>Only when you send feedback, Kero sends what you wrote, the email address if you give one, and — if you leave the box checked — basic system information: Kero version, operating system, language, license state and which features are switched on (never file names or content). You can view this text before sending. Feedback is delivered either privately through our form provider or, if you choose “Submit on GitHub”, as a public GitHub issue.</p>
+
+  <h2>3. Purchases</h2>
+  <p>Kero licenses are sold by Lemon Squeezy, our merchant of record, which processes payments, taxes and refunds. We receive the order details needed to provide the license and support (name, email, country, product and amount). Your card details never reach us. See <a href="https://www.lemonsqueezy.com/privacy">Lemon Squeezy's privacy policy</a>.</p>
+
+  <h2>4. This website</h2>
+  <p>The website uses no cookies and no analytics. It remembers your language choice in your browser's local storage. Fonts are loaded from Google Fonts, so your browser connects to Google to fetch them. Downloads are served from GitHub Pages.</p>
+
+  <h2>5. Keeping and deleting data</h2>
+  <ul>
+    <li>Data on your computer is yours: delete the data folder, or uninstall Kero and remove its keychain items.</li>
+    <li>Signing out of Google or disconnecting GitHub in Settings deletes the stored tokens.</li>
+    <li>Order records are kept by Lemon Squeezy and us as long as tax and accounting law requires.</li>
+    <li>Feedback sent privately is kept while it is useful for improving Kero; ask us and we will delete it. Public GitHub issues can be edited or deleted by you.</li>
+  </ul>
+
+  <h2>6. Your rights</h2>
+  <p>Depending on where you live (for example under the GDPR, UK GDPR, CCPA or Japan's APPI), you may have the right to access, correct, delete or export personal information we hold about you, and to object to its use. Because Kero keeps almost everything on your computer, we usually hold only order and feedback information. Contact us to make a request.</p>
+
+  <h2>7. Children</h2>
+  <p>Kero is not directed at children under 13 (16 in the EEA), and we do not knowingly collect their information.</p>
+
+  <h2>8. Changes</h2>
+  <p>If this policy changes, we will update the date above and mention important changes in the release notes.</p>
+
+  <h2>9. Contact</h2>
+  <p class="contact">Questions or requests: use <strong>Feedback</strong> in Kero, or open an issue at <a class="issues" href="https://github.com/MingshanHe/kero-feedback/issues">github.com/MingshanHe/kero-feedback</a>.<span class="mail-line"> Email: <a class="mail" href="#"></a></span></p>
+</article>
+
+<!-- ================================================================ 中文 -->
+<article lang="zh-CN" data-lang="zh" hidden>
+  <h1>隐私政策</h1>
+  <p class="date">生效日期：2026 年 10 月 11 日</p>
+
+  <div class="summary">
+    <strong>简要说明</strong>
+    <ul>
+      <li>Kero 是桌面应用。你的日报、文献、PDF、看板和投稿都是保存在你电脑上某个文件夹里的文件。</li>
+      <li>Kero 没有账号系统，不做统计分析或遥测，没有广告，也绝不出售数据。</li>
+      <li>只有在你使用需要联网的功能时，Kero 才会从你的电脑直接连接相应的服务，不经过任何 Kero 服务器。</li>
+    </ul>
+  </div>
+
+  <p>本政策说明 Kero 桌面应用（以下简称“Kero”）和本网站如何处理信息。Kero 由 Mingshan He（以下简称“我们”）开发。</p>
+
+  <h2>1. 保存在你电脑上的数据</h2>
+  <ul>
+    <li><strong>数据文件夹</strong>——日报、周报、文献库及 PDF、笔记和批注、项目看板、投稿记录。位置由你选择，我们无法访问。</li>
+    <li><strong>设置和搜索索引</strong>——保存在每台电脑上应用自己的文件夹中。</li>
+    <li><strong>密钥类信息</strong>——Google 登录凭据、AI API Key、GitHub 令牌和许可证保存在系统钥匙串（macOS 钥匙串 / Windows 凭据管理器）中，不写入文件。</li>
+  </ul>
+
+  <h2>2. Kero 会连接的服务</h2>
+  <p>以下服务只在你开启或使用对应功能时才会用到。</p>
+
+  <h3>Google 日历和 Gmail</h3>
+  <p>使用 Google 登录后，Kero 会获得访问令牌，并按照你的操作读取或修改日历和邮件（例如显示日程、创建日程、发送或归档邮件）。这些数据直接在你的电脑和 Google 之间传输，不会发送给我们。如果你允许 AI 助理读取日历和邮件，助理需要的内容会发送给你设置的 AI 服务商（见下文）。你可以在「设置 → 账号」中退出，也可以随时在 <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a> 撤销授权。</p>
+  <p>Kero 对通过 Google API 获取的信息的使用和传输遵守 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API 服务用户数据政策</a>，包括其中的“有限使用（Limited Use）”要求。Google 用户数据只用于提供你在 Kero 中看到的功能，不用于广告，不出售，也不用于训练 AI 模型。</p>
+
+  <h3>AI 助理</h3>
+  <p>AI 助理使用你自己的 API Key，连接 OpenAI 或你选择的其他服务商。你发送的消息以及你允许提供的上下文（例如笔记、文献信息、日程或邮件）会从你的电脑直接发送给该服务商，并按其条款和隐私政策处理，不经过我们。</p>
+
+  <h3>GitHub 同步</h3>
+  <p>开启 GitHub 同步后，数据文件夹中的文件会上传到你自己 GitHub 账号下的仓库，提交信息中包含你设置的设备名称。建议使用私有仓库。</p>
+
+  <h3>文献信息查询</h3>
+  <p>通过 DOI 或 arXiv 编号添加文献时，该编号会发送给 Crossref 或 arXiv，用来获取标题、作者等信息。</p>
+
+  <h3>远程 MCP（ChatGPT / OpenAI）</h3>
+  <p>远程 MCP 接口只在你的电脑上运行，默认关闭，并且默认只读。如果你让它可以从互联网访问（例如通过隧道），任何知道地址和密钥的人都能读取它提供的数据。</p>
+
+  <h3>许可证验证</h3>
+  <p>激活许可证时，以及之后大约每周一次，Kero 会把许可证和一个实例名称（“Kero · ”加上你的电脑名称）发送给 Lemon Squeezy 的许可证服务。和所有网络请求一样，Lemon Squeezy 能看到你的 IP 地址。返回的许可证状态以及订单上的姓名和邮箱会显示在「设置 → 许可证」中。停用后，这台电脑会从你的许可证中移除。</p>
+
+  <h3>软件更新</h3>
+  <p>Kero 会在启动几秒后以及之后每 6 小时从本网站下载一个很小的文件来检查新版本，你可以在「设置 → 关于」中关闭。选择更新时，安装包也从本网站下载。本网站托管在 GitHub Pages 上，GitHub 可能像所有网站托管商一样记录 IP 地址。检查更新的请求不包含任何个人信息。</p>
+
+  <h3>反馈和问题报告</h3>
+  <p>只有在你主动发送反馈时，Kero 才会发送你填写的内容、你填写的邮箱（可选），以及在你勾选时附带的基本系统信息：Kero 版本、操作系统、语言、许可证状态和开启了哪些功能（不含任何文件名或文件内容）。发送前可以查看这些内容。反馈会通过我们的表单服务私下送达；如果你选择「在 GitHub 提交」，则会成为公开的 GitHub Issue。</p>
+
+  <h2>3. 购买</h2>
+  <p>Kero 许可证由 Lemon Squeezy 作为代收方（Merchant of Record）销售，负责处理付款、税费和退款。我们会收到提供许可证和售后支持所需的订单信息（姓名、邮箱、国家或地区、商品和金额）。你的银行卡信息不会经过我们。详见 <a href="https://www.lemonsqueezy.com/privacy">Lemon Squeezy 隐私政策</a>。</p>
+
+  <h2>4. 本网站</h2>
+  <p>本网站不使用 Cookie，也不做统计分析。网站会在浏览器的本地存储中记住你选择的语言。字体从 Google Fonts 加载，因此你的浏览器会连接 Google。安装包由 GitHub Pages 提供下载。</p>
+
+  <h2>5. 数据的保存与删除</h2>
+  <ul>
+    <li>你电脑上的数据完全属于你：删除数据文件夹即可，或卸载 Kero 并删除钥匙串中的相关条目。</li>
+    <li>在设置中退出 Google 或断开 GitHub，会删除已保存的令牌。</li>
+    <li>订单记录会按照税务和会计法规的要求由 Lemon Squeezy 和我们保存。</li>
+    <li>私下发送的反馈会在对改进 Kero 有用期间保存，你可以要求我们删除。公开的 GitHub Issue 可以由你自己编辑或删除。</li>
+  </ul>
+
+  <h2>6. 你的权利</h2>
+  <p>根据你所在地区的法律（例如 GDPR、英国 GDPR、CCPA、日本《个人信息保护法》），你可能有权查阅、更正、删除或导出我们持有的你的个人信息，并反对其使用。由于 Kero 几乎所有数据都保存在你的电脑上，我们通常只持有订单和反馈信息。如需提出请求，请联系我们。</p>
+
+  <h2>7. 儿童</h2>
+  <p>Kero 不面向 13 岁以下（欧洲经济区为 16 岁以下）的儿童，我们不会有意收集他们的信息。</p>
+
+  <h2>8. 政策变更</h2>
+  <p>如果本政策有变更，我们会更新上方的日期，并在版本说明中注明重要变化。</p>
+
+  <h2>9. 联系我们</h2>
+  <p class="contact">如有问题或请求：请在 Kero 中使用<strong>反馈与建议</strong>，或在 <a class="issues" href="https://github.com/MingshanHe/kero-feedback/issues">github.com/MingshanHe/kero-feedback</a> 提交 Issue。<span class="mail-line">邮箱：<a class="mail" href="#"></a></span></p>
+</article>
+
+<!-- ================================================================ 日本語 -->
+<article lang="ja" data-lang="ja" hidden>
+  <h1>プライバシーポリシー</h1>
+  <p class="date">施行日：2026 年 10 月 11 日</p>
+
+  <div class="summary">
+    <strong>概要</strong>
+    <ul>
+      <li>Kero はデスクトップアプリです。日報、文献、PDF、ボード、投稿はすべて、あなたのコンピューター上のフォルダーにファイルとして保存されます。</li>
+      <li>Kero にはアカウントがなく、分析・テレメトリー・広告はなく、データを販売することもありません。</li>
+      <li>Kero が外部サービスに接続するのは、その機能を使うときだけです。接続はあなたのコンピューターから直接行われ、Kero のサーバーを経由することはありません。</li>
+    </ul>
+  </div>
+
+  <p>本ポリシーは、Kero デスクトップアプリ（以下「Kero」）および本 Web サイトが情報をどのように扱うかを説明します。Kero は Mingshan He（以下「当方」）が開発しています。</p>
+
+  <h2>1. あなたのコンピューターに保存されるデータ</h2>
+  <ul>
+    <li><strong>データフォルダー</strong>——日報、週報、文献ライブラリと PDF、メモと注釈、プロジェクトボード、投稿記録。保存場所はあなたが選び、当方はアクセスできません。</li>
+    <li><strong>設定と検索インデックス</strong>——各コンピューターのアプリ専用フォルダーに保存されます。</li>
+    <li><strong>秘密情報</strong>——Google のサインイン情報、AI の API キー、GitHub トークン、ライセンスキーは、ファイルではなくシステムのキーチェーン（macOS キーチェーン / Windows 資格情報マネージャー）に保存されます。</li>
+  </ul>
+
+  <h2>2. Kero が接続するサービス</h2>
+  <p>以下は、関連する機能を有効にした場合、または使用した場合にのみ利用されます。</p>
+
+  <h3>Google カレンダーと Gmail</h3>
+  <p>Google でサインインすると、Kero はアクセストークンを受け取り、あなたの操作に応じてカレンダーやメールを読み取り・変更します（予定の表示や作成、メールの送信やアーカイブなど）。これらのデータはあなたのコンピューターと Google の間で直接やり取りされ、当方には送信されません。AI アシスタントにカレンダーとメールの読み取りを許可した場合は、必要な項目が設定した AI プロバイダーに送信されます（下記参照）。サインアウトは「設定 → アカウント」から、アクセスの取り消しは <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a> からいつでも行えます。</p>
+  <p>Google API から受け取った情報の Kero による使用および転送は、Limited Use（限定的使用）の要件を含む <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API サービスのユーザーデータに関するポリシー</a>に準拠します。Google のユーザーデータは Kero に表示される機能の提供にのみ使用され、広告には使用せず、販売せず、AI モデルの学習にも使用しません。</p>
+
+  <h3>AI アシスタント</h3>
+  <p>アシスタントは、OpenAI またはあなたが選んだプロバイダーの、あなた自身の API キーを使用します。送信したメッセージと、許可したコンテキスト（メモ、文献情報、予定、メールなど）は、あなたのコンピューターからそのプロバイダーへ直接送信され、各社の規約とプライバシーポリシーに従って扱われます。当方を経由することはありません。</p>
+
+  <h3>GitHub 同期</h3>
+  <p>GitHub 同期を有効にすると、データフォルダー内のファイルがあなた自身の GitHub アカウントのリポジトリにアップロードされます。コミットメッセージには設定したデバイス名が含まれます。非公開リポジトリの使用をおすすめします。</p>
+
+  <h3>文献情報の取得</h3>
+  <p>DOI や arXiv ID で文献を追加すると、その識別子が Crossref または arXiv に送信され、タイトルや著者などの情報を取得します。</p>
+
+  <h3>リモート MCP（ChatGPT / OpenAI）</h3>
+  <p>リモート MCP エンドポイントはあなたのコンピューター上でのみ動作し、初期状態では無効かつ読み取り専用です。トンネルなどでインターネットから到達可能にした場合、アドレスと秘密トークンを知っている人は公開されたデータを読み取れます。</p>
+
+  <h3>ライセンスの確認</h3>
+  <p>ライセンスの有効化時と、その後およそ週 1 回、Kero はライセンスキーとインスタンス名（「Kero · 」とコンピューター名）を Lemon Squeezy のライセンスサービスに送信します。通常のインターネット通信と同様に、Lemon Squeezy にはあなたの IP アドレスが見えます。返されたライセンスの状態と、注文時の氏名・メールアドレスは「設定 → ライセンス」に表示されます。無効化すると、そのコンピューターはライセンスから外れます。</p>
+
+  <h3>アップデート</h3>
+  <p>Kero は起動の数秒後と、その後 6 時間ごとに、本 Web サイトから小さなファイルをダウンロードして新しいバージョンを確認します。「設定 → 情報」でオフにできます。アップデートを選ぶと、インストーラーも本 Web サイトからダウンロードされます。本 Web サイトは GitHub Pages でホストされており、GitHub は一般的な Web ホストと同様に IP アドレスを記録する場合があります。確認には個人情報は含まれません。</p>
+
+  <h3>フィードバックと不具合の報告</h3>
+  <p>あなたがフィードバックを送信したときに限り、Kero は入力した内容、入力した場合はメールアドレス、そしてチェックを入れたままの場合は基本的なシステム情報（Kero のバージョン、OS、言語、ライセンスの状態、有効な機能。ファイル名や内容は含みません）を送信します。送信前に内容を確認できます。フィードバックは当方のフォームサービスを通じて非公開で届くか、「GitHub で送信」を選んだ場合は公開の GitHub Issue になります。</p>
+
+  <h2>3. 購入</h2>
+  <p>Kero のライセンスは、販売代行者（Merchant of Record）である Lemon Squeezy が販売し、支払い・税金・返金を処理します。当方はライセンスの提供とサポートに必要な注文情報（氏名、メールアドレス、国・地域、商品、金額）を受け取ります。カード情報が当方に届くことはありません。<a href="https://www.lemonsqueezy.com/privacy">Lemon Squeezy のプライバシーポリシー</a>をご覧ください。</p>
+
+  <h2>4. 本 Web サイト</h2>
+  <p>本 Web サイトは Cookie も分析ツールも使用しません。選択した言語をブラウザーのローカルストレージに保存します。フォントは Google Fonts から読み込むため、ブラウザーが Google に接続します。ダウンロードは GitHub Pages から提供されます。</p>
+
+  <h2>5. データの保存と削除</h2>
+  <ul>
+    <li>コンピューター上のデータはあなたのものです。データフォルダーを削除するか、Kero をアンインストールしてキーチェーンの項目を削除してください。</li>
+    <li>設定で Google からサインアウトするか GitHub の接続を解除すると、保存されたトークンは削除されます。</li>
+    <li>注文記録は、税務・会計法令で必要な期間、Lemon Squeezy と当方が保管します。</li>
+    <li>非公開で送られたフィードバックは Kero の改善に役立つ間保管し、ご依頼があれば削除します。公開の GitHub Issue はご自身で編集・削除できます。</li>
+  </ul>
+
+  <h2>6. あなたの権利</h2>
+  <p>お住まいの地域の法律（GDPR、英国 GDPR、CCPA、日本の個人情報保護法など）により、当方が保有する個人情報の開示・訂正・削除・移転を求めたり、その利用に異議を述べたりする権利がある場合があります。Kero はほぼすべてのデータをあなたのコンピューターに保存するため、当方が保有するのは通常、注文とフィードバックの情報のみです。ご請求は下記までご連絡ください。</p>
+
+  <h2>7. お子様</h2>
+  <p>Kero は 13 歳未満（EEA では 16 歳未満）のお子様を対象としておらず、その情報を意図的に収集することはありません。</p>
+
+  <h2>8. 変更</h2>
+  <p>本ポリシーを変更した場合は、上記の日付を更新し、重要な変更はリリースノートでお知らせします。</p>
+
+  <h2>9. お問い合わせ</h2>
+  <p class="contact">ご質問やご請求は、Kero の<strong>フィードバック</strong>から送るか、<a class="issues" href="https://github.com/MingshanHe/kero-feedback/issues">github.com/MingshanHe/kero-feedback</a> に Issue を作成してください。<span class="mail-line">メール：<a class="mail" href="#"></a></span></p>
+</article>
+
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="./">← Kero</a>
+    <span class="spacer"></span>
+    <span>© 2026 Mingshan He</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // Optional contact address shown in section 9 (leave empty to hide it).
+  var CONTACT_EMAIL = "";
+
+  document.querySelectorAll(".mail-line").forEach(function (line) {
+    if (!CONTACT_EMAIL) { line.remove(); return; }
+    var a = line.querySelector(".mail");
+    a.href = "mailto:" + CONTACT_EMAIL;
+    a.textContent = CONTACT_EMAIL;
+  });
+
+  var articles = document.querySelectorAll("article[data-lang]");
+  var titles = { en: "Kero Privacy Policy", zh: "Kero 隐私政策", ja: "Kero プライバシーポリシー" };
+  function apply(lang) {
+    if (!titles[lang]) lang = "en";
+    articles.forEach(function (a) { a.hidden = a.getAttribute("data-lang") !== lang; });
+    document.querySelectorAll(".langs button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang));
+    });
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
+    document.title = titles[lang];
+    try { localStorage.setItem("kero-lang", lang); } catch (e) {}
+  }
+  document.querySelectorAll(".langs button").forEach(function (b) {
+    b.addEventListener("click", function () { apply(b.getAttribute("data-lang")); });
+  });
+  var start = "en";
+  try {
+    start = new URLSearchParams(location.search).get("lang") || localStorage.getItem("kero-lang") || "en";
+  } catch (e) {}
+  apply(start);
+})();
+</script>
+</body>
+</html>

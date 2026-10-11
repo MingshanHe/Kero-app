@@ -1,0 +1,32 @@
+name: Feature request · 功能建议 · 機能リクエスト
+description: Suggest something Kero should do.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Kero to do? · 你希望 Kero 能做什么？
+      description: Describe the feature and how you would use it in your research work.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it matter? · 为什么需要它？
+      description: What are you doing today instead?
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area · 功能区域
+      options:
+        - Today
+        - Journal / weekly report
+        - Calendar
+        - Library / PDF reader
+        - Mail
+        - Project boards
+        - Submissions
+        - AI assistant
+        - GitHub sync
+        - Desktop overview
+        - Other
