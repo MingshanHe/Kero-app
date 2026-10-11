@@ -123,6 +123,8 @@ textarea,
 select,
 .md-content,
 .event-desc,
+.textLayer,
+.textLayer span,
 code {
   user-select: text;
   -webkit-user-select: text;
@@ -1568,7 +1570,7 @@ a {
 .seg.fit {
   width: auto;
 }
-.font-sample {
+.card .font-sample {
   margin: 14px 0 0;
   padding: 12px 14px;
   border-radius: 8px;

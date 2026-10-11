@@ -94,7 +94,7 @@ const annotations = new Map<string, string>([
     "p-20261011-a1b2c3d4",
     JSON.stringify({
       highlights: [
-        { id: "h1", page: 1, rects: [{ x: 0.118, y: 0.268, w: 0.62, h: 0.022 }], text: "We propose a new family of policy gradient methods for reinforcement learning",
+        { id: "h1", page: 1, rects: [{ x: 0.117, y: 0.24, w: 0.652, h: 0.018 }], text: "We propose a new family of policy gradient methods for reinforcement learning",
           color: "#ffd84d", note: "核心贡献", createdAt: new Date().toISOString() },
       ],
     }),
