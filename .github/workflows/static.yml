@@ -28,7 +28,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      # Private beta: the website links to the beta download page and hosts no
+      # installers. Set the repository variable KERO_PUBLIC_DOWNLOADS=true to
+      # serve the latest public release from /downloads/ again.
       - name: Add installers of the latest release
+        if: ${{ vars.KERO_PUBLIC_DOWNLOADS == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -40,6 +44,7 @@ jobs:
           fi
       # Update feed read by the app (Settings → About → Check for updates).
       - name: Write update feed (downloads/latest.json)
+        if: ${{ vars.KERO_PUBLIC_DOWNLOADS == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

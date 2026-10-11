@@ -129,6 +129,9 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
   <h3>License checks</h3>
   <p>When you activate a license, and about once a week after that, Kero contacts Lemon Squeezy's license service with your license key and an instance name (“Kero · ” followed by your computer's name). As with any internet request, your IP address is visible to Lemon Squeezy. The response — license status and the name and email on the order — is shown in Settings → License. Deactivating removes the computer from your license.</p>
 
+  <h3>Beta licenses</h3>
+  <p>Beta builds check their beta license with Kero's beta license server (hosted on Cloudflare Workers) when you activate it, at start-up and every six hours. The request contains the license key, an anonymous computer ID (a one-way hash of your computer's hardware ID), your computer's name, the operating system and the Kero version. The server keeps the license's name and email as entered by the developer, the computer it is tied to, when it was last used and how often the installer was downloaded, so the developer can manage the beta. Cloudflare processes IP addresses to deliver the service. Beta records are deleted when the beta ends or on request.</p>
+
   <h3>Updates</h3>
   <p>Kero checks for new versions by downloading a small file from this website, a few seconds after start-up and then every six hours. You can turn this off in Settings → About. When you choose to update, the installer is downloaded from this website. The website is hosted on GitHub Pages; GitHub may log IP addresses as any web host does. These checks contain no personal information.</p>
 
@@ -207,6 +210,9 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
   <h3>许可证验证</h3>
   <p>激活许可证时，以及之后大约每周一次，Kero 会把许可证和一个实例名称（“Kero · ”加上你的电脑名称）发送给 Lemon Squeezy 的许可证服务。和所有网络请求一样，Lemon Squeezy 能看到你的 IP 地址。返回的许可证状态以及订单上的姓名和邮箱会显示在「设置 → 许可证」中。停用后，这台电脑会从你的许可证中移除。</p>
 
+  <h3>内测许可证</h3>
+  <p>内测版会在激活时、每次启动时以及之后每 6 小时，向 Kero 的内测许可证服务器（托管在 Cloudflare Workers 上）验证许可证。请求内容包括：许可证、匿名的电脑标识（电脑硬件 ID 的单向哈希）、电脑名称、操作系统和 Kero 版本。服务器会保存开发者录入的姓名和邮箱、许可证绑定的电脑、最近使用时间和安装包下载次数，用于管理内测。Cloudflare 为提供服务会处理 IP 地址。内测结束或应你的要求时，这些记录会被删除。</p>
+
   <h3>软件更新</h3>
   <p>Kero 会在启动几秒后以及之后每 6 小时从本网站下载一个很小的文件来检查新版本，你可以在「设置 → 关于」中关闭。选择更新时，安装包也从本网站下载。本网站托管在 GitHub Pages 上，GitHub 可能像所有网站托管商一样记录 IP 地址。检查更新的请求不包含任何个人信息。</p>
 
@@ -284,6 +290,9 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
 
   <h3>ライセンスの確認</h3>
   <p>ライセンスの有効化時と、その後およそ週 1 回、Kero はライセンスキーとインスタンス名（「Kero · 」とコンピューター名）を Lemon Squeezy のライセンスサービスに送信します。通常のインターネット通信と同様に、Lemon Squeezy にはあなたの IP アドレスが見えます。返されたライセンスの状態と、注文時の氏名・メールアドレスは「設定 → ライセンス」に表示されます。無効化すると、そのコンピューターはライセンスから外れます。</p>
+
+  <h3>ベータライセンス</h3>
+  <p>ベータ版は、有効化時、起動時、その後 6 時間ごとに、Kero のベータライセンスサーバー（Cloudflare Workers 上）でライセンスを確認します。送信される内容は、ライセンスキー、匿名のコンピューター ID（ハードウェア ID の一方向ハッシュ）、コンピューター名、OS、Kero のバージョンです。サーバーには、開発者が入力した氏名とメールアドレス、紐付けられたコンピューター、最終利用日時、インストーラーのダウンロード回数が保存され、ベータの管理に使われます。Cloudflare はサービス提供のために IP アドレスを処理します。これらの記録はベータ終了時またはご依頼に応じて削除します。</p>
 
   <h3>アップデート</h3>
   <p>Kero は起動の数秒後と、その後 6 時間ごとに、本 Web サイトから小さなファイルをダウンロードして新しいバージョンを確認します。「設定 → 情報」でオフにできます。アップデートを選ぶと、インストーラーも本 Web サイトからダウンロードされます。本 Web サイトは GitHub Pages でホストされており、GitHub は一般的な Web ホストと同様に IP アドレスを記録する場合があります。確認には個人情報は含まれません。</p>
