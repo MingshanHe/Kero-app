@@ -1,0 +1,54 @@
+mod commands;
+mod config;
+mod fsutil;
+mod google;
+mod index;
+mod state;
+mod vault;
+mod watcher;
+
+use tauri::Manager;
+
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let handle = app.handle().clone();
+            let st = state::AppState::init(&handle)?;
+            app.manage(st);
+
+            // Open the data folder (if one is configured) without blocking the UI.
+            std::thread::spawn(move || {
+                if let Err(e) = commands::activate_vault(&handle) {
+                    eprintln!("[kero] failed to open data folder: {e:#}");
+                }
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::get_app_info,
+            commands::set_data_dir,
+            commands::set_google_client,
+            commands::set_calendar_hidden,
+            commands::journal_read,
+            commands::journal_write,
+            commands::journal_month,
+            commands::journal_template,
+            commands::journal_range,
+            commands::weekly_read,
+            commands::weekly_write,
+            commands::weekly_template,
+            commands::search,
+            commands::list_conflicts,
+            commands::read_conflict,
+            commands::resolve_conflict,
+            google::google_add_account,
+            google::google_remove_account,
+            google::calendar_list,
+            google::calendar_events,
+            google::calendar_create_event,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Kero");
+}

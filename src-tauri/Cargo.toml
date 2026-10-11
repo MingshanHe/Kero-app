@@ -1,0 +1,39 @@
+[package]
+name = "kero"
+version = "0.1.0"
+description = "Kero — research management desktop app"
+authors = ["Mingshan He"]
+edition = "2021"
+
+[lib]
+name = "kero_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+walkdir = "2"
+notify-debouncer-mini = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+futures = "0.3"
+url = "2"
+urlencoding = "2"
+base64 = "0.22"
+sha2 = "0.10"
+rand = "0.8"
+keyring = { version = "3", features = ["apple-native", "windows-native"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

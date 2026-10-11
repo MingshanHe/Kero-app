@@ -1,0 +1,40 @@
+//! Per-machine configuration (NOT synced): which data folder to use,
+//! the Google OAuth client and the list of signed-in accounts.
+//! Refresh tokens live in the OS keychain, never in this file.
+
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct GoogleAccount {
+    pub email: String,
+    pub name: Option<String>,
+    pub picture: Option<String>,
+    pub color: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Config {
+    pub data_dir: Option<String>,
+    pub google_client_id: String,
+    pub google_client_secret: String,
+    pub accounts: Vec<GoogleAccount>,
+    /// Calendars switched off in the UI, as "email|calendarId".
+    pub hidden_calendars: Vec<String>,
+}
+
+impl Config {
+    pub fn load(path: &Path) -> Self {
+        std::fs::read_to_string(path)
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self, path: &Path) -> anyhow::Result<()> {
+        let json = serde_json::to_string_pretty(self)?;
+        crate::fsutil::write_atomic(path, json.as_bytes())
+    }
+}

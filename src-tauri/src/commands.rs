@@ -1,0 +1,348 @@
+use crate::config::{Config, GoogleAccount};
+use crate::fsutil::{safe_join, write_atomic};
+use crate::index::{Index, SearchHit};
+use crate::state::AppState;
+use crate::vault::{self, DocKind};
+use anyhow::{anyhow, Result};
+use chrono::Duration;
+use serde::Serialize;
+use std::path::PathBuf;
+use tauri::{AppHandle, Emitter, Manager, State};
+
+pub type CmdResult<T> = Result<T, String>;
+
+pub fn to_err(e: anyhow::Error) -> String {
+    format!("{e:#}")
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppInfo {
+    pub data_dir: Option<String>,
+    pub has_google_client: bool,
+    pub google_client_id: String,
+    pub accounts: Vec<GoogleAccount>,
+    pub hidden_calendars: Vec<String>,
+    pub version: String,
+}
+
+impl AppInfo {
+    pub fn from_config(c: &Config) -> Self {
+        Self {
+            data_dir: c.data_dir.clone(),
+            has_google_client: !c.google_client_id.trim().is_empty() && !c.google_client_secret.trim().is_empty(),
+            google_client_id: c.google_client_id.clone(),
+            accounts: c.accounts.clone(),
+            hidden_calendars: c.hidden_calendars.clone(),
+            version: env!("CARGO_PKG_VERSION").to_string(),
+        }
+    }
+}
+
+/// (Re)open the configured data folder: create the skeleton, rebuild the
+/// local index and start watching for synced changes.
+pub fn activate_vault(app: &AppHandle) -> Result<()> {
+    let st = app.state::<AppState>();
+    let _guard = st.activation.lock().unwrap();
+
+    // Stop the old watcher first, without holding any other lock.
+    let old = st.watcher.lock().unwrap().take();
+    drop(old);
+
+    let Some(root) = st.data_dir() else {
+        *st.index.lock().unwrap() = None;
+        return Ok(());
+    };
+    vault::init(&root)?;
+    let mut index = Index::open(&st.index_path, &root)?;
+    index.full_scan()?;
+    *st.index.lock().unwrap() = Some(index);
+
+    let watcher = crate::watcher::start(app.clone(), root)?;
+    *st.watcher.lock().unwrap() = Some(watcher);
+    let _ = app.emit("vault-ready", ());
+    Ok(())
+}
+
+// ---------------------------------------------------------------- settings
+
+#[tauri::command]
+pub fn get_app_info(state: State<'_, AppState>) -> AppInfo {
+    AppInfo::from_config(&state.config_snapshot())
+}
+
+#[tauri::command]
+pub async fn set_data_dir(app: AppHandle, path: String) -> CmdResult<AppInfo> {
+    let dir = PathBuf::from(&path);
+    if !dir.is_dir() {
+        return Err(format!("文件夹不存在：{path}"));
+    }
+    let cfg = {
+        let st = app.state::<AppState>();
+        st.update_config(|c| c.data_dir = Some(path.clone())).map_err(to_err)?
+    };
+    let app2 = app.clone();
+    tauri::async_runtime::spawn_blocking(move || activate_vault(&app2))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(to_err)?;
+    Ok(AppInfo::from_config(&cfg))
+}
+
+#[tauri::command]
+pub fn set_google_client(state: State<'_, AppState>, client_id: String, client_secret: String) -> CmdResult<AppInfo> {
+    let cfg = state
+        .update_config(|c| {
+            c.google_client_id = client_id.trim().to_string();
+            c.google_client_secret = client_secret.trim().to_string();
+        })
+        .map_err(to_err)?;
+    state.tokens.lock().unwrap().clear();
+    Ok(AppInfo::from_config(&cfg))
+}
+
+#[tauri::command]
+pub fn set_calendar_hidden(state: State<'_, AppState>, key: String, hidden: bool) -> CmdResult<AppInfo> {
+    let cfg = state
+        .update_config(|c| {
+            c.hidden_calendars.retain(|k| k != &key);
+            if hidden {
+                c.hidden_calendars.push(key.clone());
+            }
+        })
+        .map_err(to_err)?;
+    Ok(AppInfo::from_config(&cfg))
+}
+
+// ---------------------------------------------------------------- journal
+
+fn read_opt(path: &std::path::Path) -> Result<Option<String>> {
+    match std::fs::read_to_string(path) {
+        Ok(s) => Ok(Some(s)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(anyhow!("读取失败 {}: {e}", path.display())),
+    }
+}
+
+#[tauri::command]
+pub fn journal_read(state: State<'_, AppState>, date: String) -> CmdResult<Option<String>> {
+    (|| -> Result<_> {
+        let root = state.require_root()?;
+        let d = vault::parse_date(&date)?;
+        read_opt(&vault::journal_path(&root, d))
+    })()
+    .map_err(to_err)
+}
+
+#[tauri::command]
+pub fn journal_write(state: State<'_, AppState>, date: String, content: String) -> CmdResult<()> {
+    (|| -> Result<_> {
+        let root = state.require_root()?;
+        let d = vault::parse_date(&date)?;
+        write_atomic(&vault::journal_path(&root, d), content.as_bytes())
+    })()
+    .map_err(to_err)
+}
+
+/// Dates ("YYYY-MM-DD") in the given month ("YYYY-MM") that have a journal file.
+#[tauri::command]
+pub fn journal_month(state: State<'_, AppState>, month: String) -> CmdResult<Vec<String>> {
+    (|| -> Result<_> {
+        let root = state.require_root()?;
+        let (y, m) = month.split_once('-').ok_or_else(|| anyhow!("月份格式错误：{month}"))?;
+        let dir = root.join(vault::JOURNAL_DIR).join(y).join(m);
+        let mut out = Vec::new();
+        if let Ok(rd) = std::fs::read_dir(&dir) {
+            for entry in rd.flatten() {
+                let name = entry.file_name().to_string_lossy().to_string();
+                if let Some(stem) = name.strip_suffix(".md") {
+                    if stem.len() == 10 && stem.starts_with(&month) && vault::parse_date(stem).is_ok() {
+                        out.push(stem.to_string());
+                    }
+                }
+            }
+        }
+        out.sort();
+        Ok(out)
+    })()
+    .map_err(to_err)
+}
+
+#[tauri::command]
+pub fn journal_template(state: State<'_, AppState>, date: String) -> CmdResult<String> {
+    (|| -> Result<_> {
+        let root = state.require_root()?;
+        let d = vault::parse_date(&date)?;
+        let tpl = vault::read_template(&root, "daily.md", vault::DEFAULT_DAILY_TEMPLATE);
+        Ok(vault::render(
+            &tpl,
+            &[
+                ("date", d.format("%Y-%m-%d").to_string()),
+                ("weekday", vault::weekday_cn(d).to_string()),
+            ],
+        ))
+    })()
+    .map_err(to_err)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DayDoc {
+    pub date: String,
+    pub content: String,
+}
+
+/// All existing journal entries between start and end (inclusive, max 62 days).
+#[tauri::command]
+pub fn journal_range(state: State<'_, AppState>, start: String, end: String) -> CmdResult<Vec<DayDoc>> {
+    (|| -> Result<_> {
+        let root = state.require_root()?;
+        let s = vault::parse_date(&start)?;
+        let e = vault::parse_date(&end)?;
+        if e < s || (e - s).num_days() > 62 {
+            return Err(anyhow!("日期范围无效"));
+        }
+        let mut out = Vec::new();
+        let mut d = s;
+        while d <= e {
+            if let Some(content) = read_opt(&vault::journal_path(&root, d))? {
+                out.push(DayDoc {
+                    date: d.format("%Y-%m-%d").to_string(),
+                    content,
+                });
+            }
+            d += Duration::days(1);
+        }
+        Ok(out)
+    })()
+    .map_err(to_err)
+}
+
+#[tauri::command]
+pub fn weekly_read(state: State<'_, AppState>, key: String) -> CmdResult<Option<String>> {
+    (|| -> Result<_> {
+        let root = state.require_root()?;
+        let (y, w) = vault::parse_week(&key)?;
+        read_opt(&vault::weekly_path(&root, y, w))
+    })()
+    .map_err(to_err)
+}
+
+#[tauri::command]
+pub fn weekly_write(state: State<'_, AppState>, key: String, content: String) -> CmdResult<()> {
+    (|| -> Result<_> {
+        let root = state.require_root()?;
+        let (y, w) = vault::parse_week(&key)?;
+        write_atomic(&vault::weekly_path(&root, y, w), content.as_bytes())
+    })()
+    .map_err(to_err)
+}
+
+#[tauri::command]
+pub fn weekly_template(state: State<'_, AppState>, key: String) -> CmdResult<String> {
+    (|| -> Result<_> {
+        let root = state.require_root()?;
+        let (y, w) = vault::parse_week(&key)?;
+        let (s, e) = vault::week_bounds(y, w);
+        let tpl = vault::read_template(&root, "weekly.md", vault::DEFAULT_WEEKLY_TEMPLATE);
+        Ok(vault::render(
+            &tpl,
+            &[
+                ("week", key.clone()),
+                ("start", s.format("%Y-%m-%d").to_string()),
+                ("end", e.format("%Y-%m-%d").to_string()),
+            ],
+        ))
+    })()
+    .map_err(to_err)
+}
+
+// ---------------------------------------------------------------- search
+
+#[tauri::command]
+pub fn search(state: State<'_, AppState>, query: String) -> CmdResult<Vec<SearchHit>> {
+    let guard = state.index.lock().unwrap();
+    match guard.as_ref() {
+        Some(index) => index.search(&query, 40).map_err(to_err),
+        None => Ok(vec![]),
+    }
+}
+
+// ---------------------------------------------------------------- sync conflicts
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConflictFile {
+    pub rel: String,
+    pub date: String,
+}
+
+#[tauri::command]
+pub fn list_conflicts(state: State<'_, AppState>) -> CmdResult<Vec<ConflictFile>> {
+    (|| -> Result<_> {
+        let root = state.require_root()?;
+        let base = root.join(vault::JOURNAL_DIR);
+        let mut out = Vec::new();
+        for entry in walkdir::WalkDir::new(&base).into_iter().filter_map(|e| e.ok()) {
+            if !entry.file_type().is_file() {
+                continue;
+            }
+            if let Some(rel) = crate::fsutil::rel_string(&root, entry.path()) {
+                if let Some(DocKind::JournalConflict(date)) = vault::classify(&rel) {
+                    out.push(ConflictFile { rel, date });
+                }
+            }
+        }
+        out.sort_by(|a, b| a.rel.cmp(&b.rel));
+        Ok(out)
+    })()
+    .map_err(to_err)
+}
+
+fn conflict_path(root: &std::path::Path, rel: &str) -> Result<(PathBuf, String)> {
+    match vault::classify(rel) {
+        Some(DocKind::JournalConflict(date)) => Ok((safe_join(root, rel)?, date)),
+        _ => Err(anyhow!("不是冲突副本：{rel}")),
+    }
+}
+
+#[tauri::command]
+pub fn read_conflict(state: State<'_, AppState>, rel: String) -> CmdResult<String> {
+    (|| -> Result<_> {
+        let root = state.require_root()?;
+        let (path, _) = conflict_path(&root, &rel)?;
+        Ok(std::fs::read_to_string(path)?)
+    })()
+    .map_err(to_err)
+}
+
+/// action = "append": append the copy's content to the main entry, then remove the copy.
+/// action = "discard": just remove the copy.
+#[tauri::command]
+pub fn resolve_conflict(state: State<'_, AppState>, rel: String, action: String) -> CmdResult<()> {
+    (|| -> Result<_> {
+        let root = state.require_root()?;
+        let (path, date) = conflict_path(&root, &rel)?;
+        if action == "append" {
+            let extra = std::fs::read_to_string(&path)?;
+            let main_path = vault::journal_path(&root, vault::parse_date(&date)?);
+            let current = read_opt(&main_path)?.unwrap_or_default();
+            let file_name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_default();
+            let merged = format!(
+                "{}\n\n---\n\n> 以下内容来自同步冲突副本：{}\n\n{}",
+                current.trim_end(),
+                file_name,
+                extra.trim()
+            );
+            write_atomic(&main_path, merged.as_bytes())?;
+        } else if action != "discard" {
+            return Err(anyhow!("未知操作：{action}"));
+        }
+        std::fs::remove_file(&path)?;
+        Ok(())
+    })()
+    .map_err(to_err)
+}

@@ -1,0 +1,102 @@
+# Kero — 科研管理桌面应用 · 方案
+
+> 版本：v0.1 规划 · 2026-10-11
+
+## 1. 定位
+
+Kero 是一个个人的"科研驾驶舱"桌面应用（macOS + Windows）。它把文献、日报、Gmail、Google 日历、项目和投稿放在同一个地方，后面再加上能读取这些数据的 AI 助理。
+
+## 2. 技术选型
+
+| 层 | 选择 | 理由 |
+|---|---|---|
+| 应用框架 | **Tauri 2** | 用系统自带的 WebView（macOS 是 WKWebView，Windows 是 WebView2），比 Electron 轻快；一套代码同时出 Mac 和 Win 版 |
+| 前端 | React + TypeScript + Vite | 生态里有最成熟的编辑器、PDF 和邮件渲染方案 |
+| 后端 | Rust（Tauri commands） | 负责文件读写、文件夹监听、SQLite、OAuth、系统钥匙串 |
+| 编辑器 | TipTap（ProseMirror），存储为 Markdown | 编辑体验像 OneNote，文件仍是标准 Markdown |
+| PDF | PDF.js | 应用内阅读、高亮、批注 |
+| 本地数据库 | SQLite（rusqlite），每台电脑一份 | 只做索引和缓存，可以随时重建 |
+| 凭证 | 系统钥匙串（macOS Keychain / Windows Credential Manager） | Google token 不落地成明文 |
+| 构建发布 | GitHub Actions | 自动构建 .dmg 和 .msi / .exe |
+
+## 3. 数据与同步设计
+
+**原则：文件是正本，数据库是索引。**
+
+- 用户在设置里选择一个**数据文件夹**，可以放在 Dropbox、OneDrive、Google Drive 等网盘里，由网盘负责在两台电脑之间同步。
+- 需要同步的内容**全部以普通文件存放**在数据文件夹中，一个条目一个文件，尽量减少冲突。
+- 每台电脑在本地应用目录里各自维护一个 `index.db`（SQLite），**不放在网盘上**。启动时扫描数据文件夹，运行时监听文件变化，增量更新索引。
+- Gmail 和日历的缓存、Google 登录凭证只存在本地，每台电脑登录一次即可。
+- 发现网盘生成的冲突副本时（文件名含 "conflicted copy"、"-conflict-" 等），提示用户合并。
+- 不推荐 iCloud：Windows 端不稳定，而且"优化存储"会让 PDF 变成占位文件。
+
+```
+Kero-Data/                         ← 用户选择，放在网盘中
+├── journal/YYYY/MM/YYYY-MM-DD.md  ← 日报
+├── weekly/YYYY/YYYY-Www.md        ← 周报
+├── templates/daily.md             ← 日报模板（可自定义）
+├── library/<paperId>/             ← 文献（v0.2）
+│   ├── paper.pdf
+│   ├── meta.json
+│   ├── annotations.json
+│   └── notes.md
+├── projects/<project>/cards/*.md  ← 看板（v0.3）
+├── submissions/*.md               ← 投稿追踪（v0.3）
+└── .kero/settings.json            ← 同步的设置（标签、分类等）
+
+<本地应用目录>/                    ← 不同步
+├── config.json                    ← 数据文件夹路径、窗口状态
+└── index.db                       ← SQLite 索引 / 缓存
+```
+
+## 4. 功能模块
+
+### 4.1 日报 / 周报（v0.1）
+- 左侧迷你日历导航，有日报的日期带标记；点某一天就打开当天日报，没有则按模板新建。
+- 块编辑器：标题、列表、待办、表格、代码、引用、图片，自动保存为 Markdown。
+- 周报视图：汇总本周日报，写在单独的周报文件里（后续由 AI 起草）。
+- 侧边显示当天的 Google 日历日程。
+- 全文搜索日报内容（SQLite FTS5）。
+
+### 4.2 Google 多账号 + 日历（v0.1）
+- 多个 Google 账号分别 OAuth 登录：桌面 loopback 加 PKCE，token 存入系统钥匙串。
+- 一次授权就包含日历权限，Gmail 权限在 v0.3 时追加。
+- 月视图和周视图，多个账号的多个日历按颜色叠加显示，可以单独开关。
+- 需要用户在 Google Cloud Console 创建一个"桌面应用"类型的 OAuth Client（见 README）。
+
+### 4.3 文献库（v0.2）
+- 拖入 PDF；通过 DOI / arXiv 自动补全元数据（Crossref / arXiv API）。
+- 内置 PDF 阅读器：高亮、批注、框选；笔记和高亮双向跳转。
+- 文件夹、标签、智能分组；导出 BibTeX。
+- 可选：从 Zotero 导入。
+
+### 4.4 Gmail（v0.3）
+- 多账号统一收件箱，可按账号筛选；阅读、回复、归档。
+- 邮件可以转成任务，或关联到项目、投稿。
+
+### 4.5 项目 / 实验看板（v0.3）
+- 按项目划分看板；每个项目页面汇集文献、日报、任务和邮件。
+
+### 4.6 论文投稿追踪（v0.3）
+- 状态：写作 → 投稿 → 审稿中 → 大修/小修 → 接收/拒稿。
+- 记录投稿期刊、投稿号、各版本文件、审稿意见和逐条回复的进度；截止日期同步到日历。
+
+### 4.7 AI 助理（v0.4）
+- 内置：填入 OpenAI API Key，可以起草日报和周报、对文献提问、从邮件中提取待办、生成每日晨报。
+- Kero 提供 MCP Server，供 ChatGPT 或 OpenAI dots 读写 Kero 数据（视 dots 第三方接入开放情况而定）。
+
+## 5. 里程碑
+
+| 版本 | 内容 |
+|---|---|
+| **v0.1** | 应用框架、数据文件夹选择与同步监听、本地索引、日报和周报、Google 多账号登录、日历视图、CI 构建 |
+| v0.2 | 文献库（导入、阅读、高亮、笔记、分类、BibTeX） |
+| v0.3 | Gmail 统一收件箱、项目看板、投稿追踪 |
+| v0.4 | AI 助理、每日晨报、MCP Server |
+
+## 6. 已知风险
+
+- **Gmail 受限权限**：个人使用不需要 Google 审核，但 OAuth 同意屏幕必须设为"生产"状态，否则 refresh token 7 天就会过期；登录时会出现"未验证应用"提示。
+- **学校的 Google Workspace** 可能禁止未验证应用，需要实际测试。
+- **OpenAI dots** 目前没有公开的第三方接入方式，通过 MCP 或 API 兜底。
+- **两台电脑同时离线编辑同一文件**会产生冲突副本，由应用检测并提示。
