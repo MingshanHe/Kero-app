@@ -243,7 +243,7 @@ pub fn diag_ack_crash() {
 }
 
 /// Text for a bug report: environment, the crash (if any) and recent log lines.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn diag_report(crash_id: Option<String>) -> String {
     let mut out = header();
     if let (Some(id), Some(dir)) = (crash_id.as_deref(), dir()) {

@@ -148,7 +148,7 @@ fn trash(root: &Path, src: &Path, name: &str) -> Result<()> {
     std::fs::rename(src, &target).with_context(|| format!("无法移动到回收站：{}", src.display()))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn records_list(state: State<'_, AppState>, dir: String) -> CmdResult<Vec<Record>> {
     (|| -> Result<_> {
         let root = state.require_root()?;
@@ -157,7 +157,7 @@ pub fn records_list(state: State<'_, AppState>, dir: String) -> CmdResult<Vec<Re
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn record_save(state: State<'_, AppState>, dir: String, record: Record) -> CmdResult<()> {
     (|| -> Result<_> {
         check_id(&record.id)?;
@@ -172,7 +172,7 @@ pub fn record_save(state: State<'_, AppState>, dir: String, record: Record) -> C
 }
 
 /// Move a record (and its attachment folder, if any) to `.kero/trash/`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn record_delete(state: State<'_, AppState>, dir: String, id: String) -> CmdResult<()> {
     (|| -> Result<_> {
         check_id(&id)?;
@@ -193,7 +193,7 @@ pub fn record_delete(state: State<'_, AppState>, dir: String, id: String) -> Cmd
 
 // ---------------------------------------------------------------- projects
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn projects_list(state: State<'_, AppState>) -> CmdResult<Vec<Value>> {
     (|| -> Result<_> {
         let dir = state.require_root()?.join(PROJECTS_DIR);
@@ -225,7 +225,7 @@ pub fn projects_list(state: State<'_, AppState>) -> CmdResult<Vec<Value>> {
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn project_save(state: State<'_, AppState>, project: Value) -> CmdResult<()> {
     (|| -> Result<_> {
         let id = project.get("id").and_then(|x| x.as_str()).unwrap_or("").to_string();
@@ -240,7 +240,7 @@ pub fn project_save(state: State<'_, AppState>, project: Value) -> CmdResult<()>
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn project_delete(state: State<'_, AppState>, id: String) -> CmdResult<()> {
     (|| -> Result<_> {
         check_id(&id)?;
@@ -276,7 +276,7 @@ fn safe_name(name: &str) -> Result<()> {
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn submission_files(state: State<'_, AppState>, id: String) -> CmdResult<Vec<FileEntry>> {
     (|| -> Result<_> {
         let dir = files_dir(&state, &id)?;
@@ -346,7 +346,7 @@ pub async fn submission_attach(app: AppHandle, id: String, paths: Vec<String>) -
 }
 
 /// Open an attached file with the system's default app (or reveal it).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn submission_open_file(app: AppHandle, id: String, name: String, reveal: bool) -> CmdResult<()> {
     (|| -> Result<_> {
         let state = app.state::<AppState>();
@@ -367,7 +367,7 @@ pub fn submission_open_file(app: AppHandle, id: String, name: String, reveal: bo
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn submission_remove_file(state: State<'_, AppState>, id: String, name: String) -> CmdResult<()> {
     (|| -> Result<_> {
         safe_name(&name)?;

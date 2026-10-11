@@ -279,7 +279,7 @@ async fn finish_login(state: &AppState, token: &str) -> Result<AppInfo> {
     Ok(AppInfo::from_config(&cfg))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn github_disconnect(state: State<'_, AppState>) -> CmdResult<AppInfo> {
     if let Ok(e) = entry() {
         let _ = e.delete_credential();

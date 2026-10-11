@@ -396,7 +396,7 @@ pub struct UpdatePrefs {
     pub skip_version: Option<String>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn update_prefs(state: State<'_, AppState>, input: UpdatePrefs) -> CmdResult<AppInfo> {
     let cfg = state
         .update_config(|c| {

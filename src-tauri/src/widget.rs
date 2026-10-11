@@ -27,7 +27,9 @@ fn effect_for(cfg: &WidgetConfig) -> Option<Effect> {
     }
     #[cfg(target_os = "windows")]
     {
-        Some(if cfg.effect == "mica" { Effect::Mica } else { Effect::Acrylic })
+        // Acrylic makes dragging/resizing very slow on Windows 10/11 (the app
+        // looks frozen), so the default blur uses Mica; Acrylic only on request.
+        Some(if cfg.effect == "acrylic" { Effect::Acrylic } else { Effect::Mica })
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
@@ -349,7 +351,7 @@ pub fn widget_open_main(app: AppHandle, target: Option<Value>) -> CmdResult<()> 
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn journal_append(state: State<'_, AppState>, date: String, text: String) -> CmdResult<()> {
     let root = state.require_root().map_err(to_err)?;
     let lang = state.config_snapshot().lang();
@@ -357,7 +359,7 @@ pub fn journal_append(state: State<'_, AppState>, date: String, text: String) ->
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn task_set_done(state: State<'_, AppState>, project_id: String, card_id: String, done: bool) -> CmdResult<()> {
     let root = state.require_root().map_err(to_err)?;
     crate::tools::set_task_done(&root, &project_id, &card_id, done).map_err(to_err)

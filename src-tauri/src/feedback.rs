@@ -94,7 +94,7 @@ fn compose(app: &AppHandle, input: &FeedbackInput) -> String {
     text
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn feedback_diagnostics(app: AppHandle) -> String {
     diagnostics_text(&app)
 }
@@ -143,7 +143,7 @@ pub async fn feedback_send(app: AppHandle, input: FeedbackInput) -> CmdResult<()
 }
 
 /// A prefilled "new issue" link for the public feedback repository.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn feedback_issue_url(app: AppHandle, input: FeedbackInput) -> String {
     let mut body = compose(&app, &input);
     // Keep the URL well under browser / GitHub limits.

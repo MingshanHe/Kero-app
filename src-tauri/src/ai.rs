@@ -53,7 +53,7 @@ pub struct AiSettingsInput {
     pub api_key: Option<String>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn ai_set_config(state: State<'_, AppState>, input: AiSettingsInput) -> CmdResult<AppInfo> {
     (|| -> Result<_> {
         let mut has_key = state.config_snapshot().ai.has_key;
@@ -507,7 +507,7 @@ fn brief_path(root: &std::path::Path, date: &str) -> Result<std::path::PathBuf> 
     Ok(root.join(vault::META_DIR).join("briefs").join(format!("{date}.md")))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn brief_read(state: State<'_, AppState>, date: String) -> CmdResult<Option<String>> {
     (|| -> Result<_> {
         let p = brief_path(&state.require_root()?, &date)?;
@@ -516,7 +516,7 @@ pub fn brief_read(state: State<'_, AppState>, date: String) -> CmdResult<Option<
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn brief_write(state: State<'_, AppState>, date: String, content: String) -> CmdResult<()> {
     (|| -> Result<_> {
         let p = brief_path(&state.require_root()?, &date)?;

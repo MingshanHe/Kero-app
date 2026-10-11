@@ -119,7 +119,7 @@ fn title_from_file(path: &Path) -> String {
 
 // ---------------------------------------------------------------- commands
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn library_list(state: State<'_, AppState>) -> CmdResult<Vec<PaperMeta>> {
     Ok(list_all(&library_root(&state).map_err(to_err)?))
 }
@@ -201,7 +201,7 @@ fn import_files(state: &AppState, paths: &[String]) -> Result<ImportResult> {
 }
 
 /// Create an entry without a PDF (e.g. from a DOI / arXiv lookup).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn library_create(state: State<'_, AppState>, meta: PaperMeta) -> CmdResult<PaperMeta> {
     (|| -> Result<_> {
         let lib = library_root(&state)?;
@@ -227,7 +227,7 @@ pub fn library_create(state: State<'_, AppState>, meta: PaperMeta) -> CmdResult<
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn library_update(state: State<'_, AppState>, meta: PaperMeta) -> CmdResult<PaperMeta> {
     (|| -> Result<_> {
         let dir = paper_dir(&state, &meta.id)?;
@@ -278,7 +278,7 @@ pub(crate) fn apply_patch(meta: &mut PaperMeta, patch: &BulkPatch) -> bool {
 
 /// Update many papers in one go; each paper keeps its own meta.json, so
 /// edits from two computers to different papers never conflict.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn library_bulk_update(state: State<'_, AppState>, ids: Vec<String>, patch: BulkPatch) -> CmdResult<Vec<PaperMeta>> {
     (|| -> Result<_> {
         let mut out = Vec::new();
@@ -322,7 +322,7 @@ pub async fn paper_attach_pdf(app: AppHandle, id: String, path: String) -> CmdRe
 }
 
 /// Move the paper folder into `.kero/trash/` (recoverable by hand).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn library_delete(state: State<'_, AppState>, id: String) -> CmdResult<()> {
     (|| -> Result<_> {
         let dir = paper_dir(&state, &id)?;
@@ -357,7 +357,7 @@ pub async fn paper_pdf(app: AppHandle, id: String) -> CmdResult<Response> {
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn paper_pdf_path(state: State<'_, AppState>, id: String) -> CmdResult<Option<String>> {
     (|| -> Result<_> {
         let dir = paper_dir(&state, &id)?;
@@ -375,7 +375,7 @@ fn read_text(path: &Path) -> Result<Option<String>> {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn paper_annotations_read(state: State<'_, AppState>, id: String) -> CmdResult<String> {
     (|| -> Result<_> {
         let dir = paper_dir(&state, &id)?;
@@ -384,7 +384,7 @@ pub fn paper_annotations_read(state: State<'_, AppState>, id: String) -> CmdResu
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn paper_annotations_write(state: State<'_, AppState>, id: String, content: String) -> CmdResult<()> {
     (|| -> Result<_> {
         serde_json::from_str::<Value>(&content).context("批注数据格式错误")?;
@@ -394,17 +394,17 @@ pub fn paper_annotations_write(state: State<'_, AppState>, id: String, content: 
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn paper_notes_read(state: State<'_, AppState>, id: String) -> CmdResult<Option<String>> {
     (|| -> Result<_> { read_text(&paper_dir(&state, &id)?.join("notes.md")) })().map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn paper_notes_write(state: State<'_, AppState>, id: String, content: String) -> CmdResult<()> {
     (|| -> Result<_> { write_atomic(&paper_dir(&state, &id)?.join("notes.md"), content.as_bytes()) })().map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn library_collections_read(state: State<'_, AppState>) -> CmdResult<String> {
     (|| -> Result<_> {
         Ok(read_text(&library_root(&state)?.join("collections.json"))?.unwrap_or_else(|| "[]".into()))
@@ -412,7 +412,7 @@ pub fn library_collections_read(state: State<'_, AppState>) -> CmdResult<String>
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn library_collections_write(state: State<'_, AppState>, content: String) -> CmdResult<()> {
     (|| -> Result<_> {
         serde_json::from_str::<Value>(&content).context("收藏夹数据格式错误")?;

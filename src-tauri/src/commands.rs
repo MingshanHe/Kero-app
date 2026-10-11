@@ -105,7 +105,7 @@ pub async fn set_data_dir(app: AppHandle, path: String) -> CmdResult<AppInfo> {
     Ok(AppInfo::from_config(&cfg))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_google_client(state: State<'_, AppState>, client_id: String, client_secret: String) -> CmdResult<AppInfo> {
     // Accounts keep working with the client they signed in with: remember the
     // old default client (and its secret) for them before replacing it.
@@ -134,7 +134,7 @@ pub fn set_google_client(state: State<'_, AppState>, client_id: String, client_s
     Ok(AppInfo::from_config(&cfg))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_ui_prefs(app: AppHandle, state: State<'_, AppState>, prefs: serde_json::Value) -> CmdResult<AppInfo> {
     let cfg = state.update_config(|c| c.ui = prefs).map_err(to_err)?;
     // The desktop overview follows the app's theme and language.
@@ -142,7 +142,7 @@ pub fn set_ui_prefs(app: AppHandle, state: State<'_, AppState>, prefs: serde_jso
     Ok(AppInfo::from_config(&cfg))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_calendar_hidden(state: State<'_, AppState>, key: String, hidden: bool) -> CmdResult<AppInfo> {
     let cfg = state
         .update_config(|c| {
@@ -165,7 +165,7 @@ fn read_opt(path: &std::path::Path) -> Result<Option<String>> {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn journal_read(state: State<'_, AppState>, date: String) -> CmdResult<Option<String>> {
     (|| -> Result<_> {
         let root = state.require_root()?;
@@ -175,7 +175,7 @@ pub fn journal_read(state: State<'_, AppState>, date: String) -> CmdResult<Optio
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn journal_write(state: State<'_, AppState>, date: String, content: String) -> CmdResult<()> {
     (|| -> Result<_> {
         let root = state.require_root()?;
@@ -186,7 +186,7 @@ pub fn journal_write(state: State<'_, AppState>, date: String, content: String) 
 }
 
 /// Dates ("YYYY-MM-DD") in the given month ("YYYY-MM") that have a journal file.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn journal_month(state: State<'_, AppState>, month: String) -> CmdResult<Vec<String>> {
     (|| -> Result<_> {
         let root = state.require_root()?;
@@ -209,7 +209,7 @@ pub fn journal_month(state: State<'_, AppState>, month: String) -> CmdResult<Vec
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn journal_template(state: State<'_, AppState>, date: String, lang: Option<String>) -> CmdResult<String> {
     (|| -> Result<_> {
         let root = state.require_root()?;
@@ -235,7 +235,7 @@ pub struct DayDoc {
 }
 
 /// All existing journal entries between start and end (inclusive, max 62 days).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn journal_range(state: State<'_, AppState>, start: String, end: String) -> CmdResult<Vec<DayDoc>> {
     (|| -> Result<_> {
         let root = state.require_root()?;
@@ -260,7 +260,7 @@ pub fn journal_range(state: State<'_, AppState>, start: String, end: String) -> 
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn weekly_read(state: State<'_, AppState>, key: String) -> CmdResult<Option<String>> {
     (|| -> Result<_> {
         let root = state.require_root()?;
@@ -270,7 +270,7 @@ pub fn weekly_read(state: State<'_, AppState>, key: String) -> CmdResult<Option<
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn weekly_write(state: State<'_, AppState>, key: String, content: String) -> CmdResult<()> {
     (|| -> Result<_> {
         let root = state.require_root()?;
@@ -280,7 +280,7 @@ pub fn weekly_write(state: State<'_, AppState>, key: String, content: String) ->
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn weekly_template(state: State<'_, AppState>, key: String, lang: Option<String>) -> CmdResult<String> {
     (|| -> Result<_> {
         let root = state.require_root()?;
@@ -311,7 +311,7 @@ fn check_kind(kind: &str) -> Result<()> {
 }
 
 /// Raw template text (with {{placeholders}}) for "daily" or "weekly".
-#[tauri::command]
+#[tauri::command(async)]
 pub fn template_read(state: State<'_, AppState>, kind: String) -> CmdResult<String> {
     (|| -> Result<_> {
         check_kind(&kind)?;
@@ -321,7 +321,7 @@ pub fn template_read(state: State<'_, AppState>, kind: String) -> CmdResult<Stri
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn template_write(state: State<'_, AppState>, kind: String, content: String) -> CmdResult<()> {
     (|| -> Result<_> {
         check_kind(&kind)?;
@@ -334,21 +334,21 @@ pub fn template_write(state: State<'_, AppState>, kind: String, content: String)
     .map_err(to_err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn template_default(kind: String, lang: String) -> CmdResult<String> {
     check_kind(&kind).map_err(to_err)?;
     Ok(vault::default_template(&kind, &lang).to_string())
 }
 
 /// Write a text file to a path the user picked in a save dialog.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn save_text_file(path: String, content: String) -> CmdResult<()> {
     std::fs::write(&path, content).map_err(|e| format!("保存失败：{e}"))
 }
 
 // ---------------------------------------------------------------- search
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn search(state: State<'_, AppState>, query: String) -> CmdResult<Vec<SearchHit>> {
     let guard = state.index.lock().unwrap();
     match guard.as_ref() {
@@ -366,7 +366,7 @@ pub struct ConflictFile {
     pub date: String,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_conflicts(state: State<'_, AppState>) -> CmdResult<Vec<ConflictFile>> {
     (|| -> Result<_> {
         let root = state.require_root()?;
@@ -395,7 +395,7 @@ fn conflict_path(root: &std::path::Path, rel: &str) -> Result<(PathBuf, String)>
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn read_conflict(state: State<'_, AppState>, rel: String) -> CmdResult<String> {
     (|| -> Result<_> {
         let root = state.require_root()?;
@@ -407,7 +407,7 @@ pub fn read_conflict(state: State<'_, AppState>, rel: String) -> CmdResult<Strin
 
 /// action = "append": append the copy's content to the main entry, then remove the copy.
 /// action = "discard": just remove the copy.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn resolve_conflict(state: State<'_, AppState>, rel: String, action: String) -> CmdResult<()> {
     (|| -> Result<_> {
         let root = state.require_root()?;

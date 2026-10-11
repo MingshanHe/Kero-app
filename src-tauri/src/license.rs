@@ -48,9 +48,19 @@ pub fn buy_url() -> &'static str {
     env_or_none(option_env!("KERO_BUY_URL")).unwrap_or("https://mingshanhe.github.io/Kero-app/#pricing")
 }
 
-/// Base URL of the beta license server (beta builds only).
+const DEFAULT_BETA_URL: &str = "https://kero-beta.hemingshan1999.workers.dev";
+
+/// Base URL of Kero's license server. Private beta: every build uses it
+/// unless it was built for the Lemon Squeezy store (KERO_LS_STORE_ID), so
+/// there's no build that runs without a license.
 pub fn beta_url() -> Option<&'static str> {
-    env_or_none(option_env!("KERO_BETA_URL")).map(|s| s.trim_end_matches('/'))
+    if let Some(u) = env_or_none(option_env!("KERO_BETA_URL")) {
+        return Some(u.trim_end_matches('/'));
+    }
+    if store_id().is_some() {
+        return None;
+    }
+    Some(DEFAULT_BETA_URL)
 }
 
 pub fn beta_mode() -> bool {
