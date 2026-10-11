@@ -11,6 +11,7 @@ import type {
   DayDoc,
   DeviceCode,
   McpRemoteStatus,
+  NavigateTarget,
   RepoInfo,
   SyncStatus,
   FileEntry,
@@ -127,6 +128,20 @@ export interface Api {
   githubRepos(): Promise<RepoInfo[]>;
   githubCreateRepo(name: string): Promise<RepoInfo>;
   githubConfigure(input: { repo: string; autoSync: boolean; intervalMin: number; syncPdfs: boolean; deviceName: string }): Promise<AppInfo>;
+  widgetSetEnabled(enabled: boolean): Promise<AppInfo>;
+  widgetConfigure(input: { level: string; effect: string; opacity: number; allSpaces: boolean }): Promise<AppInfo>;
+  widgetSaveLayout(layout: unknown): Promise<void>;
+  widgetSaveBounds(x: number, y: number, width: number, height: number): Promise<void>;
+  widgetEdit(edit: boolean): Promise<void>;
+  widgetOpenMain(target: NavigateTarget | null): Promise<void>;
+  journalAppend(date: string, text: string): Promise<void>;
+  taskSetDone(projectId: string, cardId: string, done: boolean): Promise<void>;
+  onWidgetEdit(cb: (edit: boolean) => void): Promise<Unlisten>;
+  onWidgetConfig(cb: () => void): Promise<Unlisten>;
+  onNavigate(cb: (t: NavigateTarget) => void): Promise<Unlisten>;
+  /** Current window moved or resized (logical px), debounced by the caller. */
+  onWindowBounds(cb: (b: { x: number; y: number; width: number; height: number }) => void): Promise<Unlisten>;
+  windowStartResize(): Promise<void>;
   syncNow(): Promise<SyncStatus>;
   syncStatus(): Promise<SyncStatus>;
   onSyncStatus(cb: (s: SyncStatus) => void): Promise<Unlisten>;
@@ -234,6 +249,37 @@ const tauriApi: Api = {
   githubRepos: () => invoke("github_repos"),
   githubCreateRepo: (name) => invoke("github_create_repo", { name }),
   githubConfigure: (input) => invoke("github_configure", { input }),
+  widgetSetEnabled: (enabled) => invoke("widget_set_enabled", { enabled }),
+  widgetConfigure: (input) => invoke("widget_configure", { input }),
+  widgetSaveLayout: (layout) => invoke("widget_save_layout", { layout }),
+  widgetSaveBounds: (x, y, width, height) => invoke("widget_save_bounds", { x, y, width, height }),
+  widgetEdit: (edit) => invoke("widget_edit", { edit }),
+  widgetOpenMain: (target) => invoke("widget_open_main", { target }),
+  journalAppend: (date, text) => invoke("journal_append", { date, text }),
+  taskSetDone: (projectId, cardId, done) => invoke("task_set_done", { projectId, cardId, done }),
+  onWidgetEdit: (cb) => listen<boolean>("widget-edit", (e) => cb(e.payload)),
+  onWidgetConfig: (cb) => listen("widget-config", () => cb()),
+  onNavigate: (cb) => listen<NavigateTarget>("navigate", (e) => cb(e.payload)),
+  onWindowBounds: async (cb) => {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    const win = getCurrentWindow();
+    const report = async () => {
+      const f = await win.scaleFactor();
+      const p = (await win.outerPosition()).toLogical(f);
+      const s = (await win.innerSize()).toLogical(f);
+      cb({ x: p.x, y: p.y, width: s.width, height: s.height });
+    };
+    const a = await win.onMoved(() => void report());
+    const b = await win.onResized(() => void report());
+    return () => {
+      a();
+      b();
+    };
+  },
+  windowStartResize: async () => {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().startResizeDragging("SouthEast");
+  },
   syncNow: () => invoke("sync_now"),
   syncStatus: () => invoke("sync_status"),
   onSyncStatus: (cb) => listen<SyncStatus>("sync-status", (e) => cb(e.payload)),

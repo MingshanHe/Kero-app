@@ -33,6 +33,8 @@ let info: AppInfo = {
   ai: { baseUrl: "https://api.openai.com/v1", model: "gpt-5-mini", hasKey: true, allowGoogle: true, autoBrief: false },
   github: { clientId: "", connected: false, login: "", avatar: "", repo: "", branch: "", autoSync: true, intervalMin: 10, syncPdfs: true, deviceName: "MacBook-Pro" },
   mcpRemote: { enabled: false, port: 47821, token: "", allowWrite: false, allowGoogle: false, publicUrl: "" },
+  widget: { enabled: false, level: "bottom", effect: "blur", opacity: 0.72, allSpaces: true, layout: null },
+  platform: "macos",
   version: "0.2.0-mock",
 };
 
@@ -202,6 +204,8 @@ function samplePdf(): ArrayBuffer {
 const delay = <T,>(v: T, ms = 60) => new Promise<T>((r) => setTimeout(() => r(v), ms));
 
 let mockPolls = 0;
+const widgetEditListeners = new Set<(edit: boolean) => void>();
+const widgetConfigListeners = new Set<() => void>();
 const mockRepos: RepoInfo[] = [
   { fullName: "MingshanHe/kero-data", private: true, defaultBranch: "main", htmlUrl: "https://github.com/MingshanHe/kero-data", size: 0, canPush: true, updatedAt: new Date().toISOString() },
   { fullName: "MingshanHe/Kero-app", private: true, defaultBranch: "main", htmlUrl: "https://github.com/MingshanHe/Kero-app", size: 2048, canPush: true, updatedAt: new Date().toISOString() },
@@ -434,6 +438,28 @@ export const mockApi: Api = {
     setSync(input.repo ? { state: "idle", lastSync: null } : { state: "off" });
     return delay({ ...info });
   },
+  widgetSetEnabled: async (enabled) => {
+    info = { ...info, widget: { ...info.widget, enabled } };
+    return delay({ ...info });
+  },
+  widgetConfigure: async (input) => {
+    info = { ...info, widget: { ...info.widget, ...input, level: input.level as "bottom", effect: input.effect as "blur" } };
+    widgetConfigListeners.forEach((l) => l());
+    return delay({ ...info });
+  },
+  widgetSaveLayout: async (layout) => void (info = { ...info, widget: { ...info.widget, layout } }),
+  widgetSaveBounds: async () => {},
+  widgetEdit: async (edit) => widgetEditListeners.forEach((l) => l(edit)),
+  widgetOpenMain: async (target) => console.info("[mock] open main", target),
+  journalAppend: async (date, text) => {
+    journal.set(date, `${journal.get(date) ?? `# ${date}\n`}\n${text}\n`);
+  },
+  taskSetDone: async () => delay(undefined, 150),
+  onWidgetEdit: async (cb) => (widgetEditListeners.add(cb), () => void widgetEditListeners.delete(cb)),
+  onWidgetConfig: async (cb) => (widgetConfigListeners.add(cb), () => void widgetConfigListeners.delete(cb)),
+  onNavigate: async () => () => {},
+  onWindowBounds: async () => () => {},
+  windowStartResize: async () => {},
   syncNow: async () => {
     setSync({ ...syncState, state: "syncing", phase: "checking" });
     await delay(null, 500);

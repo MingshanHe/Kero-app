@@ -11,9 +11,11 @@ import {
   GitBranch,
   Globe,
   Info,
+  LayoutDashboard,
   Loader2,
   LogIn,
   Palette,
+  Pencil,
   Plug,
   RefreshCw,
   RotateCcw,
@@ -32,7 +34,7 @@ interface Props {
   onInfo: (i: AppInfo) => void;
 }
 
-export type Section = "general" | "appearance" | "templates" | "data" | "sync" | "accounts" | "ai" | "mcp" | "about";
+export type Section = "general" | "appearance" | "templates" | "data" | "sync" | "desktop" | "accounts" | "ai" | "mcp" | "about";
 
 const SECTIONS: { id: Section; label: TKey; icon: typeof Globe }[] = [
   { id: "general", label: "settings.nav.general", icon: Globe },
@@ -40,6 +42,7 @@ const SECTIONS: { id: Section; label: TKey; icon: typeof Globe }[] = [
   { id: "templates", label: "settings.nav.templates", icon: FileText },
   { id: "data", label: "settings.nav.data", icon: FolderSync },
   { id: "sync", label: "settings.nav.sync", icon: GitBranch },
+  { id: "desktop", label: "settings.nav.desktop", icon: LayoutDashboard },
   { id: "accounts", label: "settings.nav.accounts", icon: LogIn },
   { id: "ai", label: "settings.nav.ai", icon: Sparkles },
   { id: "mcp", label: "settings.nav.mcp", icon: Plug },
@@ -76,6 +79,7 @@ export function SettingsView({
         {section === "templates" && <TemplatesSection />}
         {section === "data" && <DataFolderSection info={info} onInfo={onInfo} />}
         {section === "sync" && <SyncSection info={info} onInfo={onInfo} sync={sync} />}
+        {section === "desktop" && <DesktopSection info={info} onInfo={onInfo} />}
         {section === "accounts" && <GoogleSection info={info} onInfo={onInfo} />}
         {section === "ai" && <AiSection info={info} onInfo={onInfo} />}
         {section === "mcp" && <McpSection info={info} onInfo={onInfo} onGoSync={() => setSection("sync")} />}
@@ -830,6 +834,153 @@ ngrok http ${m.port}`}</pre>
         <AlertTriangle size={14} /> {t("mcpr.security")}
       </div>
     </section>
+  );
+}
+
+// ---------------------------------------------------------------- desktop overview
+
+function DesktopSection({ info, onInfo }: Props) {
+  const { t } = useI18n();
+  const w = info.widget;
+  const [opacity, setOpacity] = useState(Math.round((w.opacity ?? 0.72) * 100));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+
+  const configure = async (patch: Partial<{ level: string; effect: string; opacity: number; allSpaces: boolean }>) => {
+    setError(null);
+    try {
+      onInfo(
+        await api.widgetConfigure({
+          level: w.level,
+          effect: w.effect,
+          opacity: w.opacity,
+          allSpaces: w.allSpaces,
+          ...patch,
+        }),
+      );
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const toggle = async (enabled: boolean) => {
+    setBusy(true);
+    setError(null);
+    try {
+      onInfo(await api.widgetSetEnabled(enabled));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onOpacity = (v: number) => {
+    setOpacity(v);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => void configure({ opacity: v / 100 }), 250);
+  };
+
+  const levels: { id: string; label: TKey; hint: TKey }[] = [
+    { id: "bottom", label: "desk.level.bottom", hint: "desk.level.bottomHint" },
+    { id: "normal", label: "desk.level.normal", hint: "desk.level.normalHint" },
+    { id: "top", label: "desk.level.top", hint: "desk.level.topHint" },
+  ];
+  const effects: { id: string; label: TKey }[] = [
+    { id: "blur", label: "desk.effect.blur" },
+    { id: "none", label: "desk.effect.none" },
+    ...(info.platform === "windows" ? [{ id: "mica", label: "desk.effect.mica" as TKey }] : []),
+  ];
+
+  return (
+    <>
+      <h2 className="section-title">{t("settings.nav.desktop")}</h2>
+      <section className="card">
+        <div className="subsection-head">
+          <h3>{t("desk.title")}</h3>
+          <label className="switch">
+            <input type="checkbox" checked={w.enabled} disabled={busy} onChange={(e) => void toggle(e.target.checked)} />
+            <span>{w.enabled ? t("mcpr.on") : t("mcpr.off")}</span>
+          </label>
+        </div>
+        <p className="muted">{t("desk.desc")}</p>
+        {w.enabled && (
+          <div className="inline-row">
+            <button
+              className="btn"
+              onClick={async () => {
+                try {
+                  await api.widgetEdit(true);
+                } catch (e) {
+                  setError(errorText(e));
+                }
+              }}
+            >
+              <Pencil size={14} /> {t("w.editLayout")}
+            </button>
+            <button
+              className="btn ghost"
+              onClick={async () => {
+                await api.widgetSaveLayout(null);
+                setMsg(t("desk.resetDone"));
+              }}
+            >
+              <RotateCcw size={14} /> {t("w.resetLayout")}
+            </button>
+          </div>
+        )}
+        {msg && <div className="banner ok">{msg}</div>}
+        {error && <div className="banner error pre">{error}</div>}
+      </section>
+
+      <section className="card">
+        <h3>{t("desk.appearance")}</h3>
+        <div className="field">
+          <span>{t("desk.level")}</span>
+          <div className="choice-cards">
+            {levels.map((l) => (
+              <button key={l.id} className={`choice-card ${w.level === l.id ? "on" : ""}`} onClick={() => void configure({ level: l.id })}>
+                <b>{t(l.label)}</b>
+                <span>{t(l.hint)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="field">
+          <span>{t("desk.effect")}</span>
+          <div className="segmented">
+            {effects.map((e) => (
+              <button key={e.id} className={w.effect === e.id ? "on" : ""} onClick={() => void configure({ effect: e.id })}>
+                {t(e.label)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="field">
+          <span>
+            {t("desk.opacity")} · {opacity}%
+          </span>
+          <input type="range" min={20} max={100} step={2} value={opacity} onChange={(e) => onOpacity(Number(e.target.value))} />
+        </label>
+        {info.platform === "macos" && (
+          <label className="check">
+            <input type="checkbox" checked={w.allSpaces} onChange={(e) => void configure({ allSpaces: e.target.checked })} /> {t("desk.allSpaces")}
+          </label>
+        )}
+      </section>
+
+      <section className="card">
+        <h3>{t("desk.howTitle")}</h3>
+        <ul className="help plain">
+          <li>{t("desk.how1")}</li>
+          <li>{t("desk.how2")}</li>
+          <li>{t("desk.how3")}</li>
+          {info.platform === "windows" && <li>{t("desk.howWin")}</li>}
+        </ul>
+      </section>
+    </>
   );
 }
 

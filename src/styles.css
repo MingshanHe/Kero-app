@@ -4140,3 +4140,67 @@ body.dragging-papers .lib-group[data-drop] {
   gap: 2px;
   min-width: 0;
 }
+
+/* ---------------------------------------------------------------- settings: desktop overview */
+.choice-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.choice-card {
+  text-align: left;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text);
+}
+.choice-card b {
+  font-size: 13px;
+}
+.choice-card span {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.choice-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+}
+.choice-card.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+  background: var(--side);
+  align-self: flex-start;
+}
+.segmented button {
+  border: none;
+  background: none;
+  padding: 5px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.segmented button.on {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+.help.plain {
+  list-style: disc;
+}
+input[type="range"] {
+  accent-color: var(--accent);
+  width: 100%;
+  max-width: 360px;
+}

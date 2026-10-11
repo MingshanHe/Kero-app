@@ -180,17 +180,17 @@ fn tray_text(lang: &str) -> [&'static str; 6] {
 pub fn setup_tray(app: &AppHandle) -> Result<()> {
     let Some(tray) = app.tray_by_id(TRAY_ID) else { return Ok(()) };
     let cfg = app.state::<AppState>().config_snapshot();
-    let [open, toggle, edit, sync, quit, tip] = tray_text(&cfg.lang());
+    let [l_open, l_toggle, l_edit, l_sync, l_quit, tip] = tray_text(&cfg.lang());
     let menu = Menu::with_items(
         app,
         &[
-            &MenuItem::with_id(app, "kero-open", open, true, None::<&str>)?,
-            &MenuItem::with_id(app, "kero-widget", toggle, true, None::<&str>)?,
-            &MenuItem::with_id(app, "kero-edit", edit, true, None::<&str>)?,
+            &MenuItem::with_id(app, "kero-open", l_open, true, None::<&str>)?,
+            &MenuItem::with_id(app, "kero-widget", l_toggle, true, None::<&str>)?,
+            &MenuItem::with_id(app, "kero-edit", l_edit, true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "kero-sync", sync, true, None::<&str>)?,
+            &MenuItem::with_id(app, "kero-sync", l_sync, true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "kero-quit", quit, true, None::<&str>)?,
+            &MenuItem::with_id(app, "kero-quit", l_quit, true, None::<&str>)?,
         ],
     )?;
     tray.set_menu(Some(menu))?;
@@ -301,9 +301,12 @@ pub async fn widget_configure(app: AppHandle, input: WidgetStyleInput) -> CmdRes
 }
 
 #[tauri::command]
-pub fn widget_save_layout(app: AppHandle, state: State<'_, AppState>, layout: Value) -> CmdResult<()> {
+pub fn widget_save_layout(app: AppHandle, window: tauri::Window, state: State<'_, AppState>, layout: Value) -> CmdResult<()> {
     state.update_config(|c| c.widget.layout = layout).map_err(to_err)?;
-    let _ = app.emit_to("main", "widget-layout", ());
+    // A reset from the settings page: let the overview reload its layout.
+    if window.label() != LABEL {
+        let _ = app.emit_to(LABEL, "widget-config", ());
+    }
     Ok(())
 }
 

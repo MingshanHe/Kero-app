@@ -46,6 +46,22 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
   const [sync, setSync] = useState<SyncStatus | null>(null);
   const [settingsJump, setSettingsJump] = useState<{ section: Section; n: number } | null>(null);
 
+  // The desktop overview asks the main window to show something.
+  useEffect(() => {
+    let un: (() => void) | undefined;
+    let alive = true;
+    api
+      .onNavigate((target) => {
+        setView(target.view);
+        if (target.jump) setJump({ ...target.jump, nonce: Date.now() });
+      })
+      .then((u) => (alive ? (un = u) : u()));
+    return () => {
+      alive = false;
+      un?.();
+    };
+  }, []);
+
   useEffect(() => {
     let un: (() => void) | undefined;
     let alive = true;

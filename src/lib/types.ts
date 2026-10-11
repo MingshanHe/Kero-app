@@ -18,7 +18,29 @@ export interface AppInfo {
   ai: AiConfig;
   github: GithubConfig;
   mcpRemote: McpRemoteConfig;
+  widget: WidgetConfig;
+  /** "macos" | "windows" | "linux" */
+  platform: string;
   version: string;
+}
+
+export interface WidgetConfig {
+  enabled: boolean;
+  level: "bottom" | "normal" | "top";
+  effect: "blur" | "none" | "mica";
+  opacity: number;
+  allSpaces: boolean;
+  x?: number | null;
+  y?: number | null;
+  width?: number | null;
+  height?: number | null;
+  layout: unknown;
+}
+
+/** Sent from the overview to the main window. */
+export interface NavigateTarget {
+  view: ViewId;
+  jump?: { kind: JumpTarget["kind"]; key: string };
 }
 
 export interface GithubConfig {

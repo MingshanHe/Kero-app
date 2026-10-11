@@ -114,8 +114,10 @@ pub fn set_google_client(state: State<'_, AppState>, client_id: String, client_s
 }
 
 #[tauri::command]
-pub fn set_ui_prefs(state: State<'_, AppState>, prefs: serde_json::Value) -> CmdResult<AppInfo> {
+pub fn set_ui_prefs(app: AppHandle, state: State<'_, AppState>, prefs: serde_json::Value) -> CmdResult<AppInfo> {
     let cfg = state.update_config(|c| c.ui = prefs).map_err(to_err)?;
+    // The desktop overview follows the app's theme and language.
+    let _ = app.emit_to("widget", "widget-config", ());
     Ok(AppInfo::from_config(&cfg))
 }
 
