@@ -30,12 +30,44 @@
 1. 注册 Lemon Squeezy，建立 Store，完成收款账户和身份验证。
 2. 新建商品「Kero Pro」：一次性付款；打开 **Generate license keys**；**Activation limit** 填 3；**License length** 选不过期（或 1 年，用来做「一年内免费更新」）。
 3. 记下 **Store ID** 和 **Product ID**，以及商品的结账链接（Checkout URL）。
-4. 在 GitHub 仓库 Settings → Secrets and variables → Actions：
-   - Secrets：`KERO_LS_STORE_ID`、`KERO_LS_PRODUCT_IDS`（多个商品用逗号分隔）
-   - Variables：`KERO_BUY_URL`（结账链接）
+4. 在 GitHub 仓库 Settings → Secrets and variables → Actions → Variables：`KERO_LS_STORE_ID`、`KERO_LS_PRODUCT_IDS`（多个商品用逗号分隔）、`KERO_BUY_URL`（结账链接）。这些都不是机密，放 Variables 即可（放 Secrets 也能识别）。测试阶段见下方 2.1。
 5. 重新打 tag 发布。之后构建出来的安装包才会开始检查许可证；**没有设置这些值的版本不检查许可证、全部功能开放**（现在的 v0.7.0 就是这样）。
 6. 修改官网 `site/index.html` 末尾的 `CONFIG`：填入 `buyUrl` 和 `price`。
 7. 用测试模式买一次，确认邮件里有许可证、能在 3 台电脑上激活、第 4 台会提示超出、停用后能再激活。
+
+## 2.1 先用测试模式试一遍
+
+Lemon Squeezy 新商店默认就是测试模式（Test mode），可以完整走一遍「购买 → 邮件收到许可证 → 在 Kero 里激活」，不会真的扣钱。测试模式的商品和正式模式是分开的（ID 不同，上线时用「Copy to Live Mode」复制过去）。
+
+1. 在测试模式下新建商品「Kero Pro」：US$19.99、一次性付款；打开 **Generate license keys**，**Activation limit = 3**，**License length = 不过期**；发布。
+2. 记下三样东西：
+   - **Store ID**：Settings → Stores 里商店名旁边的数字
+   - **测试商品 ID**：Products → 商品右侧「…」→ Copy ID
+   - **测试结账链接**：商品 → Share
+3. GitHub 仓库 → Settings → Secrets and variables → Actions → **Variables** 标签，新建：
+   - `KERO_LS_STORE_ID` = Store ID
+   - `KERO_LS_TEST_PRODUCT_IDS` = 测试商品 ID
+   - `KERO_TEST_BUY_URL` = 测试结账链接
+   （`KERO_LS_PRODUCT_IDS`、`KERO_BUY_URL` 先留空，正式上线时再填正式商品的值。）
+4. Actions → Build → Run workflow，**release_tag 留空**。跑完后在这次运行的页面底部下载 `Kero-macOS` / `Kero-Windows` 安装包。
+   - 测试商品只在这种普通构建里有效；带 `release_tag` 的正式发布只接受正式商品，所以测试许可证不能解锁发给用户的版本。
+   - 这次运行的摘要里会显示「Licensing on … accepted products: …」，可以确认配置生效。
+5. 打开测试结账链接，用测试卡 `4242 4242 4242 4242`（任意未来日期、任意 CVC）付款。收据邮件会发到你的 Lemon Squeezy 账号邮箱，里面有许可证。
+6. 在 Kero「设置 → 许可证」粘贴激活，应显示 1 / 3 台。可以再试：停用 → 重新激活；在后台把这个许可证的激活上限改成 1，然后在第二台电脑激活，应提示超出上限；在后台停用（Disable）许可证，再在 Kero 里点「重新验证」，Pro 功能应被关闭。
+
+## 2.2 日常管理（Lemon Squeezy 后台）
+
+| 情况 | 在哪里处理 |
+|---|---|
+| 查看所有许可证、每个许可证激活了哪些电脑 | Store → **Licenses**（每台电脑显示为「Kero · 电脑名」） |
+| 买家找不到许可证 | 让买家打开官网的「找回许可证」（app.lemonsqueezy.com/my-orders），或在 Orders 里重发收据 |
+| 买家换电脑前忘了停用 | Licenses → 该许可证 → 调高激活上限（例如 3 → 4） |
+| 退款、拒付、滥用 | Licenses → 「…」→ **Disable key**；Kero 联网后最多约 7 天内会验证失败，Pro 功能关闭 |
+| 许可证泄露 | Licenses → **Regenerate** 生成新许可证发给买家，旧的失效 |
+| 送朋友 / 评测 / 学生优惠 | Discounts 新建折扣码（100% 即免费，可限制次数）；用折扣码结账同样会生成许可证 |
+| 销量、收入、提现 | Dashboard / Orders / Payouts |
+
+正式上线：完成商店激活（身份与收款信息审核）→ 商品「…」→ **Copy to Live Mode** → 把正式商品 ID 填到 `KERO_LS_PRODUCT_IDS`、正式结账链接填到 `KERO_BUY_URL` 和官网 `site/index.html` 的 `CONFIG.buyUrl` → 用 `release_tag` 发布。
 
 ## 3. 价格
 

@@ -97,14 +97,39 @@ jobs:
         with:
           workspaces: src-tauri -> target
       - run: npm install
+      # Licensing is only switched on when the store is configured (repository
+      # variables, or secrets of the same name); otherwise every feature is
+      # unlocked. Lemon Squeezy test-mode products (KERO_LS_TEST_PRODUCT_IDS)
+      # and the test checkout (KERO_TEST_BUY_URL) are only used by ordinary
+      # CI builds, never by a release, so free test keys can't unlock it.
+      - name: License config
+        shell: bash
+        env:
+          STORE: ${{ vars.KERO_LS_STORE_ID || secrets.KERO_LS_STORE_ID }}
+          LIVE: ${{ vars.KERO_LS_PRODUCT_IDS || secrets.KERO_LS_PRODUCT_IDS }}
+          TEST: ${{ vars.KERO_LS_TEST_PRODUCT_IDS }}
+          BUY: ${{ vars.KERO_BUY_URL }}
+          TEST_BUY: ${{ vars.KERO_TEST_BUY_URL }}
+          RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '' }}
+        run: |
+          ids="$LIVE"; buy="$BUY"
+          if [ "$RELEASE" != "true" ]; then
+            if [ -n "$TEST" ]; then ids="${ids:+$ids,}$TEST"; fi
+            if [ -n "$TEST_BUY" ]; then buy="$TEST_BUY"; fi
+          fi
+          {
+            echo "KERO_LS_STORE_ID=$STORE"
+            echo "KERO_LS_PRODUCT_IDS=$ids"
+            echo "KERO_BUY_URL=$buy"
+          } >> "$GITHUB_ENV"
+          if [ -z "$STORE" ]; then
+            echo "::notice title=License::No store configured: this build does not check licenses."
+          else
+            echo "::notice title=License::Licensing on (release=$RELEASE), accepted products: ${ids:-none}"
+          fi
       - name: Build app
         shell: bash
         env:
-          # Licensing is only switched on when the store is configured
-          # (repository secrets / variables); otherwise every feature is unlocked.
-          KERO_LS_STORE_ID: ${{ secrets.KERO_LS_STORE_ID }}
-          KERO_LS_PRODUCT_IDS: ${{ secrets.KERO_LS_PRODUCT_IDS }}
-          KERO_BUY_URL: ${{ vars.KERO_BUY_URL }}
           # Feedback: form endpoint (optional) and public issue repository.
           KERO_FEEDBACK_URL: ${{ vars.KERO_FEEDBACK_URL }}
           KERO_FEEDBACK_KEY: ${{ secrets.KERO_FEEDBACK_KEY }}
