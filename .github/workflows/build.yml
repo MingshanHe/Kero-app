@@ -18,8 +18,9 @@ env:
   CARGO_TERM_COLOR: never
 
 concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
+  # Release builds get their own group so a push can't cancel them.
+  group: build-${{ github.ref }}-${{ inputs.release_tag || 'ci' }}
+  cancel-in-progress: ${{ !inputs.release_tag }}
 
 jobs:
   frontend:
