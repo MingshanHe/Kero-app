@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Publish a GitHub release with this tag (e.g. v0.7.0). Leave empty for a normal build."
+        description: "Publish a GitHub release with this tag (v0.7.0 = public release on the website; v0.7.0-beta.1 = test pre-release). Leave empty for a normal build."
         required: false
         default: ""
 
@@ -105,12 +105,16 @@ jobs:
       - name: License config
         shell: bash
         env:
-          STORE: ${{ vars.KERO_LS_STORE_ID || secrets.KERO_LS_STORE_ID }}
+          # Store keroai.lemonsqueezy.com. IDs and checkout links are public
+          # values; repository variables override these defaults.
+          STORE: ${{ vars.KERO_LS_STORE_ID || secrets.KERO_LS_STORE_ID || '495195' }}
           LIVE: ${{ vars.KERO_LS_PRODUCT_IDS || secrets.KERO_LS_PRODUCT_IDS }}
-          TEST: ${{ vars.KERO_LS_TEST_PRODUCT_IDS }}
+          TEST: ${{ vars.KERO_LS_TEST_PRODUCT_IDS || '1430504' }}
           BUY: ${{ vars.KERO_BUY_URL }}
-          TEST_BUY: ${{ vars.KERO_TEST_BUY_URL }}
-          RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '' }}
+          TEST_BUY: ${{ vars.KERO_TEST_BUY_URL || 'https://keroai.lemonsqueezy.com/checkout/buy/eee49ee6-8177-4e0d-b644-755213b0c7f6' }}
+          # Public releases only; a tag with a suffix (v0.7.0-beta.1) is a
+          # pre-release for testing and accepts test-mode products.
+          RELEASE: ${{ (startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')) || (inputs.release_tag != '' && !contains(inputs.release_tag, '-')) }}
         run: |
           ids="$LIVE"; buy="$BUY"
           if [ "$RELEASE" != "true" ]; then
@@ -207,7 +211,9 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Kero ${{ inputs.release_tag || github.ref_name }}
           body_path: docs/RELEASE_NOTES.md
-          make_latest: true
+          # v1.2.3-beta.1 → GitHub pre-release: not on the website, no update notice.
+          prerelease: ${{ contains(inputs.release_tag || github.ref_name, '-') }}
+          make_latest: ${{ !contains(inputs.release_tag || github.ref_name, '-') }}
           files: |
             out/Kero-mac-universal.dmg
             out/Kero-windows-x64-setup.exe
@@ -218,6 +224,7 @@ jobs:
   pages:
     name: Website with installers
     needs: release
+    if: ${{ !contains(inputs.release_tag || github.ref_name, '-') }}
     uses: ./.github/workflows/static.yml
     permissions:
       contents: read

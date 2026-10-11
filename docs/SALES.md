@@ -44,12 +44,14 @@ Lemon Squeezy 新商店默认就是测试模式（Test mode），可以完整走
    - **Store ID**：Settings → Stores 里商店名旁边的数字
    - **测试商品 ID**：Products → 商品右侧「…」→ Copy ID
    - **测试结账链接**：商品 → Share
-3. GitHub 仓库 → Settings → Secrets and variables → Actions → **Variables** 标签，新建：
+3. 商店 keroai（Store ID 495195）、测试商品 1430504 和测试结账链接已经写进 `build.yml` 作为默认值，不需要再设置。以后要改，在 GitHub 仓库 → Settings → Secrets and variables → Actions → **Variables** 新建同名变量即可覆盖：
    - `KERO_LS_STORE_ID` = Store ID
    - `KERO_LS_TEST_PRODUCT_IDS` = 测试商品 ID
    - `KERO_TEST_BUY_URL` = 测试结账链接
    （`KERO_LS_PRODUCT_IDS`、`KERO_BUY_URL` 先留空，正式上线时再填正式商品的值。）
-4. Actions → Build → Run workflow，**release_tag 留空**。跑完后在这次运行的页面底部下载 `Kero-macOS` / `Kero-Windows` 安装包。
+4. 两种拿测试版的方式：
+   - Actions → Build → Run workflow，**release_tag 留空**，跑完后在这次运行的页面底部下载 `Kero-macOS` / `Kero-Windows`；
+   - 或者 release_tag 填 **`v0.7.0-beta.1`** 这类带后缀的版本号：会发布成 GitHub **预发布版**（在仓库 Releases 页面下载），不会上官网，也不会触发应用内更新通知。
    - 测试商品只在这种普通构建里有效；带 `release_tag` 的正式发布只接受正式商品，所以测试许可证不能解锁发给用户的版本。
    - 这次运行的摘要里会显示「Licensing on … accepted products: …」，可以确认配置生效。
 5. 打开测试结账链接，用测试卡 `4242 4242 4242 4242`（任意未来日期、任意 CVC）付款。收据邮件会发到你的 Lemon Squeezy 账号邮箱，里面有许可证。
