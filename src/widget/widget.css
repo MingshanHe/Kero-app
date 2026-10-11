@@ -436,10 +436,10 @@ html.widget-root #root {
   text-decoration: line-through;
   color: var(--muted);
 }
-.w-title.link {
+.w-title.w-click {
   cursor: pointer;
 }
-.w-title.link:hover {
+.w-title.w-click:hover {
   text-decoration: underline;
 }
 .w-deadline {

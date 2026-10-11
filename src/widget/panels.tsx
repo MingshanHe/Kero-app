@@ -149,7 +149,7 @@ function TasksPanel({ ctx }: { ctx: PanelCtx }) {
               <button className="w-check" title={t("w.markDone")} onClick={() => !isDone && complete(task)}>
                 {isDone && <Check size={11} />}
               </button>
-              <span className="w-title link" onClick={() => ctx.open({ view: "projects", jump: { kind: "card", key: k } })}>
+              <span className="w-title w-click" onClick={() => ctx.open({ view: "projects", jump: { kind: "card", key: k } })}>
                 {task.title}
               </span>
               {kind === "overdue" && days !== null && <em className="w-tag danger">{t("w.overdueDays", { n: -days })}</em>}
