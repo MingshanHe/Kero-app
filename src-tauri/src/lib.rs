@@ -72,6 +72,7 @@ pub fn run() {
             library::library_import,
             library::library_create,
             library::library_update,
+            library::library_bulk_update,
             library::library_delete,
             library::paper_attach_pdf,
             library::paper_pdf,

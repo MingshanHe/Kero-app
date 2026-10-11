@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { BookOpen, ClipboardCopy, FileUp, FolderOpen, Loader2, Search, Star, Trash2 } from "lucide-react";
+import { BookOpen, ClipboardCopy, FileUp, Folder, FolderOpen, Loader2, Plus, Search, Star, Trash2, X } from "lucide-react";
 import { api, errorText, isMac } from "../../lib/api";
 import { toBibtex } from "../../lib/bibtex";
 import type { Collection, PaperMeta } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
+import { CollectionMenu, Popover } from "./CollectionMenu";
 
 export const STATUS_LABEL: Record<string, TKey> = {
   unread: "lib.status.unread",
@@ -55,10 +56,13 @@ interface Props {
   onChange: (p: PaperMeta) => Promise<void> | void;
   onOpen?: () => void;
   onDeleted?: () => void;
+  /** Create a collection (for the "+ collection" menu). */
+  onCreateCollection?: (name: string) => Collection | null;
 }
 
-export function PaperDetails({ paper, collections, onChange, onOpen, onDeleted }: Props) {
+export function PaperDetails({ paper, collections, onChange, onOpen, onDeleted, onCreateCollection }: Props) {
   const { t } = useI18n();
+  const [collMenu, setCollMenu] = useState<{ x: number; y: number } | null>(null);
   const [draft, setDraft] = useState(paper);
   const [lookupQ, setLookupQ] = useState(paper.doi || (paper.arxiv ? `arXiv:${paper.arxiv}` : ""));
   const [busy, setBusy] = useState(false);
@@ -169,6 +173,49 @@ export function PaperDetails({ paper, collections, onChange, onOpen, onDeleted }
 
       <textarea className="pd-title" rows={2} placeholder={t("lib.field.title")} {...text("title")} />
 
+      <div className="pd-colls">
+        {draft.collections
+          .map((id) => collections.find((c) => c.id === id))
+          .filter((c): c is Collection => !!c)
+          .map((c) => (
+            <span key={c.id} className="chip coll-chip">
+              <Folder size={11} /> {c.name}
+              <button title={t("lib.removeFromCollection")} onClick={() => commit({ collections: draft.collections.filter((x) => x !== c.id) })}>
+                <X size={11} />
+              </button>
+            </span>
+          ))}
+        <button
+          className="chip add"
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setCollMenu({ x: r.left, y: r.bottom + 4 });
+          }}
+        >
+          <Plus size={11} /> {t("lib.addToCollection")}
+        </button>
+      </div>
+      {collMenu && (
+        <Popover x={collMenu.x} y={collMenu.y} onClose={() => setCollMenu(null)} className="ctx-menu">
+          <CollectionMenu
+            collections={collections}
+            papers={[draft]}
+            onToggle={(cid, add) =>
+              commit({ collections: add ? [...draft.collections.filter((x) => x !== cid), cid] : draft.collections.filter((x) => x !== cid) })
+            }
+            onCreate={
+              onCreateCollection
+                ? (name) => {
+                    const c = onCreateCollection(name);
+                    setCollMenu(null);
+                    if (c) commit({ collections: [...draft.collections, c.id] });
+                  }
+                : undefined
+            }
+          />
+        </Popover>
+      )}
+
       <div className="pd-lookup">
         <input value={lookupQ} onChange={(e) => setLookupQ(e.target.value)} placeholder={t("lib.lookupPlaceholder")} onKeyDown={(e) => e.key === "Enter" && lookup()} />
         <button className="btn" onClick={lookup} disabled={busy || !lookupQ.trim()}>
@@ -253,27 +300,6 @@ export function PaperDetails({ paper, collections, onChange, onOpen, onDeleted }
 
       <TagEditor tags={draft.tags} onChange={(tags) => commit({ tags })} />
 
-      {collections.length > 0 && (
-        <div className="field">
-          <span>{t("lib.collections")}</span>
-          <div className="pd-collections">
-            {collections.map((c) => (
-              <label key={c.id} className="check">
-                <input
-                  type="checkbox"
-                  checked={draft.collections.includes(c.id)}
-                  onChange={(e) =>
-                    commit({
-                      collections: e.target.checked ? [...draft.collections, c.id] : draft.collections.filter((x) => x !== c.id),
-                    })
-                  }
-                />
-                {c.name}
-              </label>
-            ))}
-          </div>
-        </div>
-      )}
 
       <label className="field">
         <span>{t("lib.field.abstract")}</span>

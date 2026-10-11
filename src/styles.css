@@ -3876,3 +3876,267 @@ details.guide .layout-tree {
 .sync-item.error span {
   color: var(--error);
 }
+
+/* ---------------------------------------------------------------- library: selection, menus, drag */
+.lib-table tbody tr {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.c-check {
+  width: 30px;
+  padding-right: 0 !important;
+}
+.c-check input {
+  margin: 4px 0 0;
+  opacity: 0.35;
+  transition: opacity 0.1s;
+}
+.lib-table tr:hover .c-check input,
+.lib-table tr.selected .c-check input,
+.lib-table th.c-check input,
+.c-check input:checked {
+  opacity: 1;
+}
+.lib-colls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.lib-colls span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--accent-soft);
+  font-size: 13px;
+}
+.bulk-bar b {
+  margin-right: 6px;
+  color: var(--accent-strong);
+}
+.lib-group.drop-hover {
+  background: var(--accent-soft);
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+body.dragging-papers,
+body.dragging-papers * {
+  cursor: grabbing !important;
+}
+body.dragging-papers .lib-group[data-drop] {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.drag-ghost {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.popover {
+  position: fixed;
+  z-index: 90;
+  min-width: 210px;
+  max-width: 300px;
+  max-height: min(520px, calc(100vh - 16px));
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+  padding: 5px;
+  font-size: 13px;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  background: none;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+}
+.menu-item:hover:not(:disabled) {
+  background: var(--hover);
+}
+.menu-item.danger {
+  color: var(--error);
+}
+.menu-icon {
+  width: 16px;
+  display: inline-flex;
+  justify-content: center;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.menu-item.danger .menu-icon {
+  color: var(--error);
+}
+.menu-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-hint {
+  color: var(--muted);
+  font-size: 11px;
+}
+.menu-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 5px 4px;
+}
+.menu-head {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 4px 8px 2px;
+}
+.menu-row {
+  display: flex;
+  gap: 4px;
+  padding: 4px 8px 6px;
+}
+.menu-row .status-pill {
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.menu-row .status-pill.on {
+  border-color: currentColor;
+}
+.coll-list {
+  max-height: 260px;
+  overflow-y: auto;
+}
+.coll-item svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.coll-check {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.coll-item.all .coll-check,
+.coll-item.some .coll-check {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.coll-item.all .coll-check svg,
+.coll-item.some .coll-check svg {
+  color: #fff;
+}
+.coll-new {
+  width: calc(100% - 8px);
+  margin: 4px;
+}
+.coll-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 6px;
+  color: var(--muted);
+}
+.coll-search input {
+  flex: 1;
+  border: none;
+  background: none;
+  padding: 4px 0;
+}
+.pd-colls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -4px 0 12px;
+}
+.coll-chip {
+  font-size: 12px;
+}
+.coll-chip svg {
+  color: var(--muted);
+}
+.chip.add {
+  border-style: dashed;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.chip.add:hover {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+.add-papers-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.add-papers-bar input[type="text"],
+.add-papers-bar > input {
+  flex: 1;
+}
+.add-papers-bar .check {
+  margin: 0;
+  white-space: nowrap;
+}
+.add-papers-list {
+  max-height: 52vh;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.add-paper-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 13px;
+}
+.add-paper-row:last-child {
+  border-bottom: none;
+}
+.add-paper-row:hover {
+  background: var(--hover);
+}
+.add-paper-row.on {
+  background: var(--accent-soft);
+}
+.add-paper-row input {
+  margin-top: 3px;
+}
+.add-paper-row div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}

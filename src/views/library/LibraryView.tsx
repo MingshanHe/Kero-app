@@ -1,29 +1,45 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import {
   BookMarked,
   BookOpen,
+  ChevronDown,
+  ClipboardCopy,
   Clock,
   Download,
   FilePlus2,
   FileText,
   Folder,
+  FolderInput,
+  FolderMinus,
+  FolderOpen,
   FolderPlus,
   Library,
   Link2,
   Pencil,
+  Plus,
   Star,
   Tag,
+  Trash2,
   Upload,
   X,
 } from "lucide-react";
 import { subDays } from "date-fns";
-import { api, errorText } from "../../lib/api";
+import { api, errorText, isMac } from "../../lib/api";
 import { toBibtexAll } from "../../lib/bibtex";
 import { findIdentifier, openPdf, pagesText } from "../../lib/pdf";
-import type { Collection, JumpTarget, PaperMeta } from "../../lib/types";
+import type { BulkPatch, Collection, JumpTarget, PaperMeta } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
 import { mergeLookup, PaperDetails, STATUS_LABEL } from "./PaperDetails";
 import { Reader } from "./Reader";
+import { AddPapersModal, CollectionMenu, MenuItem, Popover } from "./CollectionMenu";
+
+type Menu =
+  | { kind: "paper"; x: number; y: number }
+  | { kind: "collection"; x: number; y: number; c: Collection }
+  | { kind: "bulk-coll"; x: number; y: number }
+  | { kind: "bulk-status"; x: number; y: number };
+
+const STATUSES = ["unread", "reading", "read"] as const;
 
 type Group = "all" | "favorite" | "unread" | "reading" | "read" | "recent" | `c:${string}` | `t:${string}`;
 type Sort = "added" | "year" | "title";
@@ -61,7 +77,21 @@ export function LibraryView({
   const [group, setGroup] = useState<Group>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("added");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Selected papers (in click order) and the anchor for shift-click ranges.
+  const [sel, setSel] = useState<string[]>([]);
+  const [anchor, setAnchor] = useState<string | null>(null);
+  const selectedId = sel.length === 1 ? sel[0] : null;
+  const setSelectedId = useCallback((id: string | null) => {
+    setSel(id ? [id] : []);
+    setAnchor(id);
+  }, []);
+  const [menu, setMenu] = useState<Menu | null>(null);
+  const [addPapersOpen, setAddPapersOpen] = useState(false);
+  const [ghost, setGhost] = useState<{ x: number; y: number; n: number } | null>(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const dragRef = useRef<{ ids: string[]; x: number; y: number; active: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const groupRef = useRef<Group>("all");
   const [readerId, setReaderId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -116,12 +146,30 @@ export function LibraryView({
       setSelectedId(jump.key);
       setReaderId(null);
     }
-  }, [jump]);
+  }, [jump, setSelectedId]);
+
+  useEffect(() => {
+    groupRef.current = group;
+  }, [group]);
 
   const savePaper = useCallback(async (p: PaperMeta) => {
     const saved = await api.libraryUpdate(p);
     setPapers((ps) => ps.map((x) => (x.id === saved.id ? saved : x)));
   }, []);
+
+  const bulk = useCallback(
+    async (ids: string[], patch: BulkPatch) => {
+      if (!ids.length) return;
+      try {
+        const updated = await api.libraryBulkUpdate(ids, patch);
+        const byId = new Map(updated.map((p) => [p.id, p]));
+        setPapers((ps) => ps.map((p) => byId.get(p.id) ?? p));
+      } catch (e) {
+        showToast(errorText(e), true);
+      }
+    },
+    [showToast],
+  );
 
   // ---------------------------------------------------------------- import
 
@@ -159,18 +207,28 @@ export function LibraryView({
       showToast(t("lib.importing", { n: pdfs.length }), false, true);
       try {
         const res = await api.libraryImport(pdfs);
-        setPapers((ps) => [...res.added, ...ps]);
-        if (res.added[0]) setSelectedId(res.added[0].id);
+        const g = groupRef.current;
+        let added = res.added;
+        if (g.startsWith("c:") && added.length) {
+          const cid = g.slice(2);
+          added = added.map((p) => ({ ...p, collections: p.collections.includes(cid) ? p.collections : [...p.collections, cid] }));
+          void api.libraryBulkUpdate(
+            added.map((p) => p.id),
+            { addCollections: [cid] },
+          );
+        }
+        setPapers((ps) => [...added, ...ps]);
+        if (added[0]) setSelectedId(added[0].id);
         const parts = [t("lib.imported", { n: res.added.length })];
         if (res.duplicates.length) parts.push(t("lib.duplicates", { n: res.duplicates.length }));
         if (res.errors.length) parts.push(res.errors.join("; "));
         showToast(parts.join(" · "), res.errors.length > 0);
-        if (res.added.length) void identify(res.added);
+        if (added.length) void identify(added);
       } catch (e) {
         showToast(errorText(e), true);
       }
     },
-    [identify, showToast, t],
+    [identify, showToast, t, setSelectedId],
   );
 
   useEffect(() => {
@@ -208,17 +266,52 @@ export function LibraryView({
     }
   };
 
-  const addCollection = (name: string) => {
+  /** Create a collection; returns it so callers can put papers in right away. */
+  const createCollection = (name: string): Collection | null => {
     const n = name.trim();
+    if (!n) return null;
+    const c = { id: `c-${Date.now().toString(36)}`, name: n };
+    void saveCollections([...collections, c]);
+    return c;
+  };
+
+  const addCollection = (name: string) => {
     setNewCollection(null);
-    if (!n) return;
-    void saveCollections([...collections, { id: `c-${Date.now().toString(36)}`, name: n }]);
+    createCollection(name);
   };
 
   const deleteCollection = async (c: Collection) => {
     if (!(await api.confirm(t("lib.deleteCollectionConfirm", { name: c.name })))) return;
     if (group === `c:${c.id}`) setGroup("all");
     await saveCollections(collections.filter((x) => x.id !== c.id));
+    const members = papers.filter((p) => p.collections.includes(c.id)).map((p) => p.id);
+    if (members.length) void bulk(members, { removeCollections: [c.id] });
+  };
+
+  const collName = (id: string) => collections.find((c) => c.id === id)?.name ?? "";
+
+  const toggleCollection = (ids: string[], cid: string, add: boolean) => {
+    void bulk(ids, add ? { addCollections: [cid] } : { removeCollections: [cid] });
+    showToast(t(add ? "lib.addedTo" : "lib.removedFrom", { n: ids.length, name: collName(cid) }));
+  };
+
+  const createAndAdd = (ids: string[], name: string) => {
+    const c = createCollection(name);
+    if (c && ids.length) {
+      void bulk(ids, { addCollections: [c.id] });
+      showToast(t("lib.addedTo", { n: ids.length, name: c.name }));
+    }
+  };
+
+  const dropOn = (target: string, ids: string[]) => {
+    if (target.startsWith("c:")) toggleCollection(ids, target.slice(2), true);
+    else if (target === "favorite") {
+      void bulk(ids, { favorite: true });
+      showToast(t("lib.markedFavorite", { n: ids.length }));
+    } else if ((STATUSES as readonly string[]).includes(target)) {
+      void bulk(ids, { status: target });
+      showToast(t("lib.statusSet", { n: ids.length, status: t(STATUS_LABEL[target] ?? "lib.status.unread") }));
+    }
   };
 
   // ---------------------------------------------------------------- filtering
@@ -261,6 +354,129 @@ export function LibraryView({
 
   const count = (g: Group) => papers.filter((p) => inGroup(p, g)).length;
   const selected = papers.find((p) => p.id === selectedId) ?? null;
+  const selPapers = useMemo(() => papers.filter((p) => sel.includes(p.id)), [papers, sel]);
+  const currentCollection = group.startsWith("c:") ? collections.find((c) => c.id === group.slice(2)) ?? null : null;
+
+  // Drop selections that are no longer visible (filter changed, paper deleted).
+  useEffect(() => {
+    setSel((s) => {
+      const keep = s.filter((id) => visible.some((p) => p.id === id));
+      return keep.length === s.length ? s : keep;
+    });
+  }, [visible]);
+
+  const onRowClick = (e: ReactMouseEvent, id: string) => {
+    if (suppressClick.current) return;
+    if (e.shiftKey && anchor) {
+      const ids = visible.map((p) => p.id);
+      const a = ids.indexOf(anchor);
+      const b = ids.indexOf(id);
+      if (a >= 0 && b >= 0) {
+        const [lo, hi] = a < b ? [a, b] : [b, a];
+        setSel(ids.slice(lo, hi + 1));
+        return;
+      }
+    }
+    if (e.metaKey || e.ctrlKey) {
+      toggleSel(id);
+      return;
+    }
+    setSelectedId(id);
+  };
+
+  const toggleSel = (id: string) => {
+    setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+    setAnchor(id);
+  };
+
+  const onRowContextMenu = (e: ReactMouseEvent, id: string) => {
+    e.preventDefault();
+    if (!sel.includes(id)) setSelectedId(id);
+    setMenu({ kind: "paper", x: e.clientX, y: e.clientY });
+  };
+
+  // Pointer-based drag (HTML5 drag & drop is unreliable inside the Windows webview).
+  const onRowPointerDown = (e: ReactPointerEvent, id: string) => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button, input, a")) return;
+    const ids = sel.includes(id) ? sel : [id];
+    dragRef.current = { ids, x: e.clientX, y: e.clientY, active: false };
+    const target = (ev: PointerEvent) =>
+      (document.elementFromPoint(ev.clientX, ev.clientY)?.closest("[data-drop]") as HTMLElement | null)?.dataset.drop ?? null;
+    const move = (ev: PointerEvent) => {
+      const d = dragRef.current;
+      if (!d) return;
+      if (!d.active) {
+        if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 6) return;
+        d.active = true;
+        if (!sel.includes(id)) setSelectedId(id);
+        document.body.classList.add("dragging-papers");
+      }
+      setGhost({ x: ev.clientX, y: ev.clientY, n: d.ids.length });
+      setDropTarget(target(ev));
+    };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      const d = dragRef.current;
+      dragRef.current = null;
+      document.body.classList.remove("dragging-papers");
+      setGhost(null);
+      setDropTarget(null);
+      if (!d?.active) return;
+      suppressClick.current = true;
+      window.setTimeout(() => (suppressClick.current = false), 0);
+      const to = target(ev);
+      if (to) dropOn(to, d.ids);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  // ⌘A selects the visible papers, Esc clears the selection.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.closest("input, textarea, select, [contenteditable='true']") || readerId)) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        setSel(visible.map((p) => p.id));
+      } else if (e.key === "Escape") {
+        setSel([]);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [visible, readerId]);
+
+  const deleteSelected = async () => {
+    const ids = [...sel];
+    if (!ids.length) return;
+    const msg = ids.length === 1 ? t("lib.deleteConfirm", { title: selPapers[0]?.title || ids[0] }) : t("lib.deleteManyConfirm", { n: ids.length });
+    if (!(await api.confirm(msg))) return;
+    const failed: string[] = [];
+    for (const id of ids) {
+      try {
+        await api.libraryDelete(id);
+      } catch (e) {
+        failed.push(errorText(e));
+      }
+    }
+    setPapers((ps) => ps.filter((p) => !ids.includes(p.id) || failed.length > 0));
+    setSel([]);
+    if (failed.length) {
+      showToast(failed.join("; "), true);
+      void reload();
+    }
+  };
+
+  const copyBib = (list: PaperMeta[]) => {
+    navigator.clipboard?.writeText(toBibtexAll(list)).then(
+      () => showToast(t("lib.bibCopiedN", { n: list.length })),
+      () => showToast(t("lib.copyFailed"), true),
+    );
+  };
+
+  const allFav = selPapers.length > 0 && selPapers.every((p) => p.favorite);
   const reading = papers.find((p) => p.id === readerId) ?? null;
 
   const exportBib = async () => {
@@ -299,7 +515,12 @@ export function LibraryView({
         <div className="side-top" data-tauri-drag-region />
         <div className="lib-side-section">
           {SMART.map(({ id, label, icon: Icon }) => (
-            <button key={id} className={`lib-group ${group === id ? "active" : ""}`} onClick={() => setGroup(id)}>
+            <button
+              key={id}
+              className={`lib-group ${group === id ? "active" : ""} ${dropTarget === id ? "drop-hover" : ""}`}
+              data-drop={id === "favorite" || (STATUSES as readonly string[]).includes(id) ? id : undefined}
+              onClick={() => setGroup(id)}
+            >
               <Icon size={15} />
               <span>{t(label)}</span>
               <em>{count(id)}</em>
@@ -333,7 +554,16 @@ export function LibraryView({
                 }}
               />
             ) : (
-              <div key={c.id} className={`lib-group ${group === `c:${c.id}` ? "active" : ""}`} onClick={() => setGroup(`c:${c.id}`)}>
+              <div
+                key={c.id}
+                className={`lib-group ${group === `c:${c.id}` ? "active" : ""} ${dropTarget === `c:${c.id}` ? "drop-hover" : ""}`}
+                data-drop={`c:${c.id}`}
+                onClick={() => setGroup(`c:${c.id}`)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setMenu({ kind: "collection", x: e.clientX, y: e.clientY, c });
+                }}
+              >
                 <Folder size={15} />
                 <span>{c.name}</span>
                 <em>{count(`c:${c.id}`)}</em>
@@ -374,7 +604,7 @@ export function LibraryView({
               onBlur={() => addCollection(newCollection)}
             />
           )}
-          {collections.length === 0 && newCollection === null && <div className="muted small pad">{t("lib.noCollections")}</div>}
+          {collections.length === 0 && newCollection === null && <div className="muted small pad">{t("lib.noCollectionsHint")}</div>}
         </div>
 
         {tags.length > 0 && (
@@ -402,6 +632,11 @@ export function LibraryView({
             <option value="title">{t("lib.sort.title")}</option>
           </select>
           <span className="spacer" />
+          {currentCollection && (
+            <button className="btn" onClick={() => setAddPapersOpen(true)}>
+              <Plus size={15} /> {t("lib.addPapers")}
+            </button>
+          )}
           <button className="btn ghost" onClick={exportBib} disabled={!visible.length} title={t("lib.exportBibHint")}>
             <Download size={15} /> BibTeX
           </button>
@@ -413,6 +648,35 @@ export function LibraryView({
           </button>
         </header>
 
+        {sel.length > 1 && (
+          <div className="bulk-bar">
+            <b>{t("lib.selectedN", { n: sel.length })}</b>
+            <button className="btn small" onClick={(e) => setMenu({ kind: "bulk-coll", x: e.currentTarget.getBoundingClientRect().left, y: e.currentTarget.getBoundingClientRect().bottom + 4 })}>
+              <FolderInput size={14} /> {t("lib.addToCollection")} <ChevronDown size={12} />
+            </button>
+            {currentCollection && (
+              <button className="btn small" onClick={() => toggleCollection(sel, currentCollection.id, false)}>
+                <FolderMinus size={14} /> {t("lib.removeFromThis")}
+              </button>
+            )}
+            <button className="btn small" onClick={() => void bulk(sel, { favorite: !allFav })}>
+              <Star size={14} fill={allFav ? "currentColor" : "none"} /> {allFav ? t("lib.unfavorite") : t("lib.favorite")}
+            </button>
+            <button className="btn small" onClick={(e) => setMenu({ kind: "bulk-status", x: e.currentTarget.getBoundingClientRect().left, y: e.currentTarget.getBoundingClientRect().bottom + 4 })}>
+              {t("lib.field.status")} <ChevronDown size={12} />
+            </button>
+            <button className="btn small ghost" onClick={() => copyBib(selPapers)}>
+              <ClipboardCopy size={14} /> BibTeX
+            </button>
+            <button className="btn small danger-ghost" onClick={deleteSelected}>
+              <Trash2 size={14} /> {t("common.delete")}
+            </button>
+            <span className="spacer" />
+            <button className="icon-btn" title={t("lib.clearSelection")} onClick={() => setSel([])}>
+              <X size={15} />
+            </button>
+          </div>
+        )}
         <div className="lib-content">
           <div className="lib-table-wrap">
             {papers.length === 0 ? (
@@ -424,6 +688,15 @@ export function LibraryView({
                   <Upload size={15} /> {t("lib.import")}
                 </button>
               </div>
+            ) : visible.length === 0 && currentCollection && !query.trim() ? (
+              <div className="empty-state">
+                <Folder size={34} className="muted" />
+                <h2>{t("lib.emptyCollection", { name: currentCollection.name })}</h2>
+                <p className="muted">{t("lib.emptyCollectionHint")}</p>
+                <button className="btn primary" onClick={() => setAddPapersOpen(true)}>
+                  <Plus size={15} /> {t("lib.addPapers")}
+                </button>
+              </div>
             ) : visible.length === 0 ? (
               <div className="empty-state">
                 <p className="muted">{t("lib.noMatch")}</p>
@@ -432,6 +705,16 @@ export function LibraryView({
               <table className="lib-table">
                 <thead>
                   <tr>
+                    <th className="c-check">
+                      <input
+                        type="checkbox"
+                        checked={sel.length > 0 && sel.length === visible.length}
+                        ref={(el) => {
+                          if (el) el.indeterminate = sel.length > 0 && sel.length < visible.length;
+                        }}
+                        onChange={() => setSel(sel.length === visible.length ? [] : visible.map((p) => p.id))}
+                      />
+                    </th>
                     <th className="c-star" />
                     <th>{t("lib.field.title")}</th>
                     <th className="c-year">{t("lib.field.year")}</th>
@@ -444,10 +727,15 @@ export function LibraryView({
                   {visible.map((p) => (
                     <tr
                       key={p.id}
-                      className={p.id === selectedId ? "selected" : ""}
-                      onClick={() => setSelectedId(p.id)}
+                      className={sel.includes(p.id) ? "selected" : ""}
+                      onClick={(e) => onRowClick(e, p.id)}
                       onDoubleClick={() => p.pdf && setReaderId(p.id)}
+                      onContextMenu={(e) => onRowContextMenu(e, p.id)}
+                      onPointerDown={(e) => onRowPointerDown(e, p.id)}
                     >
+                      <td className="c-check">
+                        <input type="checkbox" checked={sel.includes(p.id)} onClick={(e) => e.stopPropagation()} onChange={() => toggleSel(p.id)} />
+                      </td>
                       <td className="c-star">
                         <button
                           className={`icon-btn star ${p.favorite ? "on" : ""}`}
@@ -464,6 +752,15 @@ export function LibraryView({
                           {!p.pdf && <span className="no-pdf" title={t("lib.noPdf")}>∅</span>}
                           {p.title || p.originalName || p.id}
                         </div>
+                        {p.collections.length > 0 && !currentCollection && (
+                          <div className="lib-colls">
+                            {p.collections.map(collName).filter(Boolean).slice(0, 3).map((n) => (
+                              <span key={n}>
+                                <Folder size={10} /> {n}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                         <div className="lib-authors">
                           {p.authors.slice(0, 4).join(", ")}
                           {p.authors.length > 4 ? " et al." : ""}
@@ -489,6 +786,7 @@ export function LibraryView({
               <PaperDetails
                 paper={selected}
                 collections={collections}
+                onCreateCollection={createCollection}
                 onChange={savePaper}
                 onOpen={() => setReaderId(selected.id)}
                 onDeleted={() => {
@@ -508,11 +806,187 @@ export function LibraryView({
         </div>
       )}
       {toast && <div className={`toast ${toast.error ? "error" : ""}`}>{toast.text}</div>}
+      {ghost && (
+        <div className="drag-ghost" style={{ left: ghost.x + 14, top: ghost.y + 10 }}>
+          <FileText size={13} /> {t("lib.dragN", { n: ghost.n })}
+        </div>
+      )}
+      {menu?.kind === "paper" && selPapers.length > 0 && (
+        <Popover x={menu.x} y={menu.y} onClose={() => setMenu(null)} className="ctx-menu">
+          {selPapers.length === 1 && selPapers[0].pdf && (
+            <MenuItem
+              icon={<BookOpen size={14} />}
+              onClick={() => {
+                setMenu(null);
+                setReaderId(selPapers[0].id);
+              }}
+            >
+              {t("lib.read")}
+            </MenuItem>
+          )}
+          <MenuItem
+            icon={<Star size={14} fill={allFav ? "currentColor" : "none"} />}
+            onClick={() => {
+              setMenu(null);
+              void bulk(sel, { favorite: !allFav });
+            }}
+          >
+            {allFav ? t("lib.unfavorite") : t("lib.favorite")}
+          </MenuItem>
+          <div className="menu-row">
+            {STATUSES.map((s) => (
+              <button
+                key={s}
+                className={`status-pill ${s} ${selPapers.every((p) => (p.status || "unread") === s) ? "on" : ""}`}
+                onClick={() => {
+                  setMenu(null);
+                  void bulk(sel, { status: s });
+                }}
+              >
+                {t(STATUS_LABEL[s])}
+              </button>
+            ))}
+          </div>
+          <div className="menu-sep" />
+          <div className="menu-head">{t("lib.collections")}</div>
+          <CollectionMenu
+            collections={collections}
+            papers={selPapers}
+            onToggle={(cid, add) => toggleCollection(sel, cid, add)}
+            onCreate={(name) => {
+              setMenu(null);
+              createAndAdd(sel, name);
+            }}
+          />
+          {currentCollection && (
+            <MenuItem
+              icon={<FolderMinus size={14} />}
+              onClick={() => {
+                setMenu(null);
+                toggleCollection(sel, currentCollection.id, false);
+              }}
+            >
+              {t("lib.removeFromThis")}
+            </MenuItem>
+          )}
+          <div className="menu-sep" />
+          {selPapers.length === 1 && selPapers[0].pdf && (
+            <MenuItem
+              icon={<FolderOpen size={14} />}
+              onClick={async () => {
+                setMenu(null);
+                const path = await api.paperPdfPath(selPapers[0].id);
+                if (path) await api.revealInFolder(path);
+              }}
+            >
+              {isMac ? t("common.revealMac") : t("common.revealWin")}
+            </MenuItem>
+          )}
+          <MenuItem
+            icon={<ClipboardCopy size={14} />}
+            onClick={() => {
+              setMenu(null);
+              copyBib(selPapers);
+            }}
+          >
+            {t("lib.copyBib")}
+          </MenuItem>
+          <MenuItem
+            icon={<Trash2 size={14} />}
+            danger
+            onClick={() => {
+              setMenu(null);
+              void deleteSelected();
+            }}
+          >
+            {selPapers.length > 1 ? t("lib.deleteN", { n: selPapers.length }) : t("common.delete")}
+          </MenuItem>
+        </Popover>
+      )}
+      {menu?.kind === "bulk-coll" && (
+        <Popover x={menu.x} y={menu.y} onClose={() => setMenu(null)} className="ctx-menu">
+          <CollectionMenu
+            collections={collections}
+            papers={selPapers}
+            onToggle={(cid, add) => toggleCollection(sel, cid, add)}
+            onCreate={(name) => {
+              setMenu(null);
+              createAndAdd(sel, name);
+            }}
+          />
+        </Popover>
+      )}
+      {menu?.kind === "bulk-status" && (
+        <Popover x={menu.x} y={menu.y} onClose={() => setMenu(null)} className="ctx-menu">
+          {STATUSES.map((s) => (
+            <MenuItem
+              key={s}
+              onClick={() => {
+                setMenu(null);
+                void bulk(sel, { status: s });
+              }}
+            >
+              {t(STATUS_LABEL[s])}
+            </MenuItem>
+          ))}
+        </Popover>
+      )}
+      {menu?.kind === "collection" && (
+        <Popover x={menu.x} y={menu.y} onClose={() => setMenu(null)} className="ctx-menu">
+          <MenuItem
+            icon={<Plus size={14} />}
+            onClick={() => {
+              setMenu(null);
+              setGroup(`c:${menu.c.id}`);
+              setAddPapersOpen(true);
+            }}
+          >
+            {t("lib.addPapers")}
+          </MenuItem>
+          <MenuItem
+            icon={<Pencil size={14} />}
+            onClick={() => {
+              setMenu(null);
+              setRenaming({ id: menu.c.id, name: menu.c.name });
+            }}
+          >
+            {t("common.rename")}
+          </MenuItem>
+          <MenuItem
+            icon={<Trash2 size={14} />}
+            danger
+            onClick={() => {
+              const c = menu.c;
+              setMenu(null);
+              void deleteCollection(c);
+            }}
+          >
+            {t("lib.deleteCollection")}
+          </MenuItem>
+        </Popover>
+      )}
+      {addPapersOpen && currentCollection && (
+        <AddPapersModal
+          papers={papers}
+          collection={currentCollection}
+          onClose={() => setAddPapersOpen(false)}
+          onAdd={(ids) => {
+            setAddPapersOpen(false);
+            toggleCollection(ids, currentCollection.id, true);
+          }}
+        />
+      )}
       {addOpen && (
         <AddByIdModal
           onClose={() => setAddOpen(false)}
           onCreated={(p) => {
             setAddOpen(false);
+            const g = groupRef.current;
+            if (g.startsWith("c:")) {
+              const cid = g.slice(2);
+              p = { ...p, collections: [...p.collections, cid] };
+              void api.libraryBulkUpdate([p.id], { addCollections: [cid] });
+            }
             setPapers((ps) => [p, ...ps]);
             setSelectedId(p.id);
           }}

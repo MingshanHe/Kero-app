@@ -44,6 +44,14 @@ export interface McpRemoteConfig {
   publicUrl: string;
 }
 
+/** Changes applied to several papers at once. */
+export interface BulkPatch {
+  addCollections?: string[];
+  removeCollections?: string[];
+  favorite?: boolean;
+  status?: string;
+}
+
 export interface RepoInfo {
   fullName: string;
   private: boolean;

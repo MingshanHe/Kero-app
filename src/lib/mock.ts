@@ -91,6 +91,18 @@ let papers: PaperMeta[] = [
     authors: ["Tuomas Haarnoja", "Aurick Zhou", "Pieter Abbeel", "Sergey Levine"], year: 2018, venue: "ICML",
     entryType: "inproceedings", tags: ["强化学习"], collections: ["c-rl"], pdf: null, addedAt: at(-6, 9),
   }),
+  blankPaper({
+    id: "p-20261003-a0b1c2d3", title: "Attention Is All You Need", authors: ["Ashish Vaswani", "Noam Shazeer", "Niki Parmar", "Jakob Uszkoreit", "Llion Jones"],
+    year: 2017, venue: "NeurIPS", entryType: "inproceedings", tags: ["transformer"], status: "read", pdf: "paper.pdf", addedAt: at(-8, 9),
+  }),
+  blankPaper({
+    id: "p-20260928-b4c5d6e7", title: "Learning Dexterous In-Hand Manipulation", authors: ["OpenAI", "Marcin Andrychowicz", "Bowen Baker"],
+    year: 2020, venue: "IJRR", tags: ["抓取", "强化学习"], pdf: "paper.pdf", addedAt: at(-13, 9),
+  }),
+  blankPaper({
+    id: "p-20260920-f8a9b0c1", title: "Dex-Net 2.0: Deep Learning to Plan Robust Grasps with Synthetic Point Clouds", authors: ["Jeffrey Mahler", "Jacky Liang", "Sherdil Niyaz", "Ken Goldberg"],
+    year: 2017, venue: "RSS", entryType: "inproceedings", tags: ["抓取"], pdf: "paper.pdf", addedAt: at(-21, 9),
+  }),
 ];
 let collections = JSON.stringify([{ id: "c-rl", name: "强化学习" }, { id: "c-thesis", name: "毕业论文" }]);
 const annotations = new Map<string, string>([
@@ -287,6 +299,15 @@ export const mockApi: Api = {
     const m = { ...meta, updatedAt: new Date().toISOString() };
     papers = papers.map((p) => (p.id === m.id ? m : p));
     return delay(m);
+  },
+  libraryBulkUpdate: async (ids, patch) => {
+    papers = papers.map((p) => {
+      if (!ids.includes(p.id)) return p;
+      let cols = p.collections.filter((c) => !(patch.removeCollections ?? []).includes(c));
+      for (const c of patch.addCollections ?? []) if (!cols.includes(c)) cols = [...cols, c];
+      return { ...p, collections: cols, favorite: patch.favorite ?? p.favorite, status: patch.status ?? p.status, updatedAt: new Date().toISOString() };
+    });
+    return delay(papers.filter((p) => ids.includes(p.id)));
   },
   libraryDelete: async (id) => void (papers = papers.filter((p) => p.id !== id)),
   paperAttachPdf: async (id) => {

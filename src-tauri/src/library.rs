@@ -247,6 +247,55 @@ pub fn library_update(state: State<'_, AppState>, meta: PaperMeta) -> CmdResult<
     .map_err(to_err)
 }
 
+/// Changes applied to several papers at once (collections, favorite, status).
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BulkPatch {
+    pub add_collections: Vec<String>,
+    pub remove_collections: Vec<String>,
+    pub favorite: Option<bool>,
+    pub status: Option<String>,
+}
+
+pub(crate) fn apply_patch(meta: &mut PaperMeta, patch: &BulkPatch) -> bool {
+    let before = (meta.collections.clone(), meta.favorite, meta.status.clone());
+    meta.collections.retain(|c| !patch.remove_collections.contains(c));
+    for c in &patch.add_collections {
+        if !meta.collections.contains(c) {
+            meta.collections.push(c.clone());
+        }
+    }
+    if let Some(f) = patch.favorite {
+        meta.favorite = f;
+    }
+    if let Some(s) = &patch.status {
+        if matches!(s.as_str(), "unread" | "reading" | "read") {
+            meta.status = s.clone();
+        }
+    }
+    before != (meta.collections.clone(), meta.favorite, meta.status.clone())
+}
+
+/// Update many papers in one go; each paper keeps its own meta.json, so
+/// edits from two computers to different papers never conflict.
+#[tauri::command]
+pub fn library_bulk_update(state: State<'_, AppState>, ids: Vec<String>, patch: BulkPatch) -> CmdResult<Vec<PaperMeta>> {
+    (|| -> Result<_> {
+        let mut out = Vec::new();
+        for id in &ids {
+            let dir = paper_dir(&state, id)?;
+            let Some(mut meta) = read_meta(&dir) else { continue };
+            if apply_patch(&mut meta, &patch) {
+                meta.updated_at = now();
+                write_meta(&dir, &meta)?;
+            }
+            out.push(meta);
+        }
+        Ok(out)
+    })()
+    .map_err(to_err)
+}
+
 /// Attach (or replace) the PDF of an existing entry.
 #[tauri::command]
 pub async fn paper_attach_pdf(app: AppHandle, id: String, path: String) -> CmdResult<PaperMeta> {
@@ -591,6 +640,28 @@ pub fn parse_arxiv(xml: &str, id: &str) -> Result<PaperMeta> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bulk_patch_applies() {
+        let mut m = PaperMeta {
+            collections: vec!["a".into(), "b".into()],
+            status: "unread".into(),
+            ..Default::default()
+        };
+        let p = BulkPatch {
+            add_collections: vec!["c".into(), "a".into()],
+            remove_collections: vec!["b".into()],
+            favorite: Some(true),
+            status: Some("reading".into()),
+        };
+        assert!(apply_patch(&mut m, &p));
+        assert_eq!(m.collections, vec!["a".to_string(), "c".to_string()]);
+        assert!(m.favorite);
+        assert_eq!(m.status, "reading");
+        assert!(!apply_patch(&mut m, &p));
+        let bad = BulkPatch { status: Some("nope".into()), ..Default::default() };
+        assert!(!apply_patch(&mut m, &bad));
+    }
 
     #[test]
     fn identifiers() {

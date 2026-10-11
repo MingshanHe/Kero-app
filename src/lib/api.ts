@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import type {
   AiChatInput,
   BriefData,
+  BulkPatch,
   AppInfo,
   CalEvent,
   CalendarInfo,
@@ -67,6 +68,7 @@ export interface Api {
   libraryImport(paths: string[]): Promise<ImportResult>;
   libraryCreate(meta: PaperMeta): Promise<PaperMeta>;
   libraryUpdate(meta: PaperMeta): Promise<PaperMeta>;
+  libraryBulkUpdate(ids: string[], patch: BulkPatch): Promise<PaperMeta[]>;
   libraryDelete(id: string): Promise<void>;
   paperAttachPdf(id: string, path: string): Promise<PaperMeta>;
   paperPdf(id: string): Promise<ArrayBuffer>;
@@ -179,6 +181,7 @@ const tauriApi: Api = {
   libraryImport: (paths) => invoke("library_import", { paths }),
   libraryCreate: (meta) => invoke("library_create", { meta }),
   libraryUpdate: (meta) => invoke("library_update", { meta }),
+  libraryBulkUpdate: (ids, patch) => invoke("library_bulk_update", { ids, patch }),
   libraryDelete: (id) => invoke("library_delete", { id }),
   paperAttachPdf: (id, path) => invoke("paper_attach_pdf", { id, path }),
   paperPdf: (id) => invoke("paper_pdf", { id }),
