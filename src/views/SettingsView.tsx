@@ -1544,7 +1544,7 @@ function AboutSection({ info }: { info: AppInfo }) {
     <>
       <h2 className="section-title">{t("settings.nav.about")}</h2>
       <section className="card about">
-        <img src="/kero.png" width={56} height={56} alt="" />
+        <img src="/kero.svg" width={56} height={56} alt="" />
         <div>
           <h3>Kero v{info.version}</h3>
           <p className="muted">{t("about.tagline")}</p>

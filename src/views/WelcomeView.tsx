@@ -34,7 +34,7 @@ export function WelcomeView({ onDone }: { onDone: (i: AppInfo) => void }) {
             </button>
           ))}
         </div>
-        <img src="/kero.png" width={72} height={72} alt="" />
+        <img src="/kero.svg" width={72} height={72} alt="" />
         <h1>{t("welcome.title")}</h1>
         <p>{t("welcome.intro")}</p>
         <ul>
