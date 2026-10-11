@@ -3378,3 +3378,13 @@ a {
   padding: 0 10px;
   min-height: 140px;
 }
+.sub-detail .pd-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.sub-detail .inline-row input {
+  flex: 1;
+  width: auto;
+}

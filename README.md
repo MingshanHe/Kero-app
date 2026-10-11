@@ -7,6 +7,14 @@
 
 完整方案见 [docs/PLAN.md](docs/PLAN.md)。
 
+## v0.3 新增
+
+- **邮件**：多个 Gmail 账号统一收件箱（收件箱 / 未读 / 星标 / 已发送 / 所有邮件，支持 Gmail 搜索语法）；会话阅读（HTML 在沙盒中显示，默认屏蔽远程图片以防追踪，正确解码日文 ISO-2022-JP 等编码）；回复、回复全部、写邮件；归档、星标、已读/未读、移到垃圾箱；下载附件；一键把邮件转为看板任务。
+  - 需要在 Google Cloud 项目中**启用 Gmail API**；之前只授权了日历的账号，在邮件页点「重新授权」即可。
+- **项目看板**：每个项目一块看板，可自定义列，拖拽卡片排序；卡片是带 front matter 的 Markdown 文件，支持截止日期（可加到 Google 日历）、标签、关联文献、详细笔记。
+- **投稿追踪**：写作 → 投稿 → 审稿中 → 大修/小修 → 接收/拒稿，状态变化自动记入时间线；投稿号、日期、截止倒计时（可加到日历）、合作者、关联文献和项目；逐条记录审稿意见与回复并显示进度；附加各版本稿件；投稿笔记。
+- 看板卡片、项目和投稿都会被全局搜索索引。
+
 ## v0.2 新增
 
 - **文献库**：拖入或导入 PDF，自动识别 DOI / arXiv 并从 Crossref / arXiv 补全标题、作者、期刊等信息；也可以只通过 DOI / arXiv 添加条目，之后再附加 PDF。
@@ -73,6 +81,10 @@ Kero-Data/
 ├── templates/weekly.md             周报模板（{{week}} {{start}} {{end}}）
 ├── library/<id>/                   文献：paper.pdf、meta.json、notes.md、annotations.json
 ├── library/collections.json        收藏夹
+├── projects/<id>/project.json      项目（名称、列）
+├── projects/<id>/cards/<id>.md     看板卡片（front matter + Markdown）
+├── submissions/<id>.md             投稿记录
+└── submissions/<id>/files/         投稿附件（各版本稿件、回复信）
 └── .kero/                          Kero 元数据
 ```
 
@@ -92,11 +104,13 @@ src-tauri/src/          Rust 后端
   commands.rs           日报 / 周报 / 搜索 / 冲突命令
   google/               OAuth（loopback + PKCE）与 Calendar API
   library.rs            文献库：导入、元数据（Crossref / arXiv）、批注、笔记
+  google/gmail.rs       Gmail：会话列表、阅读、发送、标签、附件
+  records.rs            看板卡片 / 投稿（front matter Markdown）、项目、附件
 ```
 
 ## 路线图
 
 - [x] v0.1 日报 / 周报、数据文件夹同步、Google 日历
 - [x] v0.2 文献库：PDF 阅读、高亮批注、笔记、分类、BibTeX；多语言与主题；模板编辑
-- [ ] v0.3 Gmail 统一收件箱、项目看板、投稿追踪
+- [x] v0.3 Gmail 统一收件箱、项目看板、投稿追踪
 - [ ] v0.4 AI 助理、每日晨报、MCP Server
