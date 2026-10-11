@@ -5,62 +5,66 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kero</title>
 <meta name="description" content="Kero keeps daily reports, papers, calendar, mail, project boards and submissions together in one local-first desktop app for macOS and Windows.">
-<link rel="icon" type="image/png" href="kero.png">
+<link rel="icon" type="image/svg+xml" href="kero.svg">
+<link rel="apple-touch-icon" href="kero.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Nunito+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: a researcher's notebook — left-aligned prose, screenshots in window frames,
-   one highlighter colour borrowed from the app's PDF highlights. */
+/* Layout: a dark ink hero carrying the rounded K, then calm light pages;
+   screenshots in rounded window frames, green from the icon as the one accent. */
 :root {
-  --paper: #f6f8f4;
+  --paper: #f4f6f3;
   --sheet: #ffffff;
-  --ink: #17201b;
-  --muted: #5b675f;
-  --line: #dce3db;
-  --grid: rgba(23, 32, 27, 0.045);
-  --frog: #1d8a5b;
-  --frog-ink: #12603f;
-  --frog-soft: #e3f2e9;
-  --marker: #ffd84d;
-  --marker-ink: #3b3000;
-  --shadow: 0 18px 50px rgba(23, 40, 30, 0.12), 0 2px 6px rgba(23, 40, 30, 0.06);
-  --display: "Bricolage Grotesque", "IBM Plex Sans", "PingFang SC", "Hiragino Sans", "Noto Sans CJK SC", "Noto Sans JP", system-ui, sans-serif;
-  --body: "IBM Plex Sans", -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans", "Microsoft YaHei", "Yu Gothic UI", "Noto Sans CJK SC", system-ui, sans-serif;
+  --ink: #111614;
+  --muted: #59655e;
+  --line: #e1e6e0;
+  --grid: rgba(17, 22, 20, 0.07);
+  --frog: #1f9a62;
+  --frog-ink: #127047;
+  --frog-bright: #36c47e;
+  --frog-soft: #e2f3ea;
+  --hero-bg: #111614;
+  --hero-fg: #f1f5f2;
+  --hero-muted: #a5b2aa;
+  --hero-line: #26302b;
+  --shadow: 0 20px 50px rgba(17, 30, 24, 0.12), 0 2px 6px rgba(17, 30, 24, 0.06);
+  --display: "Nunito", "Nunito Sans", "PingFang SC", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans CJK SC", "Noto Sans JP", system-ui, sans-serif;
+  --body: "Nunito Sans", -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans", "Microsoft YaHei", "Yu Gothic UI", "Noto Sans CJK SC", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --radius: 14px;
+  --radius: 22px;
   --max: 1160px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #0f1512;
-    --sheet: #161f1a;
-    --ink: #e6ede8;
-    --muted: #9aa9a0;
-    --line: #26332c;
-    --grid: rgba(230, 237, 232, 0.035);
-    --frog: #45bf89;
-    --frog-ink: #7fd9ad;
-    --frog-soft: #18342a;
-    --marker: #e2bf3d;
-    --marker-ink: #1c1600;
-    --shadow: 0 18px 50px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+    --paper: #0d110f;
+    --sheet: #151b18;
+    --ink: #e8eee9;
+    --muted: #9aa8a0;
+    --line: #242d28;
+    --grid: rgba(232, 238, 233, 0.05);
+    --frog: #36c47e;
+    --frog-ink: #6fdca5;
+    --frog-soft: #163024;
+    --hero-bg: #080b0a;
+    --hero-line: #1d2521;
+    --shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --paper: #0f1512;
-  --sheet: #161f1a;
-  --ink: #e6ede8;
-  --muted: #9aa9a0;
-  --line: #26332c;
-  --grid: rgba(230, 237, 232, 0.035);
-  --frog: #45bf89;
-  --frog-ink: #7fd9ad;
-  --frog-soft: #18342a;
-  --marker: #e2bf3d;
-  --marker-ink: #1c1600;
-  --shadow: 0 18px 50px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --paper: #0d110f;
+  --sheet: #151b18;
+  --ink: #e8eee9;
+  --muted: #9aa8a0;
+  --line: #242d28;
+  --grid: rgba(232, 238, 233, 0.05);
+  --frog: #36c47e;
+  --frog-ink: #6fdca5;
+  --frog-soft: #163024;
+  --hero-bg: #080b0a;
+  --hero-line: #1d2521;
+  --shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
   color-scheme: dark;
 }
 
@@ -70,10 +74,8 @@ html { scroll-behavior: smooth; }
 body {
   margin: 0;
   background-color: var(--paper);
-  background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 28px 28px;
+  background-image: radial-gradient(var(--grid) 1.3px, transparent 1.5px);
+  background-size: 26px 26px;
   color: var(--ink);
   font: 400 16px/1.65 var(--body);
   -webkit-font-smoothing: antialiased;
@@ -88,34 +90,34 @@ a { color: var(--frog-ink); }
   position: sticky;
   top: env(safe-area-inset-top, 0px);
   z-index: 20;
-  background: color-mix(in srgb, var(--paper) 86%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--hero-bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--hero-line);
 }
 .top .wrap { display: flex; align-items: center; gap: 18px; min-height: 60px; }
-.brand { display: flex; align-items: center; gap: 10px; font: 800 20px/1 var(--display); color: var(--ink); text-decoration: none; }
-.brand img { width: 30px; height: 30px; border-radius: 8px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 900 21px/1 var(--display); color: var(--hero-fg); text-decoration: none; letter-spacing: -0.01em; }
+.brand img { width: 30px; height: 30px; border-radius: 8px; box-shadow: 0 0 0 1px rgba(255,255,255,0.12); }
 .top nav { display: flex; gap: 18px; margin-left: 12px; flex-wrap: wrap; }
-.top nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
-.top nav a:hover { color: var(--ink); }
+.top nav a { color: var(--hero-muted); text-decoration: none; font-size: 14px; font-weight: 600; }
+.top nav a:hover { color: var(--hero-fg); }
 .spacer { flex: 1; }
-.langs { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--sheet); }
+.langs { display: inline-flex; border: 1px solid var(--hero-line); border-radius: 999px; padding: 3px; background: rgba(255,255,255,0.04); }
 .langs button {
-  border: 0; background: none; color: var(--muted); font: 500 13px/1 var(--body);
+  border: 0; background: none; color: var(--hero-muted); font: 600 13px/1 var(--body);
   padding: 7px 11px; border-radius: 999px; cursor: pointer;
 }
-.langs button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.langs button[aria-pressed="true"] { background: var(--hero-fg); color: var(--hero-bg); }
 @media (max-width: 760px) { .top nav { display: none; } }
 
 /* ---- buttons */
 .btn {
   display: inline-flex; align-items: center; gap: 8px;
-  padding: 12px 20px; border-radius: 10px; font: 600 15px/1 var(--body);
+  padding: 13px 22px; border-radius: 999px; font: 700 15px/1 var(--body);
   text-decoration: none; border: 1px solid transparent; cursor: pointer;
 }
 .btn.primary { background: var(--frog); color: #fff; }
-.btn.primary:hover { background: var(--frog-ink); }
+.btn.primary:hover { filter: brightness(1.08); }
 :root[data-theme="dark"] .btn.primary, :root[data-theme="dark"] .btn.primary:hover { color: #08130d; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary { color: #08130d; } }
 .btn.ghost { border-color: var(--line); color: var(--ink); background: var(--sheet); }
@@ -123,20 +125,24 @@ a { color: var(--frog-ink); }
 .btn[aria-disabled="true"] { opacity: 0.55; pointer-events: none; }
 
 /* ---- hero */
-.hero { padding-block: clamp(48px, 8vw, 96px) 36px; }
+.hero { padding-block: clamp(48px, 8vw, 100px) clamp(48px, 7vw, 88px); background: var(--hero-bg); color: var(--hero-fg); }
+.hero .mark { width: 64px; height: 64px; border-radius: 15px; margin-bottom: 22px; box-shadow: 0 0 0 1px rgba(255,255,255,0.1), 0 14px 40px rgba(54,196,126,0.18); }
+.hero .eyebrow { color: var(--frog-bright); }
+.hero .lede { color: var(--hero-muted); }
+.hero .fine { color: var(--hero-muted); }
+.hero .btn.primary { background: var(--frog-bright); color: #08140e; }
+.hero .btn.ghost { background: transparent; color: var(--hero-fg); border-color: var(--hero-line); }
+.hero .btn.ghost:hover { border-color: var(--frog-bright); }
+.hero .window { border-color: var(--hero-line); box-shadow: 0 30px 80px rgba(0,0,0,0.5); }
 .hero .wrap { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: clamp(28px, 4vw, 56px); align-items: center; }
 @media (max-width: 920px) { .hero .wrap { grid-template-columns: 1fr; } }
 .eyebrow { font: 500 13px/1.4 var(--mono); color: var(--frog-ink); letter-spacing: 0.04em; text-transform: uppercase; }
 h1 {
-  font: 800 clamp(40px, 6vw, 70px)/1.02 var(--display);
-  letter-spacing: -0.025em; margin: 14px 0 20px; text-wrap: balance;
+  font: 900 clamp(40px, 6vw, 72px)/1.02 var(--display);
+  letter-spacing: -0.02em; margin: 14px 0 20px; text-wrap: balance;
 }
 :lang(zh) h1, :lang(ja) h1 { letter-spacing: 0; line-height: 1.12; font-size: clamp(36px, 5.2vw, 60px); }
-.marker {
-  background: linear-gradient(transparent 58%, var(--marker) 58%, var(--marker) 92%, transparent 92%);
-  padding: 0 0.08em;
-  white-space: nowrap;
-}
+.marker { color: var(--frog-bright); white-space: nowrap; }
 .lede { font-size: clamp(17px, 1.6vw, 19px); color: var(--muted); max-width: 34em; margin: 0 0 28px; }
 .cta { display: flex; gap: 12px; flex-wrap: wrap; }
 .fine { margin-top: 18px; font: 400 13px/1.6 var(--mono); color: var(--muted); }
@@ -151,7 +157,7 @@ h1 {
 .window .bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
 .window .bar code { margin-left: 10px; font: 400 12px/1 var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .window img { width: 100%; height: auto; aspect-ratio: 1440 / 880; object-fit: cover; object-position: top left; background: var(--paper); }
-.hero .window { transform: rotate(-0.6deg); }
+
 
 /* ---- feature index */
 .index { padding-block: 20px 8px; }
@@ -173,7 +179,7 @@ h1 {
 }
 .tag { font: 500 12px/1 var(--mono); color: var(--muted); letter-spacing: 0.05em; text-transform: uppercase; display: flex; gap: 10px; align-items: center; }
 .tag b { color: var(--frog-ink); font-weight: 500; }
-h2 { font: 700 clamp(28px, 3.4vw, 42px)/1.1 var(--display); letter-spacing: -0.015em; margin: 12px 0 14px; text-wrap: balance; }
+h2 { font: 900 clamp(28px, 3.4vw, 44px)/1.1 var(--display); letter-spacing: -0.015em; margin: 12px 0 14px; text-wrap: balance; }
 :lang(zh) h2, :lang(ja) h2 { letter-spacing: 0; line-height: 1.25; }
 .text p { color: var(--muted); margin: 0 0 18px; max-width: 34em; }
 .text ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 9px; }
@@ -200,7 +206,7 @@ kbd { font: 500 0.85em/1 var(--mono); border: 1px solid var(--line); border-bott
 .buy-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 18px; margin-top: 28px; align-items: start; }
 @media (max-width: 860px) { .buy-grid { grid-template-columns: 1fr; } }
 .buy-card { background: var(--sheet); border: 1px solid var(--frog); box-shadow: 0 0 0 1px var(--frog), var(--shadow); border-radius: var(--radius); padding: 28px; display: grid; gap: 16px; }
-.price { font: 800 52px/1 var(--display); letter-spacing: -0.02em; }
+.price { font: 900 56px/1 var(--display); letter-spacing: -0.02em; }
 .price small { font: 400 14px/1.4 var(--body); color: var(--muted); display: block; margin-top: 8px; letter-spacing: 0; }
 .buy-terms { margin: 0; font: 500 14px/1.5 var(--mono); color: var(--frog-ink); }
 .buy-terms span + span::before { content: " · "; color: var(--muted); }
@@ -210,12 +216,38 @@ kbd { font: 500 0.85em/1 var(--mono); border: 1px solid var(--line); border-bott
 .buy-links { margin: 0; font-size: 14px; }
 .platforms { display: grid; gap: 12px; }
 .platform { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.platform h3 { font: 700 20px/1.2 var(--display); margin: 0 0 4px; }
+.platform h3 { font: 800 20px/1.2 var(--display); margin: 0 0 4px; }
 .platform p { margin: 0; color: var(--muted); font-size: 14px; }
 .dl-pair { display: flex; align-items: center; gap: 12px; }
 .dl-msi { font: 500 13px/1 var(--mono); }
 .platform-note { margin: 0; color: var(--muted); font-size: 13px; }
 .platform-note code { font: 400 12.5px/1.5 var(--mono); background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+
+/* ---- install */
+.install { padding-block: clamp(56px, 8vw, 96px); border-top: 1px solid var(--line); }
+.inst-lede { color: var(--muted); max-width: 40em; margin: 0; }
+.steps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 28px; }
+@media (max-width: 860px) { .steps-grid { grid-template-columns: 1fr; } }
+.steps { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px 26px; min-width: 0; }
+.steps h3 { font: 800 22px/1.2 var(--display); margin: 0 0 14px; }
+.steps ol { list-style: none; counter-reset: step; padding: 0; margin: 0; display: grid; gap: 16px; }
+.steps li { counter-increment: step; position: relative; padding-left: 44px; display: grid; gap: 4px; min-width: 0; }
+.steps li::before {
+  content: counter(step); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center; font: 800 14px/1 var(--display); color: var(--frog-ink); background: var(--frog-soft);
+}
+.steps li b { font-weight: 700; }
+.steps li span { color: var(--muted); }
+.steps li .sub { font-size: 14px; }
+.cmd { display: flex; align-items: center; gap: 8px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 8px 14px; margin: 4px 0; min-width: 0; }
+.cmd code { font: 400 13px/1.4 var(--mono); flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; }
+.copy { border: 1px solid var(--line); background: var(--sheet); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: 700 12px/1 var(--body); cursor: pointer; flex-shrink: 0; }
+.copy:hover { border-color: var(--frog); }
+.after { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+@media (max-width: 860px) { .after { grid-template-columns: 1fr; } }
+.after > div { border-top: 2px solid var(--frog); padding-top: 14px; }
+.after h3 { font: 800 18px/1.3 var(--display); margin: 0 0 6px; }
+.after p { margin: 0; color: var(--muted); font-size: 15px; }
 
 /* ---- faq */
 .faq { padding-block: clamp(56px, 8vw, 96px); border-top: 1px solid var(--line); }
@@ -235,11 +267,12 @@ footer .brand { font-size: 16px; }
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#top"><img src="kero.png" alt="">Kero</a>
+    <a class="brand" href="#top"><img src="kero.svg" alt="">Kero</a>
     <nav aria-label="Sections">
       <a href="#features" data-i18n="nav.features">Features</a>
       <a href="#pricing" data-i18n="nav.pricing">Pricing</a>
       <a href="#download" data-i18n="nav.download">Download</a>
+      <a href="#install" data-i18n="nav.install">Install</a>
       <a href="#faq" data-i18n="nav.faq">FAQ</a>
     </nav>
     <span class="spacer"></span>
@@ -255,6 +288,7 @@ footer .brand { font-size: 16px; }
 <section class="hero">
   <div class="wrap">
     <div>
+      <img class="mark" src="kero.svg" alt="Kero" width="64" height="64">
       <div class="eyebrow" data-i18n="hero.eyebrow">For researchers · macOS &amp; Windows</div>
       <h1 data-i18n-html="hero.title">Your whole research week, on <span class="marker">one desk</span>.</h1>
       <p class="lede" data-i18n="hero.lede">Kero keeps your daily reports, papers, calendar, mail, project boards and submissions together in one fast desktop app — stored as plain files in a folder you own.</p>
@@ -262,7 +296,7 @@ footer .brand { font-size: 16px; }
         <a class="btn primary" href="#download" data-i18n="hero.cta">Download the free trial</a>
         <a class="btn ghost" href="#features" data-i18n="hero.cta2">See every feature</a>
       </div>
-      <div class="fine"><span data-i18n="hero.f1">15-day free trial</span><span data-i18n="hero.f2">One license, three computers</span><span>macOS 11+</span><span>Windows 10/11</span></div>
+      <div class="fine"><span data-i18n="hero.f1">3-day free trial</span><span data-i18n="hero.f2">One license, three computers</span><span>macOS 11+</span><span>Windows 10/11</span></div>
     </div>
     <div class="window">
       <div class="bar"><i></i><i></i><i></i><code>Kero — Today</code></div>
@@ -506,7 +540,7 @@ footer .brand { font-size: 16px; }
     <div class="buy-grid">
       <div class="buy-card">
         <div class="price"><span id="price-amount">$19.99</span><small data-i18n="buy.tax">without tax · one-time purchase</small></div>
-        <p class="buy-terms"><span data-i18n="buy.trial">15-day free trial</span><span data-i18n="buy.devices">up to 3 devices</span></p>
+        <p class="buy-terms"><span data-i18n="buy.trial">3-day free trial</span><span data-i18n="buy.devices">up to 3 devices</span></p>
         <div class="cta">
           <a class="btn primary" id="buy" href="#download" data-i18n="buy.purchase">Purchase</a>
           <a class="btn ghost" id="dl-auto" href="#platforms" data-i18n="buy.download">Download</a>
@@ -537,6 +571,40 @@ footer .brand { font-size: 16px; }
   </div>
 </section>
 
+<section class="install" id="install">
+  <div class="wrap">
+    <div class="tag"><b>→</b><span data-i18n="inst.tag">Install</span></div>
+    <h2 data-i18n="inst.h">Up and running in a minute</h2>
+    <p class="inst-lede" data-i18n="inst.lede">The download starts as soon as you click; no account needed. Your 3-day trial begins the first time you open Kero.</p>
+    <div class="steps-grid">
+      <div class="steps">
+        <h3>macOS</h3>
+        <ol>
+          <li><b data-i18n="inst.dl">Download</b><span data-i18n="inst.m1">Click “Download .dmg”. The universal installer works on Apple silicon and Intel Macs.</span></li>
+          <li><b data-i18n="inst.install">Install</b><span data-i18n="inst.m2">Open the .dmg and drag Kero onto the Applications folder.</span></li>
+          <li><b data-i18n="inst.allow">Allow the first launch</b><span data-i18n="inst.m3">Kero isn't notarized by Apple yet, so macOS blocks it the first time. Open Terminal and run this once:</span>
+            <div class="cmd"><code>xattr -cr /Applications/Kero.app</code><button type="button" class="copy" data-copy="xattr -cr /Applications/Kero.app" data-i18n="inst.copy">Copy</button></div>
+            <span class="sub" data-i18n="inst.m3b">Or open System Settings → Privacy &amp; Security and click “Open Anyway”.</span></li>
+          <li><b data-i18n="inst.start">Start</b><span data-i18n="inst.m4">Open Kero from Applications and choose a folder for your data.</span></li>
+        </ol>
+      </div>
+      <div class="steps">
+        <h3>Windows</h3>
+        <ol>
+          <li><b data-i18n="inst.dl">Download</b><span data-i18n="inst.w1">Click “Download installer” to get the 64-bit setup (.exe). Computers managed by IT can use the .msi.</span></li>
+          <li><b data-i18n="inst.run">Run the installer</b><span data-i18n="inst.w2">If SmartScreen says “Windows protected your PC”, choose “More info”, then “Run anyway”.</span></li>
+          <li><b data-i18n="inst.start">Start</b><span data-i18n="inst.w3">Kero opens when setup finishes; later you'll find it in the Start menu. Choose a folder for your data.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="after">
+      <div><h3 data-i18n="inst.a1h">Activate your license</h3><p data-i18n="inst.a1">Open Settings → License and paste the key from your purchase email. One key works on three computers.</p></div>
+      <div><h3 data-i18n="inst.a2h">Use two computers</h3><p data-i18n="inst.a2">Turn on GitHub sync in Settings, or keep the data folder in a cloud drive and choose it on both.</p></div>
+      <div><h3 data-i18n="inst.a3h">Update</h3><p data-i18n="inst.a3">Download the new version and install it over the old one. Your data folder is never touched.</p></div>
+    </div>
+  </div>
+</section>
+
 <section class="faq" id="faq">
   <div class="wrap">
     <div class="tag"><b>?</b><span data-i18n="nav.faq">FAQ</span></div>
@@ -553,7 +621,7 @@ footer .brand { font-size: 16px; }
 
 <footer>
   <div class="wrap">
-    <a class="brand" href="#top"><img src="kero.png" alt="">Kero</a>
+    <a class="brand" href="#top"><img src="kero.svg" alt="">Kero</a>
     <span data-i18n="foot.tag">A research desk for macOS and Windows.</span>
     <span class="spacer"></span>
     <span>© 2026 Mingshan He</span>
@@ -572,7 +640,7 @@ footer .brand { font-size: 16px; }
   "hero.lede": "Kero 把日报周报、文献、日历、邮件、项目看板和投稿放进一个流畅的桌面应用里——全部以普通文件保存在你自己的文件夹中。",
   "hero.cta": "下载免费试用",
   "hero.cta2": "查看全部功能",
-  "hero.f1": "15 天免费试用",
+  "hero.f1": "3 天免费试用",
   "hero.f2": "一个许可证可用 3 台电脑",
   "idx.today": "今天",
   "idx.journal": "日报与周报",
@@ -677,7 +745,7 @@ footer .brand { font-size: 16px; }
   "buy.tag": "获取 Kero",
   "buy.h": "想要 Kero？",
   "buy.tax": "不含税 · 一次性购买",
-  "buy.trial": "15 天免费试用",
+  "buy.trial": "3 天免费试用",
   "buy.devices": "最多 3 台设备",
   "buy.purchase": "购买",
   "buy.download": "下载",
@@ -690,7 +758,31 @@ footer .brand { font-size: 16px; }
   "dl.exe": "下载安装程序",
   "dl.note": "macOS：在完成 Apple 公证之前，安装后请先执行一次 <code>xattr -cr /Applications/Kero.app</code>。Windows：如果出现 SmartScreen 提示，请选择「更多信息 → 仍要运行」。",
   "dl.forMac": "下载 macOS 版",
-  "dl.forWin": "下载 Windows 版"
+  "dl.forWin": "下载 Windows 版",
+  "nav.install": "安装",
+  "inst.tag": "安装",
+  "inst.h": "一分钟装好",
+  "inst.lede": "点击后立即开始下载，不需要注册账号。第一次打开 Kero 时开始 3 天试用。",
+  "inst.dl": "下载",
+  "inst.install": "安装",
+  "inst.allow": "允许首次打开",
+  "inst.start": "开始使用",
+  "inst.run": "运行安装程序",
+  "inst.copy": "复制",
+  "inst.m1": "点击「下载 .dmg」。通用版安装包同时支持 Apple 芯片和 Intel 的 Mac。",
+  "inst.m2": "打开 .dmg，把 Kero 拖进「应用程序」文件夹。",
+  "inst.m3": "Kero 还没有通过 Apple 公证，第一次打开会被 macOS 拦下。打开「终端」执行一次：",
+  "inst.m3b": "也可以打开「系统设置 → 隐私与安全性」，点击「仍要打开」。",
+  "inst.m4": "从「应用程序」打开 Kero，选择一个文件夹保存你的数据。",
+  "inst.w1": "点击「下载安装程序」获取 64 位安装包（.exe）。由 IT 统一管理的电脑可以使用 .msi。",
+  "inst.w2": "如果 SmartScreen 提示「Windows 已保护你的电脑」，点「更多信息」，再点「仍要运行」。",
+  "inst.w3": "安装完成后 Kero 会自动打开，之后可以在开始菜单中找到。选择一个文件夹保存你的数据。",
+  "inst.a1h": "激活许可证",
+  "inst.a1": "打开「设置 → 许可证」，粘贴购买邮件里的许可证。一个许可证可以用在 3 台电脑上。",
+  "inst.a2h": "在两台电脑上使用",
+  "inst.a2": "在设置中打开 GitHub 同步，或者把数据文件夹放在网盘里，两台电脑选择同一个文件夹。",
+  "inst.a3h": "更新",
+  "inst.a3": "下载新版本，直接覆盖安装即可。数据文件夹不会被改动。"
  },
  "ja": {
   "nav.features": "機能",
@@ -702,7 +794,7 @@ footer .brand { font-size: 16px; }
   "hero.lede": "Kero は日報・週報、文献、カレンダー、メール、プロジェクトボード、論文投稿をひとつの軽快なデスクトップアプリにまとめます。すべてあなたのフォルダに普通のファイルとして保存されます。",
   "hero.cta": "無料試用版をダウンロード",
   "hero.cta2": "すべての機能を見る",
-  "hero.f1": "15 日間の無料試用",
+  "hero.f1": "3 日間の無料試用",
   "hero.f2": "1 ライセンスで 3 台まで",
   "idx.today": "今日",
   "idx.journal": "日報と週報",
@@ -807,7 +899,7 @@ footer .brand { font-size: 16px; }
   "buy.tag": "Kero を入手",
   "buy.h": "Kero を使ってみませんか？",
   "buy.tax": "税抜 · 買い切り",
-  "buy.trial": "15 日間の無料試用",
+  "buy.trial": "3 日間の無料試用",
   "buy.devices": "最大 3 台",
   "buy.purchase": "購入",
   "buy.download": "ダウンロード",
@@ -820,7 +912,31 @@ footer .brand { font-size: 16px; }
   "dl.exe": "インストーラをダウンロード",
   "dl.note": "macOS：公証が完了するまでは、インストール後に一度 <code>xattr -cr /Applications/Kero.app</code> を実行してください。Windows：SmartScreen が表示されたら「詳細情報 → 実行」を選んでください。",
   "dl.forMac": "macOS 版をダウンロード",
-  "dl.forWin": "Windows 版をダウンロード"
+  "dl.forWin": "Windows 版をダウンロード",
+  "nav.install": "インストール",
+  "inst.tag": "インストール",
+  "inst.h": "1 分で使い始められます",
+  "inst.lede": "クリックするとすぐにダウンロードが始まり、アカウント登録は不要です。初めて Kero を開いたときから 3 日間の試用が始まります。",
+  "inst.dl": "ダウンロード",
+  "inst.install": "インストール",
+  "inst.allow": "初回の起動を許可",
+  "inst.start": "使い始める",
+  "inst.run": "インストーラを実行",
+  "inst.copy": "コピー",
+  "inst.m1": "「.dmg をダウンロード」をクリックします。ユニバーサル版なので Apple シリコンと Intel の Mac に対応しています。",
+  "inst.m2": ".dmg を開き、Kero を「アプリケーション」フォルダにドラッグします。",
+  "inst.m3": "Kero はまだ Apple の公証を受けていないため、初回は macOS に止められます。「ターミナル」で一度だけ次を実行してください：",
+  "inst.m3b": "または「システム設定 → プライバシーとセキュリティ」で「このまま開く」をクリックします。",
+  "inst.m4": "「アプリケーション」から Kero を開き、データを保存するフォルダを選びます。",
+  "inst.w1": "「インストーラをダウンロード」で 64 ビット版（.exe）を取得します。IT 部門が管理するパソコンでは .msi を使えます。",
+  "inst.w2": "SmartScreen に「Windows によって PC が保護されました」と表示されたら、「詳細情報」→「実行」を選びます。",
+  "inst.w3": "セットアップが終わると Kero が開きます。あとからはスタートメニューから起動できます。データを保存するフォルダを選びます。",
+  "inst.a1h": "ライセンスを有効にする",
+  "inst.a1": "「設定 → ライセンス」を開き、購入メールに記載されたキーを貼り付けます。1 つのキーで 3 台まで使えます。",
+  "inst.a2h": "2 台のパソコンで使う",
+  "inst.a2": "設定で GitHub 同期をオンにするか、データフォルダをクラウドドライブに置いて両方で同じフォルダを選びます。",
+  "inst.a3h": "アップデート",
+  "inst.a3": "新しいバージョンをダウンロードして上書きインストールするだけです。データフォルダには手を触れません。"
  }
 }
 </script>
@@ -830,8 +946,8 @@ footer .brand { font-size: 16px; }
   var CONFIG = {
     buyUrl: "",            // Lemon Squeezy checkout link; empty = "Purchase" scrolls to this block
     price: "$19.99",
-    // Public repository that holds the installers (fixed file names, see build.yml).
-    releases: "https://github.com/MingshanHe/kero-releases/releases/latest/download/"
+    // Installers are published with the site (see .github/workflows/static.yml).
+    releases: "downloads/"
   };
   var FILES = { mac: "Kero-mac-universal.dmg", exe: "Kero-windows-x64-setup.exe", msi: "Kero-windows-x64.msi" };
   var ua = navigator.userAgent || "";
@@ -865,16 +981,33 @@ footer .brand { font-size: 16px; }
   // Direct file links: the browser starts the download right away.
   document.getElementById("price-amount").textContent = CONFIG.price;
   if (CONFIG.buyUrl) document.getElementById("buy").href = CONFIG.buyUrl;
-  document.querySelectorAll(".dl-mac").forEach(function (a) { a.href = CONFIG.releases + FILES.mac; });
-  document.querySelectorAll(".dl-win").forEach(function (a) { a.href = CONFIG.releases + FILES.exe; });
-  document.querySelectorAll(".dl-msi").forEach(function (a) { a.href = CONFIG.releases + FILES.msi; });
+  // Same-site files with the download attribute: the download starts on this page.
+  function fileLink(a, name) { a.href = CONFIG.releases + name; a.setAttribute("download", name); }
+  document.querySelectorAll(".dl-mac").forEach(function (a) { fileLink(a, FILES.mac); });
+  document.querySelectorAll(".dl-win").forEach(function (a) { fileLink(a, FILES.exe); });
+  document.querySelectorAll(".dl-msi").forEach(function (a) { fileLink(a, FILES.msi); });
   var autoLink = document.getElementById("dl-auto");
-  if (os === "mac") autoLink.href = CONFIG.releases + FILES.mac;
-  if (os === "win") autoLink.href = CONFIG.releases + FILES.exe;
-  // Hero buttons go straight to the file too.
-  document.querySelectorAll('a.btn[href="#download"][data-i18n="hero.cta"]').forEach(function (a) { if (os) a.href = autoLink.href; });
+  var mine = os === "mac" ? FILES.mac : os === "win" ? FILES.exe : "";
+  if (mine) fileLink(autoLink, mine);
+  // The hero's main button downloads the right installer too.
+  document.querySelectorAll('a.btn[href="#download"][data-i18n="hero.cta"]').forEach(function (a) { if (mine) fileLink(a, mine); });
   document.querySelectorAll(".langs button").forEach(function (b) {
     b.addEventListener("click", function () { apply(b.getAttribute("data-lang")); });
+  });
+  document.querySelectorAll(".copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var text = btn.getAttribute("data-copy");
+      var label = btn.textContent;
+      var done = function () { btn.textContent = "✓"; setTimeout(function () { btn.textContent = label; }, 1500); };
+      var select = function () {
+        var code = btn.parentNode.querySelector("code");
+        var r = document.createRange(); r.selectNodeContents(code);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      };
+      try {
+        navigator.clipboard.writeText(text).then(done, select);
+      } catch (e) { select(); }
+    });
   });
   var start = "en";
   try {

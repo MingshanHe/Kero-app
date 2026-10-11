@@ -1,6 +1,6 @@
 //! Licensing for direct sales: one license key (emailed by Lemon Squeezy
 //! after purchase) activates up to three computers. New installs get a
-//! 15-day trial of everything; afterwards the core app keeps working and the
+//! 3-day trial of everything; afterwards the core app keeps working and the
 //! Pro features (AI assistant, GitHub sync, desktop overview, remote MCP)
 //! need a license.
 //!
@@ -18,7 +18,7 @@ use tauri::{AppHandle, Manager, State};
 
 const API: &str = "https://api.lemonsqueezy.com/v1/licenses";
 const KEYRING_SERVICE: &str = "app.kero.desktop.license";
-pub const TRIAL_DAYS: i64 = 15;
+pub const TRIAL_DAYS: i64 = 3;
 /// How often an activated license is re-checked online.
 const REVALIDATE_DAYS: i64 = 7;
 /// How long Kero keeps working offline after the last successful check.
@@ -166,11 +166,11 @@ pub fn require_pro(state: &AppState) -> Result<()> {
     }
     let msg = match (cfg.lang().as_str(), st.state.as_str()) {
         ("en", "offline") => "Kero couldn't verify your license for a while. Connect to the internet and open Settings → License.",
-        ("en", _) => "Your 15-day trial has ended. This is a Kero Pro feature — enter your license key in Settings → License.",
+        ("en", _) => "Your 3-day trial has ended. This is a Kero Pro feature — enter your license key in Settings → License.",
         ("ja", "offline") => "しばらくライセンスを確認できていません。インターネットに接続して「設定 → ライセンス」を開いてください。",
-        ("ja", _) => "15 日間の試用期間が終了しました。この機能は Kero Pro です。「設定 → ライセンス」でライセンスキーを入力してください。",
+        ("ja", _) => "3 日間の試用期間が終了しました。この機能は Kero Pro です。「設定 → ライセンス」でライセンスキーを入力してください。",
         (_, "offline") => "已经很久没有验证许可证了，请连接网络后打开「设置 → 许可证」。",
-        _ => "15 天试用已结束，这是 Kero Pro 功能。请在「设置 → 许可证」中输入许可证。",
+        _ => "3 天试用已结束，这是 Kero Pro 功能。请在「设置 → 许可证」中输入许可证。",
     };
     bail!("{msg}")
 }
@@ -427,11 +427,11 @@ mod tests {
             trial_started: Some("2026-10-01T00:00:00Z".into()),
             ..Default::default()
         };
-        let st = compute(&lic, true, t("2026-10-05T12:00:00Z"));
+        let st = compute(&lic, true, t("2026-10-02T12:00:00Z"));
         assert_eq!(st.state, "trial");
-        assert_eq!(st.trial_days_left, 11);
+        assert_eq!(st.trial_days_left, 2);
         assert!(st.pro);
-        let st = compute(&lic, true, t("2026-10-16T00:00:00Z"));
+        let st = compute(&lic, true, t("2026-10-04T00:00:00Z"));
         assert_eq!(st.state, "expired");
         assert!(!st.pro);
     }

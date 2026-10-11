@@ -163,8 +163,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist-release
-      # Fixed file names, so the website can link to
-      # .../releases/latest/download/<name> and the browser downloads directly.
+      # Fixed file names: the website serves them from /downloads/<name>.
       - name: Name installers
         run: |
           mkdir -p out
@@ -173,14 +172,10 @@ jobs:
           find dist-release -name '*.msi' -exec cp {} out/Kero-windows-x64.msi \;
           ls -la out
           test -f out/Kero-mac-universal.dmg && test -f out/Kero-windows-x64-setup.exe && test -f out/Kero-windows-x64.msi
-      # Installers go to a public repository (vars.KERO_RELEASE_REPO, token in
-      # secrets.RELEASE_TOKEN) when configured; otherwise to this repository.
       - uses: softprops/action-gh-release@v2
         with:
-          repository: ${{ vars.KERO_RELEASE_REPO || github.repository }}
-          token: ${{ secrets.RELEASE_TOKEN || github.token }}
           tag_name: ${{ inputs.release_tag || github.ref_name }}
-          target_commitish: ${{ vars.KERO_RELEASE_REPO == '' && github.sha || '' }}
+          target_commitish: ${{ github.sha }}
           name: Kero ${{ inputs.release_tag || github.ref_name }}
           body_path: docs/RELEASE_NOTES.md
           make_latest: true
@@ -189,3 +184,13 @@ jobs:
             out/Kero-windows-x64-setup.exe
             out/Kero-windows-x64.msi
           fail_on_unmatched_files: true
+
+  # Republish the website with the new installers in site/downloads/.
+  pages:
+    name: Website with installers
+    needs: release
+    uses: ./.github/workflows/static.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

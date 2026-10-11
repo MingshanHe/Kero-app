@@ -9,7 +9,7 @@
 | 价格 | **US$19.99（不含税）**，一次性购买 |
 | 销售方式 | 官网直销，付款后自动把**许可证**发到买家邮箱 |
 | 一个许可证 | 最多激活 **3 台电脑**（研究室 + 家里 + 笔记本） |
-| 试用 | 新安装 **15 天全功能试用**，不需要注册或绑卡 |
+| 试用 | 新安装 **3 天全功能试用**，不需要注册或绑卡 |
 | 试用结束后 | 核心功能（日报、文献、日历、邮件、看板、投稿）继续免费可用；**Pro 功能**需要许可证：AI 助理与起草、GitHub 同步、桌面总览、远程 MCP（ChatGPT / dots） |
 | 换电脑 | 旧电脑「设置 → 许可证 → 在本机停用」，再在新电脑激活 |
 | 联网验证 | 激活时联网；之后约每 7 天后台验证一次，离线可继续使用 45 天 |
@@ -47,11 +47,7 @@
 
 ## 4. 开卖前还需要的准备
 
-1. **公开下载地址（官网点击即直接下载）**：源码仓库是私有的，安装包要放在一个公开仓库里：
-   1. 新建公开仓库 `MingshanHe/kero-releases`，勾选「Add a README」（需要至少一个提交）。
-   2. 新建 Fine-grained token：只选 `kero-releases`，权限 Contents: Read and write。
-   3. 在 Kero-app 仓库 Settings → Secrets and variables → Actions：Secret `RELEASE_TOKEN` = 上面的令牌；Variable `KERO_RELEASE_REPO` = `MingshanHe/kero-releases`。
-   4. 之后每次发布，安装包会以固定文件名发到那里：`Kero-mac-universal.dmg`、`Kero-windows-x64-setup.exe`、`Kero-windows-x64.msi`。官网按钮指向 `…/releases/latest/download/<文件名>`，点了浏览器就直接开始下载，不会打开 GitHub 页面；官网也会按访问者的系统自动选 Mac 或 Windows 版。
+1. **下载**：安装包随官网一起发布在 GitHub Pages 上（`/downloads/Kero-mac-universal.dmg`、`Kero-windows-x64-setup.exe`、`Kero-windows-x64.msi`）。官网按钮是同站链接，点了就在当前页面直接开始下载，不会跳转到 GitHub，也不需要公开仓库。每次在 Actions 里发布新版本，官网会自动带上新的安装包。
 2. **macOS 签名与公证**：加入 Apple Developer Program（年费），用 Developer ID 证书签名并公证，用户就不需要执行 `xattr` 命令。CI 里加证书和 App 专用密码即可。
 3. **Windows 代码签名**：Azure Trusted Signing 或 OV 证书，避免 SmartScreen 警告。（走 Microsoft Store 时由商店处理。）
 4. **官网**：域名、隐私政策、使用条款、退款政策、联系邮箱（Lemon Squeezy 要求商家有这些页面）。
@@ -80,7 +76,7 @@
 
 ## 6. Kero 里已经实现的部分（v0.7.0）
 
-- `src-tauri/src/license.rs`：激活 / 验证 / 停用，商品校验（只接受你商店里 Kero 的许可证），15 天试用（试用开始时间同时记在系统钥匙串中，删配置文件不会重置），离线宽限期，Pro 功能在后端统一拦截。
+- `src-tauri/src/license.rs`：激活 / 验证 / 停用，商品校验（只接受你商店里 Kero 的许可证），3 天试用（试用开始时间同时记在系统钥匙串中，删配置文件不会重置），离线宽限期，Pro 功能在后端统一拦截。
 - 设置 → 许可证：显示状态、已激活设备数（例如 2 / 3）、本机名称、激活 / 停用 / 重新验证、购买按钮。
 - 侧栏在试用期显示剩余天数，到期后提示。
 - CI：从仓库 Secrets 注入商店配置；打 `v*` tag 时自动构建 macOS 通用版和 Windows 安装包并发布到 GitHub Release。
