@@ -257,7 +257,18 @@ jobs:
             out/Kero-windows-x64.msi
           fail_on_unmatched_files: true
 
-  # Republish the website with the new installers in site/downloads/.
+  # Beta releases: installers go to the license server, which only hands
+  # them out for a valid beta license.
+  beta:
+    name: Beta upload
+    needs: release
+    if: ${{ contains(inputs.release_tag || github.ref_name, '-') }}
+    uses: ./.github/workflows/beta-upload.yml
+    with:
+      tag: ${{ inputs.release_tag || github.ref_name }}
+    secrets: inherit
+
+  # Republish the website (and, if public downloads are on, its installers).
   pages:
     name: Website with installers
     needs: release

@@ -28,17 +28,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      # The site serves the newest release of the current channel from
-      # /downloads/ (direct download, no license needed; the app asks for the
-      # license). Channel "beta" (default) = newest tag containing "beta";
+      # Private beta: installers are handed out by the license server (the
+      # website's download box asks for the license). With the repository
+      # variable KERO_PUBLIC_DOWNLOADS=true the site instead serves the newest
+      # release of the current channel from /downloads/. Channel "beta" (default) = newest tag containing "beta";
       # set the repository variable KERO_DOWNLOAD_CHANNEL=stable for the
       # newest release without a suffix.
-      - name: Add installers of the newest release
+      - name: Get the newest release
         env:
           GH_TOKEN: ${{ github.token }}
           CHANNEL: ${{ vars.KERO_DOWNLOAD_CHANNEL || 'beta' }}
+          PUBLIC: ${{ vars.KERO_PUBLIC_DOWNLOADS == 'true' }}
         run: |
-          mkdir -p site/downloads
+          mkdir -p dist site/downloads
           tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" --jq '[.[] | select(.draft | not)] | sort_by(.published_at) | reverse | .[].tag_name' \
             | { if [ "$CHANNEL" = beta ]; then grep -i -- '-beta' ; else grep -v -- '-'; fi; } \
             | grep -vxF -e v0.7.0-beta.1 | head -1 || true)
@@ -48,27 +50,35 @@ jobs:
             exit 0
           fi
           echo "TAG=$tag" >> "$GITHUB_ENV"
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'Kero-*' --dir site/downloads --clobber
-          ls -la site/downloads
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'Kero-*' --dir dist --clobber
+          ls -la dist
+          if [ "$PUBLIC" = true ]; then cp dist/Kero-* site/downloads/; fi
       # Update feed read by the app (Settings → About → Check for updates).
+      # Read by the app (update notices). Without public downloads the
+      # installers come from the license server, which wants the license.
       - name: Write update feed (downloads/latest.json)
         env:
           GH_TOKEN: ${{ github.token }}
+          PUBLIC: ${{ vars.KERO_PUBLIC_DOWNLOADS == 'true' }}
+          BETA_URL: ${{ vars.KERO_BETA_URL || 'https://kero-beta.hemingshan1999.workers.dev' }}
         run: |
-          if [ ! -f site/downloads/Kero-mac-universal.dmg ]; then exit 0; fi
+          if [ ! -f dist/Kero-mac-universal.dmg ]; then exit 0; fi
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,body,publishedAt > release.json
           python3 - <<'PY'
           import hashlib, json, os, re
           rel = json.load(open("release.json"))
+          public = os.environ.get("PUBLIC") == "true"
+          beta = os.environ.get("BETA_URL", "").rstrip("/")
           def asset(name):
-              path = os.path.join("site/downloads", name)
+              path = os.path.join("dist", name)
               if not os.path.exists(path):
                   return {"url": "", "sha256": "", "size": 0}
+              url = name if public else f"{beta}/api/file/{'mac' if name.endswith('.dmg') else 'win'}"
               h = hashlib.sha256()
               with open(path, "rb") as f:
                   for chunk in iter(lambda: f.read(1 << 20), b""):
                       h.update(chunk)
-              return {"url": name, "sha256": h.hexdigest(), "size": os.path.getsize(path)}
+              return {"url": url, "sha256": h.hexdigest(), "size": os.path.getsize(path)}
           # What's new only: drop the install instructions and translations.
           notes = re.split(r"\n### Install|\n---", rel.get("body") or "")[0].strip()
           feed = {

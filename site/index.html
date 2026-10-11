@@ -258,6 +258,25 @@ kbd { font: 500 0.85em/1 var(--mono); border: 1px solid var(--line); border-bott
 .faq details[open] summary::after { content: "–"; }
 .faq details p { color: var(--muted); margin: 10px 0 0; max-width: 46em; }
 
+/* ---- license box before downloading */
+.dl-modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 12, 10, 0.55); backdrop-filter: blur(4px); }
+.dl-modal[hidden] { display: none; }
+.dl-card { width: 440px; max-width: 100%; background: var(--sheet); color: var(--ink); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 26px 24px 22px; position: relative; }
+.dl-card h3 { font: 900 22px/1.25 var(--display); margin: 0 0 6px; }
+.dl-card p { margin: 6px 0; color: var(--muted); font-size: 14px; }
+.dl-card input { width: 100%; font: 500 15px/1.4 var(--mono); letter-spacing: 0.02em; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+.dl-card input:focus { outline: 2px solid var(--frog); outline-offset: 1px; }
+.dl-os { display: flex; gap: 6px; margin-top: 10px; }
+.dl-os button { flex: 1; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 9px 10px; font: 700 14px/1 var(--body); cursor: pointer; }
+.dl-os button[aria-pressed="true"] { background: var(--frog-soft); border-color: var(--frog); color: var(--frog-ink); }
+.dl-card .btn { width: 100%; justify-content: center; margin-top: 14px; }
+.dl-card .btn[disabled] { opacity: 0.6; cursor: default; }
+.dl-msg { min-height: 20px; margin-top: 10px; font-size: 14px; }
+.dl-msg.err { color: #c2413b; }
+.dl-msg.ok { color: var(--frog-ink); }
+.dl-close { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--paper); color: var(--muted); font-size: 18px; cursor: pointer; }
+.dl-fine { font-size: 13px !important; margin-top: 12px !important; }
+
 footer { border-top: 1px solid var(--line); padding-block: 32px 48px; color: var(--muted); font-size: 14px; }
 footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
 footer .brand { font-size: 16px; }
@@ -530,19 +549,19 @@ footer .brand { font-size: 16px; }
         <ul class="buy-list">
           <li data-i18n="buy.l1">Every feature is unlocked during the beta, including the AI assistant, GitHub sync and the desktop overview</li>
           <li data-i18n="buy.l2">You get a personal beta license from the developer</li>
-          <li data-i18n="buy.l3">Download freely, then enter your license the first time you open Kero</li>
+          <li data-i18n="buy.l3">Enter your license when downloading and once more in Kero</li>
           <li data-i18n="buy.l4">Beta updates arrive inside the app</li>
         </ul>
       </div>
       <div class="platforms" id="platforms">
         <div class="platform">
           <div><h3>macOS</h3><p data-i18n="dl.macReq">Universal (Apple silicon and Intel) · macOS 11 or later</p></div>
-          <a class="btn primary dl-mac" href="downloads/Kero-mac-universal.dmg" download data-i18n="dl.dmg">Download .dmg</a>
+          <a class="btn primary dl-mac" href="#download" data-i18n="dl.dmg">Download .dmg</a>
         </div>
         <div class="platform">
           <div><h3>Windows</h3><p data-i18n="dl.winReq">64-bit · Windows 10 or 11</p></div>
           <div class="dl-pair">
-            <a class="btn primary dl-win" href="downloads/Kero-windows-x64-setup.exe" download data-i18n="dl.exe">Download installer</a>
+            <a class="btn primary dl-win" href="#download" data-i18n="dl.exe">Download installer</a>
           </div>
         </div>
         <p class="platform-note" data-i18n-html="dl.note">macOS: until the app is notarized, run <code>xattr -cr /Applications/Kero.app</code> once after installing. Windows: if SmartScreen appears, choose “More info → Run anyway”.</p>
@@ -556,12 +575,12 @@ footer .brand { font-size: 16px; }
   <div class="wrap">
     <div class="tag"><b>→</b><span data-i18n="inst.tag">Install</span></div>
     <h2 data-i18n="inst.h">Up and running in a minute</h2>
-    <p class="inst-lede" data-i18n="inst.lede">The download starts as soon as you click. Kero asks for your beta license the first time you open it.</p>
+    <p class="inst-lede" data-i18n="inst.lede">Downloads need a beta license: click download, enter your license, and the download starts. Enter it once more the first time you open Kero.</p>
     <div class="steps-grid">
       <div class="steps">
         <h3>macOS</h3>
         <ol>
-          <li><b data-i18n="inst.dl">Download</b><span data-i18n="inst.m1">Click “Download .dmg”. The universal installer works on Apple silicon and Intel Macs.</span></li>
+          <li><b data-i18n="inst.dl">Download</b><span data-i18n="inst.m1">Click “Download .dmg” and enter your license. The universal installer works on Apple silicon and Intel Macs.</span></li>
           <li><b data-i18n="inst.install">Install</b><span data-i18n="inst.m2">Open the .dmg and drag Kero onto the Applications folder.</span></li>
           <li><b data-i18n="inst.allow">Allow the first launch</b><span data-i18n="inst.m3">Kero isn't notarized by Apple yet, so macOS blocks it the first time. Open Terminal and run this once:</span>
             <div class="cmd"><code>xattr -cr /Applications/Kero.app</code><button type="button" class="copy" data-copy="xattr -cr /Applications/Kero.app" data-i18n="inst.copy">Copy</button></div>
@@ -572,7 +591,7 @@ footer .brand { font-size: 16px; }
       <div class="steps">
         <h3>Windows</h3>
         <ol>
-          <li><b data-i18n="inst.dl">Download</b><span data-i18n="inst.w1">Click “Download installer” to get the 64-bit setup (.exe).</span></li>
+          <li><b data-i18n="inst.dl">Download</b><span data-i18n="inst.w1">Click “Download installer” and enter your license to get the 64-bit setup (.exe).</span></li>
           <li><b data-i18n="inst.run">Run the installer</b><span data-i18n="inst.w2">If SmartScreen says “Windows protected your PC”, choose “More info”, then “Run anyway”.</span></li>
           <li><b data-i18n="inst.start">Start</b><span data-i18n="inst.w3">Kero opens when setup finishes; later you'll find it in the Start menu. Choose a folder for your data.</span></li>
         </ol>
@@ -601,6 +620,26 @@ footer .brand { font-size: 16px; }
   </div>
 </section>
 </main>
+
+<div class="dl-modal" id="dl-modal" hidden role="dialog" aria-modal="true" aria-labelledby="dl-title">
+  <div class="dl-card">
+    <button type="button" class="dl-close" id="dl-close" aria-label="Close">×</button>
+    <h3 id="dl-title" data-i18n="dlm.title">Download the Kero beta</h3>
+    <p data-i18n="dlm.lede">Enter your beta license to download. You'll enter it once more the first time you open Kero.</p>
+    <form id="dl-form" autocomplete="off">
+      <input id="dl-key" spellcheck="false" placeholder="KERO-XXXX-XXXX-XXXX-XXXX" aria-label="License">
+      <div class="dl-os" role="group">
+        <button type="button" data-os="mac" aria-pressed="true">macOS</button>
+        <button type="button" data-os="win" aria-pressed="false">Windows</button>
+      </div>
+      <button class="btn primary" id="dl-go" data-i18n="dlm.go">Check license and download</button>
+    </form>
+    <div class="dl-msg" id="dl-msg" aria-live="polite"></div>
+    <p class="dl-fine" data-i18n="dlm.ask">No license yet? Ask the developer for a beta invitation.</p>
+  </div>
+</div>
+<form id="dl-post" method="post" target="dl-frame" hidden><input name="key"><input name="os"></form>
+<iframe name="dl-frame" title="download" hidden></iframe>
 
 <footer>
   <div class="wrap">
@@ -736,7 +775,7 @@ footer .brand { font-size: 16px; }
   "buy.download": "下载内测版",
   "buy.l1": "内测期间所有功能全部开放，包括 AI 助理、GitHub 同步和桌面总览",
   "buy.l2": "开发者会发给你一个专属的内测许可证",
-  "buy.l3": "直接下载安装，第一次打开 Kero 时输入许可证即可使用",
+  "buy.l3": "下载时和第一次打开 Kero 时各输入一次许可证",
   "buy.l4": "内测版的更新会在应用内推送",
   "buy.stores": "Mac App Store 和 Microsoft Store 版本正在计划中。",
   "dl.dmg": "下载 .dmg",
@@ -747,19 +786,19 @@ footer .brand { font-size: 16px; }
   "nav.install": "安装",
   "inst.tag": "安装",
   "inst.h": "一分钟装好",
-  "inst.lede": "点击后立即开始下载。第一次打开 Kero 时输入内测许可证即可使用。",
+  "inst.lede": "下载需要内测许可证：点下载后输入许可证，验证通过即开始下载；第一次打开 Kero 时再输入一次。",
   "inst.dl": "下载",
   "inst.install": "安装",
   "inst.allow": "允许首次打开",
   "inst.start": "开始使用",
   "inst.run": "运行安装程序",
   "inst.copy": "复制",
-  "inst.m1": "点「下载 .dmg」。通用安装包同时支持 Apple 芯片和 Intel 的 Mac。",
+  "inst.m1": "点「下载 .dmg」并输入许可证。通用安装包同时支持 Apple 芯片和 Intel 的 Mac。",
   "inst.m2": "打开 .dmg，把 Kero 拖进「应用程序」文件夹。",
   "inst.m3": "Kero 还没有通过 Apple 公证，第一次打开会被 macOS 拦下。打开「终端」执行一次：",
   "inst.m3b": "也可以打开「系统设置 → 隐私与安全性」，点击「仍要打开」。",
   "inst.m4": "从「应用程序」打开 Kero，选择一个文件夹保存你的数据。",
-  "inst.w1": "点「下载安装程序」获取 64 位安装程序（.exe）。",
+  "inst.w1": "点「下载安装程序」并输入许可证，获取 64 位安装程序（.exe）。",
   "inst.w2": "如果 SmartScreen 提示「Windows 已保护你的电脑」，点「更多信息」，再点「仍要运行」。",
   "inst.w3": "安装完成后 Kero 会自动打开，之后可以在开始菜单中找到。选择一个文件夹保存你的数据。",
   "inst.a1h": "激活内测许可证",
@@ -767,7 +806,17 @@ footer .brand { font-size: 16px; }
   "inst.a2h": "在两台电脑上使用",
   "inst.a2": "在设置中打开 GitHub 同步，或者把数据文件夹放在网盘里，两台电脑选择同一个文件夹。",
   "inst.a3h": "更新",
-  "inst.a3": "更新永久免费。有新版本时 Kero 会通知你，一键即可安装（设置 → 关于）。数据文件夹不会被改动。"
+  "inst.a3": "更新永久免费。有新版本时 Kero 会通知你，一键即可安装（设置 → 关于）。数据文件夹不会被改动。",
+  "dlm.title": "下载 Kero 内测版",
+  "dlm.lede": "输入内测许可证即可下载。第一次打开 Kero 时还需要再输入一次。",
+  "dlm.go": "验证许可证并下载",
+  "dlm.ask": "还没有许可证？请联系开发者获取内测邀请。",
+  "dlm.checking": "正在验证…",
+  "dlm.ok": "许可证有效，正在下载 Kero {v}…",
+  "dlm.invalid": "许可证无效，请检查是否完整。",
+  "dlm.revoked": "这个许可证已被收回。",
+  "dlm.net": "无法连接许可证服务器，请稍后再试。",
+  "dlm.nobuild": "许可证有效，但内测安装包还没有上传。"
  },
  "ja": {
   "nav.features": "機能",
@@ -890,7 +939,7 @@ footer .brand { font-size: 16px; }
   "buy.download": "ベータ版をダウンロード",
   "buy.l1": "ベータ期間中は AI アシスタント、GitHub 同期、デスクトップ概要を含むすべての機能を利用できます",
   "buy.l2": "開発者から個別のベータライセンスが届きます",
-  "buy.l3": "自由にダウンロードでき、Kero を初めて開いたときにライセンスを入力します",
+  "buy.l3": "ダウンロード時と Kero の初回起動時にライセンスを入力します",
   "buy.l4": "ベータ版のアップデートはアプリ内で届きます",
   "buy.stores": "Mac App Store 版と Microsoft Store 版を計画中です。",
   "dl.dmg": ".dmg をダウンロード",
@@ -901,19 +950,19 @@ footer .brand { font-size: 16px; }
   "nav.install": "インストール",
   "inst.tag": "インストール",
   "inst.h": "1 分で使い始められます",
-  "inst.lede": "クリックするとすぐにダウンロードが始まります。Kero を初めて開いたときにベータライセンスを入力してください。",
+  "inst.lede": "ダウンロードにはベータライセンスが必要です。ダウンロードをクリックしてライセンスを入力すると始まります。Kero の初回起動時にもう一度入力してください。",
   "inst.dl": "ダウンロード",
   "inst.install": "インストール",
   "inst.allow": "初回の起動を許可",
   "inst.start": "使い始める",
   "inst.run": "インストーラを実行",
   "inst.copy": "コピー",
-  "inst.m1": "「.dmg をダウンロード」をクリックします。ユニバーサル版は Apple シリコンと Intel の Mac に対応しています。",
+  "inst.m1": "「.dmg をダウンロード」をクリックしてライセンスを入力します。ユニバーサル版は Apple シリコンと Intel の Mac に対応しています。",
   "inst.m2": ".dmg を開き、Kero を「アプリケーション」フォルダにドラッグします。",
   "inst.m3": "Kero はまだ Apple の公証を受けていないため、初回は macOS に止められます。「ターミナル」で一度だけ次を実行してください：",
   "inst.m3b": "または「システム設定 → プライバシーとセキュリティ」で「このまま開く」をクリックします。",
   "inst.m4": "「アプリケーション」から Kero を開き、データを保存するフォルダを選びます。",
-  "inst.w1": "「インストーラーをダウンロード」をクリックして 64 ビット版セットアップ（.exe）を入手します。",
+  "inst.w1": "「インストーラーをダウンロード」をクリックしてライセンスを入力し、64 ビット版セットアップ（.exe）を入手します。",
   "inst.w2": "SmartScreen に「Windows によって PC が保護されました」と表示されたら、「詳細情報」→「実行」を選びます。",
   "inst.w3": "セットアップが終わると Kero が開きます。あとからはスタートメニューから起動できます。データを保存するフォルダを選びます。",
   "inst.a1h": "ベータライセンスを有効化",
@@ -921,15 +970,35 @@ footer .brand { font-size: 16px; }
   "inst.a2h": "2 台のパソコンで使う",
   "inst.a2": "設定で GitHub 同期をオンにするか、データフォルダをクラウドドライブに置いて両方で同じフォルダを選びます。",
   "inst.a3h": "アップデート",
-  "inst.a3": "アップデートは無料です。新しいバージョンが出ると Kero が通知し、ワンクリックでインストールできます（設定 → 情報）。データフォルダには手を触れません。"
+  "inst.a3": "アップデートは無料です。新しいバージョンが出ると Kero が通知し、ワンクリックでインストールできます（設定 → 情報）。データフォルダには手を触れません。",
+  "dlm.title": "Kero ベータ版をダウンロード",
+  "dlm.lede": "ベータライセンスを入力するとダウンロードできます。Kero を初めて開いたときにもう一度入力します。",
+  "dlm.go": "ライセンスを確認してダウンロード",
+  "dlm.ask": "ライセンスをお持ちでない場合は、開発者にベータ招待を依頼してください。",
+  "dlm.checking": "確認中…",
+  "dlm.ok": "ライセンスは有効です。Kero {v} をダウンロードしています…",
+  "dlm.invalid": "ライセンスが無効です。全体が入力されているか確認してください。",
+  "dlm.revoked": "このライセンスは取り消されています。",
+  "dlm.net": "ライセンスサーバーに接続できません。しばらくしてからお試しください。",
+  "dlm.nobuild": "ライセンスは有効ですが、ベータ版はまだアップロードされていません。"
+ },
+ "en": {
+  "dlm.checking": "Checking…",
+  "dlm.ok": "License valid — downloading Kero {v}…",
+  "dlm.invalid": "This license isn't valid. Check that it's complete.",
+  "dlm.revoked": "This license has been revoked.",
+  "dlm.net": "Couldn't reach the license server. Try again later.",
+  "dlm.nobuild": "Your license is valid, but no beta build has been uploaded yet."
  }
 }
 </script>
 <script>
 (function () {
   // Where the download buttons point.
-  var CONFIG = { releases: "downloads/" };
-  var FILES = { mac: "Kero-mac-universal.dmg", exe: "Kero-windows-x64-setup.exe" };
+  var CONFIG = {
+    // Kero's license server: checks the license and hands out the installer.
+    licenseServer: "https://kero-beta.hemingshan1999.workers.dev"
+  };
   var ua = navigator.userAgent || "";
   var os = /Mac|iPhone|iPad/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : "";
   var dict = {};
@@ -939,7 +1008,7 @@ footer .brand { font-size: 16px; }
   var htmlNodes = document.querySelectorAll("[data-i18n-html]");
   textNodes.forEach(function (el) { en[el.getAttribute("data-i18n")] = el.textContent; });
   htmlNodes.forEach(function (el) { en[el.getAttribute("data-i18n-html")] = el.innerHTML; });
-  dict.en = en;
+  dict.en = Object.assign({}, dict.en || {}, en);
 
   function apply(lang) {
     var d = dict[lang] || en;
@@ -953,17 +1022,63 @@ footer .brand { font-size: 16px; }
       b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang));
     });
     try { localStorage.setItem("kero-lang", lang); } catch (e) {}
+    window.__keroLang = lang;
     document.querySelectorAll(".foot-privacy").forEach(function (a) { a.href = "privacy.html?lang=" + lang; });
   }
 
-  // Direct downloads (same site, download attribute): the file starts
-  // downloading right away; Kero asks for the beta license on first launch.
-  function fileLink(a, name) { a.href = CONFIG.releases + name; a.setAttribute("download", name); }
-  document.querySelectorAll(".dl-mac").forEach(function (a) { fileLink(a, FILES.mac); });
-  document.querySelectorAll(".dl-win").forEach(function (a) { fileLink(a, FILES.exe); });
-  var mine = os === "mac" ? FILES.mac : os === "win" ? FILES.exe : "";
-  document.querySelectorAll("#buy, a.btn[data-i18n='hero.cta']").forEach(function (a) {
-    if (mine) fileLink(a, mine); else a.href = "#platforms";
+  // Downloads: a license box on this page; the license server checks the
+  // key and sends the installer (Kero asks for the license again on first launch).
+  var modal = document.getElementById("dl-modal");
+  var keyInput = document.getElementById("dl-key");
+  var msg = document.getElementById("dl-msg");
+  var go = document.getElementById("dl-go");
+  var chosen = os === "win" ? "win" : "mac";
+  function tr(k, v) { var d = dict[window.__keroLang || "en"] || {}; var s = d[k] || (dict.en || {})[k] || en[k] || k; for (var x in v || {}) s = s.replace("{" + x + "}", v[x]); return s; }
+  function pickOs(o) {
+    chosen = o;
+    modal.querySelectorAll(".dl-os button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-os") === o)); });
+  }
+  function openModal(o) {
+    pickOs(o || chosen);
+    msg.textContent = ""; msg.className = "dl-msg";
+    modal.hidden = false;
+    setTimeout(function () { keyInput.focus(); }, 30);
+  }
+  function closeModal() { modal.hidden = true; }
+  modal.querySelectorAll(".dl-os button").forEach(function (b) { b.addEventListener("click", function () { pickOs(b.getAttribute("data-os")); }); });
+  document.getElementById("dl-close").addEventListener("click", closeModal);
+  modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !modal.hidden) closeModal(); });
+  function bind(sel, o) {
+    document.querySelectorAll(sel).forEach(function (a) {
+      a.addEventListener("click", function (e) { e.preventDefault(); openModal(o); });
+    });
+  }
+  bind(".dl-mac", "mac");
+  bind(".dl-win", "win");
+  bind("#buy, a.btn[data-i18n='hero.cta']", null);
+  document.getElementById("dl-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var key = keyInput.value.trim();
+    if (!key) { keyInput.focus(); return; }
+    go.disabled = true;
+    msg.className = "dl-msg"; msg.textContent = tr("dlm.checking");
+    fetch(CONFIG.licenseServer + "/api/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: key }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok) { msg.className = "dl-msg err"; msg.textContent = tr(r.error === "revoked" ? "dlm.revoked" : "dlm.invalid"); return; }
+        var rel = r.release || {};
+        var has = chosen === "mac" ? rel.mac : rel.win;
+        if (!rel.version || !has) { msg.className = "dl-msg err"; msg.textContent = tr("dlm.nobuild"); return; }
+        msg.className = "dl-msg ok"; msg.textContent = tr("dlm.ok", { v: rel.version });
+        var f = document.getElementById("dl-post");
+        f.action = CONFIG.licenseServer + "/download";
+        f.elements.key.value = key;
+        f.elements.os.value = chosen;
+        f.submit();
+      })
+      .catch(function () { msg.className = "dl-msg err"; msg.textContent = tr("dlm.net"); })
+      .then(function () { go.disabled = false; });
   });
   document.querySelectorAll(".langs button").forEach(function (b) {
     b.addEventListener("click", function () { apply(b.getAttribute("data-lang")); });

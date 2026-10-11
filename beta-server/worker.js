@@ -223,10 +223,26 @@ async function admin(req, env, path) {
 
 // ------------------------------------------------------------------ router
 
+// The website (GitHub Pages) checks a license before starting a download.
+const SITE_ORIGINS = ["https://mingshanhe.github.io", "http://localhost:4180"];
+
+function cors(req, res) {
+  const origin = req.headers.get("origin") || "";
+  if (!SITE_ORIGINS.includes(origin)) return res;
+  const h = new Headers(res.headers);
+  h.set("access-control-allow-origin", origin);
+  h.set("access-control-allow-methods", "POST, OPTIONS");
+  h.set("access-control-allow-headers", "content-type");
+  h.set("access-control-max-age", "86400");
+  h.set("vary", "origin");
+  return new Response(res.body, { status: res.status, headers: h });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
+    if (req.method === "OPTIONS" && path === "/api/check") return cors(req, new Response(null, { status: 204 }));
     try {
       if (path === "/" && req.method === "GET") return html(DOWNLOAD_PAGE);
       if (path === "/admin" && req.method === "GET") return html(ADMIN_PAGE);
@@ -237,10 +253,10 @@ export default {
       // Download page: check a key before showing the buttons.
       if (path === "/api/check" && req.method === "POST") {
         const rec = await getLicense(env, normKey((await body(req)).key));
-        if (!rec) return json({ ok: false, error: "invalid" });
-        if (rec.revoked) return json({ ok: false, error: "revoked" });
+        if (!rec) return cors(req, json({ ok: false, error: "invalid" }));
+        if (rec.revoked) return cors(req, json({ ok: false, error: "revoked" }));
         const release = await env.DB.get("meta:release", "json");
-        return json({ ok: true, name: rec.name || "", release });
+        return cors(req, json({ ok: true, name: rec.name || "", release }));
       }
 
       // Browser download (form POST keeps the key out of URLs and logs).
