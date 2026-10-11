@@ -104,6 +104,8 @@ export interface Api {
   projectsList(): Promise<Project[]>;
   projectSave(project: Project): Promise<void>;
   projectDelete(id: string): Promise<void>;
+  projectNotesRead(id: string): Promise<string>;
+  projectNotesWrite(id: string, content: string): Promise<void>;
   submissionFiles(id: string): Promise<FileEntry[]>;
   submissionAttach(id: string, paths: string[]): Promise<void>;
   submissionOpenFile(id: string, name: string, reveal: boolean): Promise<void>;
@@ -242,6 +244,8 @@ const tauriApi: Api = {
   projectsList: () => invoke("projects_list"),
   projectSave: (project) => invoke("project_save", { project }),
   projectDelete: (id) => invoke("project_delete", { id }),
+  projectNotesRead: (id) => invoke("project_notes_read", { id }),
+  projectNotesWrite: (id, content) => invoke("project_notes_write", { id, content }),
   submissionFiles: (id) => invoke("submission_files", { id }),
   submissionAttach: (id, paths) => invoke("submission_attach", { id, paths }),
   submissionOpenFile: (id, name, reveal) => invoke("submission_open_file", { id, name, reveal }),

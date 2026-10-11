@@ -240,6 +240,28 @@ pub fn project_save(state: State<'_, AppState>, project: Value) -> CmdResult<()>
     .map_err(to_err)
 }
 
+/// The project's research notebook (projects/<id>/notes.md).
+#[tauri::command(async)]
+pub fn project_notes_read(state: State<'_, AppState>, id: String) -> CmdResult<String> {
+    (|| -> Result<_> {
+        check_id(&id)?;
+        let p = state.require_root()?.join(PROJECTS_DIR).join(&id).join("notes.md");
+        Ok(std::fs::read_to_string(p).unwrap_or_default())
+    })()
+    .map_err(to_err)
+}
+
+#[tauri::command(async)]
+pub fn project_notes_write(state: State<'_, AppState>, id: String, content: String) -> CmdResult<()> {
+    (|| -> Result<_> {
+        check_id(&id)?;
+        let dir = state.require_root()?.join(PROJECTS_DIR).join(&id);
+        std::fs::create_dir_all(&dir)?;
+        write_atomic(&dir.join("notes.md"), content.as_bytes())
+    })()
+    .map_err(to_err)
+}
+
 #[tauri::command(async)]
 pub fn project_delete(state: State<'_, AppState>, id: String) -> CmdResult<()> {
     (|| -> Result<_> {

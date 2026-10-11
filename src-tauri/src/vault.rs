@@ -214,6 +214,8 @@ pub fn classify(rel: &str) -> Option<DocKind> {
     if parts.first().copied() == Some("projects") {
         return match parts.as_slice() {
             ["projects", pid, "project.json"] if is_paper_id(pid) => Some(DocKind::Project(pid.to_string())),
+            // The project's research notes / brainstorming notebook.
+            ["projects", pid, "notes.md"] if is_paper_id(pid) => Some(DocKind::Project(pid.to_string())),
             ["projects", pid, "cards", f] if is_paper_id(pid) => f
                 .strip_suffix(".md")
                 .filter(|c| is_paper_id(c))
@@ -294,6 +296,7 @@ mod tests {
         );
         assert_eq!(classify("library/p-1/paper.pdf"), None);
         assert_eq!(classify("library/collections.json"), None);
+        assert_eq!(classify("projects/pr-1/notes.md"), Some(DocKind::Project("pr-1".into())));
         assert_eq!(
             classify("projects/pr-1/project.json"),
             Some(DocKind::Project("pr-1".into()))

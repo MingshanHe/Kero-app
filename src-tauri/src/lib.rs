@@ -103,6 +103,8 @@ pub fn run() {
             records::projects_list,
             records::project_save,
             records::project_delete,
+            records::project_notes_read,
+            records::project_notes_write,
             records::submission_files,
             records::submission_attach,
             records::submission_open_file,

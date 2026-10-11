@@ -303,12 +303,30 @@ pub(crate) fn extract_text(kind: &DocKind, raw: &str) -> (String, String) {
             }
             (id.clone(), parts.join("\n"))
         }
-        DocKind::Project(id) => {
-            let v: serde_json::Value = serde_json::from_str(raw).unwrap_or(serde_json::Value::Null);
-            let name = v.get("name").and_then(|x| x.as_str()).unwrap_or(id).to_string();
-            let desc = v.get("description").and_then(|x| x.as_str()).unwrap_or("");
-            (name.clone(), format!("{name}\n{desc}"))
-        }
+        DocKind::Project(id) => match serde_json::from_str::<serde_json::Value>(raw) {
+            Ok(v) if v.is_object() => {
+                let s = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+                let name = Some(s("name")).filter(|n| !n.is_empty()).unwrap_or_else(|| id.clone());
+                let keywords = v
+                    .get("keywords")
+                    .and_then(|x| x.as_array())
+                    .map(|a| a.iter().filter_map(|k| k.as_str()).collect::<Vec<_>>().join(" "))
+                    .unwrap_or_default();
+                (name.clone(), format!("{name}\n{}\n{}\n{keywords}", s("description"), s("question")))
+            }
+            // projects/<id>/notes.md — the research notebook.
+            _ => {
+                let title: String = raw
+                    .lines()
+                    .map(|l| l.trim_start_matches('#').trim())
+                    .find(|l| !l.is_empty())
+                    .unwrap_or("Notes")
+                    .chars()
+                    .take(60)
+                    .collect();
+                (title, raw.to_string())
+            }
+        },
         DocKind::Card(key) | DocKind::Submission(key) => {
             let (meta, body) = records::parse(raw);
             let title = meta.get("title").and_then(|x| x.as_str()).unwrap_or(key).to_string();

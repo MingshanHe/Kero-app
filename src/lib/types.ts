@@ -425,6 +425,11 @@ export interface Project {
   columns: Column[];
   createdAt: string;
   archived?: boolean;
+  /** Research question / direction the project is about. */
+  question?: string;
+  keywords?: string[];
+  /** Papers linked to the project as a whole (cards can link more). */
+  papers?: string[];
 }
 
 export interface CardSource {

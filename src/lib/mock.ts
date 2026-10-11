@@ -54,6 +54,8 @@ if (typeof location !== "undefined" && /[?&]beta=1/.test(location.search)) {
   info = { ...info, license: { ...info.license, state: "beta", beta: true, locked: true, pro: false, notice, product: "", keyHint: "", email: "", name: "" } };
 }
 
+const projectNotes: Record<string, string> = {};
+
 const mockLatest = {
   version: "0.7.1",
   date: "2026-10-20",
@@ -400,6 +402,8 @@ export const mockApi: Api = {
   projectsList: async () => delay([...projects]),
   projectSave: async (p) => void (projects = [...projects.filter((x) => x.id !== p.id), p]),
   projectDelete: async (id) => void (projects = projects.filter((x) => x.id !== id)),
+  projectNotesRead: async (id) => delay(projectNotes[id] ?? ""),
+  projectNotesWrite: async (id, content) => void (projectNotes[id] = content),
   submissionFiles: async (id) => delay(id === "s-ral" ? [{ name: "manuscript_v2.pdf", size: 2400000, modified: new Date().toISOString() }, { name: "response_letter.docx", size: 38000, modified: new Date(now - 86400e3).toISOString() }] : []),
   submissionAttach: async () => {},
   submissionOpenFile: async () => {},

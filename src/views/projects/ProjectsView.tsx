@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { BookOpen, CalendarClock, Mail, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
 import { api, errorText } from "../../lib/api";
 import { cardsDir, daysUntil, fromCard, newId, toCard } from "../../lib/records";
-import type { AppInfo, Card, JumpTarget, Project } from "../../lib/types";
+import type { AppInfo, Card, JumpTarget, PaperMeta, Project, SearchHit } from "../../lib/types";
 import { useI18n } from "../../i18n";
 import { CardModal } from "./CardModal";
+import { ProjectIdeas, ProjectOverview, ProjectPapers, ProjectTabsBar, projectPaperIds, type ProjectTab } from "./ProjectTabs";
 
 const PROJECT_COLORS = ["#2a9d6a", "#3b6fe0", "#7c5ce0", "#e07a2e", "#d6458f", "#1597a5", "#5f6b7a"];
 
@@ -24,8 +25,20 @@ interface Drag {
   overIndex: number;
 }
 
-export function ProjectsView({ info, jump }: { info: AppInfo; jump: JumpTarget | null }) {
+export function ProjectsView({
+  info,
+  jump,
+  onOpenHit,
+  onOpenSettings,
+}: {
+  info: AppInfo;
+  jump: JumpTarget | null;
+  onOpenHit: (h: SearchHit) => void;
+  onOpenSettings: () => void;
+}) {
   const { t } = useI18n();
+  const [tab, setTab] = useState<ProjectTab>("overview");
+  const [papers, setPapers] = useState<PaperMeta[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [cards, setCards] = useState<Card[]>([]);
@@ -62,6 +75,13 @@ export function ProjectsView({ info, jump }: { info: AppInfo; jump: JumpTarget |
     void loadProjects();
   }, [loadProjects]);
 
+  const loadPapers = useCallback(() => {
+    api.libraryList().then(setPapers).catch(() => {});
+  }, []);
+  useEffect(() => {
+    loadPapers();
+  }, [loadPapers]);
+
   useEffect(() => {
     if (projectId) void loadCards(projectId);
     else setCards([]);
@@ -73,6 +93,7 @@ export function ProjectsView({ info, jump }: { info: AppInfo; jump: JumpTarget |
       const [pid, cid] = jump.key.split("/");
       setProjectId(pid);
       setOpenCard(cid);
+      setTab("board");
     } else if (jump.kind === "project") {
       setProjectId(jump.key);
     }
@@ -85,6 +106,7 @@ export function ProjectsView({ info, jump }: { info: AppInfo; jump: JumpTarget |
     let timer: number | undefined;
     api
       .onVaultChanged((paths) => {
+        if (paths.some((p) => p.startsWith("library/"))) loadPapers();
         if (!paths.some((p) => p.startsWith("projects/"))) return;
         window.clearTimeout(timer);
         timer = window.setTimeout(() => {
@@ -97,7 +119,7 @@ export function ProjectsView({ info, jump }: { info: AppInfo; jump: JumpTarget |
       disposed = true;
       un?.();
     };
-  }, [projectId, loadProjects, loadCards]);
+  }, [projectId, loadProjects, loadCards, loadPapers]);
 
   const saveProject = async (p: Project) => {
     setProjects((ps) => ps.map((x) => (x.id === p.id ? p : x)));
@@ -389,7 +411,13 @@ export function ProjectsView({ info, jump }: { info: AppInfo; jump: JumpTarget |
                 onBlur={(e) => e.target.value !== project.description && saveProject({ ...project, description: e.target.value })}
               />
               <span className="spacer" />
-              <button className="btn primary" onClick={() => setAdding({ col: project.columns[0]?.id ?? "todo", title: "" })}>
+              <button
+                className="btn primary"
+                onClick={() => {
+                  setTab("board");
+                  setAdding({ col: project.columns[0]?.id ?? "todo", title: "" });
+                }}
+              >
                 <Plus size={15} /> {t("proj.newCard")}
               </button>
               <div className="menu-wrap">
@@ -422,6 +450,34 @@ export function ProjectsView({ info, jump }: { info: AppInfo; jump: JumpTarget |
                 </button>
               </div>
             )}
+            <ProjectTabsBar
+              tab={tab}
+              onTab={setTab}
+              counts={{ board: cards.length, papers: projectPaperIds(project, cards).length }}
+            />
+            {tab === "overview" && (
+              <ProjectOverview project={project} cards={cards} papers={papers} onSave={saveProject} onOpenHit={onOpenHit} onTab={setTab} />
+            )}
+            {tab === "papers" && (
+              <ProjectPapers
+                project={project}
+                cards={cards}
+                papers={papers}
+                onSave={saveProject}
+                onOpenPaper={(id) => onOpenHit({ kind: "paper", key: id, title: "", path: "", snippet: "" })}
+              />
+            )}
+            {tab === "ideas" && (
+              <ProjectIdeas
+                project={project}
+                cards={cards}
+                papers={papers}
+                projects={projects}
+                aiReady={info.ai.hasKey}
+                onOpenSettings={onOpenSettings}
+              />
+            )}
+            {tab === "board" && (
             <div className="board">
               {project.columns.map((col) => {
                 const list = byColumn.get(col.id) ?? [];
@@ -502,6 +558,7 @@ export function ProjectsView({ info, jump }: { info: AppInfo; jump: JumpTarget |
                 <Plus size={16} /> {t("proj.addColumn")}
               </button>
             </div>
+            )}
           </>
         )}
       </section>

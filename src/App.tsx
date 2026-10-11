@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { SearchPalette } from "./components/SearchPalette";
 import { api, errorText, isMac, isTauri } from "./lib/api";
-import type { AppInfo, CrashReport, JumpTarget, LatestRelease, SyncStatus, ViewId } from "./lib/types";
+import type { AppInfo, CrashReport, JumpTarget, LatestRelease, SearchHit, SyncStatus, ViewId } from "./lib/types";
 import { PrefsProvider } from "./lib/prefs";
 import { I18nProvider } from "./i18n";
 import { JournalView } from "./views/JournalView";
@@ -156,6 +156,22 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
       setView("settings");
     }
   }, [sync?.state]);
+  const openHit = useCallback((hit: SearchHit) => {
+    const nonce = Date.now();
+    if (hit.kind.startsWith("paper")) {
+      setView("library");
+      setJump({ kind: "paper", key: hit.key, nonce });
+    } else if (hit.kind === "card" || hit.kind === "project") {
+      setView("projects");
+      setJump({ kind: hit.kind, key: hit.key, nonce });
+    } else if (hit.kind === "submission") {
+      setView("submissions");
+      setJump({ kind: "submission", key: hit.key, nonce });
+    } else {
+      setView("journal");
+      setJump({ kind: hit.kind === "weekly" ? "weekly" : "journal", key: hit.key, nonce });
+    }
+  }, []);
   const platformClass = isMac && isTauri ? "mac-overlay" : "";
 
   if (!info.dataDir)
@@ -194,7 +210,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
           <SettingsView info={info} onInfo={onInfo} sync={sync} jump={settingsJump} onUpdate={showUpdate} onFeedback={openFeedback} />
         )}
         {view === "mail" && <MailView info={info} onInfo={onInfo} onOpenSettings={openSettings} />}
-        {view === "projects" && <ProjectsView info={info} jump={jump} />}
+        {view === "projects" && <ProjectsView info={info} jump={jump} onOpenHit={openHit} onOpenSettings={openSettings} />}
         {view === "submissions" && <SubmissionsView info={info} jump={jump} />}
         </ErrorBoundary>
       </main>
@@ -234,20 +250,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
           onClose={() => setSearchOpen(false)}
           onPick={(hit) => {
             setSearchOpen(false);
-            const nonce = Date.now();
-            if (hit.kind.startsWith("paper")) {
-              setView("library");
-              setJump({ kind: "paper", key: hit.key, nonce });
-            } else if (hit.kind === "card" || hit.kind === "project") {
-              setView("projects");
-              setJump({ kind: hit.kind, key: hit.key, nonce });
-            } else if (hit.kind === "submission") {
-              setView("submissions");
-              setJump({ kind: "submission", key: hit.key, nonce });
-            } else {
-              setView("journal");
-              setJump({ kind: hit.kind === "weekly" ? "weekly" : "journal", key: hit.key, nonce });
-            }
+            openHit(hit);
           }}
         />
       )}
