@@ -4,8 +4,15 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    # The website and docs don't need an app build.
+    paths-ignore: ["site/**", "docs/**", "*.md", ".github/workflows/pages.yml"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Publish a GitHub release with this tag (e.g. v0.7.0). Leave empty for a normal build."
+        required: false
+        default: ""
 
 env:
   CARGO_TERM_COLOR: never
@@ -147,7 +154,7 @@ jobs:
   release:
     name: GitHub release
     needs: desktop
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -160,7 +167,9 @@ jobs:
         run: find dist-release -type f
       - uses: softprops/action-gh-release@v2
         with:
-          name: Kero ${{ github.ref_name }}
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          name: Kero ${{ inputs.release_tag || github.ref_name }}
           body_path: docs/RELEASE_NOTES.md
           files: |
             dist-release/Kero-macOS/**/*.dmg
