@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { SearchPalette } from "./components/SearchPalette";
 import { api, errorText, isMac, isTauri } from "./lib/api";
-import type { AppInfo, JumpTarget, ViewId } from "./lib/types";
+import type { AppInfo, JumpTarget, SyncStatus, ViewId } from "./lib/types";
 import { PrefsProvider } from "./lib/prefs";
 import { I18nProvider } from "./i18n";
 import { JournalView } from "./views/JournalView";
 import { CalendarView } from "./views/CalendarView";
-import { SettingsView } from "./views/SettingsView";
+import { SettingsView, type Section } from "./views/SettingsView";
 import { WelcomeView } from "./views/WelcomeView";
 import { LibraryView } from "./views/library/LibraryView";
 import { MailView } from "./views/mail/MailView";
@@ -43,6 +43,19 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
   const [searchOpen, setSearchOpen] = useState(false);
   const [jump, setJump] = useState<JumpTarget | null>(null);
   const [assistant, setAssistant] = useState(false);
+  const [sync, setSync] = useState<SyncStatus | null>(null);
+  const [settingsJump, setSettingsJump] = useState<{ section: Section; n: number } | null>(null);
+
+  useEffect(() => {
+    let un: (() => void) | undefined;
+    let alive = true;
+    api.syncStatus().then((s) => alive && setSync(s)).catch(() => {});
+    api.onSyncStatus((s) => setSync(s)).then((u) => (alive ? (un = u) : u()));
+    return () => {
+      alive = false;
+      un?.();
+    };
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -59,6 +72,14 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
   }, []);
 
   const openSettings = useCallback(() => setView("settings"), []);
+  const onSyncClick = useCallback(() => {
+    if (sync?.state === "idle") {
+      api.syncNow().catch(() => {});
+    } else {
+      setSettingsJump({ section: "sync", n: Date.now() });
+      setView("settings");
+    }
+  }, [sync?.state]);
   const platformClass = isMac && isTauri ? "mac-overlay" : "";
 
   if (!info.dataDir)
@@ -70,13 +91,21 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
 
   return (
     <div className={`app ${platformClass}`}>
-      <Sidebar view={view} onChange={setView} onSearch={() => setSearchOpen(true)} onAssistant={() => setAssistant((a) => !a)} assistantOpen={assistant} />
+      <Sidebar
+        view={view}
+        onChange={setView}
+        onSearch={() => setSearchOpen(true)}
+        onAssistant={() => setAssistant((a) => !a)}
+        assistantOpen={assistant}
+        sync={sync}
+        onSync={onSyncClick}
+      />
       <main className="main">
         {view === "today" && <TodayView info={info} onNavigate={setView} onOpenSettings={openSettings} />}
         {view === "journal" && <JournalView info={info} jump={jump} onOpenSettings={openSettings} />}
         {view === "calendar" && <CalendarView info={info} onInfo={onInfo} onOpenSettings={openSettings} />}
         {view === "library" && <LibraryView jump={jump} aiReady={info.ai.hasKey} onOpenSettings={openSettings} />}
-        {view === "settings" && <SettingsView info={info} onInfo={onInfo} />}
+        {view === "settings" && <SettingsView info={info} onInfo={onInfo} sync={sync} jump={settingsJump} />}
         {view === "mail" && <MailView info={info} onInfo={onInfo} onOpenSettings={openSettings} />}
         {view === "projects" && <ProjectsView info={info} jump={jump} />}
         {view === "submissions" && <SubmissionsView info={info} jump={jump} />}

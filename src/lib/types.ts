@@ -16,7 +16,79 @@ export interface AppInfo {
   hiddenCalendars: string[];
   ui: Record<string, unknown> | null;
   ai: AiConfig;
+  github: GithubConfig;
+  mcpRemote: McpRemoteConfig;
   version: string;
+}
+
+export interface GithubConfig {
+  clientId: string;
+  connected: boolean;
+  login: string;
+  avatar: string;
+  /** "owner/name" */
+  repo: string;
+  branch: string;
+  autoSync: boolean;
+  intervalMin: number;
+  syncPdfs: boolean;
+  deviceName: string;
+}
+
+export interface McpRemoteConfig {
+  enabled: boolean;
+  port: number;
+  token: string;
+  allowWrite: boolean;
+  allowGoogle: boolean;
+  publicUrl: string;
+}
+
+export interface RepoInfo {
+  fullName: string;
+  private: boolean;
+  defaultBranch: string;
+  htmlUrl: string;
+  /** KB */
+  size: number;
+  canPush: boolean;
+  updatedAt: string;
+}
+
+export interface DeviceCode {
+  deviceCode: string;
+  userCode: string;
+  verificationUri: string;
+  expiresIn: number;
+  interval: number;
+}
+
+export interface SyncReport {
+  downloaded: number;
+  uploaded: number;
+  deletedLocal: number;
+  deletedRemote: number;
+  conflicts: string[];
+  skipped: string[];
+  pending: number;
+  commit: string;
+  warning?: string | null;
+}
+
+export interface SyncStatus {
+  state: "off" | "idle" | "syncing" | "error";
+  phase?: "checking" | "downloading" | "uploading" | null;
+  lastSync?: string | null;
+  report?: SyncReport | null;
+  error?: string | null;
+}
+
+export interface McpRemoteStatus {
+  running: boolean;
+  port?: number | null;
+  calls: number;
+  lastCall?: string | null;
+  error?: string | null;
 }
 
 export interface AiConfig {

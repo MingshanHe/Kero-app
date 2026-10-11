@@ -3695,3 +3695,184 @@ a {
   background: #3b6fe0;
   flex-shrink: 0;
 }
+
+/* ---------------------------------------------------------------- GitHub sync & remote MCP */
+.section-title.sub {
+  font-size: 16px;
+  margin: 28px 0 12px;
+}
+.field-row.align-end {
+  align-items: flex-end;
+}
+.field-row.align-end .icon-btn,
+.field-row.align-end > .btn {
+  margin-bottom: 12px;
+}
+.or-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 16px 0 8px;
+}
+.or-divider::before,
+.or-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+.device-code {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--side);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.device-code-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.device-code-row code {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  user-select: all;
+}
+.gh-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.status-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  margin: 2px 0 10px;
+}
+.status-line > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+}
+.status-line.ok > i {
+  background: #2a9d6a;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #2a9d6a 22%, transparent);
+}
+.status-line.err {
+  color: var(--error);
+}
+.sync-report {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.warn-text {
+  color: #b7791f;
+}
+.banner.warn > svg,
+.banner.error > svg {
+  flex-shrink: 0;
+}
+.banner .small {
+  margin: 4px 0;
+}
+.file-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.file-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.file-list code {
+  overflow-wrap: anywhere;
+}
+.copy-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+.copy-row-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.copy-row-main .path {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.switch input {
+  appearance: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--border);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.15s;
+  margin: 0;
+}
+.switch input::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s;
+}
+.switch input:checked {
+  background: var(--accent);
+}
+.switch input:checked::after {
+  transform: translateX(14px);
+}
+details.guide {
+  margin-top: 14px;
+  font-size: 13px;
+}
+details.guide summary {
+  cursor: pointer;
+  color: var(--accent-strong);
+  margin-bottom: 10px;
+}
+details.guide .layout-tree {
+  margin: 8px 0 4px;
+}
+.sync-item span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.sync-item.error,
+.sync-item.error span {
+  color: var(--error);
+}

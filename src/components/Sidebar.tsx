@@ -1,5 +1,6 @@
-import { BookOpen, CalendarDays, KanbanSquare, Mail, NotebookPen, Search, Send, Settings, Sparkles, Sun } from "lucide-react";
-import type { ViewId } from "../lib/types";
+import { BookOpen, CalendarDays, Cloud, CloudOff, KanbanSquare, Loader2, Mail, NotebookPen, Search, Send, Settings, Sparkles, Sun } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+import type { SyncStatus, ViewId } from "../lib/types";
 import { isMac } from "../lib/api";
 import { useI18n, type TKey } from "../i18n";
 
@@ -9,6 +10,8 @@ interface Props {
   onSearch: () => void;
   onAssistant: () => void;
   assistantOpen: boolean;
+  sync: SyncStatus | null;
+  onSync: () => void;
 }
 
 const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }[] = [
@@ -21,8 +24,17 @@ const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }
   { id: "submissions", label: "nav.submissions", icon: Send },
 ];
 
-export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen }: Props) {
-  const { t } = useI18n();
+export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync }: Props) {
+  const { t, locale } = useI18n();
+  const syncLabel = !sync
+    ? ""
+    : sync.state === "syncing"
+      ? t("sync.state.syncing")
+      : sync.state === "error"
+        ? t("sync.state.error")
+        : sync.lastSync
+          ? t("sync.short", { time: formatDistanceToNow(new Date(sync.lastSync), { addSuffix: true, locale }) })
+          : t("sync.state.never");
   return (
     <aside className="sidebar">
       <div className="sidebar-drag" data-tauri-drag-region />
@@ -45,6 +57,16 @@ export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen }
         ))}
       </nav>
       <div className="sidebar-foot">
+        {sync && sync.state !== "off" && (
+          <button
+            className={`nav-item sync-item ${sync.state}`}
+            onClick={onSync}
+            title={sync.state === "error" ? sync.error ?? "" : sync.state === "idle" ? t("sync.now") : ""}
+          >
+            {sync.state === "syncing" ? <Loader2 size={17} className="spin" /> : sync.state === "error" ? <CloudOff size={17} /> : <Cloud size={17} />}
+            <span>{syncLabel}</span>
+          </button>
+        )}
         <button className={`nav-item ${assistantOpen ? "active" : ""}`} onClick={onAssistant}>
           <Sparkles size={17} />
           <span>{t("ai.assistant")}</span>

@@ -2,7 +2,7 @@
 // without Tauri). Lets the interface be developed and previewed quickly.
 import { addDays, format, startOfDay } from "date-fns";
 import type { Api } from "./api";
-import type { AppInfo, CalEvent, CalendarInfo, MailMessage, PaperMeta, Project, RecordFile, SearchHit, ThreadSummary } from "./types";
+import type { AppInfo, RepoInfo, SyncStatus, CalEvent, CalendarInfo, MailMessage, PaperMeta, Project, RecordFile, SearchHit, ThreadSummary } from "./types";
 import { GMAIL_SCOPE } from "./types";
 import { SAMPLE_PDF_BASE64 } from "./samplePdf";
 
@@ -31,6 +31,8 @@ let info: AppInfo = {
   hiddenCalendars: [],
   ui: null,
   ai: { baseUrl: "https://api.openai.com/v1", model: "gpt-5-mini", hasKey: true, allowGoogle: true, autoBrief: false },
+  github: { clientId: "", connected: false, login: "", avatar: "", repo: "", branch: "", autoSync: true, intervalMin: 10, syncPdfs: true, deviceName: "MacBook-Pro" },
+  mcpRemote: { enabled: false, port: 47821, token: "", allowWrite: false, allowGoogle: false, publicUrl: "" },
   version: "0.2.0-mock",
 };
 
@@ -186,6 +188,18 @@ function samplePdf(): ArrayBuffer {
 }
 
 const delay = <T,>(v: T, ms = 60) => new Promise<T>((r) => setTimeout(() => r(v), ms));
+
+let mockPolls = 0;
+const mockRepos: RepoInfo[] = [
+  { fullName: "MingshanHe/kero-data", private: true, defaultBranch: "main", htmlUrl: "https://github.com/MingshanHe/kero-data", size: 0, canPush: true, updatedAt: new Date().toISOString() },
+  { fullName: "MingshanHe/Kero-app", private: true, defaultBranch: "main", htmlUrl: "https://github.com/MingshanHe/Kero-app", size: 2048, canPush: true, updatedAt: new Date().toISOString() },
+];
+let syncState: SyncStatus = { state: "off" };
+const syncListeners = new Set<(s: SyncStatus) => void>();
+function setSync(s: SyncStatus) {
+  syncState = s;
+  syncListeners.forEach((l) => l(s));
+}
 
 export const mockApi: Api = {
   getAppInfo: () => delay({ ...info }),
@@ -363,6 +377,58 @@ export const mockApi: Api = {
     }, 300),
   briefRead: async () => delay(null),
   briefWrite: async () => {},
+  mcpRemoteConfigure: async (input) => {
+    const token = !info.mcpRemote.token || input.regenerateToken ? Array.from({ length: 48 }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("") : info.mcpRemote.token;
+    info = { ...info, mcpRemote: { enabled: input.enabled, port: input.port, allowWrite: input.allowWrite, allowGoogle: input.allowGoogle, publicUrl: input.publicUrl.replace(/\/+$/, ""), token } };
+    return delay({ ...info });
+  },
+  mcpRemoteStatus: async () => delay({ running: info.mcpRemote.enabled, port: info.mcpRemote.enabled ? info.mcpRemote.port : null, calls: info.mcpRemote.enabled ? 12 : 0, lastCall: info.mcpRemote.enabled ? new Date(now - 5 * 60e3).toISOString() : null, error: null }),
+  githubDeviceStart: async (clientId) => {
+    info = { ...info, github: { ...info.github, clientId } };
+    return delay({ deviceCode: "dev", userCode: "WDJB-MJHT", verificationUri: "https://github.com/login/device", expiresIn: 900, interval: 1 }, 400);
+  },
+  githubDevicePoll: async () => {
+    mockPolls += 1;
+    if (mockPolls < 3) return delay({ status: "pending" as const });
+    info = { ...info, github: { ...info.github, connected: true, login: "MingshanHe", avatar: "" } };
+    return delay({ status: "ok" as const, info: { ...info } });
+  },
+  githubSetToken: async () => {
+    info = { ...info, github: { ...info.github, connected: true, login: "MingshanHe", avatar: "" } };
+    return delay({ ...info }, 400);
+  },
+  githubDisconnect: async () => {
+    info = { ...info, github: { ...info.github, connected: false, login: "", avatar: "", repo: "", branch: "" } };
+    setSync({ state: "off" });
+    return delay({ ...info });
+  },
+  githubRepos: async () => delay([...mockRepos], 300),
+  githubCreateRepo: async (name) => {
+    const r: RepoInfo = { fullName: `MingshanHe/${name}`, private: true, defaultBranch: "main", htmlUrl: `https://github.com/MingshanHe/${name}`, size: 0, canPush: true, updatedAt: new Date().toISOString() };
+    mockRepos.unshift(r);
+    return delay(r, 400);
+  },
+  githubConfigure: async (input) => {
+    info = { ...info, github: { ...info.github, repo: input.repo, branch: input.repo ? "main" : "", autoSync: input.autoSync, intervalMin: input.intervalMin, syncPdfs: input.syncPdfs, deviceName: input.deviceName } };
+    setSync(input.repo ? { state: "idle", lastSync: null } : { state: "off" });
+    return delay({ ...info });
+  },
+  syncNow: async () => {
+    setSync({ ...syncState, state: "syncing", phase: "checking" });
+    await delay(null, 500);
+    setSync({ ...syncState, phase: "downloading" });
+    await delay(null, 600);
+    setSync({ ...syncState, phase: "uploading" });
+    await delay(null, 600);
+    setSync({
+      state: "idle",
+      lastSync: new Date().toISOString(),
+      report: { downloaded: 3, uploaded: 2, deletedLocal: 0, deletedRemote: 0, conflicts: [`journal/${d(0).slice(0, 4)}/${d(0).slice(5, 7)}/${d(0)} (conflict MacBook-Pro ${d(0)} 0930).md`], skipped: [], pending: 0, commit: "3f2a9c1", warning: null },
+    });
+    return syncState;
+  },
+  syncStatus: async () => delay(syncState),
+  onSyncStatus: async (cb) => (syncListeners.add(cb), () => void syncListeners.delete(cb)),
   mcpInfo: async () => delay({ command: "/Applications/Kero.app/Contents/MacOS/kero", args: ["--mcp"] }),
   pickFiles: async () => ["/Users/demo/Downloads/manuscript_v3.pdf"],
   saveAsDialog: async (_t, name) => `/Users/demo/Downloads/${name}`,

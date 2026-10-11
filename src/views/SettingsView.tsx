@@ -1,7 +1,27 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ClipboardCopy, FileText, FolderOpen, FolderSync, Globe, Info, Loader2, LogIn, Palette, Plug, RotateCcw, Sparkles, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { formatDistanceToNow } from "date-fns";
+import {
+  AlertTriangle,
+  Check,
+  ClipboardCopy,
+  ExternalLink,
+  FileText,
+  FolderOpen,
+  FolderSync,
+  GitBranch,
+  Globe,
+  Info,
+  Loader2,
+  LogIn,
+  Palette,
+  Plug,
+  RefreshCw,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { api, errorText, isMac, type TemplateKind } from "../lib/api";
-import type { AppInfo, ViewId } from "../lib/types";
+import type { AppInfo, DeviceCode, McpRemoteStatus, RepoInfo, SyncStatus, ViewId } from "../lib/types";
 import { LANGS, useI18n, type TKey } from "../i18n";
 import { ACCENTS, FONT_SIZES, THEMES, usePrefs, type ThemeId } from "../lib/prefs";
 import { MarkdownEditor } from "../components/MarkdownEditor";
@@ -12,22 +32,31 @@ interface Props {
   onInfo: (i: AppInfo) => void;
 }
 
-type Section = "general" | "appearance" | "templates" | "data" | "accounts" | "ai" | "mcp" | "about";
+export type Section = "general" | "appearance" | "templates" | "data" | "sync" | "accounts" | "ai" | "mcp" | "about";
 
 const SECTIONS: { id: Section; label: TKey; icon: typeof Globe }[] = [
   { id: "general", label: "settings.nav.general", icon: Globe },
   { id: "appearance", label: "settings.nav.appearance", icon: Palette },
   { id: "templates", label: "settings.nav.templates", icon: FileText },
   { id: "data", label: "settings.nav.data", icon: FolderSync },
+  { id: "sync", label: "settings.nav.sync", icon: GitBranch },
   { id: "accounts", label: "settings.nav.accounts", icon: LogIn },
   { id: "ai", label: "settings.nav.ai", icon: Sparkles },
   { id: "mcp", label: "settings.nav.mcp", icon: Plug },
   { id: "about", label: "settings.nav.about", icon: Info },
 ];
 
-export function SettingsView({ info, onInfo }: Props) {
+export function SettingsView({
+  info,
+  onInfo,
+  sync,
+  jump,
+}: Props & { sync: SyncStatus | null; jump?: { section: Section; n: number } | null }) {
   const { t } = useI18n();
-  const [section, setSection] = useState<Section>("general");
+  const [section, setSection] = useState<Section>(jump?.section ?? "general");
+  useEffect(() => {
+    if (jump) setSection(jump.section);
+  }, [jump]);
   return (
     <div className="settings">
       <aside className="settings-nav">
@@ -46,9 +75,10 @@ export function SettingsView({ info, onInfo }: Props) {
         {section === "appearance" && <AppearanceSection />}
         {section === "templates" && <TemplatesSection />}
         {section === "data" && <DataFolderSection info={info} onInfo={onInfo} />}
+        {section === "sync" && <SyncSection info={info} onInfo={onInfo} sync={sync} />}
         {section === "accounts" && <GoogleSection info={info} onInfo={onInfo} />}
         {section === "ai" && <AiSection info={info} onInfo={onInfo} />}
-        {section === "mcp" && <McpSection />}
+        {section === "mcp" && <McpSection info={info} onInfo={onInfo} onGoSync={() => setSection("sync")} />}
         {section === "about" && <AboutSection info={info} />}
       </div>
     </div>
@@ -576,7 +606,7 @@ function AiSection({ info, onInfo }: Props) {
 
 // ---------------------------------------------------------------- MCP
 
-function McpSection() {
+function McpSection({ info, onInfo, onGoSync }: Props & { onGoSync: () => void }) {
   const { t } = useI18n();
   const [cmd, setCmd] = useState<{ command: string; args: string[] } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -617,6 +647,595 @@ function McpSection() {
       </section>
       {cmd && block("claude", "Claude Desktop", t("mcp.claudeHint"), claude)}
       {cmd && block("codex", "Codex CLI", t("mcp.codexHint"), codex)}
+      <h2 className="section-title sub">{t("mcpr.heading")}</h2>
+      <section className="card">
+        <p className="muted">{t("mcpr.intro")}</p>
+      </section>
+      <RemoteMcpCard info={info} onInfo={onInfo} />
+      <section className="card">
+        <h3>{t("mcpg.title")}</h3>
+        <p className="muted">{t("mcpg.desc")}</p>
+        <ol className="help">
+          <li>{t("mcpg.step1")}</li>
+          <li>{t("mcpg.step2")}</li>
+          <li>{t("mcpg.step3")}</li>
+        </ol>
+        <div className="inline-row">
+          <button className="btn" onClick={onGoSync}>
+            <GitBranch size={14} /> {info.github.repo ? info.github.repo : t("mcpg.setup")}
+          </button>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function useCopy() {
+  const [copied, setCopied] = useState<string | null>(null);
+  const copy = (key: string, text: string) =>
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopied(key);
+      window.setTimeout(() => setCopied(null), 2000);
+    });
+  return { copied, copy };
+}
+
+function CopyRow({ label, value, id, copy, copied }: { label: string; value: string; id: string } & ReturnType<typeof useCopy>) {
+  const { t } = useI18n();
+  return (
+    <div className="copy-row">
+      <span className="muted small">{label}</span>
+      <div className="copy-row-main">
+        <code className="path">{value}</code>
+        <button className="btn small ghost" onClick={() => copy(id, value)}>
+          {copied === id ? <Check size={13} /> : <ClipboardCopy size={13} />} {copied === id ? t("ai.copied") : t("common.copy")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function RemoteMcpCard({ info, onInfo }: Props) {
+  const { t, locale } = useI18n();
+  const m = info.mcpRemote;
+  const [enabled, setEnabled] = useState(m.enabled);
+  const [port, setPort] = useState(String(m.port));
+  const [publicUrl, setPublicUrl] = useState(m.publicUrl);
+  const [allowWrite, setAllowWrite] = useState(m.allowWrite);
+  const [allowGoogle, setAllowGoogle] = useState(m.allowGoogle);
+  const [status, setStatus] = useState<McpRemoteStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const { copied, copy } = useCopy();
+
+  const load = useCallback(() => api.mcpRemoteStatus().then(setStatus).catch(() => {}), []);
+  useEffect(() => {
+    load();
+    const id = window.setInterval(load, 5000);
+    return () => window.clearInterval(id);
+  }, [load]);
+
+  const apply = async (opts: { enabled?: boolean; regenerate?: boolean } = {}) => {
+    setBusy(true);
+    setError(null);
+    setMsg(null);
+    try {
+      const next = await api.mcpRemoteConfigure({
+        enabled: opts.enabled ?? enabled,
+        port: Number(port) || 47821,
+        allowWrite,
+        allowGoogle,
+        publicUrl,
+        regenerateToken: !!opts.regenerate,
+      });
+      onInfo(next);
+      setEnabled(next.mcpRemote.enabled);
+      setPort(String(next.mcpRemote.port));
+      setPublicUrl(next.mcpRemote.publicUrl);
+      if (opts.regenerate) setMsg(t("mcpr.regenerated"));
+      else if (opts.enabled === undefined) setMsg(t("save.saved"));
+    } catch (e) {
+      setError(errorText(e));
+      if (opts.enabled) setEnabled(false);
+    } finally {
+      setBusy(false);
+      load();
+    }
+  };
+
+  const local = m.token ? `http://127.0.0.1:${m.port}/mcp/${m.token}` : "";
+  const connector = m.token && m.publicUrl ? `${m.publicUrl}/mcp/${m.token}` : "";
+
+  return (
+    <section className="card">
+      <div className="subsection-head">
+        <h3>{t("mcpr.title")}</h3>
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={enabled}
+            disabled={busy}
+            onChange={(e) => {
+              setEnabled(e.target.checked);
+              apply({ enabled: e.target.checked });
+            }}
+          />
+          <span>{enabled ? t("mcpr.on") : t("mcpr.off")}</span>
+        </label>
+      </div>
+      <p className="muted">{t("mcpr.desc")}</p>
+      {status?.running && (
+        <div className="status-line ok">
+          <i />
+          {t("mcpr.running", { port: status.port ?? m.port, n: status.calls })}
+          {status.lastCall && <span className="muted"> · {t("mcpr.lastCall", { time: formatDistanceToNow(new Date(status.lastCall), { addSuffix: true, locale }) })}</span>}
+        </div>
+      )}
+      {status?.error && <div className="banner error pre">{status.error}</div>}
+      <div className="field-row">
+        <label className="field" style={{ width: 120 }}>
+          <span>{t("mcpr.port")}</span>
+          <input value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, ""))} />
+        </label>
+        <label className="field grow">
+          <span>{t("mcpr.publicUrl")}</span>
+          <input value={publicUrl} onChange={(e) => setPublicUrl(e.target.value)} placeholder="https://my-mac.tail1234.ts.net" />
+        </label>
+      </div>
+      <label className="check">
+        <input type="checkbox" checked={allowWrite} onChange={(e) => setAllowWrite(e.target.checked)} /> {t("mcpr.allowWrite")}
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={allowGoogle} onChange={(e) => setAllowGoogle(e.target.checked)} /> {t("mcpr.allowGoogle")}
+      </label>
+      <div className="inline-row">
+        <button className="btn primary" onClick={() => apply()} disabled={busy}>
+          {busy ? <Loader2 size={14} className="spin" /> : null} {t("common.save")}
+        </button>
+        {m.token && (
+          <button className="btn ghost" onClick={() => apply({ regenerate: true })} disabled={busy}>
+            <RotateCcw size={14} /> {t("mcpr.regenerate")}
+          </button>
+        )}
+      </div>
+      {msg && <div className="banner ok">{msg}</div>}
+      {error && <div className="banner error pre">{error}</div>}
+      {local && <CopyRow label={t("mcpr.localUrl")} value={local} id="local" copy={copy} copied={copied} />}
+      {connector ? (
+        <CopyRow label={t("mcpr.connectorUrl")} value={connector} id="connector" copy={copy} copied={copied} />
+      ) : (
+        m.token && <p className="muted small">{t("mcpr.needPublic")}</p>
+      )}
+      <details className="guide">
+        <summary>{t("mcpr.guide")}</summary>
+        <ol className="help">
+          <li>
+            {t("mcpr.step1")}
+            <pre className="layout-tree">{`# Tailscale Funnel（${t("mcpr.stable")}）
+tailscale funnel ${m.port}
+
+# Cloudflare（${t("mcpr.temporary")}）
+cloudflared tunnel --url http://127.0.0.1:${m.port}
+
+# ngrok
+ngrok http ${m.port}`}</pre>
+          </li>
+          <li>{t("mcpr.step2")}</li>
+          <li>{t("mcpr.step3")}</li>
+          <li>{t("mcpr.step4")}</li>
+        </ol>
+      </details>
+      <div className="banner warn">
+        <AlertTriangle size={14} /> {t("mcpr.security")}
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- GitHub sync
+
+const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+const CLOUD_RE = /dropbox|onedrive|google ?drive|googledrive|icloud|mobile documents|box sync|坚果云|百度网盘/i;
+
+function SyncLine({ sync }: { sync: SyncStatus | null }) {
+  const { t, locale } = useI18n();
+  if (!sync || sync.state === "off") return <div className="status-line">{t("sync.state.off")}</div>;
+  if (sync.state === "syncing")
+    return (
+      <div className="status-line busy">
+        <Loader2 size={14} className="spin" /> {t("sync.state.syncing")}
+        {sync.phase && <span className="muted"> · {t(`sync.phase.${sync.phase}` as TKey)}</span>}
+      </div>
+    );
+  if (sync.state === "error")
+    return (
+      <div className="status-line err">
+        <AlertTriangle size={14} /> {t("sync.state.error")}
+      </div>
+    );
+  return (
+    <div className="status-line ok">
+      <i />
+      {sync.lastSync
+        ? t("sync.state.idle", { time: formatDistanceToNow(new Date(sync.lastSync), { addSuffix: true, locale }) })
+        : t("sync.state.never")}
+    </div>
+  );
+}
+
+function SyncSection({ info, onInfo, sync }: Props & { sync: SyncStatus | null }) {
+  const { t } = useI18n();
+  const gh = info.github;
+  const [clientId, setClientId] = useState(gh.clientId);
+  const [token, setToken] = useState("");
+  const [device, setDevice] = useState<DeviceCode | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [showHelp, setShowHelp] = useState(!gh.clientId);
+  const pollGen = useRef(0);
+  const [repos, setRepos] = useState<RepoInfo[] | null>(null);
+  const [repo, setRepo] = useState(gh.repo);
+  const [newName, setNewName] = useState("kero-data");
+  const [autoSync, setAutoSync] = useState(gh.autoSync);
+  const [intervalMin, setIntervalMin] = useState(gh.intervalMin);
+  const [syncPdfs, setSyncPdfs] = useState(gh.syncPdfs);
+  const [deviceName, setDeviceName] = useState(gh.deviceName);
+  const { copied, copy } = useCopy();
+
+  useEffect(
+    () => () => {
+      pollGen.current++;
+    },
+    [],
+  );
+  useEffect(() => {
+    setRepo(gh.repo);
+    setDeviceName(gh.deviceName);
+  }, [gh.repo, gh.deviceName]);
+
+  const loadRepos = useCallback(async () => {
+    try {
+      setRepos(await api.githubRepos());
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }, []);
+  useEffect(() => {
+    if (gh.connected) loadRepos();
+  }, [gh.connected, loadRepos]);
+
+  const login = async () => {
+    setError(null);
+    setBusy("login");
+    try {
+      const code = await api.githubDeviceStart(clientId.trim());
+      setDevice(code);
+      const gen = ++pollGen.current;
+      let interval = Math.max(1, code.interval);
+      const deadline = Date.now() + code.expiresIn * 1000;
+      let done = false;
+      while (gen === pollGen.current && Date.now() < deadline) {
+        await sleep(interval * 1000);
+        if (gen !== pollGen.current) break;
+        const r = await api.githubDevicePoll(code.deviceCode);
+        if (r.status === "ok" && r.info) {
+          onInfo(r.info);
+          done = true;
+          break;
+        }
+        if (r.status === "slow_down") interval += 5;
+      }
+      if (!done && gen === pollGen.current) setError(t("sync.codeExpired"));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setDevice(null);
+      setBusy(null);
+    }
+  };
+
+  const applyToken = async () => {
+    setError(null);
+    setBusy("token");
+    try {
+      onInfo(await api.githubSetToken(token.trim()));
+      setToken("");
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const disconnect = async () => {
+    if (!(await api.confirm(t("sync.disconnectConfirm")))) return;
+    try {
+      onInfo(await api.githubDisconnect());
+      setRepos(null);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const create = async () => {
+    setError(null);
+    setBusy("create");
+    try {
+      const r = await api.githubCreateRepo(newName.trim());
+      setRepos((rs) => [r, ...(rs ?? []).filter((x) => x.fullName !== r.fullName)]);
+      setRepo(r.fullName);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const save = async (repoName = repo) => {
+    setError(null);
+    setBusy("save");
+    try {
+      onInfo(await api.githubConfigure({ repo: repoName, autoSync, intervalMin, syncPdfs, deviceName }));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const syncNow = async () => {
+    setError(null);
+    try {
+      await api.syncNow();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const fullPath = (rel: string) => {
+    const root = info.dataDir ?? "";
+    const sep = root.includes("\\") ? "\\" : "/";
+    return root.replace(/[\\/]+$/, "") + sep + rel.split("/").join(sep);
+  };
+
+  const selected = repos?.find((r) => r.fullName === repo);
+  const report = sync?.report;
+  const onCloud = CLOUD_RE.test(info.dataDir ?? "");
+
+  return (
+    <>
+      <h2 className="section-title">{t("settings.nav.sync")}</h2>
+      <section className="card">
+        <h3>{t("sync.account")}</h3>
+        <p className="muted">{t("sync.desc")}</p>
+        {gh.connected ? (
+          <div className="account-row">
+            {gh.avatar ? <img className="gh-avatar" src={gh.avatar} alt="" /> : <i style={{ background: "var(--accent)" }} />}
+            <div className="account-main">
+              <b>@{gh.login}</b>
+              <span className="muted small">{t("sync.connected")}</span>
+            </div>
+            <button className="btn small danger-ghost" onClick={disconnect}>
+              {t("sync.disconnect")}
+            </button>
+          </div>
+        ) : device ? (
+          <div className="device-code">
+            <span className="muted small">{t("sync.enterCode")}</span>
+            <div className="device-code-row">
+              <code>{device.userCode}</code>
+              <button className="btn small ghost" onClick={() => copy("code", device.userCode)}>
+                {copied === "code" ? <Check size={13} /> : <ClipboardCopy size={13} />} {copied === "code" ? t("ai.copied") : t("common.copy")}
+              </button>
+            </div>
+            <div className="inline-row">
+              <button className="btn" onClick={() => api.openUrl(device.verificationUri)}>
+                <ExternalLink size={14} /> {device.verificationUri.replace(/^https:\/\//, "")}
+              </button>
+              <span className="muted small">
+                <Loader2 size={13} className="spin" /> {t("sync.waiting")}
+              </span>
+              <button
+                className="link"
+                onClick={() => {
+                  pollGen.current++;
+                }}
+              >
+                {t("common.cancel")}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="subsection-head">
+              <b className="small">{t("sync.oauthTitle")}</b>
+              <button className="link" onClick={() => setShowHelp((s) => !s)}>
+                {showHelp ? t("google.hideHelp") : t("google.howTo")}
+              </button>
+            </div>
+            {showHelp && (
+              <ol className="help">
+                <li>
+                  <a onClick={() => api.openUrl("https://github.com/settings/applications/new")}>GitHub → New OAuth App</a> — {t("sync.help1")}
+                </li>
+                <li>{t("sync.help2")}</li>
+                <li>{t("sync.help3")}</li>
+              </ol>
+            )}
+            <div className="field-row">
+              <label className="field grow">
+                <span>Client ID</span>
+                <input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="Ov23li…" />
+              </label>
+            </div>
+            <div className="inline-row">
+              <button className="btn primary" onClick={login} disabled={!clientId.trim() || !!busy}>
+                {busy === "login" ? <Loader2 size={14} className="spin" /> : <LogIn size={14} />} {t("sync.login")}
+              </button>
+            </div>
+            <div className="or-divider">
+              <span>{t("sync.or")}</span>
+            </div>
+            <p className="muted small">
+              {t("sync.tokenHint")}{" "}
+              <a onClick={() => api.openUrl("https://github.com/settings/personal-access-tokens/new")}>{t("sync.createToken")}</a>
+            </p>
+            <div className="field-row">
+              <label className="field grow">
+                <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="github_pat_…" />
+              </label>
+              <button className="btn" onClick={applyToken} disabled={!token.trim() || !!busy}>
+                {busy === "token" ? <Loader2 size={14} className="spin" /> : null} {t("sync.useToken")}
+              </button>
+            </div>
+          </>
+        )}
+        {error && <div className="banner error pre">{error}</div>}
+      </section>
+
+      {gh.connected && (
+        <section className="card">
+          <h3>{t("sync.repoTitle")}</h3>
+          {onCloud && (
+            <div className="banner warn">
+              <AlertTriangle size={14} /> {t("sync.cloudWarn")}
+            </div>
+          )}
+          <div className="field-row align-end">
+            <label className="field grow">
+              <span>{t("sync.repo")}</span>
+              <select value={repo} onChange={(e) => setRepo(e.target.value)}>
+                <option value="">{repos ? t("sync.chooseRepo") : t("common.loading")}</option>
+                {repos?.map((r) => (
+                  <option key={r.fullName} value={r.fullName} disabled={!r.canPush}>
+                    {r.fullName}
+                    {r.private ? "" : ` · ${t("sync.public")}`}
+                  </option>
+                ))}
+                {repo && repos && !repos.some((r) => r.fullName === repo) && <option value={repo}>{repo}</option>}
+              </select>
+            </label>
+            <button className="icon-btn" title={t("sync.refresh")} onClick={loadRepos}>
+              <RefreshCw size={15} />
+            </button>
+          </div>
+          <div className="field-row align-end">
+            <label className="field grow">
+              <span>{t("sync.newRepo")}</span>
+              <input value={newName} onChange={(e) => setNewName(e.target.value)} />
+            </label>
+            <button className="btn" onClick={create} disabled={!newName.trim() || !!busy}>
+              {busy === "create" ? <Loader2 size={14} className="spin" /> : null} {t("sync.create")}
+            </button>
+          </div>
+          {selected && !selected.private && (
+            <div className="banner warn">
+              <AlertTriangle size={14} /> {t("sync.publicWarn")}
+            </div>
+          )}
+          <label className="check">
+            <input type="checkbox" checked={autoSync} onChange={(e) => setAutoSync(e.target.checked)} /> {t("sync.auto")}
+          </label>
+          <div className="field-row">
+            <label className="field">
+              <span>{t("sync.interval")}</span>
+              <select value={intervalMin} onChange={(e) => setIntervalMin(Number(e.target.value))} disabled={!autoSync}>
+                {[5, 10, 30, 60].map((n) => (
+                  <option key={n} value={n}>
+                    {t("sync.minutes", { n })}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field grow">
+              <span>{t("sync.deviceName")}</span>
+              <input value={deviceName} onChange={(e) => setDeviceName(e.target.value)} />
+            </label>
+          </div>
+          <label className="check">
+            <input type="checkbox" checked={syncPdfs} onChange={(e) => setSyncPdfs(e.target.checked)} /> {t("sync.pdfs")}
+          </label>
+          <p className="muted small">{t("sync.pdfsHint")}</p>
+          <div className="inline-row">
+            <button className="btn primary" onClick={() => save()} disabled={!!busy || !repo}>
+              {busy === "save" ? <Loader2 size={14} className="spin" /> : null} {t("sync.save")}
+            </button>
+            {gh.repo && (
+              <button
+                className="btn ghost"
+                onClick={() => {
+                  setRepo("");
+                  save("");
+                }}
+                disabled={!!busy}
+              >
+                {t("sync.stop")}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {gh.connected && gh.repo && (
+        <section className="card">
+          <div className="subsection-head">
+            <h3>{t("sync.statusTitle")}</h3>
+            <div className="inline-row">
+              <button className="btn small ghost" onClick={() => api.openUrl(`https://github.com/${gh.repo}`)}>
+                <ExternalLink size={13} /> {gh.repo}
+              </button>
+              <button className="btn small" onClick={syncNow} disabled={sync?.state === "syncing"}>
+                <RefreshCw size={13} className={sync?.state === "syncing" ? "spin" : ""} /> {t("sync.now")}
+              </button>
+            </div>
+          </div>
+          <SyncLine sync={sync} />
+          {sync?.state === "error" && sync.error && <div className="banner error pre">{sync.error}</div>}
+          {report && (
+            <div className="sync-report">
+              <span>↓ {t("sync.downloaded", { n: report.downloaded })}</span>
+              <span>↑ {t("sync.uploaded", { n: report.uploaded })}</span>
+              {report.deletedLocal + report.deletedRemote > 0 && <span>✕ {t("sync.deleted", { n: report.deletedLocal + report.deletedRemote })}</span>}
+              {report.pending > 0 && <span className="warn-text">{t("sync.pending", { n: report.pending })}</span>}
+            </div>
+          )}
+          {report && report.conflicts.length > 0 && (
+            <div className="banner warn">
+              <div>
+                <b>{t("sync.conflicts", { n: report.conflicts.length })}</b>
+                <p className="small">{t("sync.conflictsHint")}</p>
+                <ul className="file-list">
+                  {report.conflicts.map((c) => (
+                    <li key={c}>
+                      <code>{c}</code>
+                      <button className="link" onClick={() => api.revealInFolder(fullPath(c))}>
+                        {isMac ? t("common.revealMac") : t("common.revealWin")}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+          {report && report.skipped.length > 0 && (
+            <div className="banner warn">
+              <div>
+                <b>{t("sync.skipped", { n: report.skipped.length })}</b>
+                <ul className="file-list">
+                  {report.skipped.map((c) => (
+                    <li key={c}>
+                      <code>{c}</code>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+          {report?.warning && <div className="banner warn pre">{report.warning}</div>}
+          <p className="muted small">{t("sync.howItWorks")}</p>
+        </section>
+      )}
     </>
   );
 }

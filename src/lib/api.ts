@@ -8,6 +8,10 @@ import type {
   CalendarInfo,
   ConflictFile,
   DayDoc,
+  DeviceCode,
+  McpRemoteStatus,
+  RepoInfo,
+  SyncStatus,
   FileEntry,
   ImportResult,
   MailListInput,
@@ -104,6 +108,26 @@ export interface Api {
   briefRead(date: string): Promise<string | null>;
   briefWrite(date: string, content: string): Promise<void>;
   mcpInfo(): Promise<{ command: string; args: string[] }>;
+  mcpRemoteConfigure(input: {
+    enabled: boolean;
+    port: number;
+    allowWrite: boolean;
+    allowGoogle: boolean;
+    publicUrl: string;
+    regenerateToken: boolean;
+  }): Promise<AppInfo>;
+  mcpRemoteStatus(): Promise<McpRemoteStatus>;
+
+  githubDeviceStart(clientId: string): Promise<DeviceCode>;
+  githubDevicePoll(deviceCode: string): Promise<{ status: "pending" | "slow_down" | "ok"; info?: AppInfo | null }>;
+  githubSetToken(token: string): Promise<AppInfo>;
+  githubDisconnect(): Promise<AppInfo>;
+  githubRepos(): Promise<RepoInfo[]>;
+  githubCreateRepo(name: string): Promise<RepoInfo>;
+  githubConfigure(input: { repo: string; autoSync: boolean; intervalMin: number; syncPdfs: boolean; deviceName: string }): Promise<AppInfo>;
+  syncNow(): Promise<SyncStatus>;
+  syncStatus(): Promise<SyncStatus>;
+  onSyncStatus(cb: (s: SyncStatus) => void): Promise<Unlisten>;
 
   pickFolder(title: string): Promise<string | null>;
   pickFiles(title: string): Promise<string[]>;
@@ -197,6 +221,19 @@ const tauriApi: Api = {
   briefRead: (date) => invoke("brief_read", { date }),
   briefWrite: (date, content) => invoke("brief_write", { date, content }),
   mcpInfo: () => invoke("mcp_info"),
+  mcpRemoteConfigure: (input) => invoke("mcp_remote_configure", { input }),
+  mcpRemoteStatus: () => invoke("mcp_remote_status"),
+
+  githubDeviceStart: (clientId) => invoke("github_device_start", { clientId }),
+  githubDevicePoll: (deviceCode) => invoke("github_device_poll", { deviceCode }),
+  githubSetToken: (token) => invoke("github_set_token", { token }),
+  githubDisconnect: () => invoke("github_disconnect"),
+  githubRepos: () => invoke("github_repos"),
+  githubCreateRepo: (name) => invoke("github_create_repo", { name }),
+  githubConfigure: (input) => invoke("github_configure", { input }),
+  syncNow: () => invoke("sync_now"),
+  syncStatus: () => invoke("sync_status"),
+  onSyncStatus: (cb) => listen<SyncStatus>("sync-status", (e) => cb(e.payload)),
 
   pickFiles: async (title) => {
     const { open } = await import("@tauri-apps/plugin-dialog");
