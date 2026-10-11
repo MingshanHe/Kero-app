@@ -6,10 +6,17 @@ import type {
   CalendarInfo,
   ConflictFile,
   DayDoc,
+  FileEntry,
   ImportResult,
+  MailListInput,
+  MailListOutput,
+  MailMessage,
   NewEvent,
   PaperMeta,
+  Project,
+  RecordFile,
   SearchHit,
+  SendInput,
 } from "./types";
 import { mockApi } from "./mock";
 
@@ -66,7 +73,28 @@ export interface Api {
   collectionsWrite(content: string): Promise<void>;
   lookupMetadata(query: string): Promise<PaperMeta>;
 
+  gmailList(input: MailListInput): Promise<MailListOutput>;
+  gmailUnreadCounts(): Promise<Record<string, number>>;
+  gmailThread(account: string, threadId: string): Promise<MailMessage[]>;
+  gmailModify(account: string, threadId: string, add: string[], remove: string[]): Promise<void>;
+  gmailTrash(account: string, threadId: string): Promise<void>;
+  gmailSend(input: SendInput): Promise<void>;
+  gmailSaveAttachment(account: string, messageId: string, attachmentId: string, path: string): Promise<void>;
+
+  recordsList(dir: string): Promise<RecordFile[]>;
+  recordSave(dir: string, record: RecordFile): Promise<void>;
+  recordDelete(dir: string, id: string): Promise<void>;
+  projectsList(): Promise<Project[]>;
+  projectSave(project: Project): Promise<void>;
+  projectDelete(id: string): Promise<void>;
+  submissionFiles(id: string): Promise<FileEntry[]>;
+  submissionAttach(id: string, paths: string[]): Promise<void>;
+  submissionOpenFile(id: string, name: string, reveal: boolean): Promise<void>;
+  submissionRemoveFile(id: string, name: string): Promise<void>;
+
   pickFolder(title: string): Promise<string | null>;
+  pickFiles(title: string): Promise<string[]>;
+  saveAsDialog(title: string, defaultName: string): Promise<string | null>;
   pickPdfs(title: string, multiple: boolean): Promise<string[]>;
   saveFileDialog(title: string, defaultName: string): Promise<string | null>;
   saveTextFile(path: string, content: string): Promise<void>;
@@ -126,6 +154,36 @@ const tauriApi: Api = {
   collectionsWrite: (content) => invoke("library_collections_write", { content }),
   lookupMetadata: (query) => invoke("lookup_metadata", { query }),
 
+  gmailList: (input) => invoke("gmail_list", { input }),
+  gmailUnreadCounts: () => invoke("gmail_unread_counts"),
+  gmailThread: (account, threadId) => invoke("gmail_thread", { account, threadId }),
+  gmailModify: (account, threadId, add, remove) => invoke("gmail_modify", { account, threadId, add, remove }),
+  gmailTrash: (account, threadId) => invoke("gmail_trash", { account, threadId }),
+  gmailSend: (input) => invoke("gmail_send", { input }),
+  gmailSaveAttachment: (account, messageId, attachmentId, path) =>
+    invoke("gmail_save_attachment", { account, messageId, attachmentId, path }),
+
+  recordsList: (dir) => invoke("records_list", { dir }),
+  recordSave: (dir, record) => invoke("record_save", { dir, record }),
+  recordDelete: (dir, id) => invoke("record_delete", { dir, id }),
+  projectsList: () => invoke("projects_list"),
+  projectSave: (project) => invoke("project_save", { project }),
+  projectDelete: (id) => invoke("project_delete", { id }),
+  submissionFiles: (id) => invoke("submission_files", { id }),
+  submissionAttach: (id, paths) => invoke("submission_attach", { id, paths }),
+  submissionOpenFile: (id, name, reveal) => invoke("submission_open_file", { id, name, reveal }),
+  submissionRemoveFile: (id, name) => invoke("submission_remove_file", { id, name }),
+
+  pickFiles: async (title) => {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const res = await open({ multiple: true, title });
+    if (!res) return [];
+    return Array.isArray(res) ? res : [res];
+  },
+  saveAsDialog: async (title, defaultName) => {
+    const { save } = await import("@tauri-apps/plugin-dialog");
+    return (await save({ title, defaultPath: defaultName })) ?? null;
+  },
   pickFolder: async (title) => {
     const { open } = await import("@tauri-apps/plugin-dialog");
     const res = await open({ directory: true, multiple: false, title });

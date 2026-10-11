@@ -1,0 +1,557 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { BookOpen, CalendarClock, Mail, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
+import { api, errorText } from "../../lib/api";
+import { cardsDir, daysUntil, fromCard, newId, toCard } from "../../lib/records";
+import type { AppInfo, Card, JumpTarget, Project } from "../../lib/types";
+import { useI18n } from "../../i18n";
+import { CardModal } from "./CardModal";
+
+const PROJECT_COLORS = ["#2a9d6a", "#3b6fe0", "#7c5ce0", "#e07a2e", "#d6458f", "#1597a5", "#5f6b7a"];
+
+interface Drag {
+  card: Card;
+  pointerId: number;
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  offsetX: number;
+  offsetY: number;
+  width: number;
+  height: number;
+  active: boolean;
+  overCol: string | null;
+  overIndex: number;
+}
+
+export function ProjectsView({ info, jump }: { info: AppInfo; jump: JumpTarget | null }) {
+  const { t } = useI18n();
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [cards, setCards] = useState<Card[]>([]);
+  const [openCard, setOpenCard] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [newProject, setNewProject] = useState<string | null>(null);
+  const [adding, setAdding] = useState<{ col: string; title: string } | null>(null);
+  const [editingCol, setEditingCol] = useState<{ id: string; name: string } | null>(null);
+  const [menu, setMenu] = useState(false);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const dragRef = useRef<Drag | null>(null);
+  const colRefs = useRef(new Map<string, HTMLDivElement>());
+  const project = projects.find((p) => p.id === projectId) ?? null;
+
+  const loadProjects = useCallback(async () => {
+    try {
+      const ps = await api.projectsList();
+      setProjects(ps);
+      setProjectId((cur) => (cur && ps.some((p) => p.id === cur) ? cur : ps.find((p) => !p.archived)?.id ?? null));
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }, []);
+
+  const loadCards = useCallback(async (pid: string) => {
+    try {
+      setCards((await api.recordsList(cardsDir(pid))).map(toCard));
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadProjects();
+  }, [loadProjects]);
+
+  useEffect(() => {
+    if (projectId) void loadCards(projectId);
+    else setCards([]);
+  }, [projectId, loadCards]);
+
+  useEffect(() => {
+    if (!jump) return;
+    if (jump.kind === "card") {
+      const [pid, cid] = jump.key.split("/");
+      setProjectId(pid);
+      setOpenCard(cid);
+    } else if (jump.kind === "project") {
+      setProjectId(jump.key);
+    }
+  }, [jump]);
+
+  // Synced changes from the other computer.
+  useEffect(() => {
+    let un: (() => void) | undefined;
+    let disposed = false;
+    let timer: number | undefined;
+    api
+      .onVaultChanged((paths) => {
+        if (!paths.some((p) => p.startsWith("projects/"))) return;
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          void loadProjects();
+          if (projectId && !dragRef.current) void loadCards(projectId);
+        }, 400);
+      })
+      .then((u) => (disposed ? u() : (un = u)));
+    return () => {
+      disposed = true;
+      un?.();
+    };
+  }, [projectId, loadProjects, loadCards]);
+
+  const saveProject = async (p: Project) => {
+    setProjects((ps) => ps.map((x) => (x.id === p.id ? p : x)));
+    try {
+      await api.projectSave(p);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const createProject = async (name: string) => {
+    setNewProject(null);
+    if (!name.trim()) return;
+    const p: Project = {
+      id: newId("pr"),
+      name: name.trim(),
+      color: PROJECT_COLORS[projects.length % PROJECT_COLORS.length],
+      description: "",
+      columns: [
+        { id: "todo", name: t("proj.col.todo") },
+        { id: "doing", name: t("proj.col.doing") },
+        { id: "done", name: t("proj.col.done") },
+      ],
+      createdAt: new Date().toISOString(),
+    };
+    try {
+      await api.projectSave(p);
+      setProjects((ps) => [...ps, p]);
+      setProjectId(p.id);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const deleteProject = async () => {
+    if (!project) return;
+    setMenu(false);
+    if (!(await api.confirm(t("proj.deleteConfirm", { name: project.name })))) return;
+    try {
+      await api.projectDelete(project.id);
+      setProjectId(null);
+      await loadProjects();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const saveCard = useCallback(
+    async (c: Card) => {
+      if (!projectId) return;
+      setCards((cs) => (cs.some((x) => x.id === c.id) ? cs.map((x) => (x.id === c.id ? c : x)) : [...cs, c]));
+      try {
+        await api.recordSave(cardsDir(projectId), fromCard(c));
+      } catch (e) {
+        setError(errorText(e));
+      }
+    },
+    [projectId],
+  );
+
+  const deleteCard = async (c: Card) => {
+    if (!projectId) return;
+    setCards((cs) => cs.filter((x) => x.id !== c.id));
+    setOpenCard(null);
+    try {
+      await api.recordDelete(cardsDir(projectId), c.id);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const byColumn = useMemo(() => {
+    const m = new Map<string, Card[]>();
+    project?.columns.forEach((c) => m.set(c.id, []));
+    const firstCol = project?.columns[0]?.id ?? "todo";
+    for (const c of cards) {
+      const col = m.has(c.column) ? c.column : firstCol;
+      if (!m.has(col)) m.set(col, []);
+      m.get(col)!.push(c);
+    }
+    m.forEach((list) => list.sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt)));
+    return m;
+  }, [cards, project]);
+
+  const addCard = async (col: string, title: string) => {
+    setAdding(null);
+    if (!title.trim()) return;
+    const list = byColumn.get(col) ?? [];
+    const now = new Date().toISOString();
+    await saveCard({
+      id: newId("c"),
+      title: title.trim(),
+      column: col,
+      order: (list[list.length - 1]?.order ?? 0) + 1000,
+      due: "",
+      labels: [],
+      papers: [],
+      createdAt: now,
+      updatedAt: now,
+      body: "",
+    });
+  };
+
+  // ---------------------------------------------------------------- columns
+
+  const addColumn = () => {
+    if (!project) return;
+    setMenu(false);
+    const id = newId("col");
+    void saveProject({ ...project, columns: [...project.columns, { id, name: t("proj.newColumn") }] });
+    setEditingCol({ id, name: t("proj.newColumn") });
+  };
+
+  const renameColumn = (id: string, name: string) => {
+    setEditingCol(null);
+    if (!project || !name.trim()) return;
+    void saveProject({ ...project, columns: project.columns.map((c) => (c.id === id ? { ...c, name: name.trim() } : c)) });
+  };
+
+  const removeColumn = async (id: string) => {
+    if (!project) return;
+    if ((byColumn.get(id) ?? []).length) {
+      setError(t("proj.columnNotEmpty"));
+      return;
+    }
+    await saveProject({ ...project, columns: project.columns.filter((c) => c.id !== id) });
+  };
+
+  // ---------------------------------------------------------------- drag & drop (pointer based)
+
+  const onCardPointerDown = (e: ReactPointerEvent<HTMLDivElement>, card: Card) => {
+    if (e.button !== 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const d: Drag = {
+      card,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      x: e.clientX,
+      y: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      width: rect.width,
+      height: rect.height,
+      active: false,
+      overCol: card.column,
+      overIndex: -1,
+    };
+    dragRef.current = d;
+  };
+
+  useEffect(() => {
+    const hitTest = (x: number, y: number, dragged: Card) => {
+      for (const [colId, el] of colRefs.current) {
+        const r = el.getBoundingClientRect();
+        if (x >= r.left && x <= r.right && y >= r.top - 40 && y <= r.bottom + 40) {
+          const cardEls = Array.from(el.querySelectorAll<HTMLElement>("[data-card-id]")).filter((c) => c.dataset.cardId !== dragged.id);
+          let index = cardEls.length;
+          for (let i = 0; i < cardEls.length; i++) {
+            const cr = cardEls[i].getBoundingClientRect();
+            if (y < cr.top + cr.height / 2) {
+              index = i;
+              break;
+            }
+          }
+          return { col: colId, index };
+        }
+      }
+      return { col: null, index: -1 };
+    };
+    const onMove = (e: PointerEvent) => {
+      const d = dragRef.current;
+      if (!d || e.pointerId !== d.pointerId) return;
+      if (!d.active && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 5) return;
+      const hit = hitTest(e.clientX, e.clientY, d.card);
+      const next = { ...d, active: true, x: e.clientX, y: e.clientY, overCol: hit.col, overIndex: hit.index };
+      dragRef.current = next;
+      setDrag(next);
+    };
+    const onUp = (e: PointerEvent) => {
+      const d = dragRef.current;
+      if (!d || e.pointerId !== d.pointerId) return;
+      dragRef.current = null;
+      setDrag(null);
+      if (!d.active) {
+        setOpenCard(d.card.id);
+        return;
+      }
+      if (!d.overCol) return;
+      const list = (byColumn.get(d.overCol) ?? []).filter((c) => c.id !== d.card.id);
+      const idx = Math.max(0, Math.min(d.overIndex < 0 ? list.length : d.overIndex, list.length));
+      const prev = list[idx - 1];
+      const next = list[idx];
+      const order = prev && next ? (prev.order + next.order) / 2 : next ? next.order - 1000 : prev ? prev.order + 1000 : 1000;
+      if (d.overCol === d.card.column && order === d.card.order) return;
+      void saveCard({ ...d.card, column: d.overCol, order });
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  }, [byColumn, saveCard]);
+
+  const openCardObj = cards.find((c) => c.id === openCard) ?? null;
+
+  return (
+    <div className={`projects ${drag?.active ? "dragging" : ""}`}>
+      <aside className="lib-side">
+        <div className="side-top" data-tauri-drag-region />
+        <div className="lib-side-head">
+          <span>{t("nav.projects")}</span>
+          <button className="icon-btn" title={t("proj.new")} onClick={() => setNewProject("")}>
+            <Plus size={15} />
+          </button>
+        </div>
+        <div className="lib-side-section">
+          {projects
+            .filter((p) => !p.archived)
+            .map((p) => (
+              <button key={p.id} className={`lib-group ${p.id === projectId ? "active" : ""}`} onClick={() => setProjectId(p.id)}>
+                <i className="acct-dot" style={{ background: p.color }} />
+                <span>{p.name}</span>
+              </button>
+            ))}
+          {newProject !== null && (
+            <input
+              className="lib-inline-input"
+              autoFocus
+              placeholder={t("proj.name")}
+              value={newProject}
+              onChange={(e) => setNewProject(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void createProject(newProject);
+                if (e.key === "Escape") setNewProject(null);
+              }}
+              onBlur={() => void createProject(newProject)}
+            />
+          )}
+          {projects.length === 0 && newProject === null && <div className="muted small pad">{t("proj.none")}</div>}
+        </div>
+        {projects.some((p) => p.archived) && (
+          <>
+            <div className="lib-side-head">
+              <span>{t("proj.archived")}</span>
+            </div>
+            <div className="lib-side-section">
+              {projects
+                .filter((p) => p.archived)
+                .map((p) => (
+                  <button key={p.id} className={`lib-group muted ${p.id === projectId ? "active" : ""}`} onClick={() => setProjectId(p.id)}>
+                    <i className="acct-dot" style={{ background: p.color }} />
+                    <span>{p.name}</span>
+                  </button>
+                ))}
+            </div>
+          </>
+        )}
+      </aside>
+
+      <section className="board-main">
+        {!project ? (
+          <div className="empty-state">
+            <div className="empty-icon">🗂️</div>
+            <h2>{t("proj.emptyTitle")}</h2>
+            <p className="muted">{t("proj.emptyDesc")}</p>
+            <button className="btn primary" onClick={() => setNewProject("")}>
+              <Plus size={15} /> {t("proj.new")}
+            </button>
+          </div>
+        ) : (
+          <>
+            <header className="board-head" data-tauri-drag-region>
+              <i className="proj-color" style={{ background: project.color }} />
+              <input
+                key={`n-${project.id}`}
+                className="board-title"
+                defaultValue={project.name}
+                onBlur={(e) => e.target.value.trim() && e.target.value !== project.name && saveProject({ ...project, name: e.target.value.trim() })}
+              />
+              <input
+                key={`d-${project.id}`}
+                className="board-desc"
+                defaultValue={project.description}
+                placeholder={t("proj.descPlaceholder")}
+                onBlur={(e) => e.target.value !== project.description && saveProject({ ...project, description: e.target.value })}
+              />
+              <span className="spacer" />
+              <button className="btn primary" onClick={() => setAdding({ col: project.columns[0]?.id ?? "todo", title: "" })}>
+                <Plus size={15} /> {t("proj.newCard")}
+              </button>
+              <div className="menu-wrap">
+                <button className="icon-btn" onClick={() => setMenu((m) => !m)}>
+                  <MoreHorizontal size={18} />
+                </button>
+                {menu && (
+                  <div className="menu" onMouseLeave={() => setMenu(false)}>
+                    <button onClick={addColumn}>{t("proj.addColumn")}</button>
+                    <div className="menu-colors">
+                      {PROJECT_COLORS.map((c) => (
+                        <button key={c} style={{ background: c }} onClick={() => saveProject({ ...project, color: c })} />
+                      ))}
+                    </div>
+                    <button onClick={() => (setMenu(false), saveProject({ ...project, archived: !project.archived }))}>
+                      {project.archived ? t("proj.unarchive") : t("proj.archive")}
+                    </button>
+                    <button className="danger" onClick={deleteProject}>
+                      {t("proj.delete")}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </header>
+            {error && (
+              <div className="banner error board-banner">
+                <span>{error}</span>
+                <button className="icon-btn" onClick={() => setError(null)}>
+                  <X size={14} />
+                </button>
+              </div>
+            )}
+            <div className="board">
+              {project.columns.map((col) => {
+                const list = byColumn.get(col.id) ?? [];
+                const showPlaceholder = drag?.active && drag.overCol === col.id;
+                const visibleCards = list.filter((c) => !(drag?.active && c.id === drag.card.id));
+                const phIndex = showPlaceholder ? Math.min(drag!.overIndex < 0 ? visibleCards.length : drag!.overIndex, visibleCards.length) : -1;
+                return (
+                  <div key={col.id} className={`column ${showPlaceholder ? "over" : ""}`}>
+                    <div className="column-head">
+                      {editingCol?.id === col.id ? (
+                        <input
+                          autoFocus
+                          className="lib-inline-input"
+                          value={editingCol.name}
+                          onChange={(e) => setEditingCol({ id: col.id, name: e.target.value })}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") renameColumn(col.id, editingCol.name);
+                            if (e.key === "Escape") setEditingCol(null);
+                          }}
+                          onBlur={() => renameColumn(col.id, editingCol.name)}
+                        />
+                      ) : (
+                        <span className="column-name" onDoubleClick={() => setEditingCol({ id: col.id, name: col.name })} title={t("proj.renameHint")}>
+                          {col.name}
+                        </span>
+                      )}
+                      <em>{list.length}</em>
+                      <span className="spacer" />
+                      <button className="mini" title={t("proj.addCard")} onClick={() => setAdding({ col: col.id, title: "" })}>
+                        <Plus size={14} />
+                      </button>
+                      {list.length === 0 && project.columns.length > 1 && (
+                        <button className="mini" title={t("proj.deleteColumn")} onClick={() => removeColumn(col.id)}>
+                          <Trash2 size={13} />
+                        </button>
+                      )}
+                    </div>
+                    <div
+                      className="column-cards"
+                      ref={(el) => {
+                        if (el) colRefs.current.set(col.id, el);
+                        else colRefs.current.delete(col.id);
+                      }}
+                    >
+                      {visibleCards.map((c, i) => (
+                        <div key={c.id} className="card-slot">
+                          {i === phIndex && <div className="card-placeholder" style={{ height: drag!.height }} />}
+                          <CardTile card={c} onPointerDown={(e) => onCardPointerDown(e, c)} />
+                        </div>
+                      ))}
+                      {phIndex === visibleCards.length && <div className="card-placeholder" style={{ height: drag!.height }} />}
+                      {adding?.col === col.id ? (
+                        <textarea
+                          autoFocus
+                          className="card-new"
+                          placeholder={t("proj.cardTitlePlaceholder")}
+                          value={adding.title}
+                          onChange={(e) => setAdding({ col: col.id, title: e.target.value })}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && !e.shiftKey) {
+                              e.preventDefault();
+                              void addCard(col.id, adding.title);
+                            }
+                            if (e.key === "Escape") setAdding(null);
+                          }}
+                          onBlur={() => void addCard(col.id, adding.title)}
+                        />
+                      ) : (
+                        <button className="column-add" onClick={() => setAdding({ col: col.id, title: "" })}>
+                          <Plus size={13} /> {t("proj.addCard")}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+              <button className="column column-new" onClick={addColumn}>
+                <Plus size={16} /> {t("proj.addColumn")}
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+
+      {drag?.active && (
+        <div className="card-ghost" style={{ left: drag.x - drag.offsetX, top: drag.y - drag.offsetY, width: drag.width }}>
+          <CardTile card={drag.card} />
+        </div>
+      )}
+
+      {openCardObj && project && (
+        <CardModal
+          card={openCardObj}
+          project={project}
+          info={info}
+          onChange={saveCard}
+          onDelete={() => deleteCard(openCardObj)}
+          onClose={() => setOpenCard(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function CardTile({ card, onPointerDown }: { card: Card; onPointerDown?: (e: ReactPointerEvent<HTMLDivElement>) => void }) {
+  const { fmt } = useI18n();
+  const days = card.due ? daysUntil(card.due) : null;
+  return (
+    <div className="card-tile" data-card-id={card.id} onPointerDown={onPointerDown}>
+      <div className="card-title">{card.title}</div>
+      {(card.due || card.labels.length > 0 || card.papers.length > 0 || card.source || card.body.trim()) && (
+        <div className="card-meta">
+          {card.due && days !== null && (
+            <span className={`due ${days < 0 ? "overdue" : days <= 2 ? "soon" : ""}`}>
+              <CalendarClock size={11} /> {fmt.monthDay(new Date(`${card.due}T00:00`))}
+            </span>
+          )}
+          {card.labels.map((l) => (
+            <span key={l} className="label">
+              {l}
+            </span>
+          ))}
+          {card.papers.length > 0 && (
+            <span className="icon-count">
+              <BookOpen size={11} /> {card.papers.length}
+            </span>
+          )}
+          {card.source && <Mail size={11} className="muted" />}
+        </div>
+      )}
+    </div>
+  );
+}

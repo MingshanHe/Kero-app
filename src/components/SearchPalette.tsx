@@ -10,6 +10,9 @@ const KIND_LABEL: Record<SearchHit["kind"], TKey> = {
   paper: "kind.paper",
   "paper-notes": "kind.paperNotes",
   "paper-annotations": "kind.paperHighlights",
+  project: "kind.project",
+  card: "kind.card",
+  submission: "kind.submission",
 };
 
 interface Props {
@@ -100,7 +103,7 @@ export function SearchPalette({ onClose, onPick }: Props) {
               onClick={() => onPick(h)}
             >
               <div className="hit-head">
-                <span className={`tag ${h.kind.startsWith("paper") ? "paper" : h.kind}`}>{t(KIND_LABEL[h.kind] ?? "kind.journal")}</span>
+                <span className={`tag ${h.kind.startsWith("paper") ? "paper" : h.kind === "project" ? "card" : h.kind}`}>{t(KIND_LABEL[h.kind] ?? "kind.journal")}</span>
                 <span className="hit-key">{h.title || h.key}</span>
               </div>
               <div className="hit-snippet">

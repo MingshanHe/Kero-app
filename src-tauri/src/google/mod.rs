@@ -1,6 +1,7 @@
 //! Google accounts (desktop OAuth with loopback redirect + PKCE) and
 //! Google Calendar access. Refresh tokens are kept in the OS keychain.
 
+pub mod gmail;
 mod oauth;
 
 use crate::commands::{to_err, AppInfo, CmdResult};
@@ -103,6 +104,13 @@ async fn add_account(app: &AppHandle, state: &AppState) -> Result<AppInfo> {
             name: user.name.clone(),
             picture: user.picture.clone(),
             color,
+            scopes: tok
+                .scope
+                .as_deref()
+                .unwrap_or("")
+                .split_whitespace()
+                .map(|s| s.to_string())
+                .collect(),
         });
     })?;
     Ok(AppInfo::from_config(&cfg))

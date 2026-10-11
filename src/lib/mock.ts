@@ -2,7 +2,8 @@
 // without Tauri). Lets the interface be developed and previewed quickly.
 import { addDays, format, startOfDay } from "date-fns";
 import type { Api } from "./api";
-import type { AppInfo, CalEvent, CalendarInfo, PaperMeta, SearchHit } from "./types";
+import type { AppInfo, CalEvent, CalendarInfo, MailMessage, PaperMeta, Project, RecordFile, SearchHit, ThreadSummary } from "./types";
+import { GMAIL_SCOPE } from "./types";
 import { SAMPLE_PDF_BASE64 } from "./samplePdf";
 
 const today = startOfDay(new Date());
@@ -24,8 +25,8 @@ let info: AppInfo = {
   hasGoogleClient: true,
   googleClientId: "1234567890-demo.apps.googleusercontent.com",
   accounts: [
-    { email: "hemingshan1999@gmail.com", name: "Mingshan", color: "#4f7cff" },
-    { email: "mingshan@lab.example.ac.jp", name: "Lab", color: "#2fa36b" },
+    { email: "hemingshan1999@gmail.com", name: "Mingshan", color: "#4f7cff", scopes: [GMAIL_SCOPE] },
+    { email: "mingshan@lab.example.ac.jp", name: "Lab", color: "#2fa36b", scopes: [GMAIL_SCOPE] },
   ],
   hiddenCalendars: [],
   ui: null,
@@ -101,6 +102,68 @@ const annotations = new Map<string, string>([
   ],
 ]);
 const notes = new Map<string, string>([["p-20261011-a1b2c3d4", "# 阅读笔记\n\n- clipped surrogate objective\n"]]);
+
+const now = Date.now();
+let threads: ThreadSummary[] = [
+  { account: "mingshan@lab.example.ac.jp", id: "t1", subject: "Re: 下周组会安排", from: "田中 先生", fromEmail: "tanaka@lab.example.ac.jp",
+    snippet: "何さん、来週のゼミは水曜日 10:00 からに変更します。発表資料を前日までに共有してください。", date: now - 35 * 60e3,
+    unread: true, starred: false, count: 3, labels: ["INBOX", "UNREAD"], hasAttachment: false },
+  { account: "hemingshan1999@gmail.com", id: "t2", subject: "[IROS 2027] Submission #1432 received", from: "IROS 2027 PaperCept",
+    fromEmail: "noreply@papercept.net", snippet: "Thank you for submitting your paper 'Learning Diverse and Stable Grasps' to IROS 2027.",
+    date: now - 3 * 3600e3, unread: false, starred: true, count: 1, labels: ["INBOX", "STARRED"], hasAttachment: true },
+  { account: "hemingshan1999@gmail.com", id: "t3", subject: "arXiv daily: cs.RO new submissions", from: "arXiv",
+    fromEmail: "no-reply@arxiv.org", snippet: "New submissions for Mon, 12 Oct 26 — 48 papers in Robotics", date: now - 26 * 3600e3,
+    unread: true, starred: false, count: 1, labels: ["INBOX", "UNREAD"], hasAttachment: false },
+  { account: "mingshan@lab.example.ac.jp", id: "t4", subject: "实验平台使用申请", from: "Lab Admin", fromEmail: "admin@lab.example.ac.jp",
+    snippet: "Your reservation for the motion-capture room on Oct 14 is confirmed.", date: now - 50 * 3600e3,
+    unread: false, starred: false, count: 2, labels: ["INBOX"], hasAttachment: false },
+];
+const mailMessages: Record<string, MailMessage[]> = {
+  t1: [
+    { id: "m1", threadId: "t1", from: "田中 先生", fromEmail: "tanaka@lab.example.ac.jp", to: "mingshan@lab.example.ac.jp", cc: "",
+      date: now - 2 * 86400e3, subject: "下周组会安排", messageId: "<m1@lab>", references: "", html: null,
+      text: "何さん\n\n来週のゼミについて相談させてください。\n\n田中", attachments: [], unread: false, labels: ["INBOX"] },
+    { id: "m2", threadId: "t1", from: "Mingshan", fromEmail: "mingshan@lab.example.ac.jp", to: "tanaka@lab.example.ac.jp", cc: "",
+      date: now - 86400e3, subject: "Re: 下周组会安排", messageId: "<m2@lab>", references: "<m1@lab>", html: null,
+      text: "田中先生\n\n承知しました。水曜日でも大丈夫です。\n\n何", attachments: [], unread: false, labels: ["SENT"] },
+    { id: "m3", threadId: "t1", from: "田中 先生", fromEmail: "tanaka@lab.example.ac.jp", to: "mingshan@lab.example.ac.jp", cc: "",
+      date: now - 35 * 60e3, subject: "Re: 下周组会安排", messageId: "<m3@lab>", references: "<m1@lab> <m2@lab>",
+      html: "<div style='font-family:sans-serif'><p>何さん、</p><p>来週のゼミは<b>水曜日 10:00</b> からに変更します。発表資料を前日までに共有してください。</p><p>よろしくお願いします。<br>田中</p><img src='https://example.com/track.png' width=1 height=1></div>",
+      text: null, attachments: [], unread: true, labels: ["INBOX", "UNREAD"] },
+  ],
+  t2: [
+    { id: "m4", threadId: "t2", from: "IROS 2027 PaperCept", fromEmail: "noreply@papercept.net", to: "hemingshan1999@gmail.com", cc: "",
+      date: now - 3 * 3600e3, subject: "[IROS 2027] Submission #1432 received", messageId: "<m4@pc>", references: "",
+      html: "<p>Dear Mingshan He,</p><p>Thank you for submitting your paper <i>Learning Diverse and Stable Grasps</i> to IROS 2027. Your submission number is <b>1432</b>.</p><p><a href='https://ras.papercept.net'>PaperCept</a></p>",
+      text: null, attachments: [{ id: "a1", filename: "receipt.pdf", mimeType: "application/pdf", size: 48213 }], unread: false, labels: ["INBOX", "STARRED"] },
+  ],
+};
+
+const records = new Map<string, RecordFile[]>([
+  ["projects/pr-grasp/cards", [
+    { id: "c-1", meta: { title: "整理 baseline 实验数据", column: "doing", order: 1000, due: "", labels: ["实验"], papers: [], createdAt: new Date().toISOString() }, body: "- 第 3 组数据\n- 画 reward 曲线" },
+    { id: "c-2", meta: { title: "写 Related Work", column: "todo", order: 1000, due: new Date(now + 4 * 86400e3).toISOString().slice(0, 10), labels: ["论文"], papers: ["p-20261011-a1b2c3d4"], createdAt: new Date().toISOString() }, body: "" },
+    { id: "c-3", meta: { title: "和导师确认实验设计", column: "todo", order: 2000, due: "", labels: [], papers: [], createdAt: new Date().toISOString() }, body: "" },
+    { id: "c-4", meta: { title: "搭建仿真环境", column: "done", order: 1000, due: "", labels: ["实验"], papers: [], createdAt: new Date().toISOString() }, body: "" },
+  ]],
+  ["submissions", [
+    { id: "s-iros", meta: { title: "Learning Diverse and Stable Grasps", venue: "IROS 2027", status: "under_review", manuscriptId: "1432",
+      submittedAt: new Date(now - 3 * 86400e3).toISOString().slice(0, 10), deadline: "", decisionAt: "", papers: [], projectId: "pr-grasp",
+      coauthors: ["Taro Tanaka"], history: [{ date: new Date(now - 20 * 86400e3).toISOString().slice(0, 10), status: "drafting", note: "" },
+      { date: new Date(now - 3 * 86400e3).toISOString().slice(0, 10), status: "submitted", note: "" },
+      { date: new Date(now - 2 * 86400e3).toISOString().slice(0, 10), status: "under_review", note: "" }],
+      reviews: [], createdAt: new Date().toISOString() }, body: "投稿系统：PaperCept" },
+    { id: "s-ral", meta: { title: "Sensor-Based Spatial Intelligence for Soft Robots", venue: "IEEE RA-L", status: "major_revision", manuscriptId: "RA-L 26-0815",
+      submittedAt: "2026-07-02", deadline: new Date(now + 9 * 86400e3).toISOString().slice(0, 10), decisionAt: "2026-09-28", papers: [], projectId: "",
+      coauthors: [], history: [{ date: "2026-07-02", status: "submitted", note: "" }, { date: "2026-09-28", status: "major_revision", note: "3 reviewers" }],
+      reviews: [{ id: "r1", reviewer: "R1", comment: "The ablation study is insufficient.", response: "Added Sec. V-C with 3 ablations.", done: true },
+        { id: "r2", reviewer: "R2", comment: "Please compare with recent tactile methods.", response: "", done: false }], createdAt: new Date().toISOString() }, body: "" },
+  ]],
+]);
+let projects: Project[] = [
+  { id: "pr-grasp", name: "抓取稳定性研究", color: "#2a9d6a", description: "IROS 2027 投稿", createdAt: "2026-09-01",
+    columns: [{ id: "todo", name: "待办" }, { id: "doing", name: "进行中" }, { id: "done", name: "完成" }] },
+];
 
 function samplePdf(): ArrayBuffer {
   const bin = atob(SAMPLE_PDF_BASE64);
@@ -213,6 +276,40 @@ export const mockApi: Api = {
   collectionsWrite: async (content) => void (collections = content),
   lookupMetadata: async (query) =>
     delay(blankPaper({ title: "Attention Is All You Need", authors: ["Ashish Vaswani", "Noam Shazeer"], year: 2017, venue: "NeurIPS", doi: query }), 400),
+
+  gmailList: async (input) => {
+    let list = threads.filter((t) => (input.accounts.length ? input.accounts.includes(t.account) : true));
+    if (input.label) list = list.filter((t) => t.labels.includes(input.label!));
+    if (input.query) list = list.filter((t) => (t.subject + t.snippet + t.from).toLowerCase().includes(input.query.toLowerCase()));
+    return delay({ threads: list, nextPageTokens: {}, errors: [] }, 300);
+  },
+  gmailUnreadCounts: async () =>
+    delay(Object.fromEntries(info.accounts.map((a) => [a.email, threads.filter((t) => t.account === a.email && t.unread).length]))),
+  gmailThread: async (_a, id) => delay(mailMessages[id] ?? [{ ...mailMessages.t2[0], id: "x", threadId: id, html: null, text: threads.find((t) => t.id === id)?.snippet ?? "", attachments: [] }], 200),
+  gmailModify: async (_a, id, add, remove) => {
+    threads = threads.map((t) => (t.id === id ? { ...t, labels: [...t.labels.filter((l) => !remove.includes(l)), ...add],
+      unread: add.includes("UNREAD") ? true : remove.includes("UNREAD") ? false : t.unread,
+      starred: add.includes("STARRED") ? true : remove.includes("STARRED") ? false : t.starred } : t));
+  },
+  gmailTrash: async (_a, id) => void (threads = threads.filter((t) => t.id !== id)),
+  gmailSend: async () => delay(undefined, 300),
+  gmailSaveAttachment: async () => {},
+
+  recordsList: async (dir) => delay([...(records.get(dir) ?? [])]),
+  recordSave: async (dir, record) => {
+    const list = records.get(dir) ?? [];
+    records.set(dir, [...list.filter((r) => r.id !== record.id), record]);
+  },
+  recordDelete: async (dir, id) => void records.set(dir, (records.get(dir) ?? []).filter((r) => r.id !== id)),
+  projectsList: async () => delay([...projects]),
+  projectSave: async (p) => void (projects = [...projects.filter((x) => x.id !== p.id), p]),
+  projectDelete: async (id) => void (projects = projects.filter((x) => x.id !== id)),
+  submissionFiles: async (id) => delay(id === "s-ral" ? [{ name: "manuscript_v2.pdf", size: 2400000, modified: new Date().toISOString() }, { name: "response_letter.docx", size: 38000, modified: new Date(now - 86400e3).toISOString() }] : []),
+  submissionAttach: async () => {},
+  submissionOpenFile: async () => {},
+  submissionRemoveFile: async () => {},
+  pickFiles: async () => ["/Users/demo/Downloads/manuscript_v3.pdf"],
+  saveAsDialog: async (_t, name) => `/Users/demo/Downloads/${name}`,
 
   pickFolder: async () => "/Users/demo/Dropbox/Kero-Data",
   pickPdfs: async () => ["/Users/demo/Downloads/sample-paper.pdf"],

@@ -12,6 +12,8 @@ pub struct GoogleAccount {
     pub name: Option<String>,
     pub picture: Option<String>,
     pub color: String,
+    /// OAuth scopes granted for this account.
+    pub scopes: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

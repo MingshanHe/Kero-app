@@ -13,9 +13,9 @@ const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }
   { id: "journal", label: "nav.journal", icon: NotebookPen },
   { id: "calendar", label: "nav.calendar", icon: CalendarDays },
   { id: "library", label: "nav.library", icon: BookOpen },
-  { id: "mail", label: "nav.mail", icon: Mail, badge: "v0.3" },
-  { id: "projects", label: "nav.projects", icon: KanbanSquare, badge: "v0.3" },
-  { id: "submissions", label: "nav.submissions", icon: Send, badge: "v0.3" },
+  { id: "mail", label: "nav.mail", icon: Mail },
+  { id: "projects", label: "nav.projects", icon: KanbanSquare },
+  { id: "submissions", label: "nav.submissions", icon: Send },
 ];
 
 export function Sidebar({ view, onChange, onSearch }: Props) {

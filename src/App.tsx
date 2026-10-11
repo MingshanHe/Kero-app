@@ -9,8 +9,10 @@ import { JournalView } from "./views/JournalView";
 import { CalendarView } from "./views/CalendarView";
 import { SettingsView } from "./views/SettingsView";
 import { WelcomeView } from "./views/WelcomeView";
-import { PlaceholderView } from "./views/PlaceholderView";
 import { LibraryView } from "./views/library/LibraryView";
+import { MailView } from "./views/mail/MailView";
+import { ProjectsView } from "./views/projects/ProjectsView";
+import { SubmissionsView } from "./views/submissions/SubmissionsView";
 
 export default function App() {
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -68,16 +70,29 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         {view === "calendar" && <CalendarView info={info} onInfo={onInfo} onOpenSettings={openSettings} />}
         {view === "library" && <LibraryView jump={jump} />}
         {view === "settings" && <SettingsView info={info} onInfo={onInfo} />}
-        {(view === "mail" || view === "projects" || view === "submissions") && <PlaceholderView view={view} />}
+        {view === "mail" && <MailView info={info} onInfo={onInfo} onOpenSettings={openSettings} />}
+        {view === "projects" && <ProjectsView info={info} jump={jump} />}
+        {view === "submissions" && <SubmissionsView info={info} jump={jump} />}
       </main>
       {searchOpen && (
         <SearchPalette
           onClose={() => setSearchOpen(false)}
           onPick={(hit) => {
             setSearchOpen(false);
-            const isPaper = hit.kind.startsWith("paper");
-            setView(isPaper ? "library" : "journal");
-            setJump({ kind: isPaper ? "paper" : hit.kind === "weekly" ? "weekly" : "journal", key: hit.key, nonce: Date.now() });
+            const nonce = Date.now();
+            if (hit.kind.startsWith("paper")) {
+              setView("library");
+              setJump({ kind: "paper", key: hit.key, nonce });
+            } else if (hit.kind === "card" || hit.kind === "project") {
+              setView("projects");
+              setJump({ kind: hit.kind, key: hit.key, nonce });
+            } else if (hit.kind === "submission") {
+              setView("submissions");
+              setJump({ kind: "submission", key: hit.key, nonce });
+            } else {
+              setView("journal");
+              setJump({ kind: hit.kind === "weekly" ? "weekly" : "journal", key: hit.key, nonce });
+            }
           }}
         />
       )}

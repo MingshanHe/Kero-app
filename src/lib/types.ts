@@ -3,7 +3,10 @@ export interface GoogleAccount {
   name?: string | null;
   picture?: string | null;
   color: string;
+  scopes?: string[];
 }
+
+export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.modify";
 
 export interface AppInfo {
   dataDir: string | null;
@@ -53,7 +56,7 @@ export interface NewEvent {
 }
 
 export interface SearchHit {
-  kind: "journal" | "weekly" | "paper" | "paper-notes" | "paper-annotations";
+  kind: "journal" | "weekly" | "paper" | "paper-notes" | "paper-annotations" | "project" | "card" | "submission";
   key: string;
   title: string;
   path: string;
@@ -74,7 +77,7 @@ export interface DayDoc {
 export type ViewId = "journal" | "calendar" | "library" | "mail" | "projects" | "submissions" | "settings";
 
 export interface JumpTarget {
-  kind: "journal" | "weekly" | "paper";
+  kind: "journal" | "weekly" | "paper" | "project" | "card" | "submission";
   key: string;
   nonce: number;
 }
@@ -138,4 +141,163 @@ export interface Highlight {
 
 export interface Annotations {
   highlights: Highlight[];
+}
+
+// ---------------------------------------------------------------- mail
+
+export interface ThreadSummary {
+  account: string;
+  id: string;
+  subject: string;
+  from: string;
+  fromEmail: string;
+  snippet: string;
+  date: number;
+  unread: boolean;
+  starred: boolean;
+  count: number;
+  labels: string[];
+  hasAttachment: boolean;
+}
+
+export interface MailListInput {
+  accounts: string[];
+  label: string | null;
+  query: string;
+  pageTokens: Record<string, string>;
+}
+
+export interface MailListOutput {
+  threads: ThreadSummary[];
+  nextPageTokens: Record<string, string>;
+  errors: string[];
+}
+
+export interface MailAttachment {
+  id: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+}
+
+export interface MailMessage {
+  id: string;
+  threadId: string;
+  from: string;
+  fromEmail: string;
+  to: string;
+  cc: string;
+  date: number;
+  subject: string;
+  messageId: string;
+  references: string;
+  html: string | null;
+  text: string | null;
+  attachments: MailAttachment[];
+  unread: boolean;
+  labels: string[];
+}
+
+export interface SendInput {
+  account: string;
+  to: string;
+  cc: string;
+  subject: string;
+  body: string;
+  threadId?: string;
+  inReplyTo?: string;
+  references?: string;
+}
+
+// ---------------------------------------------------------------- records
+
+export interface RecordFile {
+  id: string;
+  meta: Record<string, unknown>;
+  body: string;
+}
+
+export interface Column {
+  id: string;
+  name: string;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  color: string;
+  description: string;
+  columns: Column[];
+  createdAt: string;
+  archived?: boolean;
+}
+
+export interface CardSource {
+  type: "mail";
+  account: string;
+  threadId: string;
+  subject: string;
+}
+
+export interface Card {
+  id: string;
+  title: string;
+  column: string;
+  order: number;
+  due: string;
+  labels: string[];
+  papers: string[];
+  createdAt: string;
+  updatedAt: string;
+  source?: CardSource;
+  body: string;
+}
+
+export type SubmissionStatus =
+  | "drafting"
+  | "submitted"
+  | "under_review"
+  | "major_revision"
+  | "minor_revision"
+  | "accepted"
+  | "rejected"
+  | "withdrawn";
+
+export interface HistoryEntry {
+  date: string;
+  status: SubmissionStatus;
+  note: string;
+}
+
+export interface ReviewItem {
+  id: string;
+  reviewer: string;
+  comment: string;
+  response: string;
+  done: boolean;
+}
+
+export interface Submission {
+  id: string;
+  title: string;
+  venue: string;
+  status: SubmissionStatus;
+  manuscriptId: string;
+  submittedAt: string;
+  deadline: string;
+  decisionAt: string;
+  papers: string[];
+  projectId: string;
+  coauthors: string[];
+  history: HistoryEntry[];
+  reviews: ReviewItem[];
+  createdAt: string;
+  updatedAt: string;
+  body: string;
+}
+
+export interface FileEntry {
+  name: string;
+  size: number;
+  modified: string;
 }

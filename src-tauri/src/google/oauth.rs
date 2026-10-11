@@ -20,8 +20,9 @@ const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 const REVOKE_URL: &str = "https://oauth2.googleapis.com/revoke";
 const USERINFO_URL: &str = "https://openidconnect.googleapis.com/v1/userinfo";
-/// Calendar now; Gmail scopes get added in v0.3.
-const SCOPES: &str = "openid email profile https://www.googleapis.com/auth/calendar";
+pub const GMAIL_SCOPE: &str = "https://www.googleapis.com/auth/gmail.modify";
+const SCOPES: &str =
+    "openid email profile https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/gmail.modify";
 const KEYRING_SERVICE: &str = "app.kero.desktop.google";
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(300);
 
@@ -31,6 +32,9 @@ pub struct TokenResponse {
     #[serde(default = "default_expiry")]
     pub expires_in: u64,
     pub refresh_token: Option<String>,
+    /// Space-separated scopes actually granted.
+    #[serde(default)]
+    pub scope: Option<String>,
 }
 
 fn default_expiry() -> u64 {
@@ -80,6 +84,7 @@ pub async fn authorize(
             ("code_challenge_method", "S256"),
             ("state", state.as_str()),
             ("access_type", "offline"),
+            ("include_granted_scopes", "true"),
             ("prompt", "consent select_account"),
         ],
     )?;

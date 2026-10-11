@@ -44,7 +44,15 @@ pub fn init(root: &Path, lang: &str) -> Result<()> {
     if !root.is_dir() {
         return Err(anyhow!("数据文件夹不存在：{}", root.display()));
     }
-    for d in [JOURNAL_DIR, WEEKLY_DIR, TEMPLATES_DIR, META_DIR, LIBRARY_DIR] {
+    for d in [
+        JOURNAL_DIR,
+        WEEKLY_DIR,
+        TEMPLATES_DIR,
+        META_DIR,
+        LIBRARY_DIR,
+        "projects",
+        "submissions",
+    ] {
         std::fs::create_dir_all(root.join(d))?;
     }
     for kind in ["daily", "weekly"] {
@@ -148,6 +156,12 @@ pub enum DocKind {
     PaperNotes(String),
     /// library/<id>/annotations.json
     PaperAnnotations(String),
+    /// projects/<pid>/project.json (key = pid)
+    Project(String),
+    /// projects/<pid>/cards/<cid>.md (key = "pid/cid")
+    Card(String),
+    /// submissions/<id>.md
+    Submission(String),
 }
 
 impl DocKind {
@@ -159,6 +173,9 @@ impl DocKind {
             DocKind::PaperMeta(_) => "paper",
             DocKind::PaperNotes(_) => "paper-notes",
             DocKind::PaperAnnotations(_) => "paper-annotations",
+            DocKind::Project(_) => "project",
+            DocKind::Card(_) => "card",
+            DocKind::Submission(_) => "submission",
         }
     }
     pub fn key(&self) -> &str {
@@ -168,7 +185,10 @@ impl DocKind {
             | DocKind::JournalConflict(k)
             | DocKind::PaperMeta(k)
             | DocKind::PaperNotes(k)
-            | DocKind::PaperAnnotations(k) => k,
+            | DocKind::PaperAnnotations(k)
+            | DocKind::Project(k)
+            | DocKind::Card(k)
+            | DocKind::Submission(k) => k,
         }
     }
 }
@@ -188,6 +208,25 @@ pub fn classify(rel: &str) -> Option<DocKind> {
             "meta.json" => Some(DocKind::PaperMeta(id)),
             "notes.md" => Some(DocKind::PaperNotes(id)),
             "annotations.json" => Some(DocKind::PaperAnnotations(id)),
+            _ => None,
+        };
+    }
+    if parts.first().copied() == Some("projects") {
+        return match parts.as_slice() {
+            ["projects", pid, "project.json"] if is_paper_id(pid) => Some(DocKind::Project(pid.to_string())),
+            ["projects", pid, "cards", f] if is_paper_id(pid) => f
+                .strip_suffix(".md")
+                .filter(|c| is_paper_id(c))
+                .map(|c| DocKind::Card(format!("{pid}/{c}"))),
+            _ => None,
+        };
+    }
+    if parts.first().copied() == Some("submissions") {
+        return match parts.as_slice() {
+            ["submissions", f] => f
+                .strip_suffix(".md")
+                .filter(|c| is_paper_id(c))
+                .map(|c| DocKind::Submission(c.to_string())),
             _ => None,
         };
     }
@@ -255,6 +294,16 @@ mod tests {
         );
         assert_eq!(classify("library/p-1/paper.pdf"), None);
         assert_eq!(classify("library/collections.json"), None);
+        assert_eq!(
+            classify("projects/pr-1/project.json"),
+            Some(DocKind::Project("pr-1".into()))
+        );
+        assert_eq!(
+            classify("projects/pr-1/cards/c-9.md"),
+            Some(DocKind::Card("pr-1/c-9".into()))
+        );
+        assert_eq!(classify("submissions/s-1.md"), Some(DocKind::Submission("s-1".into())));
+        assert_eq!(classify("submissions/s-1/files/draft.md"), None);
     }
 
     #[test]

@@ -1,0 +1,513 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BookOpen, CheckSquare, ExternalLink, FileText, FolderOpen, Paperclip, Plus, Square, Trash2, X } from "lucide-react";
+import { api, errorText, isMac } from "../../lib/api";
+import { daysUntil, fromSubmission, newId, STATUSES, SUBMISSIONS_DIR, today, toSubmission } from "../../lib/records";
+import type { AppInfo, FileEntry, JumpTarget, PaperMeta, Project, ReviewItem, Submission, SubmissionStatus } from "../../lib/types";
+import { useI18n, type TKey } from "../../i18n";
+import { MarkdownEditor } from "../../components/MarkdownEditor";
+import { TagInput } from "../../components/TagInput";
+import { AddToCalendar } from "../../components/AddToCalendar";
+import { PaperPicker } from "../../components/PaperPicker";
+
+export const STATUS_KEY: Record<SubmissionStatus, TKey> = {
+  drafting: "sub.status.drafting",
+  submitted: "sub.status.submitted",
+  under_review: "sub.status.under_review",
+  major_revision: "sub.status.major_revision",
+  minor_revision: "sub.status.minor_revision",
+  accepted: "sub.status.accepted",
+  rejected: "sub.status.rejected",
+  withdrawn: "sub.status.withdrawn",
+};
+
+const ACTIVE: SubmissionStatus[] = ["drafting", "submitted", "under_review", "major_revision", "minor_revision"];
+type Filter = "active" | "all" | SubmissionStatus;
+
+export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarget | null }) {
+  const { t, fmt } = useI18n();
+  const [subs, setSubs] = useState<Submission[]>([]);
+  const [filter, setFilter] = useState<Filter>("active");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [papers, setPapers] = useState<PaperMeta[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+
+  const load = useCallback(async () => {
+    try {
+      setSubs((await api.recordsList(SUBMISSIONS_DIR)).map(toSubmission));
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+    api.libraryList().then(setPapers).catch(() => {});
+    api.projectsList().then(setProjects).catch(() => {});
+  }, [load]);
+
+  useEffect(() => {
+    if (jump?.kind === "submission") {
+      setFilter("all");
+      setSelectedId(jump.key);
+    }
+  }, [jump]);
+
+  const editing = useRef(false);
+  useEffect(() => {
+    let un: (() => void) | undefined;
+    let disposed = false;
+    api
+      .onVaultChanged((paths) => {
+        if (paths.some((p) => p.startsWith("submissions/")) && !editing.current) void load();
+      })
+      .then((u) => (disposed ? u() : (un = u)));
+    return () => {
+      disposed = true;
+      un?.();
+    };
+  }, [load]);
+
+  const save = useCallback(async (s: Submission) => {
+    setSubs((list) => (list.some((x) => x.id === s.id) ? list.map((x) => (x.id === s.id ? s : x)) : [...list, s]));
+    try {
+      await api.recordSave(SUBMISSIONS_DIR, fromSubmission(s));
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }, []);
+
+  const create = async () => {
+    const now = new Date().toISOString();
+    const s: Submission = {
+      id: newId("s"),
+      title: t("sub.untitled"),
+      venue: "",
+      status: "drafting",
+      manuscriptId: "",
+      submittedAt: "",
+      deadline: "",
+      decisionAt: "",
+      papers: [],
+      projectId: "",
+      coauthors: [],
+      history: [{ date: today(), status: "drafting", note: "" }],
+      reviews: [],
+      createdAt: now,
+      updatedAt: now,
+      body: "",
+    };
+    await save(s);
+    setFilter("active");
+    setSelectedId(s.id);
+  };
+
+  const remove = async (s: Submission) => {
+    if (!(await api.confirm(t("sub.deleteConfirm", { title: s.title })))) return;
+    setSelectedId(null);
+    setSubs((list) => list.filter((x) => x.id !== s.id));
+    try {
+      await api.recordDelete(SUBMISSIONS_DIR, s.id);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const counts = useMemo(() => {
+    const m = new Map<string, number>();
+    subs.forEach((s) => m.set(s.status, (m.get(s.status) ?? 0) + 1));
+    return m;
+  }, [subs]);
+
+  const visible = useMemo(() => {
+    const list = subs.filter((s) => (filter === "all" ? true : filter === "active" ? ACTIVE.includes(s.status) : s.status === filter));
+    return list.sort((a, b) => {
+      const da = daysUntil(a.deadline);
+      const db = daysUntil(b.deadline);
+      if (da !== null && db !== null && da >= 0 && db >= 0) return da - db;
+      if (da !== null && da >= 0) return -1;
+      if (db !== null && db >= 0) return 1;
+      return b.updatedAt.localeCompare(a.updatedAt);
+    });
+  }, [subs, filter]);
+
+  const selected = subs.find((s) => s.id === selectedId) ?? null;
+
+  const deadlineLabel = (d: string) => {
+    const n = daysUntil(d);
+    if (n === null) return "";
+    if (n < 0) return t("sub.overdue", { n: -n });
+    if (n === 0) return t("sub.dueToday");
+    return t("sub.dueIn", { n });
+  };
+
+  return (
+    <div className="subs">
+      <section className="subs-main">
+        <header className="lib-toolbar" data-tauri-drag-region>
+          <div className="status-filters">
+            <button className={`chip ${filter === "active" ? "on" : ""}`} onClick={() => setFilter("active")}>
+              {t("sub.filter.active")} <em>{subs.filter((s) => ACTIVE.includes(s.status)).length}</em>
+            </button>
+            {STATUSES.filter((s) => counts.get(s)).map((s) => (
+              <button key={s} className={`chip ${filter === s ? "on" : ""}`} onClick={() => setFilter(s)}>
+                {t(STATUS_KEY[s])} <em>{counts.get(s)}</em>
+              </button>
+            ))}
+            <button className={`chip ${filter === "all" ? "on" : ""}`} onClick={() => setFilter("all")}>
+              {t("sub.filter.all")} <em>{subs.length}</em>
+            </button>
+          </div>
+          <span className="spacer" />
+          <button className="btn primary" onClick={create}>
+            <Plus size={15} /> {t("sub.new")}
+          </button>
+        </header>
+        {error && (
+          <div className="banner error board-banner">
+            <span>{error}</span>
+            <button className="icon-btn" onClick={() => setError(null)}>
+              <X size={14} />
+            </button>
+          </div>
+        )}
+        <div className="lib-content">
+          <div className="lib-table-wrap">
+            {subs.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-icon">📝</div>
+                <h2>{t("sub.emptyTitle")}</h2>
+                <p className="muted">{t("sub.emptyDesc")}</p>
+                <button className="btn primary" onClick={create}>
+                  <Plus size={15} /> {t("sub.new")}
+                </button>
+              </div>
+            ) : (
+              <table className="lib-table">
+                <thead>
+                  <tr>
+                    <th>{t("sub.field.title")}</th>
+                    <th className="c-venue">{t("sub.field.venue")}</th>
+                    <th className="c-status2">{t("lib.field.status")}</th>
+                    <th className="c-deadline">{t("sub.field.deadline")}</th>
+                    <th className="c-added">{t("sub.updated")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visible.map((s) => {
+                    const n = daysUntil(s.deadline);
+                    const pending = s.reviews.filter((r) => !r.done).length;
+                    return (
+                      <tr key={s.id} className={s.id === selectedId ? "selected" : ""} onClick={() => setSelectedId(s.id)}>
+                        <td>
+                          <div className="lib-title">{s.title}</div>
+                          <div className="lib-authors">
+                            {s.manuscriptId && <span>#{s.manuscriptId} · </span>}
+                            {s.reviews.length > 0 && t("sub.reviewProgress", { done: s.reviews.length - pending, total: s.reviews.length })}
+                          </div>
+                        </td>
+                        <td className="c-venue">{s.venue}</td>
+                        <td className="c-status2">
+                          <span className={`sub-pill ${s.status}`}>{t(STATUS_KEY[s.status])}</span>
+                        </td>
+                        <td className="c-deadline">
+                          {s.deadline && (
+                            <span className={`due ${n !== null && n < 0 ? "overdue" : n !== null && n <= 7 ? "soon" : ""}`}>
+                              {fmt.monthDay(new Date(`${s.deadline}T00:00`))} · {deadlineLabel(s.deadline)}
+                            </span>
+                          )}
+                        </td>
+                        <td className="c-added">{s.updatedAt ? fmt.monthDay(new Date(s.updatedAt)) : ""}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+          {selected && (
+            <SubmissionDetail
+              key={selected.id}
+              sub={selected}
+              info={info}
+              papers={papers}
+              projects={projects}
+              onChange={save}
+              onEditing={(v) => (editing.current = v)}
+              onDelete={() => remove(selected)}
+              onClose={() => setSelectedId(null)}
+            />
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function SubmissionDetail({
+  sub,
+  info,
+  papers,
+  projects,
+  onChange,
+  onEditing,
+  onDelete,
+  onClose,
+}: {
+  sub: Submission;
+  info: AppInfo;
+  papers: PaperMeta[];
+  projects: Project[];
+  onChange: (s: Submission) => void;
+  onEditing: (v: boolean) => void;
+  onDelete: () => void;
+  onClose: () => void;
+}) {
+  const { t, fmt } = useI18n();
+  const [draft, setDraft] = useState(sub);
+  const [files, setFiles] = useState<FileEntry[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const latest = useRef(sub);
+  const timer = useRef<number | undefined>(undefined);
+
+  const loadFiles = useCallback(() => {
+    api.submissionFiles(sub.id).then(setFiles).catch(() => setFiles([]));
+  }, [sub.id]);
+  useEffect(loadFiles, [loadFiles]);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      if (JSON.stringify(latest.current) !== JSON.stringify(sub)) onChange(latest.current);
+      onEditing(false);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  const update = (patch: Partial<Submission>, immediate = false) => {
+    const next = { ...latest.current, ...patch };
+    latest.current = next;
+    setDraft(next);
+    onEditing(true);
+    window.clearTimeout(timer.current);
+    const commit = () => {
+      onChange(latest.current);
+      onEditing(false);
+    };
+    if (immediate) commit();
+    else timer.current = window.setTimeout(commit, 600);
+  };
+
+  const setStatus = (status: SubmissionStatus) => {
+    if (status === draft.status) return;
+    const patch: Partial<Submission> = { status, history: [...draft.history, { date: today(), status, note: "" }] };
+    if (status === "submitted" && !draft.submittedAt) patch.submittedAt = today();
+    if (["accepted", "rejected", "major_revision", "minor_revision"].includes(status)) patch.decisionAt = today();
+    update(patch, true);
+  };
+
+  const setReview = (id: string, patch: Partial<ReviewItem>, immediate = false) =>
+    update({ reviews: draft.reviews.map((r) => (r.id === id ? { ...r, ...patch } : r)) }, immediate);
+
+  const attach = async () => {
+    const paths = await api.pickFiles(t("sub.attach"));
+    if (!paths.length) return;
+    try {
+      await api.submissionAttach(sub.id, paths);
+      loadFiles();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const fileAction = async (f: FileEntry, action: "open" | "reveal" | "remove") => {
+    try {
+      if (action === "remove") {
+        if (!(await api.confirm(t("sub.removeFileConfirm", { name: f.name })))) return;
+        await api.submissionRemoveFile(sub.id, f.name);
+        loadFiles();
+      } else {
+        await api.submissionOpenFile(sub.id, f.name, action === "reveal");
+      }
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const linked = draft.papers.map((id) => papers.find((p) => p.id === id)).filter((p): p is PaperMeta => !!p);
+  const done = draft.reviews.filter((r) => r.done).length;
+
+  return (
+    <aside className="sub-detail">
+      <div className="pd-actions">
+        <select className={`sub-status-select ${draft.status}`} value={draft.status} onChange={(e) => setStatus(e.target.value as SubmissionStatus)}>
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {t(STATUS_KEY[s])}
+            </option>
+          ))}
+        </select>
+        <span className="spacer" />
+        <button className="icon-btn danger" title={t("common.delete")} onClick={onDelete}>
+          <Trash2 size={16} />
+        </button>
+        <button className="icon-btn" onClick={onClose}>
+          <X size={16} />
+        </button>
+      </div>
+      {error && <div className="banner error pre">{error}</div>}
+      <textarea className="pd-title" rows={2} value={draft.title} onChange={(e) => update({ title: e.target.value })} />
+
+      <div className="field-row">
+        <label className="field grow">
+          <span>{t("sub.field.venue")}</span>
+          <input value={draft.venue} onChange={(e) => update({ venue: e.target.value })} placeholder="IROS 2027 / IEEE RA-L" />
+        </label>
+        <label className="field grow">
+          <span>{t("sub.field.manuscriptId")}</span>
+          <input value={draft.manuscriptId} onChange={(e) => update({ manuscriptId: e.target.value })} />
+        </label>
+      </div>
+      <div className="field-row">
+        <label className="field grow">
+          <span>{t("sub.field.submittedAt")}</span>
+          <input type="date" value={draft.submittedAt} onChange={(e) => update({ submittedAt: e.target.value }, true)} />
+        </label>
+        <label className="field grow">
+          <span>{t("sub.field.decisionAt")}</span>
+          <input type="date" value={draft.decisionAt} onChange={(e) => update({ decisionAt: e.target.value }, true)} />
+        </label>
+      </div>
+      <div className="field">
+        <span>{t("sub.field.deadline")}</span>
+        <div className="inline-row">
+          <input type="date" value={draft.deadline} onChange={(e) => update({ deadline: e.target.value }, true)} />
+          <AddToCalendar
+            accounts={info.accounts}
+            title={`${t("sub.deadlineEvent")}: ${draft.title}${draft.venue ? ` (${draft.venue})` : ""}`}
+            date={draft.deadline}
+            description="Kero"
+          />
+        </div>
+      </div>
+      <div className="field">
+        <span>{t("sub.field.coauthors")}</span>
+        <TagInput values={draft.coauthors} onChange={(coauthors) => update({ coauthors }, true)} placeholder={t("sub.addCoauthor")} />
+      </div>
+      <div className="field-row">
+        <label className="field grow">
+          <span>{t("nav.projects")}</span>
+          <select value={draft.projectId} onChange={(e) => update({ projectId: e.target.value }, true)}>
+            <option value="">—</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="field">
+        <span>{t("proj.papers")}</span>
+        <div className="linked-papers">
+          {linked.map((p) => (
+            <span key={p.id} className="chip">
+              <BookOpen size={11} /> {p.title || p.id}
+              <button onClick={() => update({ papers: draft.papers.filter((x) => x !== p.id) }, true)}>×</button>
+            </span>
+          ))}
+          <PaperPicker papers={papers} exclude={draft.papers} onPick={(id) => update({ papers: [...draft.papers, id] }, true)} />
+        </div>
+      </div>
+
+      <h3 className="sub-section">{t("sub.timeline")}</h3>
+      <ol className="timeline">
+        {[...draft.history]
+          .map((h, i) => ({ h, i }))
+          .reverse()
+          .map(({ h, i }) => (
+            <li key={i}>
+              <span className={`sub-pill ${h.status}`}>{t(STATUS_KEY[h.status] ?? "sub.status.drafting")}</span>
+              <span className="muted small">{h.date ? fmt.date(new Date(`${h.date}T00:00`)) : ""}</span>
+              <input
+                className="timeline-note"
+                value={h.note}
+                placeholder={t("sub.addNote")}
+                onChange={(e) => update({ history: draft.history.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)) })}
+              />
+            </li>
+          ))}
+      </ol>
+
+      <h3 className="sub-section">
+        {t("sub.reviews")}
+        {draft.reviews.length > 0 && <em className="muted small">{t("sub.reviewProgress", { done, total: draft.reviews.length })}</em>}
+      </h3>
+      {draft.reviews.length > 0 && (
+        <div className="review-progress">
+          <i style={{ width: `${(done / draft.reviews.length) * 100}%` }} />
+        </div>
+      )}
+      <div className="reviews">
+        {draft.reviews.map((r, idx) => (
+          <div key={r.id} className={`review ${r.done ? "done" : ""}`}>
+            <div className="review-head">
+              <button className="icon-btn" onClick={() => setReview(r.id, { done: !r.done }, true)} title={t("sub.markDone")}>
+                {r.done ? <CheckSquare size={16} /> : <Square size={16} />}
+              </button>
+              <input className="review-who" value={r.reviewer} onChange={(e) => setReview(r.id, { reviewer: e.target.value })} placeholder={`R${idx + 1}`} />
+              <span className="spacer" />
+              <button className="icon-btn danger" onClick={() => update({ reviews: draft.reviews.filter((x) => x.id !== r.id) }, true)}>
+                <Trash2 size={14} />
+              </button>
+            </div>
+            <textarea rows={2} value={r.comment} onChange={(e) => setReview(r.id, { comment: e.target.value })} placeholder={t("sub.comment")} />
+            <textarea rows={2} className="response" value={r.response} onChange={(e) => setReview(r.id, { response: e.target.value })} placeholder={t("sub.response")} />
+          </div>
+        ))}
+        <button
+          className="btn small ghost"
+          onClick={() =>
+            update({ reviews: [...draft.reviews, { id: newId("r"), reviewer: `R${draft.reviews.length + 1}`, comment: "", response: "", done: false }] }, true)
+          }
+        >
+          <Plus size={13} /> {t("sub.addReview")}
+        </button>
+      </div>
+
+      <h3 className="sub-section">
+        {t("sub.files")}
+        <button className="btn small ghost" onClick={attach}>
+          <Paperclip size={13} /> {t("sub.attach")}
+        </button>
+      </h3>
+      <div className="files">
+        {files.length === 0 && <div className="muted small">{t("sub.noFiles")}</div>}
+        {files.map((f) => (
+          <div key={f.name} className="file-row">
+            <FileText size={14} className="muted" />
+            <button className="file-name" onClick={() => fileAction(f, "open")} title={t("common.open")}>
+              {f.name}
+            </button>
+            <span className="muted small">{(f.size / 1024 / 1024 >= 1 ? `${(f.size / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(f.size / 1024))} KB`)}</span>
+            <button className="icon-btn" title={t("common.open")} onClick={() => fileAction(f, "open")}>
+              <ExternalLink size={13} />
+            </button>
+            <button className="icon-btn" title={isMac ? t("common.revealMac") : t("common.revealWin")} onClick={() => fileAction(f, "reveal")}>
+              <FolderOpen size={13} />
+            </button>
+            <button className="icon-btn danger" title={t("common.remove")} onClick={() => fileAction(f, "remove")}>
+              <Trash2 size={13} />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <h3 className="sub-section">{t("sub.notes")}</h3>
+      <div className="sub-notes">
+        <MarkdownEditor docKey={sub.id} value={sub.body} onChange={(body) => update({ body })} placeholder={t("sub.notesPlaceholder")} className="compact" />
+      </div>
+    </aside>
+  );
+}

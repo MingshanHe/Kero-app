@@ -4,6 +4,7 @@ mod fsutil;
 mod google;
 mod index;
 mod library;
+mod records;
 mod state;
 mod vault;
 mod watcher;
@@ -69,6 +70,23 @@ pub fn run() {
             library::library_collections_read,
             library::library_collections_write,
             library::lookup_metadata,
+            google::gmail::gmail_list,
+            google::gmail::gmail_unread_counts,
+            google::gmail::gmail_thread,
+            google::gmail::gmail_modify,
+            google::gmail::gmail_trash,
+            google::gmail::gmail_send,
+            google::gmail::gmail_save_attachment,
+            records::records_list,
+            records::record_save,
+            records::record_delete,
+            records::projects_list,
+            records::project_save,
+            records::project_delete,
+            records::submission_files,
+            records::submission_attach,
+            records::submission_open_file,
+            records::submission_remove_file,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Kero");

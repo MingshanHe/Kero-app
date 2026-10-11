@@ -2,6 +2,7 @@
 //! deleting index.db loses nothing — it is rebuilt from the files.
 
 use crate::fsutil::rel_string;
+use crate::records;
 use crate::vault::{classify, DocKind, JOURNAL_DIR, LIBRARY_DIR, WEEKLY_DIR};
 use anyhow::Result;
 use rusqlite::{params, Connection, OptionalExtension};
@@ -10,8 +11,9 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-const SCHEMA_VERSION: &str = "2";
-const SEARCH_KINDS: &str = "('journal', 'weekly', 'paper', 'paper-notes', 'paper-annotations')";
+const SCHEMA_VERSION: &str = "3";
+const SEARCH_KINDS: &str =
+    "('journal', 'weekly', 'paper', 'paper-notes', 'paper-annotations', 'project', 'card', 'submission')";
 
 pub struct Index {
     conn: Connection,
@@ -83,7 +85,13 @@ impl Index {
     pub fn full_scan(&mut self) -> Result<usize> {
         let mut seen = HashSet::new();
         let mut changed = 0;
-        for dir in [JOURNAL_DIR, WEEKLY_DIR, LIBRARY_DIR] {
+        for dir in [
+            JOURNAL_DIR,
+            WEEKLY_DIR,
+            LIBRARY_DIR,
+            records::PROJECTS_DIR,
+            records::SUBMISSIONS_DIR,
+        ] {
             let base = self.root.join(dir);
             if !base.is_dir() {
                 continue;
@@ -294,6 +302,41 @@ fn extract_text(kind: &DocKind, raw: &str) -> (String, String) {
                 }
             }
             (id.clone(), parts.join("\n"))
+        }
+        DocKind::Project(id) => {
+            let v: serde_json::Value = serde_json::from_str(raw).unwrap_or(serde_json::Value::Null);
+            let name = v.get("name").and_then(|x| x.as_str()).unwrap_or(id).to_string();
+            let desc = v.get("description").and_then(|x| x.as_str()).unwrap_or("");
+            (name.clone(), format!("{name}\n{desc}"))
+        }
+        DocKind::Card(key) | DocKind::Submission(key) => {
+            let (meta, body) = records::parse(raw);
+            let title = meta.get("title").and_then(|x| x.as_str()).unwrap_or(key).to_string();
+            let mut parts = vec![title.clone()];
+            for (k, v) in &meta {
+                if k == "title" {
+                    continue;
+                }
+                match v {
+                    serde_json::Value::String(s) => parts.push(s.clone()),
+                    serde_json::Value::Array(a) => {
+                        for x in a {
+                            if let Some(s) = x.as_str() {
+                                parts.push(s.to_string());
+                            } else if x.is_object() {
+                                for (_, y) in x.as_object().into_iter().flatten() {
+                                    if let Some(s) = y.as_str() {
+                                        parts.push(s.to_string());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            parts.push(body);
+            (title, parts.join("\n"))
         }
         other => (other.key().to_string(), raw.to_string()),
     }
