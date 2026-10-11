@@ -194,30 +194,28 @@ kbd { font: 500 0.85em/1 var(--mono); border: 1px solid var(--line); border-bott
 .tree .c { color: var(--muted); }
 .tree .f { color: var(--frog-ink); }
 
-/* ---- pricing */
-.pricing { padding-block: clamp(56px, 8vw, 96px); border-top: 1px solid var(--line); }
-.plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 28px; }
-@media (max-width: 760px) { .plans { grid-template-columns: 1fr; } }
-.plan { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; display: flex; flex-direction: column; gap: 12px; }
-.plan.pro { border-color: var(--frog); box-shadow: 0 0 0 1px var(--frog), var(--shadow); }
-.plan h3 { font: 700 22px/1.2 var(--display); margin: 0; }
-.price { font: 800 34px/1 var(--display); }
-.price small { font: 400 14px/1.4 var(--body); color: var(--muted); display: block; margin-top: 6px; }
-.plan ul { list-style: none; padding: 0; margin: 4px 0 8px; display: grid; gap: 8px; }
-.plan li { padding-left: 22px; position: relative; }
-.plan li::before { content: "+"; position: absolute; left: 2px; color: var(--frog-ink); font-weight: 600; }
-.plan .btn { align-self: flex-start; margin-top: auto; }
-.stores { margin-top: 18px; color: var(--muted); font-size: 14px; }
-.seats { display: inline-flex; gap: 6px; align-items: center; font: 500 12px/1 var(--mono); color: var(--frog-ink); background: var(--frog-soft); padding: 6px 10px; border-radius: 999px; align-self: flex-start; }
-
-/* ---- download */
-.download { padding-block: clamp(56px, 8vw, 96px); border-top: 1px solid var(--line); }
-.dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 28px; }
-@media (max-width: 760px) { .dl { grid-template-columns: 1fr; } }
-.dl .card { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; display: grid; gap: 10px; }
-.dl h3 { font: 700 20px/1.2 var(--display); margin: 0; }
-.dl p { margin: 0; color: var(--muted); font-size: 14px; }
-.dl code { font: 400 12.5px/1.5 var(--mono); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; word-break: break-all; }
+/* ---- get Kero */
+.buy { padding-block: clamp(56px, 8vw, 96px); border-top: 1px solid var(--line); }
+.anchor { display: block; position: relative; top: -80px; }
+.buy-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 18px; margin-top: 28px; align-items: start; }
+@media (max-width: 860px) { .buy-grid { grid-template-columns: 1fr; } }
+.buy-card { background: var(--sheet); border: 1px solid var(--frog); box-shadow: 0 0 0 1px var(--frog), var(--shadow); border-radius: var(--radius); padding: 28px; display: grid; gap: 16px; }
+.price { font: 800 52px/1 var(--display); letter-spacing: -0.02em; }
+.price small { font: 400 14px/1.4 var(--body); color: var(--muted); display: block; margin-top: 8px; letter-spacing: 0; }
+.buy-terms { margin: 0; font: 500 14px/1.5 var(--mono); color: var(--frog-ink); }
+.buy-terms span + span::before { content: " · "; color: var(--muted); }
+.buy-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.buy-list li { padding-left: 22px; position: relative; }
+.buy-list li::before { content: "+"; position: absolute; left: 2px; color: var(--frog-ink); font-weight: 600; }
+.buy-links { margin: 0; font-size: 14px; }
+.platforms { display: grid; gap: 12px; }
+.platform { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.platform h3 { font: 700 20px/1.2 var(--display); margin: 0 0 4px; }
+.platform p { margin: 0; color: var(--muted); font-size: 14px; }
+.dl-pair { display: flex; align-items: center; gap: 12px; }
+.dl-msi { font: 500 13px/1 var(--mono); }
+.platform-note { margin: 0; color: var(--muted); font-size: 13px; }
+.platform-note code { font: 400 12.5px/1.5 var(--mono); background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
 
 /* ---- faq */
 .faq { padding-block: clamp(56px, 8vw, 96px); border-top: 1px solid var(--line); }
@@ -264,7 +262,7 @@ footer .brand { font-size: 16px; }
         <a class="btn primary" href="#download" data-i18n="hero.cta">Download the free trial</a>
         <a class="btn ghost" href="#features" data-i18n="hero.cta2">See every feature</a>
       </div>
-      <div class="fine"><span data-i18n="hero.f1">14-day free trial</span><span data-i18n="hero.f2">One license, three computers</span><span>macOS 11+</span><span>Windows 10/11</span></div>
+      <div class="fine"><span data-i18n="hero.f1">15-day free trial</span><span data-i18n="hero.f2">One license, three computers</span><span>macOS 11+</span><span>Windows 10/11</span></div>
     </div>
     <div class="window">
       <div class="bar"><i></i><i></i><i></i><code>Kero — Today</code></div>
@@ -500,54 +498,40 @@ footer .brand { font-size: 16px; }
   </div>
 </section>
 
-<section class="pricing" id="pricing">
+<section class="buy" id="download">
   <div class="wrap">
-    <div class="tag"><b>$</b><span data-i18n="nav.pricing">Pricing</span></div>
-    <h2 data-i18n="price.h">Try everything, then keep what you need</h2>
-    <div class="plans">
-      <div class="plan">
-        <h3 data-i18n="price.trial">Free trial</h3>
-        <div class="price"><span data-i18n="price.trialPrice">14 days</span><small data-i18n="price.trialSub">Every feature, no card required</small></div>
-        <ul>
-          <li data-i18n="price.t1">After the trial the core app keeps working: journal, library, calendar, mail, boards and submissions</li>
-          <li data-i18n="price.t2">Your data never leaves your folder</li>
+    <span id="pricing" class="anchor"></span>
+    <div class="tag"><b>↓</b><span data-i18n="buy.tag">Get Kero</span></div>
+    <h2 data-i18n="buy.h">Want Kero?</h2>
+    <div class="buy-grid">
+      <div class="buy-card">
+        <div class="price"><span id="price-amount">$19.99</span><small data-i18n="buy.tax">without tax · one-time purchase</small></div>
+        <p class="buy-terms"><span data-i18n="buy.trial">15-day free trial</span><span data-i18n="buy.devices">up to 3 devices</span></p>
+        <div class="cta">
+          <a class="btn primary" id="buy" href="#download" data-i18n="buy.purchase">Purchase</a>
+          <a class="btn ghost" id="dl-auto" href="#platforms" data-i18n="buy.download">Download</a>
+        </div>
+        <ul class="buy-list">
+          <li data-i18n="buy.l1">Every feature, including the AI assistant, GitHub sync and the desktop overview</li>
+          <li data-i18n="buy.l2">Your license key arrives by email right after payment</li>
+          <li data-i18n="buy.l3">Move the license between computers whenever you like</li>
         </ul>
-        <a class="btn ghost" href="#download" data-i18n="hero.cta">Download the free trial</a>
+        <p class="buy-links"><a id="find-license" href="https://app.lemonsqueezy.com/my-orders" data-i18n="buy.find">Find my license</a></p>
       </div>
-      <div class="plan pro">
-        <span class="seats" data-i18n="price.seats">1 license = 3 computers</span>
-        <h3>Kero Pro</h3>
-        <div class="price"><span id="price-amount" data-i18n="price.tba">Price at launch</span><small data-i18n="price.proSub">One-time license, delivered to your email</small></div>
-        <ul>
-          <li data-i18n="price.p1">AI assistant and drafting</li>
-          <li data-i18n="price.p2">GitHub sync between computers</li>
-          <li data-i18n="price.p3">Desktop overview</li>
-          <li data-i18n="price.p4">ChatGPT / dots connector (remote MCP)</li>
-          <li data-i18n="price.p5">Move the license to a new computer any time</li>
-        </ul>
-        <a class="btn primary" id="buy" href="#pricing" aria-disabled="true" data-i18n="price.buySoon">Available soon</a>
-      </div>
-    </div>
-    <p class="stores" data-i18n="price.stores">Mac App Store and Microsoft Store editions are planned.</p>
-  </div>
-</section>
-
-<section class="download" id="download">
-  <div class="wrap">
-    <div class="tag"><b>↓</b><span data-i18n="nav.download">Download</span></div>
-    <h2 data-i18n="dl.h">Download Kero</h2>
-    <div class="dl">
-      <div class="card">
-        <h3>macOS</h3>
-        <p data-i18n="dl.macReq">Universal (Apple silicon and Intel) · macOS 11 or later · .dmg</p>
-        <p data-i18n-html="dl.macNote">Until the app is notarized, run <code>xattr -cr /Applications/Kero.app</code> once after installing, then open Kero.</p>
-        <a class="btn primary dl-link" href="#download" data-i18n="dl.mac">Download for Mac</a>
-      </div>
-      <div class="card">
-        <h3>Windows</h3>
-        <p data-i18n="dl.winReq">Windows 10 or 11 · installer (.exe) or .msi</p>
-        <p data-i18n="dl.winNote">If SmartScreen appears, choose “More info → Run anyway”.</p>
-        <a class="btn primary dl-link" href="#download" data-i18n="dl.win">Download for Windows</a>
+      <div class="platforms" id="platforms">
+        <div class="platform">
+          <div><h3>macOS</h3><p data-i18n="dl.macReq">Universal (Apple silicon and Intel) · macOS 11 or later</p></div>
+          <a class="btn primary dl-mac" href="#download" data-i18n="dl.dmg">Download .dmg</a>
+        </div>
+        <div class="platform">
+          <div><h3>Windows</h3><p data-i18n="dl.winReq">64-bit · Windows 10 or 11</p></div>
+          <div class="dl-pair">
+            <a class="btn primary dl-win" href="#download" data-i18n="dl.exe">Download installer</a>
+            <a class="dl-msi" href="#download">.msi</a>
+          </div>
+        </div>
+        <p class="platform-note" data-i18n-html="dl.note">macOS: until the app is notarized, run <code>xattr -cr /Applications/Kero.app</code> once after installing. Windows: if SmartScreen appears, choose “More info → Run anyway”.</p>
+        <p class="platform-note" data-i18n="buy.stores">Mac App Store and Microsoft Store editions are planned.</p>
       </div>
     </div>
   </div>
@@ -578,159 +562,280 @@ footer .brand { font-size: 16px; }
 
 <script id="kero-i18n" type="application/json">
 {
-  "zh": {
-    "nav.features": "功能", "nav.pricing": "价格", "nav.download": "下载", "nav.faq": "常见问题",
-    "hero.eyebrow": "为科研人员打造 · macOS 与 Windows",
-    "hero.title": "把一整周的科研，放在<span class=\"marker\">一张桌面</span>上。",
-    "hero.lede": "Kero 把日报周报、文献、日历、邮件、项目看板和投稿放进一个流畅的桌面应用里——全部以普通文件保存在你自己的文件夹中。",
-    "hero.cta": "下载免费试用", "hero.cta2": "查看全部功能",
-    "hero.f1": "14 天免费试用", "hero.f2": "一个许可证可用 3 台电脑",
-    "idx.today": "今天", "idx.journal": "日报与周报", "idx.library": "文献与阅读器", "idx.calendar": "日历", "idx.mail": "邮件",
-    "idx.projects": "项目看板", "idx.submissions": "投稿追踪", "idx.assistant": "AI 助理", "idx.overview": "桌面总览",
-    "idx.sync": "GitHub 同步", "idx.mcp": "ChatGPT · dots · MCP", "idx.local": "本地优先",
-    "today.h": "一页看清今天要做的事",
-    "today.p": "「今天」页把早上需要知道的都放在一起：所有 Google 日历的日程、未读邮件、逾期任务、三周内的投稿截止、在读的论文，以及你昨天写下的计划。点一下就能生成一段简短的 AI 晨报。",
-    "today.l1": "汇总所有 Google 账号的日程", "today.l2": "逾期、今天到期和进行中的任务", "today.l3": "21 天内的投稿截止", "today.l4": "昨天写的「明日计划」，可以直接勾选",
-    "journal.h": "日报和周报，始终属于你",
-    "journal.p": "在类似 OneNote 的编辑器里写，支持标题、待办、表格和代码。每一篇都按日期保存为 Markdown 文件，任何编辑器都能打开，永远不会被锁住。",
-    "journal.l1": "日历上每个写过的日子都有标记", "journal.l2": "日报和周报模板可以自己定义", "journal.l3": "周报页显示这一周的 7 篇日报，AI 可以帮你起草总结",
-    "journal.l4": "用 <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> 全文搜索所有内容",
-    "library.h": "自带阅读器的文献库",
-    "library.p": "拖入 PDF，Kero 会识别 DOI 或 arXiv 编号，自动补全标题、作者和期刊。在应用里直接阅读，五种颜色高亮，笔记就写在原文旁边。",
-    "library.l1": "收藏夹、标签、阅读状态和收藏——选中多篇论文直接拖进收藏夹", "library.l2": "高亮和批注可以一键引用到阅读笔记", "library.l3": "单篇或整个列表导出 BibTeX", "library.l4": "针对正在阅读的论文向 AI 提问",
-    "calendar.h": "所有 Google 日历，并排显示",
-    "calendar.p": "个人、实验室、学校……有几个 Google 账号就登录几个，在周视图或月视图里一起看。在对应的日历里新建日程，任何截止日期一键加到日历。",
-    "calendar.l1": "可以单独开关每一个日历", "calendar.l2": "今天的日程也会显示在日报旁边", "calendar.l3": "登录凭证保存在系统钥匙串中",
-    "mail.h": "一个收件箱，管理所有 Gmail 账号",
-    "mail.p": "跨账号阅读、回复、归档和加星标。邮件在沙盒中显示并默认屏蔽远程图片，日文等各种编码都能正确显示。",
-    "mail.l1": "把邮件转成项目看板上的任务", "mail.l2": "让 AI 按原邮件的语言和语气起草回复", "mail.l3": "从长邮件串里提取所有待办事项", "mail.l4": "支持 Gmail 搜索语法和附件下载",
-    "projects.h": "项目与实验看板",
-    "projects.p": "每个项目一块看板，列可以自定义。卡片带截止日期、标签、关联文献和 Markdown 笔记——每张卡片都是你文件夹里的一个文件。",
-    "projects.l1": "在列之间拖动卡片", "projects.l2": "截止日期一键加到 Google 日历", "projects.l3": "关联任务所需要的论文",
-    "submissions.h": "每一次投稿，跟踪到最终结果",
-    "submissions.p": "写作中、已投稿、审稿中、大修小修、接收：时间线记录每一步。逐条记录审稿意见和你的回复，保存每一版稿件，截止日期倒计时一目了然。",
-    "submissions.l1": "每条审稿意见的回复进度", "submissions.l2": "投稿号、合作者、关联文献和项目", "submissions.l3": "各版本稿件集中保存",
-    "assistant.h": "懂你笔记的 AI 助理",
-    "assistant.p": "填入兼容 OpenAI 的 API Key，按 <kbd>⌘J</kbd>。助理可以搜索你的日报、文献、任务和投稿，在你允许时查看日历和未读邮件，并在你要求时新建任务或写入笔记。",
-    "assistant.l1": "根据你实际做过的事起草日报和周报", "assistant.l2": "每个回答都会显示查看了哪些数据", "assistant.l3": "支持 OpenAI、Azure、OpenRouter 或本地模型", "assistant.l4": "API Key 保存在系统钥匙串中",
-    "overview.h": "把今天放在桌面上",
-    "overview.p": "打开桌面总览，一块半透明的面板会贴在桌面上、所有窗口之下：带倒计时的今天日程、可以直接勾选的任务、投稿截止、写一句就追加到日报的速记框、未读邮件和在读论文。",
-    "overview.l1": "面板可以拖动、调大小、折叠", "overview.l2": "贴在桌面、普通窗口或始终置顶", "overview.l3": "毛玻璃背景，不透明度可调", "overview.l4": "在菜单栏或托盘中常驻",
-    "sync.h": "两台电脑，一个文件夹，完整历史",
-    "sync.p": "把 Kero 连接到一个 GitHub 私有仓库，数据文件夹就会双向同步：自动备份，每次修改都有记录，不再需要网盘。两台电脑改了同一个文件时，Kero 会保留两份，日报的冲突可以直接在应用里合并。",
-    "sync.l1": "启动时、修改后不久以及定时自动同步", "sync.l2": "删除的文件先进回收站，不会直接删掉", "sync.l3": "不需要安装 git",
-    "mcp.h": "向你已经在用的 AI 工具开放",
-    "mcp.p": "Kero 支持 Model Context Protocol。Claude Desktop 和 Codex 可以在本机直接使用；ChatGPT 和 OpenAI dots 可以通过安全隧道访问，或者读取你同步到 GitHub 的仓库——Kero 会为它们写好 AGENTS.md 说明。",
-    "mcp.l1": "默认只读，写入需要你手动打开", "mcp.l2": "Claude Desktop 和 Codex 的配置可直接复制", "mcp.l3": "连接器地址带有密钥，随时可以更换",
-    "local.h": "本地优先",
-    "local.p": "Kero 的所有内容都以普通 Markdown 和 JSON 保存在你选择的文件夹里。可以自己备份、搜索，用别的编辑器打开——有没有 Kero 都能读。",
-    "local.l1": "搜索索引保存在每台电脑上，不会上传到云端", "local.l2": "密码和令牌保存在 macOS 钥匙串或 Windows 凭据管理器中", "local.l3": "不需要 Kero 账号，没有任何统计上报", "local.l4": "English、简体中文、日本語，五种主题，强调色随你选",
-    "tree.journal": "# 日报", "tree.weekly": "# 周报", "tree.meta": "# 标题、作者、DOI", "tree.ann": "# 高亮", "tree.agents": "# 给 AI 的说明",
-    "price.h": "先完整试用，再决定需要什么",
-    "price.trial": "免费试用", "price.trialPrice": "14 天", "price.trialSub": "全部功能，无需绑卡",
-    "price.t1": "试用结束后核心功能照常可用：日报、文献、日历、邮件、看板和投稿", "price.t2": "你的数据始终留在你自己的文件夹里",
-    "price.seats": "1 个许可证 = 3 台电脑", "price.tba": "价格即将公布", "price.proSub": "一次性购买，许可证发送到你的邮箱",
-    "price.p1": "AI 助理与一键起草", "price.p2": "多台电脑间的 GitHub 同步", "price.p3": "桌面总览", "price.p4": "ChatGPT / dots 连接（远程 MCP）", "price.p5": "随时把许可证转到新电脑",
-    "price.buySoon": "即将开售", "price.buy": "购买许可证",
-    "price.stores": "Mac App Store 和 Microsoft Store 版本正在计划中。",
-    "dl.h": "下载 Kero",
-    "dl.macReq": "通用版（Apple 芯片和 Intel）· macOS 11 及以上 · .dmg",
-    "dl.macNote": "在完成 Apple 公证之前，安装后请先在终端执行一次 <code>xattr -cr /Applications/Kero.app</code>，再打开 Kero。",
-    "dl.mac": "下载 Mac 版",
-    "dl.winReq": "Windows 10 或 11 · 安装程序（.exe）或 .msi",
-    "dl.winNote": "如果出现 SmartScreen 提示，请选择「更多信息 → 仍要运行」。",
-    "dl.win": "下载 Windows 版",
-    "faq.h": "常见问题",
-    "faq.q1": "我的数据保存在哪里？", "faq.a1": "保存在你选择的文件夹里，都是普通的 Markdown 和 JSON 文件。Kero 会在每台电脑上、这个文件夹之外建立搜索索引。邮件和日历仍在你的 Google 账号中，查看时才读取。",
-    "faq.q2": "可以在两台电脑上使用吗？", "faq.a2": "可以。用内置的 GitHub 同步或任何网盘同步数据文件夹，两台电脑选择同一个文件夹即可。一个许可证最多可以激活 3 台电脑。",
-    "faq.q3": "试用结束后会怎样？", "faq.a3": "日报、文献、日历、邮件、看板和投稿照常可用；AI 助理、GitHub 同步、桌面总览和远程 MCP 需要许可证。不会删除或锁住任何数据。",
-    "faq.q4": "怎么把许可证转到新电脑？", "faq.a4": "在旧电脑上打开「设置 → 许可证」，选择「在本机停用」，然后在新电脑上输入许可证。许可证在你的购买邮件里。",
-    "faq.q5": "AI 要另外付费吗？", "faq.a5": "Kero 使用你自己在 OpenAI 或其他兼容服务商的 API Key，按实际用量直接付给服务商，不经过任何 Kero 服务器。",
-    "faq.q6": "可以离线使用吗？", "faq.a6": "可以。笔记、文献和看板都是本地文件。邮件、日历、AI 和同步需要联网，许可证大约每周联网验证一次即可。",
-    "foot.tag": "适用于 macOS 和 Windows 的科研工作台。"
-  },
-  "ja": {
-    "nav.features": "機能", "nav.pricing": "価格", "nav.download": "ダウンロード", "nav.faq": "よくある質問",
-    "hero.eyebrow": "研究者のために · macOS と Windows",
-    "hero.title": "研究の一週間を、<span class=\"marker\">ひとつの机</span>の上に。",
-    "hero.lede": "Kero は日報・週報、文献、カレンダー、メール、プロジェクトボード、論文投稿をひとつの軽快なデスクトップアプリにまとめます。すべてあなたのフォルダに普通のファイルとして保存されます。",
-    "hero.cta": "無料試用版をダウンロード", "hero.cta2": "すべての機能を見る",
-    "hero.f1": "14 日間の無料試用", "hero.f2": "1 ライセンスで 3 台まで",
-    "idx.today": "今日", "idx.journal": "日報と週報", "idx.library": "文献とリーダー", "idx.calendar": "カレンダー", "idx.mail": "メール",
-    "idx.projects": "プロジェクトボード", "idx.submissions": "論文投稿", "idx.assistant": "AI アシスタント", "idx.overview": "デスクトップ概要",
-    "idx.sync": "GitHub 同期", "idx.mcp": "ChatGPT · dots · MCP", "idx.local": "ローカルファースト",
-    "today.h": "一日のはじまりを 1 ページで",
-    "today.p": "「今日」ページには朝に知りたいことが揃います。すべての Google カレンダーの予定、未読メール、期限切れのタスク、3 週間以内の投稿締切、読んでいる論文、そして昨日書いた予定。ワンクリックで短い AI ブリーフにまとまります。",
-    "today.l1": "すべての Google アカウントの予定", "today.l2": "期限切れ・今日期限・進行中のタスク", "today.l3": "21 日以内の投稿締切", "today.l4": "昨日の「明日の予定」をそのままチェック",
-    "journal.h": "日報と週報は、ずっとあなたのもの",
-    "journal.p": "見出し、チェックリスト、表、コードが使える OneNote のようなエディタで書けます。日付ごとに Markdown ファイルとして保存されるので、どのエディタでもいつまでも開けます。",
-    "journal.l1": "書いた日に印が付くカレンダー", "journal.l2": "日報・週報のテンプレートを自由に編集", "journal.l3": "週報ページにはその週の 7 日分の日報が並び、AI がまとめを下書き",
-    "journal.l4": "<kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> ですべてを全文検索",
-    "library.h": "リーダー付きの文献ライブラリ",
-    "library.p": "PDF をドロップすると、DOI や arXiv ID を見つけてタイトル・著者・掲載誌を補完します。アプリ内で読み、5 色でハイライトし、本文の横にノートを書けます。",
-    "library.l1": "コレクション、タグ、読書状況、お気に入り。複数の論文を選んでコレクションへドラッグ", "library.l2": "ハイライトとコメントを読書ノートに引用", "library.l3": "1 本でも一覧全体でも BibTeX を出力", "library.l4": "開いている論文について AI に質問",
-    "calendar.h": "すべての Google カレンダーを並べて",
-    "calendar.p": "個人・研究室・大学など、使っている Google アカウントをいくつでも追加し、週表示や月表示でまとめて確認できます。正しいカレンダーに予定を作成し、締切はワンクリックでカレンダーへ。",
-    "calendar.l1": "カレンダーごとに表示を切り替え", "calendar.l2": "今日の予定は日報の横にも表示", "calendar.l3": "ログイン情報はシステムのキーチェーンに保存",
-    "mail.h": "すべての Gmail をひとつの受信箱で",
-    "mail.p": "アカウントをまたいで閲覧・返信・アーカイブ・スター付けができます。メールはサンドボックスで表示し、外部画像はブロック。日本語などの文字コードも正しく表示されます。",
-    "mail.l1": "メールをプロジェクトボードのタスクに", "mail.l2": "スレッドの言語と丁寧さに合わせて AI が返信を下書き", "mail.l3": "長いスレッドから対応事項をすべて抽出", "mail.l4": "Gmail の検索構文と添付ファイルのダウンロード",
-    "projects.h": "プロジェクトと実験のボード",
-    "projects.p": "プロジェクトごとに列を自由に決められるカンバンボード。カードには期限、ラベル、関連論文、Markdown のノートを付けられ、1 枚 1 枚がフォルダ内のファイルです。",
-    "projects.l1": "カードを列の間でドラッグ", "projects.l2": "期限を Google カレンダーに追加", "projects.l3": "タスクに必要な論文をリンク",
-    "submissions.h": "投稿を判定まで追いかける",
-    "submissions.p": "執筆中、投稿済み、査読中、大修正・小修正、採録まで、タイムラインが各段階を記録します。査読コメントと回答を記録し、原稿の各版を保存し、締切までのカウントダウンを確認できます。",
-    "submissions.l1": "査読コメントごとの回答の進み具合", "submissions.l2": "投稿番号、共著者、関連論文とプロジェクト", "submissions.l3": "原稿の各版を 1 か所に保存",
-    "assistant.h": "あなたのノートを知っているアシスタント",
-    "assistant.p": "OpenAI 互換の API キーを入れて <kbd>⌘J</kbd>。アシスタントは日報・文献・タスク・投稿を検索し、許可すればカレンダーと未読メールも読み、頼めばタスクやメモを追加します。",
-    "assistant.l1": "実際にやったことから日報・週報を下書き", "assistant.l2": "どのデータを見たかを回答ごとに表示", "assistant.l3": "OpenAI、Azure、OpenRouter、ローカルモデルに対応", "assistant.l4": "API キーはシステムのキーチェーンに保存",
-    "overview.h": "今日を、デスクトップに",
-    "overview.p": "デスクトップ概要をオンにすると、半透明のボードがすべてのウィンドウの下、デスクトップに表示されます。カウントダウン付きの今日の予定、チェックできるタスク、締切、今日の日報に追記するメモ欄、未読メール、読書中の論文。",
-    "overview.l1": "パネルの移動・サイズ変更・折りたたみ", "overview.l2": "デスクトップ上、通常ウィンドウ、常に手前から選択", "overview.l3": "不透明度を調整できるすりガラスの背景", "overview.l4": "メニューバーやトレイで常駐",
-    "sync.h": "2 台のパソコン、1 つのフォルダ、すべての履歴",
-    "sync.p": "Kero を GitHub のプライベートリポジトリにつなぐと、データフォルダが双方向に同期されます。変更ごとにコミットされる自動バックアップで、クラウドドライブは不要です。両方のパソコンで同じファイルを変更した場合は両方を残し、日報の競合はアプリ内で統合できます。",
-    "sync.l1": "起動時、編集の少し後、そして定期的に同期", "sync.l2": "削除されたファイルはまずゴミ箱フォルダへ", "sync.l3": "git のインストールは不要",
-    "mcp.h": "いつもの AI ツールにつながる",
-    "mcp.p": "Kero は Model Context Protocol に対応しています。Claude Desktop と Codex はパソコン上でそのまま使え、ChatGPT と OpenAI dots は安全なトンネル経由でアクセスするか、Kero が用意する AGENTS.md を手がかりに同期済みの GitHub リポジトリを読めます。",
-    "mcp.l1": "既定は読み取り専用、書き込みは手動でオン", "mcp.l2": "Claude Desktop と Codex の設定をそのままコピー", "mcp.l3": "コネクタのアドレスにはシークレット付き、いつでも再発行",
-    "local.h": "ローカルファースト",
-    "local.p": "Kero のデータはすべて、あなたが選んだフォルダに普通の Markdown と JSON として保存されます。バックアップも検索も、別のエディタで開くことも自由。Kero がなくても読めます。",
-    "local.l1": "検索インデックスは各パソコンに保存し、クラウドには置かない", "local.l2": "パスワードやトークンは macOS キーチェーン / Windows 資格情報マネージャーへ", "local.l3": "Kero アカウント不要、テレメトリなし", "local.l4": "English・简体中文・日本語、5 つのテーマと好きなアクセントカラー",
-    "tree.journal": "# 日報", "tree.weekly": "# 週報", "tree.meta": "# タイトル・著者・DOI", "tree.ann": "# ハイライト", "tree.agents": "# AI 向けの説明",
-    "price.h": "まずはすべてを試して、必要なものを",
-    "price.trial": "無料試用", "price.trialPrice": "14 日間", "price.trialSub": "すべての機能、カード登録不要",
-    "price.t1": "試用後も基本機能はそのまま：日報、文献、カレンダー、メール、ボード、投稿", "price.t2": "データはいつもあなたのフォルダに",
-    "price.seats": "1 ライセンス = 3 台", "price.tba": "価格は発売時に発表", "price.proSub": "買い切りライセンス、メールでお届け",
-    "price.p1": "AI アシスタントと下書き", "price.p2": "パソコン間の GitHub 同期", "price.p3": "デスクトップ概要", "price.p4": "ChatGPT / dots 連携（リモート MCP）", "price.p5": "いつでも新しいパソコンへ移行",
-    "price.buySoon": "まもなく発売", "price.buy": "ライセンスを購入",
-    "price.stores": "Mac App Store 版と Microsoft Store 版を計画中です。",
-    "dl.h": "Kero をダウンロード",
-    "dl.macReq": "ユニバーサル（Apple シリコンと Intel）· macOS 11 以降 · .dmg",
-    "dl.macNote": "公証が完了するまでは、インストール後に一度ターミナルで <code>xattr -cr /Applications/Kero.app</code> を実行してから Kero を開いてください。",
-    "dl.mac": "Mac 版をダウンロード",
-    "dl.winReq": "Windows 10 / 11 · インストーラ（.exe）または .msi",
-    "dl.winNote": "SmartScreen が表示されたら「詳細情報 → 実行」を選んでください。",
-    "dl.win": "Windows 版をダウンロード",
-    "faq.h": "よくある質問",
-    "faq.q1": "データはどこに保存されますか？", "faq.a1": "あなたが選んだフォルダに、普通の Markdown と JSON ファイルとして保存されます。検索インデックスは各パソコンのそのフォルダの外に作られます。メールとカレンダーは Google アカウントに残り、表示するときに取得します。",
-    "faq.q2": "2 台のパソコンで使えますか？", "faq.a2": "はい。内蔵の GitHub 同期か任意のクラウドドライブでデータフォルダを同期し、両方で同じフォルダを選んでください。1 つのライセンスで 3 台まで有効にできます。",
-    "faq.q3": "試用期間が終わるとどうなりますか？", "faq.a3": "日報・文献・カレンダー・メール・ボード・投稿はそのまま使えます。AI アシスタント・GitHub 同期・デスクトップ概要・リモート MCP にはライセンスが必要です。データが削除されたり使えなくなったりすることはありません。",
-    "faq.q4": "ライセンスを新しいパソコンに移すには？", "faq.a4": "古いパソコンで「設定 → ライセンス」を開いて「このパソコンで無効にする」を選び、新しいパソコンでキーを入力します。キーは購入時のメールに記載されています。",
-    "faq.q5": "AI には別料金がかかりますか？", "faq.a5": "Kero は OpenAI などの互換サービスのあなた自身の API キーを使うため、利用分をそのサービスに直接支払います。Kero のサーバーは経由しません。",
-    "faq.q6": "オフラインでも使えますか？", "faq.a6": "はい。ノート、文献、ボードはローカルファイルです。メール、カレンダー、AI、同期には接続が必要で、ライセンスの確認は週に 1 回ほどで十分です。",
-    "foot.tag": "macOS と Windows のための研究デスク。"
-  }
+ "zh": {
+  "nav.features": "功能",
+  "nav.pricing": "价格",
+  "nav.download": "下载",
+  "nav.faq": "常见问题",
+  "hero.eyebrow": "为科研人员打造 · macOS 与 Windows",
+  "hero.title": "把一整周的科研，放在<span class=\"marker\">一张桌面</span>上。",
+  "hero.lede": "Kero 把日报周报、文献、日历、邮件、项目看板和投稿放进一个流畅的桌面应用里——全部以普通文件保存在你自己的文件夹中。",
+  "hero.cta": "下载免费试用",
+  "hero.cta2": "查看全部功能",
+  "hero.f1": "15 天免费试用",
+  "hero.f2": "一个许可证可用 3 台电脑",
+  "idx.today": "今天",
+  "idx.journal": "日报与周报",
+  "idx.library": "文献与阅读器",
+  "idx.calendar": "日历",
+  "idx.mail": "邮件",
+  "idx.projects": "项目看板",
+  "idx.submissions": "投稿追踪",
+  "idx.assistant": "AI 助理",
+  "idx.overview": "桌面总览",
+  "idx.sync": "GitHub 同步",
+  "idx.mcp": "ChatGPT · dots · MCP",
+  "idx.local": "本地优先",
+  "today.h": "一页看清今天要做的事",
+  "today.p": "「今天」页把早上需要知道的都放在一起：所有 Google 日历的日程、未读邮件、逾期任务、三周内的投稿截止、在读的论文，以及你昨天写下的计划。点一下就能生成一段简短的 AI 晨报。",
+  "today.l1": "汇总所有 Google 账号的日程",
+  "today.l2": "逾期、今天到期和进行中的任务",
+  "today.l3": "21 天内的投稿截止",
+  "today.l4": "昨天写的「明日计划」，可以直接勾选",
+  "journal.h": "日报和周报，始终属于你",
+  "journal.p": "在类似 OneNote 的编辑器里写，支持标题、待办、表格和代码。每一篇都按日期保存为 Markdown 文件，任何编辑器都能打开，永远不会被锁住。",
+  "journal.l1": "日历上每个写过的日子都有标记",
+  "journal.l2": "日报和周报模板可以自己定义",
+  "journal.l3": "周报页显示这一周的 7 篇日报，AI 可以帮你起草总结",
+  "journal.l4": "用 <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> 全文搜索所有内容",
+  "library.h": "自带阅读器的文献库",
+  "library.p": "拖入 PDF，Kero 会识别 DOI 或 arXiv 编号，自动补全标题、作者和期刊。在应用里直接阅读，五种颜色高亮，笔记就写在原文旁边。",
+  "library.l1": "收藏夹、标签、阅读状态和收藏——选中多篇论文直接拖进收藏夹",
+  "library.l2": "高亮和批注可以一键引用到阅读笔记",
+  "library.l3": "单篇或整个列表导出 BibTeX",
+  "library.l4": "针对正在阅读的论文向 AI 提问",
+  "calendar.h": "所有 Google 日历，并排显示",
+  "calendar.p": "个人、实验室、学校……有几个 Google 账号就登录几个，在周视图或月视图里一起看。在对应的日历里新建日程，任何截止日期一键加到日历。",
+  "calendar.l1": "可以单独开关每一个日历",
+  "calendar.l2": "今天的日程也会显示在日报旁边",
+  "calendar.l3": "登录凭证保存在系统钥匙串中",
+  "mail.h": "一个收件箱，管理所有 Gmail 账号",
+  "mail.p": "跨账号阅读、回复、归档和加星标。邮件在沙盒中显示并默认屏蔽远程图片，日文等各种编码都能正确显示。",
+  "mail.l1": "把邮件转成项目看板上的任务",
+  "mail.l2": "让 AI 按原邮件的语言和语气起草回复",
+  "mail.l3": "从长邮件串里提取所有待办事项",
+  "mail.l4": "支持 Gmail 搜索语法和附件下载",
+  "projects.h": "项目与实验看板",
+  "projects.p": "每个项目一块看板，列可以自定义。卡片带截止日期、标签、关联文献和 Markdown 笔记——每张卡片都是你文件夹里的一个文件。",
+  "projects.l1": "在列之间拖动卡片",
+  "projects.l2": "截止日期一键加到 Google 日历",
+  "projects.l3": "关联任务所需要的论文",
+  "submissions.h": "每一次投稿，跟踪到最终结果",
+  "submissions.p": "写作中、已投稿、审稿中、大修小修、接收：时间线记录每一步。逐条记录审稿意见和你的回复，保存每一版稿件，截止日期倒计时一目了然。",
+  "submissions.l1": "每条审稿意见的回复进度",
+  "submissions.l2": "投稿号、合作者、关联文献和项目",
+  "submissions.l3": "各版本稿件集中保存",
+  "assistant.h": "懂你笔记的 AI 助理",
+  "assistant.p": "填入兼容 OpenAI 的 API Key，按 <kbd>⌘J</kbd>。助理可以搜索你的日报、文献、任务和投稿，在你允许时查看日历和未读邮件，并在你要求时新建任务或写入笔记。",
+  "assistant.l1": "根据你实际做过的事起草日报和周报",
+  "assistant.l2": "每个回答都会显示查看了哪些数据",
+  "assistant.l3": "支持 OpenAI、Azure、OpenRouter 或本地模型",
+  "assistant.l4": "API Key 保存在系统钥匙串中",
+  "overview.h": "把今天放在桌面上",
+  "overview.p": "打开桌面总览，一块半透明的面板会贴在桌面上、所有窗口之下：带倒计时的今天日程、可以直接勾选的任务、投稿截止、写一句就追加到日报的速记框、未读邮件和在读论文。",
+  "overview.l1": "面板可以拖动、调大小、折叠",
+  "overview.l2": "贴在桌面、普通窗口或始终置顶",
+  "overview.l3": "毛玻璃背景，不透明度可调",
+  "overview.l4": "在菜单栏或托盘中常驻",
+  "sync.h": "两台电脑，一个文件夹，完整历史",
+  "sync.p": "把 Kero 连接到一个 GitHub 私有仓库，数据文件夹就会双向同步：自动备份，每次修改都有记录，不再需要网盘。两台电脑改了同一个文件时，Kero 会保留两份，日报的冲突可以直接在应用里合并。",
+  "sync.l1": "启动时、修改后不久以及定时自动同步",
+  "sync.l2": "删除的文件先进回收站，不会直接删掉",
+  "sync.l3": "不需要安装 git",
+  "mcp.h": "向你已经在用的 AI 工具开放",
+  "mcp.p": "Kero 支持 Model Context Protocol。Claude Desktop 和 Codex 可以在本机直接使用；ChatGPT 和 OpenAI dots 可以通过安全隧道访问，或者读取你同步到 GitHub 的仓库——Kero 会为它们写好 AGENTS.md 说明。",
+  "mcp.l1": "默认只读，写入需要你手动打开",
+  "mcp.l2": "Claude Desktop 和 Codex 的配置可直接复制",
+  "mcp.l3": "连接器地址带有密钥，随时可以更换",
+  "local.h": "本地优先",
+  "local.p": "Kero 的所有内容都以普通 Markdown 和 JSON 保存在你选择的文件夹里。可以自己备份、搜索，用别的编辑器打开——有没有 Kero 都能读。",
+  "local.l1": "搜索索引保存在每台电脑上，不会上传到云端",
+  "local.l2": "密码和令牌保存在 macOS 钥匙串或 Windows 凭据管理器中",
+  "local.l3": "不需要 Kero 账号，没有任何统计上报",
+  "local.l4": "English、简体中文、日本語，五种主题，强调色随你选",
+  "tree.journal": "# 日报",
+  "tree.weekly": "# 周报",
+  "tree.meta": "# 标题、作者、DOI",
+  "tree.ann": "# 高亮",
+  "tree.agents": "# 给 AI 的说明",
+  "dl.macReq": "通用版（Apple 芯片和 Intel）· macOS 11 及以上",
+  "dl.winReq": "64 位 · Windows 10 或 11",
+  "faq.h": "常见问题",
+  "faq.q1": "我的数据保存在哪里？",
+  "faq.a1": "保存在你选择的文件夹里，都是普通的 Markdown 和 JSON 文件。Kero 会在每台电脑上、这个文件夹之外建立搜索索引。邮件和日历仍在你的 Google 账号中，查看时才读取。",
+  "faq.q2": "可以在两台电脑上使用吗？",
+  "faq.a2": "可以。用内置的 GitHub 同步或任何网盘同步数据文件夹，两台电脑选择同一个文件夹即可。一个许可证最多可以激活 3 台电脑。",
+  "faq.q3": "试用结束后会怎样？",
+  "faq.a3": "日报、文献、日历、邮件、看板和投稿照常可用；AI 助理、GitHub 同步、桌面总览和远程 MCP 需要许可证。不会删除或锁住任何数据。",
+  "faq.q4": "怎么把许可证转到新电脑？",
+  "faq.a4": "在旧电脑上打开「设置 → 许可证」，选择「在本机停用」，然后在新电脑上输入许可证。许可证在你的购买邮件里。",
+  "faq.q5": "AI 要另外付费吗？",
+  "faq.a5": "Kero 使用你自己在 OpenAI 或其他兼容服务商的 API Key，按实际用量直接付给服务商，不经过任何 Kero 服务器。",
+  "faq.q6": "可以离线使用吗？",
+  "faq.a6": "可以。笔记、文献和看板都是本地文件。邮件、日历、AI 和同步需要联网，许可证大约每周联网验证一次即可。",
+  "foot.tag": "适用于 macOS 和 Windows 的科研工作台。",
+  "buy.tag": "获取 Kero",
+  "buy.h": "想要 Kero？",
+  "buy.tax": "不含税 · 一次性购买",
+  "buy.trial": "15 天免费试用",
+  "buy.devices": "最多 3 台设备",
+  "buy.purchase": "购买",
+  "buy.download": "下载",
+  "buy.l1": "全部功能，包括 AI 助理、GitHub 同步和桌面总览",
+  "buy.l2": "付款后许可证会立即发送到你的邮箱",
+  "buy.l3": "可以随时把许可证转到其他电脑",
+  "buy.find": "找回我的许可证",
+  "buy.stores": "Mac App Store 和 Microsoft Store 版本正在计划中。",
+  "dl.dmg": "下载 .dmg",
+  "dl.exe": "下载安装程序",
+  "dl.note": "macOS：在完成 Apple 公证之前，安装后请先执行一次 <code>xattr -cr /Applications/Kero.app</code>。Windows：如果出现 SmartScreen 提示，请选择「更多信息 → 仍要运行」。",
+  "dl.forMac": "下载 macOS 版",
+  "dl.forWin": "下载 Windows 版"
+ },
+ "ja": {
+  "nav.features": "機能",
+  "nav.pricing": "価格",
+  "nav.download": "ダウンロード",
+  "nav.faq": "よくある質問",
+  "hero.eyebrow": "研究者のために · macOS と Windows",
+  "hero.title": "研究の一週間を、<span class=\"marker\">ひとつの机</span>の上に。",
+  "hero.lede": "Kero は日報・週報、文献、カレンダー、メール、プロジェクトボード、論文投稿をひとつの軽快なデスクトップアプリにまとめます。すべてあなたのフォルダに普通のファイルとして保存されます。",
+  "hero.cta": "無料試用版をダウンロード",
+  "hero.cta2": "すべての機能を見る",
+  "hero.f1": "15 日間の無料試用",
+  "hero.f2": "1 ライセンスで 3 台まで",
+  "idx.today": "今日",
+  "idx.journal": "日報と週報",
+  "idx.library": "文献とリーダー",
+  "idx.calendar": "カレンダー",
+  "idx.mail": "メール",
+  "idx.projects": "プロジェクトボード",
+  "idx.submissions": "論文投稿",
+  "idx.assistant": "AI アシスタント",
+  "idx.overview": "デスクトップ概要",
+  "idx.sync": "GitHub 同期",
+  "idx.mcp": "ChatGPT · dots · MCP",
+  "idx.local": "ローカルファースト",
+  "today.h": "一日のはじまりを 1 ページで",
+  "today.p": "「今日」ページには朝に知りたいことが揃います。すべての Google カレンダーの予定、未読メール、期限切れのタスク、3 週間以内の投稿締切、読んでいる論文、そして昨日書いた予定。ワンクリックで短い AI ブリーフにまとまります。",
+  "today.l1": "すべての Google アカウントの予定",
+  "today.l2": "期限切れ・今日期限・進行中のタスク",
+  "today.l3": "21 日以内の投稿締切",
+  "today.l4": "昨日の「明日の予定」をそのままチェック",
+  "journal.h": "日報と週報は、ずっとあなたのもの",
+  "journal.p": "見出し、チェックリスト、表、コードが使える OneNote のようなエディタで書けます。日付ごとに Markdown ファイルとして保存されるので、どのエディタでもいつまでも開けます。",
+  "journal.l1": "書いた日に印が付くカレンダー",
+  "journal.l2": "日報・週報のテンプレートを自由に編集",
+  "journal.l3": "週報ページにはその週の 7 日分の日報が並び、AI がまとめを下書き",
+  "journal.l4": "<kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> ですべてを全文検索",
+  "library.h": "リーダー付きの文献ライブラリ",
+  "library.p": "PDF をドロップすると、DOI や arXiv ID を見つけてタイトル・著者・掲載誌を補完します。アプリ内で読み、5 色でハイライトし、本文の横にノートを書けます。",
+  "library.l1": "コレクション、タグ、読書状況、お気に入り。複数の論文を選んでコレクションへドラッグ",
+  "library.l2": "ハイライトとコメントを読書ノートに引用",
+  "library.l3": "1 本でも一覧全体でも BibTeX を出力",
+  "library.l4": "開いている論文について AI に質問",
+  "calendar.h": "すべての Google カレンダーを並べて",
+  "calendar.p": "個人・研究室・大学など、使っている Google アカウントをいくつでも追加し、週表示や月表示でまとめて確認できます。正しいカレンダーに予定を作成し、締切はワンクリックでカレンダーへ。",
+  "calendar.l1": "カレンダーごとに表示を切り替え",
+  "calendar.l2": "今日の予定は日報の横にも表示",
+  "calendar.l3": "ログイン情報はシステムのキーチェーンに保存",
+  "mail.h": "すべての Gmail をひとつの受信箱で",
+  "mail.p": "アカウントをまたいで閲覧・返信・アーカイブ・スター付けができます。メールはサンドボックスで表示し、外部画像はブロック。日本語などの文字コードも正しく表示されます。",
+  "mail.l1": "メールをプロジェクトボードのタスクに",
+  "mail.l2": "スレッドの言語と丁寧さに合わせて AI が返信を下書き",
+  "mail.l3": "長いスレッドから対応事項をすべて抽出",
+  "mail.l4": "Gmail の検索構文と添付ファイルのダウンロード",
+  "projects.h": "プロジェクトと実験のボード",
+  "projects.p": "プロジェクトごとに列を自由に決められるカンバンボード。カードには期限、ラベル、関連論文、Markdown のノートを付けられ、1 枚 1 枚がフォルダ内のファイルです。",
+  "projects.l1": "カードを列の間でドラッグ",
+  "projects.l2": "期限を Google カレンダーに追加",
+  "projects.l3": "タスクに必要な論文をリンク",
+  "submissions.h": "投稿を判定まで追いかける",
+  "submissions.p": "執筆中、投稿済み、査読中、大修正・小修正、採録まで、タイムラインが各段階を記録します。査読コメントと回答を記録し、原稿の各版を保存し、締切までのカウントダウンを確認できます。",
+  "submissions.l1": "査読コメントごとの回答の進み具合",
+  "submissions.l2": "投稿番号、共著者、関連論文とプロジェクト",
+  "submissions.l3": "原稿の各版を 1 か所に保存",
+  "assistant.h": "あなたのノートを知っているアシスタント",
+  "assistant.p": "OpenAI 互換の API キーを入れて <kbd>⌘J</kbd>。アシスタントは日報・文献・タスク・投稿を検索し、許可すればカレンダーと未読メールも読み、頼めばタスクやメモを追加します。",
+  "assistant.l1": "実際にやったことから日報・週報を下書き",
+  "assistant.l2": "どのデータを見たかを回答ごとに表示",
+  "assistant.l3": "OpenAI、Azure、OpenRouter、ローカルモデルに対応",
+  "assistant.l4": "API キーはシステムのキーチェーンに保存",
+  "overview.h": "今日を、デスクトップに",
+  "overview.p": "デスクトップ概要をオンにすると、半透明のボードがすべてのウィンドウの下、デスクトップに表示されます。カウントダウン付きの今日の予定、チェックできるタスク、締切、今日の日報に追記するメモ欄、未読メール、読書中の論文。",
+  "overview.l1": "パネルの移動・サイズ変更・折りたたみ",
+  "overview.l2": "デスクトップ上、通常ウィンドウ、常に手前から選択",
+  "overview.l3": "不透明度を調整できるすりガラスの背景",
+  "overview.l4": "メニューバーやトレイで常駐",
+  "sync.h": "2 台のパソコン、1 つのフォルダ、すべての履歴",
+  "sync.p": "Kero を GitHub のプライベートリポジトリにつなぐと、データフォルダが双方向に同期されます。変更ごとにコミットされる自動バックアップで、クラウドドライブは不要です。両方のパソコンで同じファイルを変更した場合は両方を残し、日報の競合はアプリ内で統合できます。",
+  "sync.l1": "起動時、編集の少し後、そして定期的に同期",
+  "sync.l2": "削除されたファイルはまずゴミ箱フォルダへ",
+  "sync.l3": "git のインストールは不要",
+  "mcp.h": "いつもの AI ツールにつながる",
+  "mcp.p": "Kero は Model Context Protocol に対応しています。Claude Desktop と Codex はパソコン上でそのまま使え、ChatGPT と OpenAI dots は安全なトンネル経由でアクセスするか、Kero が用意する AGENTS.md を手がかりに同期済みの GitHub リポジトリを読めます。",
+  "mcp.l1": "既定は読み取り専用、書き込みは手動でオン",
+  "mcp.l2": "Claude Desktop と Codex の設定をそのままコピー",
+  "mcp.l3": "コネクタのアドレスにはシークレット付き、いつでも再発行",
+  "local.h": "ローカルファースト",
+  "local.p": "Kero のデータはすべて、あなたが選んだフォルダに普通の Markdown と JSON として保存されます。バックアップも検索も、別のエディタで開くことも自由。Kero がなくても読めます。",
+  "local.l1": "検索インデックスは各パソコンに保存し、クラウドには置かない",
+  "local.l2": "パスワードやトークンは macOS キーチェーン / Windows 資格情報マネージャーへ",
+  "local.l3": "Kero アカウント不要、テレメトリなし",
+  "local.l4": "English・简体中文・日本語、5 つのテーマと好きなアクセントカラー",
+  "tree.journal": "# 日報",
+  "tree.weekly": "# 週報",
+  "tree.meta": "# タイトル・著者・DOI",
+  "tree.ann": "# ハイライト",
+  "tree.agents": "# AI 向けの説明",
+  "dl.macReq": "ユニバーサル（Apple シリコンと Intel）· macOS 11 以降",
+  "dl.winReq": "64 ビット · Windows 10 / 11",
+  "faq.h": "よくある質問",
+  "faq.q1": "データはどこに保存されますか？",
+  "faq.a1": "あなたが選んだフォルダに、普通の Markdown と JSON ファイルとして保存されます。検索インデックスは各パソコンのそのフォルダの外に作られます。メールとカレンダーは Google アカウントに残り、表示するときに取得します。",
+  "faq.q2": "2 台のパソコンで使えますか？",
+  "faq.a2": "はい。内蔵の GitHub 同期か任意のクラウドドライブでデータフォルダを同期し、両方で同じフォルダを選んでください。1 つのライセンスで 3 台まで有効にできます。",
+  "faq.q3": "試用期間が終わるとどうなりますか？",
+  "faq.a3": "日報・文献・カレンダー・メール・ボード・投稿はそのまま使えます。AI アシスタント・GitHub 同期・デスクトップ概要・リモート MCP にはライセンスが必要です。データが削除されたり使えなくなったりすることはありません。",
+  "faq.q4": "ライセンスを新しいパソコンに移すには？",
+  "faq.a4": "古いパソコンで「設定 → ライセンス」を開いて「このパソコンで無効にする」を選び、新しいパソコンでキーを入力します。キーは購入時のメールに記載されています。",
+  "faq.q5": "AI には別料金がかかりますか？",
+  "faq.a5": "Kero は OpenAI などの互換サービスのあなた自身の API キーを使うため、利用分をそのサービスに直接支払います。Kero のサーバーは経由しません。",
+  "faq.q6": "オフラインでも使えますか？",
+  "faq.a6": "はい。ノート、文献、ボードはローカルファイルです。メール、カレンダー、AI、同期には接続が必要で、ライセンスの確認は週に 1 回ほどで十分です。",
+  "foot.tag": "macOS と Windows のための研究デスク。",
+  "buy.tag": "Kero を入手",
+  "buy.h": "Kero を使ってみませんか？",
+  "buy.tax": "税抜 · 買い切り",
+  "buy.trial": "15 日間の無料試用",
+  "buy.devices": "最大 3 台",
+  "buy.purchase": "購入",
+  "buy.download": "ダウンロード",
+  "buy.l1": "AI アシスタント、GitHub 同期、デスクトップ概要を含むすべての機能",
+  "buy.l2": "お支払い後すぐにライセンスキーがメールで届きます",
+  "buy.l3": "ライセンスはいつでも別のパソコンへ移せます",
+  "buy.find": "ライセンスを探す",
+  "buy.stores": "Mac App Store 版と Microsoft Store 版を計画中です。",
+  "dl.dmg": ".dmg をダウンロード",
+  "dl.exe": "インストーラをダウンロード",
+  "dl.note": "macOS：公証が完了するまでは、インストール後に一度 <code>xattr -cr /Applications/Kero.app</code> を実行してください。Windows：SmartScreen が表示されたら「詳細情報 → 実行」を選んでください。",
+  "dl.forMac": "macOS 版をダウンロード",
+  "dl.forWin": "Windows 版をダウンロード"
+ }
 }
 </script>
 <script>
 (function () {
   // Where buttons point. Fill these in when the store and public downloads are ready.
   var CONFIG = {
-    buyUrl: "",            // e.g. the Lemon Squeezy checkout link
-    price: "",             // e.g. "$39" — leave empty to show "Price at launch"
-    macUrl: "https://github.com/MingshanHe/Kero-app/releases/latest",
-    winUrl: "https://github.com/MingshanHe/Kero-app/releases/latest"
+    buyUrl: "",            // Lemon Squeezy checkout link; empty = "Purchase" scrolls to this block
+    price: "$19.99",
+    // Public repository that holds the installers (fixed file names, see build.yml).
+    releases: "https://github.com/MingshanHe/kero-releases/releases/latest/download/"
   };
+  var FILES = { mac: "Kero-mac-universal.dmg", exe: "Kero-windows-x64-setup.exe", msi: "Kero-windows-x64.msi" };
+  var ua = navigator.userAgent || "";
+  var os = /Mac|iPhone|iPad/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : "";
   var dict = {};
   try { dict = JSON.parse(document.getElementById("kero-i18n").textContent); } catch (e) {}
   var en = {};
@@ -751,17 +856,23 @@ footer .brand { font-size: 16px; }
     document.querySelectorAll(".langs button").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang));
     });
-    var buy = document.getElementById("buy");
-    if (CONFIG.buyUrl) {
-      buy.href = CONFIG.buyUrl;
-      buy.removeAttribute("aria-disabled");
-      buy.textContent = d["price.buy"] || "Buy a license";
-    }
-    if (CONFIG.price) document.getElementById("price-amount").textContent = CONFIG.price;
+    var auto = document.getElementById("dl-auto");
+    if (os === "mac") auto.textContent = d["dl.forMac"] || "Download for macOS";
+    if (os === "win") auto.textContent = d["dl.forWin"] || "Download for Windows";
     try { localStorage.setItem("kero-lang", lang); } catch (e) {}
   }
 
-  document.querySelectorAll(".dl-link").forEach(function (a, i) { a.href = i === 0 ? CONFIG.macUrl : CONFIG.winUrl; });
+  // Direct file links: the browser starts the download right away.
+  document.getElementById("price-amount").textContent = CONFIG.price;
+  if (CONFIG.buyUrl) document.getElementById("buy").href = CONFIG.buyUrl;
+  document.querySelectorAll(".dl-mac").forEach(function (a) { a.href = CONFIG.releases + FILES.mac; });
+  document.querySelectorAll(".dl-win").forEach(function (a) { a.href = CONFIG.releases + FILES.exe; });
+  document.querySelectorAll(".dl-msi").forEach(function (a) { a.href = CONFIG.releases + FILES.msi; });
+  var autoLink = document.getElementById("dl-auto");
+  if (os === "mac") autoLink.href = CONFIG.releases + FILES.mac;
+  if (os === "win") autoLink.href = CONFIG.releases + FILES.exe;
+  // Hero buttons go straight to the file too.
+  document.querySelectorAll('a.btn[href="#download"][data-i18n="hero.cta"]').forEach(function (a) { if (os) a.href = autoLink.href; });
   document.querySelectorAll(".langs button").forEach(function (b) {
     b.addEventListener("click", function () { apply(b.getAttribute("data-lang")); });
   });
@@ -772,7 +883,7 @@ footer .brand { font-size: 16px; }
     start = q || saved || "en";
   } catch (e) {}
   if (!dict[start]) start = "en";
-  if (start !== "en") apply(start);
+  apply(start);
 })();
 </script>
 </body>

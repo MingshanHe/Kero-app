@@ -3,7 +3,7 @@
 Kero is a local-first research desktop app for macOS and Windows: daily & weekly reports, a paper library with an in-app PDF reader, Google Calendar and Gmail, project boards, submission tracking, an AI assistant, GitHub sync and a desktop overview.
 
 ### New in 0.7
-- **Licenses** — one license key activates up to three computers; new installs get a 14-day trial of everything (Settings → License).
+- **Licenses** — one license key activates up to three computers; new installs get a 15-day trial of everything (Settings → License).
 - **Paper collections** — multi-select, drag papers onto collections, right-click menus, add existing papers to a collection.
 - **Desktop overview** — a translucent panel board that sits on your desktop: today's events, tasks, deadlines, quick notes, unread mail, papers you're reading.
 - **GitHub sync** — keep the data folder in a private GitHub repository instead of a cloud drive.
@@ -16,6 +16,6 @@ Kero is a local-first research desktop app for macOS and Windows: daily & weekly
 
 ---
 
-**中文**：本版新增许可证（一个许可证可在 3 台电脑上激活，新安装可免费试用 14 天）、文献收藏夹多选与拖放、桌面总览、GitHub 同步、ChatGPT / dots 接入；macOS 版改为通用版本（Apple 芯片 + Intel）。安装方法同上。
+**中文**：本版新增许可证（一个许可证可在 3 台电脑上激活，新安装可免费试用 15 天）、文献收藏夹多选与拖放、桌面总览、GitHub 同步、ChatGPT / dots 接入；macOS 版改为通用版本（Apple 芯片 + Intel）。安装方法同上。
 
-**日本語**：ライセンス（1 つのキーで 3 台まで、14 日間の無料試用）、文献コレクションの複数選択とドラッグ、デスクトップ概要、GitHub 同期、ChatGPT / dots 連携を追加しました。macOS 版はユニバーサル（Apple シリコン + Intel）になりました。
+**日本語**：ライセンス（1 つのキーで 3 台まで、15 日間の無料試用）、文献コレクションの複数選択とドラッグ、デスクトップ概要、GitHub 同期、ChatGPT / dots 連携を追加しました。macOS 版はユニバーサル（Apple シリコン + Intel）になりました。

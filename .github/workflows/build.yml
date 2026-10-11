@@ -163,16 +163,29 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist-release
-      - name: List installers
-        run: find dist-release -type f
+      # Fixed file names, so the website can link to
+      # .../releases/latest/download/<name> and the browser downloads directly.
+      - name: Name installers
+        run: |
+          mkdir -p out
+          find dist-release -name '*.dmg' -exec cp {} out/Kero-mac-universal.dmg \;
+          find dist-release -name '*-setup.exe' -exec cp {} out/Kero-windows-x64-setup.exe \;
+          find dist-release -name '*.msi' -exec cp {} out/Kero-windows-x64.msi \;
+          ls -la out
+          test -f out/Kero-mac-universal.dmg && test -f out/Kero-windows-x64-setup.exe && test -f out/Kero-windows-x64.msi
+      # Installers go to a public repository (vars.KERO_RELEASE_REPO, token in
+      # secrets.RELEASE_TOKEN) when configured; otherwise to this repository.
       - uses: softprops/action-gh-release@v2
         with:
+          repository: ${{ vars.KERO_RELEASE_REPO || github.repository }}
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
           tag_name: ${{ inputs.release_tag || github.ref_name }}
-          target_commitish: ${{ github.sha }}
+          target_commitish: ${{ vars.KERO_RELEASE_REPO == '' && github.sha || '' }}
           name: Kero ${{ inputs.release_tag || github.ref_name }}
           body_path: docs/RELEASE_NOTES.md
+          make_latest: true
           files: |
-            dist-release/Kero-macOS/**/*.dmg
-            dist-release/Kero-Windows/**/*.msi
-            dist-release/Kero-Windows/**/*.exe
+            out/Kero-mac-universal.dmg
+            out/Kero-windows-x64-setup.exe
+            out/Kero-windows-x64.msi
           fail_on_unmatched_files: true
