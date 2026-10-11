@@ -5,7 +5,7 @@
 个人科研管理桌面应用（macOS / Windows），基于 **Tauri 2 + React + TypeScript**。
 日报 / 周报、文献库、Google 日历与 Gmail、项目看板、投稿追踪、AI 助理，数据文件夹可通过 GitHub 在多台电脑间同步。
 
-完整方案见 [docs/PLAN.md](docs/PLAN.md)。
+官网：**https://mingshanhe.github.io/Kero-app/** · 完整方案见 [docs/PLAN.md](docs/PLAN.md) · 销售方案见 [docs/SALES.md](docs/SALES.md)。
 
 ## v0.7 新增
 
