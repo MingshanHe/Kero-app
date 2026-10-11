@@ -5,7 +5,7 @@ on:
     branches: [main]
     tags: ["v*"]
     # The website and docs don't need an app build.
-    paths-ignore: ["site/**", "docs/**", "*.md", ".github/workflows/pages.yml"]
+    paths-ignore: ["site/**", "docs/**", "*.md", ".github/workflows/static.yml"]
   pull_request:
   workflow_dispatch:
     inputs:
