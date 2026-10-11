@@ -158,6 +158,10 @@ pub enum DocKind {
     PaperAnnotations(String),
     /// projects/<pid>/project.json (key = pid)
     Project(String),
+    /// Notebook page (incl. experiments): "pid/pageId"
+    Page(String),
+    Idea(String),
+    Review(String),
     /// projects/<pid>/cards/<cid>.md (key = "pid/cid")
     Card(String),
     /// submissions/<id>.md
@@ -174,6 +178,9 @@ impl DocKind {
             DocKind::PaperNotes(_) => "paper-notes",
             DocKind::PaperAnnotations(_) => "paper-annotations",
             DocKind::Project(_) => "project",
+            DocKind::Page(_) => "page",
+            DocKind::Idea(_) => "idea",
+            DocKind::Review(_) => "review",
             DocKind::Card(_) => "card",
             DocKind::Submission(_) => "submission",
         }
@@ -187,6 +194,9 @@ impl DocKind {
             | DocKind::PaperNotes(k)
             | DocKind::PaperAnnotations(k)
             | DocKind::Project(k)
+            | DocKind::Page(k)
+            | DocKind::Idea(k)
+            | DocKind::Review(k)
             | DocKind::Card(k)
             | DocKind::Submission(k) => k,
         }
@@ -216,12 +226,20 @@ pub fn classify(rel: &str) -> Option<DocKind> {
             ["projects", pid, "project.json"] if is_paper_id(pid) => Some(DocKind::Project(pid.to_string())),
             // The project's research notes / brainstorming notebook.
             ["projects", pid, "notes.md"] if is_paper_id(pid) => Some(DocKind::Project(pid.to_string())),
+            ["projects", pid, "pages", f] if is_paper_id(pid) => f
+                .strip_suffix(".md")
+                .filter(|c| is_paper_id(c))
+                .map(|c| DocKind::Page(format!("{pid}/{c}"))),
             ["projects", pid, "cards", f] if is_paper_id(pid) => f
                 .strip_suffix(".md")
                 .filter(|c| is_paper_id(c))
                 .map(|c| DocKind::Card(format!("{pid}/{c}"))),
             _ => None,
         };
+    }
+    if let ["ideas", f] | ["reviews", f] = parts.as_slice() {
+        let id = f.strip_suffix(".md").filter(|c| is_paper_id(c))?.to_string();
+        return Some(if parts[0] == "ideas" { DocKind::Idea(id) } else { DocKind::Review(id) });
     }
     if parts.first().copied() == Some("submissions") {
         return match parts.as_slice() {
@@ -297,6 +315,10 @@ mod tests {
         assert_eq!(classify("library/p-1/paper.pdf"), None);
         assert_eq!(classify("library/collections.json"), None);
         assert_eq!(classify("projects/pr-1/notes.md"), Some(DocKind::Project("pr-1".into())));
+        assert_eq!(classify("projects/pr-1/pages/pg-2.md"), Some(DocKind::Page("pr-1/pg-2".into())));
+        assert_eq!(classify("ideas/id-3.md"), Some(DocKind::Idea("id-3".into())));
+        assert_eq!(classify("reviews/2026-10.md"), Some(DocKind::Review("2026-10".into())));
+        assert_eq!(classify("ideas/assets/x.png"), None);
         assert_eq!(
             classify("projects/pr-1/project.json"),
             Some(DocKind::Project("pr-1".into()))

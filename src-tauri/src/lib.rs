@@ -18,6 +18,7 @@ mod update;
 mod vault;
 mod watcher;
 mod widget;
+mod workbench;
 
 use tauri::Manager;
 
@@ -35,6 +36,7 @@ pub fn run() {
             license::init(&handle);
             sync::start(handle.clone());
             widget::init(&handle);
+            workbench::init_shortcut(&handle);
             update::start(handle.clone());
 
             // Open the data folder (if one is configured) without blocking the UI.
@@ -105,6 +107,18 @@ pub fn run() {
             records::project_delete,
             records::project_notes_read,
             records::project_notes_write,
+            workbench::asset_write,
+            workbench::file_read_base64,
+            workbench::paper_backlinks,
+            workbench::data_read,
+            workbench::data_write,
+            workbench::data_append,
+            workbench::cache_read,
+            workbench::cache_write,
+            workbench::research_fetch,
+            workbench::notify,
+            workbench::tray_status,
+            workbench::audio_list,
             records::submission_files,
             records::submission_attach,
             records::submission_open_file,

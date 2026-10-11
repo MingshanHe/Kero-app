@@ -193,6 +193,17 @@ pub fn setup_tray(app: &AppHandle) -> Result<()> {
             &MenuItem::with_id(app, "kero-widget", l_toggle, true, None::<&str>)?,
             &MenuItem::with_id(app, "kero-edit", l_edit, true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
+            &MenuItem::with_id(
+                app,
+                "kero-capture",
+                match cfg.lang().as_str() {
+                    "en" => "Capture an idea…",
+                    "ja" => "アイデアをメモ…",
+                    _ => "记录灵感…",
+                },
+                true,
+                None::<&str>,
+            )?,
             &MenuItem::with_id(app, "kero-sync", l_sync, true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(app, "kero-quit", l_quit, true, None::<&str>)?,
@@ -203,6 +214,7 @@ pub fn setup_tray(app: &AppHandle) -> Result<()> {
     let _ = tray.set_visible(cfg.widget.enabled);
     app.on_menu_event(|app, event| match event.id().as_ref() {
         "kero-open" => show_main(app),
+        "kero-capture" => crate::workbench::quick_capture(app),
         "kero-widget" => {
             let app = app.clone();
             tauri::async_runtime::spawn(async move {

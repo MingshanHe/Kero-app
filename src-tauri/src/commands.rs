@@ -70,6 +70,7 @@ pub fn activate_vault(app: &AppHandle) -> Result<()> {
         return Ok(());
     };
     vault::init(&root, &st.config_snapshot().lang())?;
+    crate::workbench::allow_folder(app, &root);
     let mut index = Index::open(&st.index_path, &root)?;
     index.full_scan()?;
     *st.index.lock().unwrap() = Some(index);

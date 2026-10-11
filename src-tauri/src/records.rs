@@ -106,6 +106,10 @@ fn record_dir(root: &Path, dir: &str) -> Result<PathBuf> {
     match parts.as_slice() {
         [SUBMISSIONS_DIR] => Ok(root.join(SUBMISSIONS_DIR)),
         [PROJECTS_DIR, pid, "cards"] if is_paper_id(pid) => Ok(root.join(PROJECTS_DIR).join(pid).join("cards")),
+        // Project notebook pages (incl. experiments).
+        [PROJECTS_DIR, pid, "pages"] if is_paper_id(pid) => Ok(root.join(PROJECTS_DIR).join(pid).join("pages")),
+        ["ideas"] => Ok(root.join("ideas")),
+        ["reviews"] => Ok(root.join("reviews")),
         _ => bail!("不允许的目录：{dir}"),
     }
 }
@@ -163,6 +167,7 @@ pub fn record_save(state: State<'_, AppState>, dir: String, record: Record) -> C
         check_id(&record.id)?;
         let root = state.require_root()?;
         let d = record_dir(&root, &dir)?;
+        std::fs::create_dir_all(&d)?;
         write_atomic(
             &d.join(format!("{}.md", record.id)),
             serialize(&record.meta, &record.body).as_bytes(),

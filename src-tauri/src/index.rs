@@ -91,6 +91,8 @@ impl Index {
             LIBRARY_DIR,
             records::PROJECTS_DIR,
             records::SUBMISSIONS_DIR,
+            "ideas",
+            "reviews",
         ] {
             let base = self.root.join(dir);
             if !base.is_dir() {
@@ -327,6 +329,23 @@ pub(crate) fn extract_text(kind: &DocKind, raw: &str) -> (String, String) {
                 (title, raw.to_string())
             }
         },
+        DocKind::Page(key) | DocKind::Idea(key) | DocKind::Review(key) => {
+            let (meta, body) = records::parse(raw);
+            let title = meta.get("title").and_then(|x| x.as_str()).filter(|t| !t.is_empty()).unwrap_or(key).to_string();
+            let mut parts = vec![title.clone()];
+            for (k, v) in &meta {
+                if matches!(k.as_str(), "title" | "parent" | "order" | "icon" | "createdAt" | "updatedAt") {
+                    continue;
+                }
+                match v {
+                    serde_json::Value::String(s) => parts.push(s.clone()),
+                    serde_json::Value::Array(_) | serde_json::Value::Object(_) => parts.push(v.to_string()),
+                    _ => {}
+                }
+            }
+            parts.push(body);
+            (title, parts.join("\n"))
+        }
         DocKind::Card(key) | DocKind::Submission(key) => {
             let (meta, body) = records::parse(raw);
             let title = meta.get("title").and_then(|x| x.as_str()).unwrap_or(key).to_string();
