@@ -6,17 +6,25 @@ import type { AppInfo, RepoInfo, SyncStatus, CalEvent, CalendarInfo, MailMessage
 import { GMAIL_SCOPE } from "./types";
 import { SAMPLE_PDF_BASE64 } from "./samplePdf";
 
+// Demo content follows the browser language (used for screenshots).
+const MOCK_LANG = (() => {
+  const q = typeof location !== "undefined" ? new URLSearchParams(location.search).get("lang") : null;
+  const n = (q || (typeof navigator !== "undefined" ? navigator.language : "zh")).toLowerCase();
+  return n.startsWith("ja") ? "ja" : n.startsWith("en") ? "en" : "zh";
+})();
+const L = (zh: string, en: string, ja: string) => (MOCK_LANG === "en" ? en : MOCK_LANG === "ja" ? ja : zh);
+
 const today = startOfDay(new Date());
 const d = (offset: number) => format(addDays(today, offset), "yyyy-MM-dd");
 
 const journal = new Map<string, string>([
   [
     d(-1),
-    `# ${d(-1)}\n\n## 今日完成\n- 整理强化学习实验数据，跑完第 3 组 baseline\n- 精读 PPO 论文第 4 节\n\n## 遇到的问题\n- 仿真环境 reward 曲线震荡，需要检查归一化\n\n## 明日计划\n- [ ] 和导师讨论实验设计\n- [x] 更新周报\n`,
+    L(`# ${d(-1)}\n\n## 今日完成\n- 整理强化学习实验数据，跑完第 3 组 baseline\n- 精读 PPO 论文第 4 节\n\n## 遇到的问题\n- 仿真环境 reward 曲线震荡，需要检查归一化\n\n## 明日计划\n- [ ] 和导师讨论实验设计\n- [x] 更新周报\n`, `# ${d(-1)}\n\n## Done today\n- Cleaned up the RL experiment data, finished baseline run #3\n- Close reading of the PPO paper, section 4\n\n## Problems\n- Reward curve oscillates in simulation — check normalization\n\n## Plan for tomorrow\n- [ ] Discuss the experiment design with my advisor\n- [x] Update the weekly report\n`, `# ${d(-1)}\n\n## 今日やったこと\n- 強化学習の実験データを整理、baseline 第 3 組を完了\n- PPO 論文の 4 章を精読\n\n## 課題\n- シミュレーションの報酬曲線が振動、正規化を確認\n\n## 明日の予定\n- [ ] 指導教員と実験設計を相談\n- [x] 週報を更新\n`),
   ],
   [
     d(-3),
-    `# ${d(-3)}\n\n## 今日完成\n- 组会汇报\n- 修改投稿论文的 Related Work\n`,
+    L(`# ${d(-3)}\n\n## 今日完成\n- 组会汇报\n- 修改投稿论文的 Related Work\n`, `# ${d(-3)}\n\n## Done today\n- Lab meeting presentation\n- Revised Related Work of the submission\n`, `# ${d(-3)}\n\n## 今日やったこと\n- ゼミ発表\n- 投稿論文の Related Work を修正\n`),
   ],
 ]);
 const weekly = new Map<string, string>();
@@ -25,7 +33,7 @@ let info: AppInfo = {
   hasGoogleClient: true,
   googleClientId: "1234567890-demo.apps.googleusercontent.com",
   accounts: [
-    { email: "hemingshan1999@gmail.com", name: "Mingshan", color: "#4f7cff", scopes: [GMAIL_SCOPE] },
+    { email: "mingshan.demo@gmail.com", name: "Mingshan", color: "#4f7cff", scopes: [GMAIL_SCOPE] },
     { email: "mingshan@lab.example.ac.jp", name: "Lab", color: "#2fa36b", scopes: [GMAIL_SCOPE] },
   ],
   hiddenCalendars: [],
@@ -40,10 +48,10 @@ let info: AppInfo = {
 };
 
 const calendars: CalendarInfo[] = [
-  { account: info.accounts[0].email, id: "primary-a", summary: "个人", color: "#4f7cff", primary: true, accessRole: "owner", hidden: false },
+  { account: info.accounts[0].email, id: "primary-a", summary: L("个人", "Personal", "個人"), color: "#4f7cff", primary: true, accessRole: "owner", hidden: false },
   { account: info.accounts[0].email, id: "holidays", summary: "日本の祝日", color: "#9aa0a6", primary: false, accessRole: "reader", hidden: false },
-  { account: info.accounts[1].email, id: "primary-b", summary: "实验室", color: "#2fa36b", primary: true, accessRole: "owner", hidden: false },
-  { account: info.accounts[1].email, id: "seminar", summary: "研讨会", color: "#f2a33a", primary: false, accessRole: "writer", hidden: false },
+  { account: info.accounts[1].email, id: "primary-b", summary: L("实验室", "Lab", "研究室"), color: "#2fa36b", primary: true, accessRole: "owner", hidden: false },
+  { account: info.accounts[1].email, id: "seminar", summary: L("研讨会", "Seminars", "セミナー"), color: "#f2a33a", primary: false, accessRole: "writer", hidden: false },
 ];
 
 function at(offset: number, h: number, m = 0) {
@@ -53,18 +61,26 @@ function at(offset: number, h: number, m = 0) {
 }
 
 let events: CalEvent[] = [
-  { id: "1", account: calendars[2].account, calendarId: "primary-b", title: "组会", start: at(0, 10), end: at(0, 11, 30), allDay: false, color: "#2fa36b", location: "S2-301" },
-  { id: "2", account: calendars[0].account, calendarId: "primary-a", title: "和导师 1on1", start: at(0, 14), end: at(0, 14, 45), allDay: false, color: "#4f7cff" },
+  { id: "1", account: calendars[2].account, calendarId: "primary-b", title: L("组会", "Lab meeting", "ゼミ"), start: at(0, 10), end: at(0, 11, 30), allDay: false, color: "#2fa36b", location: "S2-301" },
+  { id: "2", account: calendars[0].account, calendarId: "primary-a", title: L("和导师 1on1", "1:1 with advisor", "指導教員と面談"), start: at(0, 14), end: at(0, 14, 45), allDay: false, color: "#4f7cff" },
   { id: "3", account: calendars[3].account, calendarId: "seminar", title: "RL Reading Group", start: at(1, 16), end: at(1, 17, 30), allDay: false, color: "#f2a33a" },
-  { id: "4", account: calendars[0].account, calendarId: "primary-a", title: "IROS 截稿", start: d(4), end: d(5), allDay: true, color: "#4f7cff" },
-  { id: "5", account: calendars[2].account, calendarId: "primary-b", title: "实验平台维护", start: at(2, 9), end: at(2, 12), allDay: false, color: "#2fa36b" },
+  { id: "4", account: calendars[0].account, calendarId: "primary-a", title: L("IROS 截稿", "IROS deadline", "IROS 締切"), start: d(4), end: d(5), allDay: true, color: "#4f7cff" },
+  { id: "5", account: calendars[2].account, calendarId: "primary-b", title: L("实验平台维护", "Robot platform maintenance", "実験装置メンテナンス"), start: at(2, 9), end: at(2, 12), allDay: false, color: "#2fa36b" },
   { id: "6", account: calendars[1].account, calendarId: "holidays", title: "体育の日", start: d(-6), end: d(-5), allDay: true, color: "#9aa0a6" },
-  { id: "7", account: calendars[0].account, calendarId: "primary-a", title: "论文修改", start: at(0, 10, 30), end: at(0, 12), allDay: false, color: "#4f7cff" },
+  { id: "7", account: calendars[0].account, calendarId: "primary-a", title: L("论文修改", "Paper revision", "論文修正"), start: at(0, 10, 30), end: at(0, 12), allDay: false, color: "#4f7cff" },
 ];
 
 const TEMPLATES: Record<string, string> = {
-  daily: "# {{date}} {{weekday}}\n\n## 今日完成\n- \n\n## 遇到的问题\n- \n\n## 明日计划\n- [ ] \n",
-  weekly: "# {{week}} 周报（{{start}} ~ {{end}}）\n\n## 本周进展\n- \n\n## 问题与思考\n- \n\n## 下周计划\n- [ ] \n",
+  daily: L(
+    "# {{date}} {{weekday}}\n\n## 今日完成\n- \n\n## 遇到的问题\n- \n\n## 明日计划\n- [ ] \n",
+    "# {{date}} {{weekday}}\n\n## Done today\n- \n\n## Problems\n- \n\n## Plan for tomorrow\n- [ ] \n\n## Notes\n",
+    "# {{date}} {{weekday}}\n\n## 今日やったこと\n- \n\n## 課題\n- \n\n## 明日の予定\n- [ ] \n\n## メモ\n",
+  ),
+  weekly: L(
+    "# {{week}} 周报（{{start}} ~ {{end}}）\n\n## 本周进展\n- \n\n## 问题与思考\n- \n\n## 下周计划\n- [ ] \n",
+    "# Weekly report {{week}} ({{start}} – {{end}})\n\n## Progress\n- \n\n## Problems & thoughts\n- \n\n## Plan for next week\n- [ ] \n",
+    "# {{week}} 週報（{{start}} 〜 {{end}}）\n\n## 今週の進捗\n- \n\n## 課題・考察\n- \n\n## 来週の予定\n- [ ] \n",
+  ),
 };
 const templates = new Map<string, string>(Object.entries(TEMPLATES));
 
@@ -81,7 +97,7 @@ let papers: PaperMeta[] = [
     authors: ["John Schulman", "Filip Wolski", "Prafulla Dhariwal", "Alec Radford", "Oleg Klimov"], year: 2017,
     venue: "arXiv", entryType: "preprint", arxiv: "1707.06347", url: "https://arxiv.org/abs/1707.06347",
     abstract: "We propose a new family of policy gradient methods for reinforcement learning.",
-    tags: ["强化学习", "policy gradient"], collections: ["c-rl"], status: "reading", favorite: true, pdf: "paper.pdf",
+    tags: [L("强化学习", "reinforcement learning", "強化学習"), "policy gradient"], collections: ["c-rl"], status: "reading", favorite: true, pdf: "paper.pdf",
     addedAt: at(-1, 9),
   }),
   blankPaper({
@@ -92,7 +108,7 @@ let papers: PaperMeta[] = [
   blankPaper({
     id: "p-20261005-c9d0e1f2", title: "Soft Actor-Critic: Off-Policy Maximum Entropy Deep Reinforcement Learning with a Stochastic Actor",
     authors: ["Tuomas Haarnoja", "Aurick Zhou", "Pieter Abbeel", "Sergey Levine"], year: 2018, venue: "ICML",
-    entryType: "inproceedings", tags: ["强化学习"], collections: ["c-rl"], pdf: null, addedAt: at(-6, 9),
+    entryType: "inproceedings", tags: [L("强化学习", "reinforcement learning", "強化学習")], collections: ["c-rl"], pdf: null, addedAt: at(-6, 9),
   }),
   blankPaper({
     id: "p-20261003-a0b1c2d3", title: "Attention Is All You Need", authors: ["Ashish Vaswani", "Noam Shazeer", "Niki Parmar", "Jakob Uszkoreit", "Llion Jones"],
@@ -100,57 +116,57 @@ let papers: PaperMeta[] = [
   }),
   blankPaper({
     id: "p-20260928-b4c5d6e7", title: "Learning Dexterous In-Hand Manipulation", authors: ["OpenAI", "Marcin Andrychowicz", "Bowen Baker"],
-    year: 2020, venue: "IJRR", tags: ["抓取", "强化学习"], pdf: "paper.pdf", addedAt: at(-13, 9),
+    year: 2020, venue: "IJRR", tags: [L("抓取", "grasping", "把持"), L("强化学习", "reinforcement learning", "強化学習")], pdf: "paper.pdf", addedAt: at(-13, 9),
   }),
   blankPaper({
     id: "p-20260920-f8a9b0c1", title: "Dex-Net 2.0: Deep Learning to Plan Robust Grasps with Synthetic Point Clouds", authors: ["Jeffrey Mahler", "Jacky Liang", "Sherdil Niyaz", "Ken Goldberg"],
-    year: 2017, venue: "RSS", entryType: "inproceedings", tags: ["抓取"], pdf: "paper.pdf", addedAt: at(-21, 9),
+    year: 2017, venue: "RSS", entryType: "inproceedings", tags: [L("抓取", "grasping", "把持")], pdf: "paper.pdf", addedAt: at(-21, 9),
   }),
 ];
-let collections = JSON.stringify([{ id: "c-rl", name: "强化学习" }, { id: "c-thesis", name: "毕业论文" }]);
+let collections = JSON.stringify([{ id: "c-rl", name: L("强化学习", "Reinforcement learning", "強化学習") }, { id: "c-thesis", name: L("毕业论文", "Thesis", "博士論文") }]);
 const annotations = new Map<string, string>([
   [
     "p-20261011-a1b2c3d4",
     JSON.stringify({
       highlights: [
         { id: "h1", page: 1, rects: [{ x: 0.117, y: 0.24, w: 0.652, h: 0.018 }], text: "We propose a new family of policy gradient methods for reinforcement learning",
-          color: "#ffd84d", note: "核心贡献", createdAt: new Date().toISOString() },
+          color: "#ffd84d", note: L("核心贡献", "Key contribution", "主な貢献"), createdAt: new Date().toISOString() },
       ],
     }),
   ],
 ]);
-const notes = new Map<string, string>([["p-20261011-a1b2c3d4", "# 阅读笔记\n\n- clipped surrogate objective\n"]]);
+const notes = new Map<string, string>([["p-20261011-a1b2c3d4", L("# 阅读笔记\n\n- clipped surrogate objective\n", "# Reading notes\n\n- clipped surrogate objective\n", "# 読書ノート\n\n- clipped surrogate objective\n")]]);
 
 const now = Date.now();
 let threads: ThreadSummary[] = [
-  { account: "mingshan@lab.example.ac.jp", id: "t1", subject: "Re: 下周组会安排", from: "田中 先生", fromEmail: "tanaka@lab.example.ac.jp",
+  { account: "mingshan@lab.example.ac.jp", id: "t1", subject: L("Re: 下周组会安排", "Re: Next week's lab meeting", "Re: 来週のゼミについて"), from: "田中 先生", fromEmail: "tanaka@lab.example.ac.jp",
     snippet: "何さん、来週のゼミは水曜日 10:00 からに変更します。発表資料を前日までに共有してください。", date: now - 35 * 60e3,
     unread: true, starred: false, count: 3, labels: ["INBOX", "UNREAD"], hasAttachment: false },
-  { account: "hemingshan1999@gmail.com", id: "t2", subject: "[IROS 2027] Submission #1432 received", from: "IROS 2027 PaperCept",
+  { account: "mingshan.demo@gmail.com", id: "t2", subject: "[IROS 2027] Submission #1432 received", from: "IROS 2027 PaperCept",
     fromEmail: "noreply@papercept.net", snippet: "Thank you for submitting your paper 'Learning Diverse and Stable Grasps' to IROS 2027.",
     date: now - 3 * 3600e3, unread: false, starred: true, count: 1, labels: ["INBOX", "STARRED"], hasAttachment: true },
-  { account: "hemingshan1999@gmail.com", id: "t3", subject: "arXiv daily: cs.RO new submissions", from: "arXiv",
+  { account: "mingshan.demo@gmail.com", id: "t3", subject: "arXiv daily: cs.RO new submissions", from: "arXiv",
     fromEmail: "no-reply@arxiv.org", snippet: "New submissions for Mon, 12 Oct 26 — 48 papers in Robotics", date: now - 26 * 3600e3,
     unread: true, starred: false, count: 1, labels: ["INBOX", "UNREAD"], hasAttachment: false },
-  { account: "mingshan@lab.example.ac.jp", id: "t4", subject: "实验平台使用申请", from: "Lab Admin", fromEmail: "admin@lab.example.ac.jp",
+  { account: "mingshan@lab.example.ac.jp", id: "t4", subject: L("实验平台使用申请", "Robot platform booking request", "実験装置の利用申請"), from: "Lab Admin", fromEmail: "admin@lab.example.ac.jp",
     snippet: "Your reservation for the motion-capture room on Oct 14 is confirmed.", date: now - 50 * 3600e3,
     unread: false, starred: false, count: 2, labels: ["INBOX"], hasAttachment: false },
 ];
 const mailMessages: Record<string, MailMessage[]> = {
   t1: [
     { id: "m1", threadId: "t1", from: "田中 先生", fromEmail: "tanaka@lab.example.ac.jp", to: "mingshan@lab.example.ac.jp", cc: "",
-      date: now - 2 * 86400e3, subject: "下周组会安排", messageId: "<m1@lab>", references: "", html: null,
+      date: now - 2 * 86400e3, subject: L("下周组会安排", "Next week's lab meeting", "来週のゼミについて"), messageId: "<m1@lab>", references: "", html: null,
       text: "何さん\n\n来週のゼミについて相談させてください。\n\n田中", attachments: [], unread: false, labels: ["INBOX"] },
     { id: "m2", threadId: "t1", from: "Mingshan", fromEmail: "mingshan@lab.example.ac.jp", to: "tanaka@lab.example.ac.jp", cc: "",
-      date: now - 86400e3, subject: "Re: 下周组会安排", messageId: "<m2@lab>", references: "<m1@lab>", html: null,
+      date: now - 86400e3, subject: L("Re: 下周组会安排", "Re: Next week's lab meeting", "Re: 来週のゼミについて"), messageId: "<m2@lab>", references: "<m1@lab>", html: null,
       text: "田中先生\n\n承知しました。水曜日でも大丈夫です。\n\n何", attachments: [], unread: false, labels: ["SENT"] },
     { id: "m3", threadId: "t1", from: "田中 先生", fromEmail: "tanaka@lab.example.ac.jp", to: "mingshan@lab.example.ac.jp", cc: "",
-      date: now - 35 * 60e3, subject: "Re: 下周组会安排", messageId: "<m3@lab>", references: "<m1@lab> <m2@lab>",
+      date: now - 35 * 60e3, subject: L("Re: 下周组会安排", "Re: Next week's lab meeting", "Re: 来週のゼミについて"), messageId: "<m3@lab>", references: "<m1@lab> <m2@lab>",
       html: "<div style='font-family:sans-serif'><p>何さん、</p><p>来週のゼミは<b>水曜日 10:00</b> からに変更します。発表資料を前日までに共有してください。</p><p>よろしくお願いします。<br>田中</p><img src='https://example.com/track.png' width=1 height=1></div>",
       text: null, attachments: [], unread: true, labels: ["INBOX", "UNREAD"] },
   ],
   t2: [
-    { id: "m4", threadId: "t2", from: "IROS 2027 PaperCept", fromEmail: "noreply@papercept.net", to: "hemingshan1999@gmail.com", cc: "",
+    { id: "m4", threadId: "t2", from: "IROS 2027 PaperCept", fromEmail: "noreply@papercept.net", to: "mingshan.demo@gmail.com", cc: "",
       date: now - 3 * 3600e3, subject: "[IROS 2027] Submission #1432 received", messageId: "<m4@pc>", references: "",
       html: "<p>Dear Mingshan He,</p><p>Thank you for submitting your paper <i>Learning Diverse and Stable Grasps</i> to IROS 2027. Your submission number is <b>1432</b>.</p><p><a href='https://ras.papercept.net'>PaperCept</a></p>",
       text: null, attachments: [{ id: "a1", filename: "receipt.pdf", mimeType: "application/pdf", size: 48213 }], unread: false, labels: ["INBOX", "STARRED"] },
@@ -159,10 +175,10 @@ const mailMessages: Record<string, MailMessage[]> = {
 
 const records = new Map<string, RecordFile[]>([
   ["projects/pr-grasp/cards", [
-    { id: "c-1", meta: { title: "整理 baseline 实验数据", column: "doing", order: 1000, due: "", labels: ["实验"], papers: [], createdAt: new Date().toISOString() }, body: "- 第 3 组数据\n- 画 reward 曲线" },
-    { id: "c-2", meta: { title: "写 Related Work", column: "todo", order: 1000, due: new Date(now + 4 * 86400e3).toISOString().slice(0, 10), labels: ["论文"], papers: ["p-20261011-a1b2c3d4"], createdAt: new Date().toISOString() }, body: "" },
-    { id: "c-3", meta: { title: "和导师确认实验设计", column: "todo", order: 2000, due: "", labels: [], papers: [], createdAt: new Date().toISOString() }, body: "" },
-    { id: "c-4", meta: { title: "搭建仿真环境", column: "done", order: 1000, due: "", labels: ["实验"], papers: [], createdAt: new Date().toISOString() }, body: "" },
+    { id: "c-1", meta: { title: L("整理 baseline 实验数据", "Clean up baseline experiment data", "baseline 実験データの整理"), column: "doing", order: 1000, due: "", labels: [L("实验", "experiment", "実験")], papers: [], createdAt: new Date().toISOString() }, body: L("- 第 3 组数据\n- 画 reward 曲线", "- run #3 data\n- plot reward curves", "- 第 3 組のデータ\n- 報酬曲線を描く") },
+    { id: "c-2", meta: { title: L("写 Related Work", "Write Related Work", "Related Work を書く"), column: "todo", order: 1000, due: new Date(now + 4 * 86400e3).toISOString().slice(0, 10), labels: [L("论文", "paper", "論文")], papers: ["p-20261011-a1b2c3d4"], createdAt: new Date().toISOString() }, body: "" },
+    { id: "c-3", meta: { title: L("和导师确认实验设计", "Confirm experiment design with advisor", "指導教員と実験設計を確認"), column: "todo", order: 2000, due: "", labels: [], papers: [], createdAt: new Date().toISOString() }, body: "" },
+    { id: "c-4", meta: { title: L("搭建仿真环境", "Set up the simulator", "シミュレータの構築"), column: "done", order: 1000, due: "", labels: [L("实验", "experiment", "実験")], papers: [], createdAt: new Date().toISOString() }, body: "" },
   ]],
   ["submissions", [
     { id: "s-iros", meta: { title: "Learning Diverse and Stable Grasps", venue: "IROS 2027", status: "under_review", manuscriptId: "1432",
@@ -170,7 +186,7 @@ const records = new Map<string, RecordFile[]>([
       coauthors: ["Taro Tanaka"], history: [{ date: new Date(now - 20 * 86400e3).toISOString().slice(0, 10), status: "drafting", note: "" },
       { date: new Date(now - 3 * 86400e3).toISOString().slice(0, 10), status: "submitted", note: "" },
       { date: new Date(now - 2 * 86400e3).toISOString().slice(0, 10), status: "under_review", note: "" }],
-      reviews: [], createdAt: new Date().toISOString() }, body: "投稿系统：PaperCept" },
+      reviews: [], createdAt: new Date().toISOString() }, body: L("投稿系统：PaperCept", "Submission system: PaperCept", "投稿システム：PaperCept") },
     { id: "s-ral", meta: { title: "Sensor-Based Spatial Intelligence for Soft Robots", venue: "IEEE RA-L", status: "major_revision", manuscriptId: "RA-L 26-0815",
       submittedAt: "2026-07-02", deadline: new Date(now + 9 * 86400e3).toISOString().slice(0, 10), decisionAt: "2026-09-28", papers: [], projectId: "",
       coauthors: [], history: [{ date: "2026-07-02", status: "submitted", note: "" }, { date: "2026-09-28", status: "major_revision", note: "3 reviewers" }],
@@ -179,8 +195,8 @@ const records = new Map<string, RecordFile[]>([
   ]],
 ]);
 let projects: Project[] = [
-  { id: "pr-grasp", name: "抓取稳定性研究", color: "#2a9d6a", description: "IROS 2027 投稿", createdAt: "2026-09-01",
-    columns: [{ id: "todo", name: "待办" }, { id: "doing", name: "进行中" }, { id: "done", name: "完成" }] },
+  { id: "pr-grasp", name: L("抓取稳定性研究", "Stable grasping", "把持安定性の研究"), color: "#2a9d6a", description: L("IROS 2027 投稿", "IROS 2027 submission", "IROS 2027 投稿"), createdAt: "2026-09-01",
+    columns: [{ id: "todo", name: L("待办", "To do", "未着手") }, { id: "doing", name: L("进行中", "Doing", "進行中") }, { id: "done", name: L("完成", "Done", "完了") }] },
 ];
 
 type Listener<T> = (e: T) => void;
@@ -190,9 +206,9 @@ const cancelled = new Set<string>();
 
 function mockAnswer(input: { messages: { content: string }[]; tools: boolean; context?: string }): string {
   const q = input.messages[input.messages.length - 1]?.content ?? "";
-  if (/journal|日报|日報/i.test(q)) return "# 今天\n\n## 今日完成\n- 10:00 组会：汇报 baseline 结果\n- 整理第 3 组实验数据\n\n## 遇到的问题\n- reward 曲线震荡，怀疑归一化有问题\n\n## 明日计划\n- [ ] 和导师确认实验设计\n- [ ] 写 Related Work\n";
-  if (/brief|晨报|朝/i.test(q)) return "- **10:00 组会**，记得带上 baseline 曲线\n- 田中先生来信：下周组会改到周三，需要提前共享资料\n- 「写 Related Work」4 天后截止\n- RA-L 大修还有 **9 天**截止，R2 的意见尚未回复\n- 今天建议专注：完成审稿回复初稿";
-  return "根据你的数据：\n\n1. 本周完成了 **3 组 baseline 实验**并整理了数据\n2. 精读了 *Proximal Policy Optimization Algorithms*，高亮了 2 处\n3. 待办中「写 Related Work」将在 4 天后截止\n\n需要我把这些整理进周报吗？";
+  if (/journal|日报|日報/i.test(q)) return L("# 今天\n\n## 今日完成\n- 10:00 组会：汇报 baseline 结果\n- 整理第 3 组实验数据\n\n## 遇到的问题\n- reward 曲线震荡，怀疑归一化有问题\n\n## 明日计划\n- [ ] 和导师确认实验设计\n- [ ] 写 Related Work\n", "# Today\n\n## Done today\n- 10:00 lab meeting: presented the baseline results\n- Cleaned up run #3 data\n\n## Problems\n- Reward curve oscillates; normalization suspected\n\n## Plan for tomorrow\n- [ ] Confirm experiment design with advisor\n- [ ] Write Related Work\n", "# 今日\n\n## 今日やったこと\n- 10:00 ゼミ：baseline の結果を発表\n- 第 3 組の実験データを整理\n\n## 課題\n- 報酬曲線が振動、正規化を疑う\n\n## 明日の予定\n- [ ] 指導教員と実験設計を確認\n- [ ] Related Work を書く\n");
+  if (/brief|晨报|朝/i.test(q)) return L("- **10:00 组会**，记得带上 baseline 曲线\n- 田中先生来信：下周组会改到周三，需要提前共享资料\n- 「写 Related Work」4 天后截止\n- RA-L 大修还有 **9 天**截止，R2 的意见尚未回复\n- 今天建议专注：完成审稿回复初稿", "- **10:00 lab meeting** — bring the baseline curves\n- Prof. Tanaka: next week's meeting moves to Wednesday, share slides the day before\n- “Write Related Work” is due in 4 days\n- RA-L major revision due in **9 days**; reviewer 2 still unanswered\n- Suggested focus today: finish the first draft of the response letter", "- **10:00 ゼミ**、baseline の曲線を忘れずに\n- 田中先生より：来週のゼミは水曜日に変更、資料は前日までに共有\n- 「Related Work を書く」は 4 日後が期限\n- RA-L の大修正は締切まで **9 日**、R2 のコメントが未対応\n- 今日のおすすめ：査読への回答の初稿を仕上げる");
+  return L("根据你的数据：\n\n1. 本周完成了 **3 组 baseline 实验**并整理了数据\n2. 精读了 *Proximal Policy Optimization Algorithms*，高亮了 2 处\n3. 待办中「写 Related Work」将在 4 天后截止\n\n需要我把这些整理进周报吗？", "From your notes:\n\n1. You finished **3 baseline runs** this week and cleaned up the data\n2. You read *Proximal Policy Optimization Algorithms* closely and made 2 highlights\n3. “Write Related Work” is due in 4 days\n\nShall I put this into your weekly report?", "あなたのデータによると：\n\n1. 今週は **baseline 実験を 3 組**終えてデータを整理しました\n2. *Proximal Policy Optimization Algorithms* を精読し、2 か所ハイライトしました\n3. 「Related Work を書く」は 4 日後が期限です\n\n週報にまとめましょうか？");
 }
 
 function samplePdf(): ArrayBuffer {
@@ -391,14 +407,14 @@ export const mockApi: Api = {
       eventsError: null,
       unread: threads.filter((t) => t.unread),
       tasksOverdue: [],
-      tasksDue: [{ projectId: "pr-grasp", project: "抓取稳定性研究", id: "c-2", title: "写 Related Work", column: "待办", done: false, inProgress: false,
-        due: new Date(now + 4 * 86400e3).toISOString().slice(0, 10), labels: ["论文"], updatedAt: "" }],
-      tasksDoing: [{ projectId: "pr-grasp", project: "抓取稳定性研究", id: "c-1", title: "整理 baseline 实验数据", column: "进行中", done: false, inProgress: true, due: "", labels: ["实验"], updatedAt: "" }],
+      tasksDue: [{ projectId: "pr-grasp", project: L("抓取稳定性研究", "Stable grasping", "把持安定性の研究"), id: "c-2", title: L("写 Related Work", "Write Related Work", "Related Work を書く"), column: L("待办", "To do", "未着手"), done: false, inProgress: false,
+        due: new Date(now + 4 * 86400e3).toISOString().slice(0, 10), labels: [L("论文", "paper", "論文")], updatedAt: "" }],
+      tasksDoing: [{ projectId: "pr-grasp", project: L("抓取稳定性研究", "Stable grasping", "把持安定性の研究"), id: "c-1", title: L("整理 baseline 实验数据", "Clean up baseline experiment data", "baseline 実験データの整理"), column: L("进行中", "Doing", "進行中"), done: false, inProgress: true, due: "", labels: [L("实验", "experiment", "実験")], updatedAt: "" }],
       submissions: [{ id: "s-ral", title: "Sensor-Based Spatial Intelligence for Soft Robots", venue: "IEEE RA-L", status: "major_revision",
         deadline: new Date(now + 9 * 86400e3).toISOString().slice(0, 10), openReviews: 1, totalReviews: 2 },
         { id: "s-iros", title: "Learning Diverse and Stable Grasps", venue: "IROS 2027", status: "under_review", deadline: "", openReviews: 0, totalReviews: 0 }],
       reading: papers.filter((p) => p.status === "reading"),
-      yesterdayPlan: "明日计划\n- [ ] 和导师讨论实验设计\n- [x] 更新周报",
+      yesterdayPlan: L("明日计划\n- [ ] 和导师讨论实验设计\n- [x] 更新周报", "Plan for tomorrow\n- [ ] Discuss the experiment design with my advisor\n- [x] Update the weekly report", "明日の予定\n- [ ] 指導教員と実験設計を相談\n- [x] 週報を更新"),
       journalToday: journal.has(date),
     }, 300),
   briefRead: async () => delay(null),
@@ -463,7 +479,7 @@ export const mockApi: Api = {
   windowStartResize: async () => {},
   licenseActivate: async (key) => {
     if (key.trim().length < 8) throw "请粘贴完整的许可证";
-    info = { ...info, license: { ...info.license, state: "active", pro: true, email: "hemingshan1999@gmail.com", name: "Mingshan He", product: "Kero · 3 devices",
+    info = { ...info, license: { ...info.license, state: "active", pro: true, email: "mingshan.demo@gmail.com", name: "Mingshan He", product: "Kero · 3 devices",
       keyHint: `${key.slice(0, 4)}…${key.slice(-4)}`, activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString() } };
     return delay({ ...info }, 600);
   },
