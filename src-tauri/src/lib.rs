@@ -14,6 +14,7 @@ mod sync;
 mod tools;
 mod vault;
 mod watcher;
+mod widget;
 
 use tauri::Manager;
 
@@ -32,6 +33,7 @@ pub fn run() {
             app.manage(st);
             sync::start(handle.clone());
             mcp_http::start_from_config(&handle);
+            widget::init(&handle);
 
             // Open the data folder (if one is configured) without blocking the UI.
             std::thread::spawn(move || {
@@ -120,7 +122,32 @@ pub fn run() {
             sync::sync_status,
             mcp_http::mcp_remote_configure,
             mcp_http::mcp_remote_status,
+            widget::widget_set_enabled,
+            widget::widget_configure,
+            widget::widget_save_layout,
+            widget::widget_save_bounds,
+            widget::widget_edit,
+            widget::widget_open_main,
+            widget::journal_append,
+            widget::task_set_done,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Kero");
+        .on_window_event(|window, event| {
+            // With the desktop overview on, closing the main window only hides it;
+            // Kero keeps running in the menu bar / tray.
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if window.label() == "main" && widget::keep_in_background(window.app_handle()) {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
+        .build(tauri::generate_context!())
+        .expect("error while building Kero")
+        .run(|app, event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = event {
+                widget::show_main(app);
+            }
+            let _ = (app, event);
+        });
 }

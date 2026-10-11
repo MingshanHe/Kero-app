@@ -30,6 +30,46 @@ pub struct Config {
     pub ai: AiConfig,
     pub github: GithubConfig,
     pub mcp_remote: McpRemoteConfig,
+    pub widget: WidgetConfig,
+}
+
+/// The desktop overview window (per machine: screens differ).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct WidgetConfig {
+    pub enabled: bool,
+    /// "bottom" (on the desktop) | "normal" | "top"
+    pub level: String,
+    /// "blur" | "none" | "mica" (Windows 11)
+    pub effect: String,
+    /// Opacity of the panels, 0.2 – 1.0.
+    pub opacity: f64,
+    /// macOS: show on every Space.
+    pub all_spaces: bool,
+    /// Logical position and size of the window.
+    pub x: Option<f64>,
+    pub y: Option<f64>,
+    pub width: Option<f64>,
+    pub height: Option<f64>,
+    /// Panel layout, owned by the frontend.
+    pub layout: serde_json::Value,
+}
+
+impl Default for WidgetConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            level: "bottom".into(),
+            effect: "blur".into(),
+            opacity: 0.72,
+            all_spaces: true,
+            x: None,
+            y: None,
+            width: None,
+            height: None,
+            layout: serde_json::Value::Null,
+        }
+    }
 }
 
 /// Sync of the data folder with a GitHub repository (per machine).

@@ -27,6 +27,8 @@ pub struct AppInfo {
     pub ai: crate::config::AiConfig,
     pub github: crate::config::GithubConfig,
     pub mcp_remote: crate::config::McpRemoteConfig,
+    pub widget: crate::config::WidgetConfig,
+    pub platform: String,
     pub version: String,
 }
 
@@ -42,6 +44,8 @@ impl AppInfo {
             ai: c.ai.clone(),
             github: c.github.clone(),
             mcp_remote: c.mcp_remote.clone(),
+            widget: c.widget.clone(),
+            platform: std::env::consts::OS.to_string(),
             version: env!("CARGO_PKG_VERSION").to_string(),
         }
     }

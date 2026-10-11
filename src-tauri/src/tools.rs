@@ -364,7 +364,7 @@ fn get_journal(root: &Path, start: Option<&str>, end: Option<&str>) -> Result<St
     })
 }
 
-fn append_journal(root: &Path, lang: &str, date: Option<&str>, text: &str) -> Result<String> {
+pub(crate) fn append_journal(root: &Path, lang: &str, date: Option<&str>, text: &str) -> Result<String> {
     if text.trim().is_empty() {
         bail!("text is empty");
     }
@@ -569,6 +569,38 @@ pub fn tasks(root: &Path) -> Result<Vec<TaskInfo>> {
         }
     }
     Ok(out)
+}
+
+/// Move a card to the last column of its board (done) or back to the first.
+pub(crate) fn set_task_done(root: &Path, project_id: &str, card_id: &str, done: bool) -> Result<()> {
+    if !vault::is_paper_id(project_id) || !vault::is_paper_id(card_id) {
+        bail!("invalid id");
+    }
+    let pdir = root.join(PROJECTS_DIR).join(project_id);
+    let project: Value = serde_json::from_str(&std::fs::read_to_string(pdir.join("project.json"))?)?;
+    let cols: Vec<String> = project
+        .get("columns")
+        .and_then(|c| c.as_array())
+        .map(|a| a.iter().filter_map(|c| c.get("id").and_then(|v| v.as_str()).map(String::from)).collect())
+        .unwrap_or_default();
+    if cols.len() < 2 {
+        bail!("这个看板只有一列，无法标记完成");
+    }
+    let target = if done { cols[cols.len() - 1].clone() } else { cols[0].clone() };
+    let path = pdir.join("cards").join(format!("{card_id}.md"));
+    let text = std::fs::read_to_string(&path)?;
+    let (mut meta, body) = records::parse(&text);
+    let top = records::list_records(&pdir.join("cards"))
+        .iter()
+        .filter(|r| r.id != card_id && str_of(&r.meta, "column") == target)
+        .filter_map(|r| r.meta.get("order").and_then(|v| v.as_f64()))
+        .fold(f64::INFINITY, f64::min);
+    let order = if top.is_finite() { top - 1000.0 } else { 1000.0 };
+    meta.insert("column".into(), json!(target));
+    meta.insert("order".into(), json!(order));
+    meta.insert("updatedAt".into(), json!(chrono::Utc::now().to_rfc3339()));
+    write_atomic(&path, records::serialize(&meta, &body).as_bytes())?;
+    Ok(())
 }
 
 fn format_tasks(all: &[TaskInfo], project: Option<&str>, due_before: Option<&str>, include_done: bool) -> String {
@@ -779,6 +811,10 @@ mod tests {
         assert_eq!(t.len(), 1);
         assert_eq!(t[0].column, "To do");
         assert!(!t[0].done);
+        set_task_done(&root, &t[0].project_id, &t[0].id, true).unwrap();
+        assert!(tasks(&root).unwrap()[0].done);
+        set_task_done(&root, &t[0].project_id, &t[0].id, false).unwrap();
+        assert!(!tasks(&root).unwrap()[0].done);
         let listed =
             futures::executor::block_on(call(&ctx, "list_tasks", &json!({"due_before":"2026-10-31"}))).unwrap();
         assert!(listed.contains("Write intro"));
