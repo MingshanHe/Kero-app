@@ -29,7 +29,7 @@ const journal = new Map<string, string>([
 ]);
 const weekly = new Map<string, string>();
 let info: AppInfo = {
-  dataDir: "/Users/demo/Dropbox/Kero-Data",
+  dataDir: "/Users/demo/Kero-Data",
   hasGoogleClient: true,
   googleClientId: "1234567890-demo.apps.googleusercontent.com",
   accounts: [
@@ -43,7 +43,7 @@ let info: AppInfo = {
   mcpRemote: { enabled: false, port: 47821, token: "", allowWrite: false, allowGoogle: false, publicUrl: "" },
   widget: { enabled: false, level: "bottom", effect: "blur", opacity: 0.72, allSpaces: true, layout: null },
   platform: "macos",
-  license: { state: "trial", pro: true, trialDaysLeft: 9, email: "", name: "", product: "", keyHint: "", activationLimit: null, activationUsage: null, deviceName: "", lastValidated: null, buyUrl: "https://kero.app/#pricing" },
+  license: { state: "active", pro: true, trialDaysLeft: 0, email: "mingshan.demo@gmail.com", name: "Mingshan", product: "Kero Pro · 3 devices", keyHint: "38b1…4d51", activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString(), buyUrl: "https://kero.app/#pricing" },
   version: "0.2.0-mock",
 };
 
@@ -336,7 +336,7 @@ export const mockApi: Api = {
     return delay(papers.find((p) => p.id === id)!);
   },
   paperPdf: async () => delay(samplePdf()),
-  paperPdfPath: async (id) => `/Users/demo/Dropbox/Kero-Data/library/${id}/paper.pdf`,
+  paperPdfPath: async (id) => `/Users/demo/Kero-Data/library/${id}/paper.pdf`,
   paperAnnotationsRead: (id) => delay(annotations.get(id) ?? '{"highlights":[]}'),
   paperAnnotationsWrite: async (id, content) => void annotations.set(id, content),
   paperNotesRead: (id) => delay(notes.get(id) ?? null),
