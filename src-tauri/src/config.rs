@@ -28,6 +28,74 @@ pub struct Config {
     /// UI preferences owned by the frontend (language, theme, …).
     pub ui: serde_json::Value,
     pub ai: AiConfig,
+    pub github: GithubConfig,
+    pub mcp_remote: McpRemoteConfig,
+}
+
+/// Sync of the data folder with a GitHub repository (per machine).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct GithubConfig {
+    /// OAuth App client ID used for the device-flow sign-in.
+    pub client_id: String,
+    /// A token is stored in the OS keychain.
+    pub connected: bool,
+    pub login: String,
+    pub avatar: String,
+    /// "owner/name"
+    pub repo: String,
+    pub branch: String,
+    pub auto_sync: bool,
+    pub interval_min: u32,
+    /// Also sync PDFs and submission attachments.
+    pub sync_pdfs: bool,
+    /// Shown in commit messages and conflict copies.
+    pub device_name: String,
+}
+
+impl Default for GithubConfig {
+    fn default() -> Self {
+        Self {
+            client_id: String::new(),
+            connected: false,
+            login: String::new(),
+            avatar: String::new(),
+            repo: String::new(),
+            branch: String::new(),
+            auto_sync: true,
+            interval_min: 10,
+            sync_pdfs: true,
+            device_name: String::new(),
+        }
+    }
+}
+
+/// Streamable-HTTP MCP endpoint on 127.0.0.1, meant to sit behind an HTTPS
+/// tunnel so ChatGPT / dots can reach it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct McpRemoteConfig {
+    pub enabled: bool,
+    pub port: u16,
+    /// Secret path segment; whoever knows the URL can use the tools.
+    pub token: String,
+    pub allow_write: bool,
+    pub allow_google: bool,
+    /// Public HTTPS base URL of the tunnel, e.g. https://kero.example.ts.net
+    pub public_url: String,
+}
+
+impl Default for McpRemoteConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            port: 47821,
+            token: String::new(),
+            allow_write: false,
+            allow_google: false,
+            public_url: String::new(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

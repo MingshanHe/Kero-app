@@ -25,6 +25,8 @@ pub struct AppInfo {
     pub hidden_calendars: Vec<String>,
     pub ui: serde_json::Value,
     pub ai: crate::config::AiConfig,
+    pub github: crate::config::GithubConfig,
+    pub mcp_remote: crate::config::McpRemoteConfig,
     pub version: String,
 }
 
@@ -38,6 +40,8 @@ impl AppInfo {
             hidden_calendars: c.hidden_calendars.clone(),
             ui: c.ui.clone(),
             ai: c.ai.clone(),
+            github: c.github.clone(),
+            mcp_remote: c.mcp_remote.clone(),
             version: env!("CARGO_PKG_VERSION").to_string(),
         }
     }

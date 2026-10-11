@@ -13,11 +13,20 @@ pub type VaultWatcher = Debouncer<RecommendedWatcher>;
 
 pub fn start(app: AppHandle, root: PathBuf) -> Result<VaultWatcher> {
     let handler_app = app.clone();
+    let sync_root = root.clone();
     let mut debouncer = new_debouncer(Duration::from_millis(500), move |res: DebounceEventResult| {
         let events = match res {
             Ok(events) => events,
             Err(_) => return,
         };
+        // Any real change schedules a GitHub sync.
+        if events.iter().any(|ev| {
+            crate::fsutil::rel_string(&sync_root, &ev.path)
+                .map(|rel| !crate::sync::ignored(&rel, true))
+                .unwrap_or(false)
+        }) {
+            crate::sync::mark_dirty();
+        }
         let state = handler_app.state::<AppState>();
         let mut changed: Vec<String> = Vec::new();
         {

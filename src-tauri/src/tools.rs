@@ -116,11 +116,23 @@ pub fn openai_tools(ctx: &ToolCtx) -> Vec<Value> {
 }
 
 /// Tool list in MCP "tools/list" format.
+/// Tools that change the user's data.
+pub fn is_write_tool(name: &str) -> bool {
+    matches!(name, "create_task" | "append_to_journal")
+}
+
 pub fn mcp_tools(ctx: &ToolCtx) -> Vec<Value> {
     specs()
         .into_iter()
         .filter(|s| enabled(ctx, s))
-        .map(|s| json!({"name":s.name,"description":s.description,"inputSchema":s.params}))
+        .map(|s| {
+            json!({
+                "name": s.name,
+                "description": s.description,
+                "inputSchema": s.params,
+                "annotations": { "readOnlyHint": !is_write_tool(s.name), "openWorldHint": false }
+            })
+        })
         .collect()
 }
 

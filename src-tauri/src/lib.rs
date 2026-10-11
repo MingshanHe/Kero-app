@@ -2,12 +2,15 @@ mod ai;
 mod commands;
 mod config;
 mod fsutil;
+mod github;
 mod google;
 mod index;
 mod library;
 mod mcp;
+mod mcp_http;
 mod records;
 mod state;
+mod sync;
 mod tools;
 mod vault;
 mod watcher;
@@ -27,6 +30,8 @@ pub fn run() {
             let handle = app.handle().clone();
             let st = state::AppState::init(&handle)?;
             app.manage(st);
+            sync::start(handle.clone());
+            mcp_http::start_from_config(&handle);
 
             // Open the data folder (if one is configured) without blocking the UI.
             std::thread::spawn(move || {
@@ -103,6 +108,17 @@ pub fn run() {
             ai::brief_read,
             ai::brief_write,
             ai::mcp_info,
+            github::github_device_start,
+            github::github_device_poll,
+            github::github_set_token,
+            github::github_disconnect,
+            github::github_repos,
+            github::github_create_repo,
+            github::github_configure,
+            sync::sync_now,
+            sync::sync_status,
+            mcp_http::mcp_remote_configure,
+            mcp_http::mcp_remote_status,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Kero");

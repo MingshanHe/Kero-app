@@ -1,6 +1,6 @@
 [package]
 name = "kero"
-version = "0.4.0"
+version = "0.5.0"
 description = "Kero — research management desktop app"
 authors = ["Mingshan He"]
 edition = "2021"
@@ -33,6 +33,9 @@ rand = "0.8"
 roxmltree = "0.20"
 encoding_rs = "0.8"
 dirs = "5"
+sha1 = "0.10"
+gethostname = "0.5"
+tiny_http = "0.12"
 keyring = { version = "3", features = ["apple-native", "windows-native"] }
 
 [profile.release]

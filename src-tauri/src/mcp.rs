@@ -61,7 +61,7 @@ pub fn handle(ctx: Option<&ToolCtx>, msg: &Value) -> Option<Result<Value, (i64, 
             };
             let name = params.get("name").and_then(|n| n.as_str()).unwrap_or("");
             let args = params.get("arguments").cloned().unwrap_or(json!({}));
-            let (text, is_error) = match futures::executor::block_on(tools::call(ctx, name, &args)) {
+            let (text, is_error) = match tauri::async_runtime::block_on(tools::call(ctx, name, &args)) {
                 Ok(t) => (t, false),
                 Err(e) => (format!("{e:#}"), true),
             };
