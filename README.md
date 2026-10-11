@@ -7,6 +7,12 @@
 
 完整方案见 [docs/PLAN.md](docs/PLAN.md)。
 
+## v0.7 新增
+
+- **许可证**（设置 → 许可证）：一个许可证可在 3 台电脑上激活，新安装 14 天全功能试用；试用结束后核心功能继续可用，AI 助理、GitHub 同步、桌面总览、远程 MCP 需要许可证。通过 Lemon Squeezy 销售，付款后许可证自动发到买家邮箱。没有配置商店信息的构建不检查许可证。详见 [docs/SALES.md](docs/SALES.md)。
+- **发布**：macOS 改为通用版本（Apple 芯片 + Intel）。在 Actions → Build → Run workflow 中填写 `release_tag`（如 `v0.7.0`）即可构建并发布 GitHub Release。
+- **官网**：`site/` 下的静态网页（English / 中文 / 日本語），介绍全部功能，附各语言截图；可用 Actions → Website 发布到 GitHub Pages。
+
 ## v0.6 新增
 
 - **文献收藏夹**：
