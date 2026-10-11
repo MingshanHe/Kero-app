@@ -35,6 +35,7 @@ let info: AppInfo = {
   mcpRemote: { enabled: false, port: 47821, token: "", allowWrite: false, allowGoogle: false, publicUrl: "" },
   widget: { enabled: false, level: "bottom", effect: "blur", opacity: 0.72, allSpaces: true, layout: null },
   platform: "macos",
+  license: { state: "trial", pro: true, trialDaysLeft: 9, email: "", name: "", product: "", keyHint: "", activationLimit: null, activationUsage: null, deviceName: "", lastValidated: null, buyUrl: "https://kero.app/#pricing" },
   version: "0.2.0-mock",
 };
 
@@ -460,6 +461,17 @@ export const mockApi: Api = {
   onNavigate: async () => () => {},
   onWindowBounds: async () => () => {},
   windowStartResize: async () => {},
+  licenseActivate: async (key) => {
+    if (key.trim().length < 8) throw "请粘贴完整的许可证";
+    info = { ...info, license: { ...info.license, state: "active", pro: true, email: "hemingshan1999@gmail.com", name: "Mingshan He", product: "Kero · 3 devices",
+      keyHint: `${key.slice(0, 4)}…${key.slice(-4)}`, activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString() } };
+    return delay({ ...info }, 600);
+  },
+  licenseRefresh: async () => delay({ ...info, license: { ...info.license, lastValidated: new Date().toISOString() } }, 400),
+  licenseDeactivate: async () => {
+    info = { ...info, license: { ...info.license, state: "trial", email: "", name: "", product: "", keyHint: "", activationLimit: null, activationUsage: null, deviceName: "", lastValidated: null } };
+    return delay({ ...info }, 400);
+  },
   syncNow: async () => {
     setSync({ ...syncState, state: "syncing", phase: "checking" });
     await delay(null, 500);

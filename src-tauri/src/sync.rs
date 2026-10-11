@@ -428,6 +428,7 @@ fn plan(
 
 async fn run_once(app: &AppHandle) -> Result<SyncReport> {
     let st = app.state::<AppState>();
+    crate::license::require_pro(&st)?;
     let cfg = st.config_snapshot();
     let gh = cfg.github.clone();
     let root = st.require_root()?;

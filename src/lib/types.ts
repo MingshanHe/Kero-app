@@ -19,9 +19,26 @@ export interface AppInfo {
   github: GithubConfig;
   mcpRemote: McpRemoteConfig;
   widget: WidgetConfig;
+  license: LicenseStatus;
   /** "macos" | "windows" | "linux" */
   platform: string;
   version: string;
+}
+
+export interface LicenseStatus {
+  /** "unchecked" (no store configured in this build) | "active" | "trial" | "expired" | "offline" */
+  state: "unchecked" | "active" | "trial" | "expired" | "offline";
+  pro: boolean;
+  trialDaysLeft: number;
+  email: string;
+  name: string;
+  product: string;
+  keyHint: string;
+  activationLimit?: number | null;
+  activationUsage?: number | null;
+  deviceName: string;
+  lastValidated?: string | null;
+  buyUrl: string;
 }
 
 export interface WidgetConfig {

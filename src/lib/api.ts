@@ -142,6 +142,9 @@ export interface Api {
   /** Current window moved or resized (logical px), debounced by the caller. */
   onWindowBounds(cb: (b: { x: number; y: number; width: number; height: number }) => void): Promise<Unlisten>;
   windowStartResize(): Promise<void>;
+  licenseActivate(key: string): Promise<AppInfo>;
+  licenseRefresh(): Promise<AppInfo>;
+  licenseDeactivate(): Promise<AppInfo>;
   syncNow(): Promise<SyncStatus>;
   syncStatus(): Promise<SyncStatus>;
   onSyncStatus(cb: (s: SyncStatus) => void): Promise<Unlisten>;
@@ -280,6 +283,9 @@ const tauriApi: Api = {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
     await getCurrentWindow().startResizeDragging("SouthEast");
   },
+  licenseActivate: (key) => invoke("license_activate", { key }),
+  licenseRefresh: () => invoke("license_refresh"),
+  licenseDeactivate: () => invoke("license_deactivate"),
   syncNow: () => invoke("sync_now"),
   syncStatus: () => invoke("sync_status"),
   onSyncStatus: (cb) => listen<SyncStatus>("sync-status", (e) => cb(e.payload)),

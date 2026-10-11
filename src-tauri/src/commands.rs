@@ -28,6 +28,7 @@ pub struct AppInfo {
     pub github: crate::config::GithubConfig,
     pub mcp_remote: crate::config::McpRemoteConfig,
     pub widget: crate::config::WidgetConfig,
+    pub license: crate::license::LicenseStatus,
     pub platform: String,
     pub version: String,
 }
@@ -45,6 +46,7 @@ impl AppInfo {
             github: c.github.clone(),
             mcp_remote: c.mcp_remote.clone(),
             widget: c.widget.clone(),
+            license: crate::license::status_of(c),
             platform: std::env::consts::OS.to_string(),
             version: env!("CARGO_PKG_VERSION").to_string(),
         }

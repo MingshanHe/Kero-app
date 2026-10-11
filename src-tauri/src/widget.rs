@@ -241,7 +241,7 @@ pub fn init(app: &AppHandle) {
     if let Err(e) = setup_tray(app) {
         eprintln!("[kero] tray setup failed: {e:#}");
     }
-    if keep_in_background(app) {
+    if keep_in_background(app) && crate::license::status_of(&app.state::<AppState>().config_snapshot()).pro {
         if let Err(e) = open(app) {
             eprintln!("[kero] cannot open overview: {e:#}");
         }
@@ -252,6 +252,9 @@ pub fn init(app: &AppHandle) {
 
 #[tauri::command]
 pub async fn widget_set_enabled(app: AppHandle, enabled: bool) -> CmdResult<AppInfo> {
+    if enabled {
+        crate::license::require_pro(&app.state::<AppState>()).map_err(to_err)?;
+    }
     let cfg = app
         .state::<AppState>()
         .update_config(|c| c.widget.enabled = enabled)

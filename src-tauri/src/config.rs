@@ -31,6 +31,25 @@ pub struct Config {
     pub github: GithubConfig,
     pub mcp_remote: McpRemoteConfig,
     pub widget: WidgetConfig,
+    pub license: LicenseConfig,
+}
+
+/// License activation on this computer (the key itself is in the keychain).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct LicenseConfig {
+    pub activated: bool,
+    pub instance_id: String,
+    pub instance_name: String,
+    pub key_hint: String,
+    pub email: String,
+    pub name: String,
+    pub product: String,
+    pub activation_limit: Option<u32>,
+    pub activation_usage: Option<u32>,
+    pub activated_at: Option<String>,
+    pub last_validated: Option<String>,
+    pub trial_started: Option<String>,
 }
 
 /// The desktop overview window (per machine: screens differ).

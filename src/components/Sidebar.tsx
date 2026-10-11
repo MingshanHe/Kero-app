@@ -1,6 +1,6 @@
-import { BookOpen, CalendarDays, Cloud, CloudOff, KanbanSquare, Loader2, Mail, NotebookPen, Search, Send, Settings, Sparkles, Sun } from "lucide-react";
+import { BookOpen, CalendarDays, Cloud, CloudOff, KanbanSquare, KeyRound, Loader2, Mail, NotebookPen, Search, Send, Settings, Sparkles, Sun } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import type { SyncStatus, ViewId } from "../lib/types";
+import type { LicenseStatus, SyncStatus, ViewId } from "../lib/types";
 import { isMac } from "../lib/api";
 import { useI18n, type TKey } from "../i18n";
 
@@ -12,6 +12,8 @@ interface Props {
   assistantOpen: boolean;
   sync: SyncStatus | null;
   onSync: () => void;
+  license: LicenseStatus;
+  onLicense: () => void;
 }
 
 const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }[] = [
@@ -24,7 +26,7 @@ const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }
   { id: "submissions", label: "nav.submissions", icon: Send },
 ];
 
-export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync }: Props) {
+export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync, license, onLicense }: Props) {
   const { t, locale } = useI18n();
   const syncLabel = !sync
     ? ""
@@ -57,6 +59,18 @@ export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, 
         ))}
       </nav>
       <div className="sidebar-foot">
+        {(license.state === "trial" || license.state === "expired" || license.state === "offline") && (
+          <button className={`nav-item license-item ${license.state}`} onClick={onLicense}>
+            <KeyRound size={17} />
+            <span>
+              {license.state === "trial"
+                ? t("lic.sideTrial", { n: license.trialDaysLeft })
+                : license.state === "expired"
+                  ? t("lic.sideExpired")
+                  : t("lic.sideOffline")}
+            </span>
+          </button>
+        )}
         {sync && sync.state !== "off" && (
           <button
             className={`nav-item sync-item ${sync.state}`}

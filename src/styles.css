@@ -4204,3 +4204,49 @@ input[type="range"] {
   width: 100%;
   max-width: 360px;
 }
+
+/* ---------------------------------------------------------------- license */
+.license-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+.license-head > svg {
+  margin-top: 2px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.license-head h3 {
+  margin: 0 0 2px;
+  font-size: 16px;
+}
+.license-card.expired .license-head > svg,
+.license-card.offline .license-head > svg {
+  color: var(--error);
+}
+.license-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.license-facts b {
+  color: var(--text);
+  font-weight: 600;
+}
+.license-item span {
+  font-size: 12.5px;
+}
+.license-item.trial span,
+.license-item.trial svg {
+  color: var(--accent-strong);
+}
+.license-item.expired span,
+.license-item.expired svg,
+.license-item.offline span,
+.license-item.offline svg {
+  color: var(--error);
+}

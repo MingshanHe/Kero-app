@@ -6,6 +6,7 @@ mod github;
 mod google;
 mod index;
 mod library;
+mod license;
 mod mcp;
 mod mcp_http;
 mod records;
@@ -31,6 +32,7 @@ pub fn run() {
             let handle = app.handle().clone();
             let st = state::AppState::init(&handle)?;
             app.manage(st);
+            license::init(&handle);
             sync::start(handle.clone());
             mcp_http::start_from_config(&handle);
             widget::init(&handle);
@@ -130,6 +132,10 @@ pub fn run() {
             widget::widget_open_main,
             widget::journal_append,
             widget::task_set_done,
+            license::license_activate,
+            license::license_refresh,
+            license::license_deactivate,
+            license::license_status,
         ])
         .on_window_event(|window, event| {
             // With the desktop overview on, closing the main window only hides it;

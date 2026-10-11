@@ -265,6 +265,7 @@ async fn stream_once(
 /// Text is streamed to the UI as `ai-stream` events, tool use as `ai-tool`.
 #[tauri::command]
 pub async fn ai_chat(app: AppHandle, input: ChatInput) -> CmdResult<String> {
+    crate::license::require_pro(&app.state::<AppState>()).map_err(to_err)?;
     let result = run_chat(&app, &input).await;
     app.state::<AppState>()
         .ai_cancelled

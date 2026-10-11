@@ -97,7 +97,7 @@ fn handle_request(app: &AppHandle, mut req: tiny_http::Request) {
     let url = req.url().to_string();
     let path = url.split('?').next().unwrap_or("").trim_end_matches('/');
     let expected = format!("/mcp/{}", mc.token);
-    if !mc.enabled || mc.token.len() < 32 || !same(path, &expected) {
+    if !mc.enabled || mc.token.len() < 32 || !same(path, &expected) || !crate::license::status_of(&cfg).pro {
         respond_plain(req, 404, "Not found");
         return;
     }
@@ -196,6 +196,9 @@ pub struct McpRemoteInput {
 
 #[tauri::command]
 pub fn mcp_remote_configure(app: AppHandle, state: State<'_, AppState>, input: McpRemoteInput) -> CmdResult<AppInfo> {
+    if input.enabled {
+        crate::license::require_pro(&state).map_err(to_err)?;
+    }
     let before = state.config_snapshot().mcp_remote;
     let cfg = state
         .update_config(|c| {

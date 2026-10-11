@@ -115,6 +115,11 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         assistantOpen={assistant}
         sync={sync}
         onSync={onSyncClick}
+        license={info.license}
+        onLicense={() => {
+          setSettingsJump({ section: "license", n: Date.now() });
+          setView("settings");
+        }}
       />
       <main className="main">
         {view === "today" && <TodayView info={info} onNavigate={setView} onOpenSettings={openSettings} />}

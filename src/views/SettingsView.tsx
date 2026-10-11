@@ -11,6 +11,7 @@ import {
   GitBranch,
   Globe,
   Info,
+  KeyRound,
   LayoutDashboard,
   Loader2,
   LogIn,
@@ -34,7 +35,7 @@ interface Props {
   onInfo: (i: AppInfo) => void;
 }
 
-export type Section = "general" | "appearance" | "templates" | "data" | "sync" | "desktop" | "accounts" | "ai" | "mcp" | "about";
+export type Section = "general" | "appearance" | "templates" | "data" | "sync" | "desktop" | "accounts" | "ai" | "mcp" | "license" | "about";
 
 const SECTIONS: { id: Section; label: TKey; icon: typeof Globe }[] = [
   { id: "general", label: "settings.nav.general", icon: Globe },
@@ -46,6 +47,7 @@ const SECTIONS: { id: Section; label: TKey; icon: typeof Globe }[] = [
   { id: "accounts", label: "settings.nav.accounts", icon: LogIn },
   { id: "ai", label: "settings.nav.ai", icon: Sparkles },
   { id: "mcp", label: "settings.nav.mcp", icon: Plug },
+  { id: "license", label: "settings.nav.license", icon: KeyRound },
   { id: "about", label: "settings.nav.about", icon: Info },
 ];
 
@@ -83,6 +85,7 @@ export function SettingsView({
         {section === "accounts" && <GoogleSection info={info} onInfo={onInfo} />}
         {section === "ai" && <AiSection info={info} onInfo={onInfo} />}
         {section === "mcp" && <McpSection info={info} onInfo={onInfo} onGoSync={() => setSection("sync")} />}
+        {section === "license" && <LicenseSection info={info} onInfo={onInfo} />}
         {section === "about" && <AboutSection info={info} />}
       </div>
     </div>
@@ -551,6 +554,7 @@ function AiSection({ info, onInfo }: Props) {
   return (
     <>
       <h2 className="section-title">{t("settings.nav.ai")}</h2>
+      <ProNote info={info} />
       <section className="card">
         <h3>{t("ai.provider")}</h3>
         <p className="muted">{t("ai.providerHint")}</p>
@@ -897,6 +901,7 @@ function DesktopSection({ info, onInfo }: Props) {
   return (
     <>
       <h2 className="section-title">{t("settings.nav.desktop")}</h2>
+      <ProNote info={info} />
       <section className="card">
         <div className="subsection-head">
           <h3>{t("desk.title")}</h3>
@@ -1157,6 +1162,7 @@ function SyncSection({ info, onInfo, sync }: Props & { sync: SyncStatus | null }
   return (
     <>
       <h2 className="section-title">{t("settings.nav.sync")}</h2>
+      <ProNote info={info} />
       <section className="card">
         <h3>{t("sync.account")}</h3>
         <p className="muted">{t("sync.desc")}</p>
@@ -1387,6 +1393,145 @@ function SyncSection({ info, onInfo, sync }: Props & { sync: SyncStatus | null }
           <p className="muted small">{t("sync.howItWorks")}</p>
         </section>
       )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- license
+
+export function ProNote({ info, onUnlock }: { info: AppInfo; onUnlock?: () => void }) {
+  const { t } = useI18n();
+  if (info.license.pro) return null;
+  return (
+    <div className="banner warn">
+      <KeyRound size={14} />
+      <span>{t("lic.proLocked")}</span>
+      {onUnlock && (
+        <button className="link" onClick={onUnlock}>
+          {t("lic.enterKey")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function LicenseSection({ info, onInfo }: Props) {
+  const { t, fmt } = useI18n();
+  const lic = info.license;
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const run = async (name: string, fn: () => Promise<AppInfo>, ok: string) => {
+    setBusy(name);
+    setError(null);
+    setMsg(null);
+    try {
+      onInfo(await fn());
+      setMsg(ok);
+      setKey("");
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const deactivate = async () => {
+    if (!(await api.confirm(t("lic.deactivateConfirm")))) return;
+    await run("deactivate", api.licenseDeactivate, t("lic.deactivated"));
+  };
+
+  const headline =
+    lic.state === "active"
+      ? t("lic.state.active")
+      : lic.state === "trial"
+        ? t("lic.state.trial", { n: lic.trialDaysLeft })
+        : lic.state === "expired"
+          ? t("lic.state.expired")
+          : lic.state === "offline"
+            ? t("lic.state.offline")
+            : t("lic.state.unchecked");
+
+  return (
+    <>
+      <h2 className="section-title">{t("settings.nav.license")}</h2>
+      <section className={`card license-card ${lic.state}`}>
+        <div className="license-head">
+          <KeyRound size={20} />
+          <div>
+            <h3>{headline}</h3>
+            {lic.state === "active" && (
+              <p className="muted small">
+                {[lic.name || lic.email, lic.product].filter(Boolean).join(" · ")}
+                {lic.keyHint ? ` · ${lic.keyHint}` : ""}
+              </p>
+            )}
+            {lic.state === "trial" && <p className="muted small">{t("lic.trialHint")}</p>}
+            {lic.state === "expired" && <p className="muted small">{t("lic.expiredHint")}</p>}
+            {lic.state === "unchecked" && <p className="muted small">{t("lic.uncheckedHint")}</p>}
+          </div>
+        </div>
+        {lic.state === "active" && (
+          <div className="license-facts">
+            <span>
+              {t("lic.devices")}{" "}
+              <b>
+                {lic.activationUsage ?? "?"} / {lic.activationLimit ?? 3}
+              </b>
+            </span>
+            <span>
+              {t("lic.thisDevice")} <b>{lic.deviceName}</b>
+            </span>
+            {lic.lastValidated && (
+              <span>
+                {t("lic.lastChecked")} <b>{fmt.date(new Date(lic.lastValidated))}</b>
+              </span>
+            )}
+          </div>
+        )}
+        {lic.state !== "active" && lic.state !== "unchecked" && (
+          <>
+            <div className="field-row align-end">
+              <label className="field grow">
+                <span>{t("lic.key")}</span>
+                <input value={key} onChange={(e) => setKey(e.target.value)} placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" spellCheck={false} />
+              </label>
+              <button className="btn primary" disabled={!key.trim() || !!busy} onClick={() => run("activate", () => api.licenseActivate(key), t("lic.activated"))}>
+                {busy === "activate" ? <Loader2 size={14} className="spin" /> : null} {t("lic.activate")}
+              </button>
+            </div>
+            <div className="inline-row">
+              <button className="btn" onClick={() => api.openUrl(lic.buyUrl)}>
+                <ExternalLink size={14} /> {t("lic.buy")}
+              </button>
+              <span className="muted small">{t("lic.buyHint")}</span>
+            </div>
+          </>
+        )}
+        {lic.state === "active" && (
+          <div className="inline-row">
+            <button className="btn" disabled={!!busy} onClick={() => run("refresh", api.licenseRefresh, t("lic.checked"))}>
+              {busy === "refresh" ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />} {t("lic.check")}
+            </button>
+            <button className="btn danger-ghost" disabled={!!busy} onClick={deactivate}>
+              {t("lic.deactivate")}
+            </button>
+          </div>
+        )}
+        {msg && <div className="banner ok">{msg}</div>}
+        {error && <div className="banner error pre">{error}</div>}
+      </section>
+      <section className="card">
+        <h3>{t("lic.howTitle")}</h3>
+        <ul className="help plain">
+          <li>{t("lic.how1")}</li>
+          <li>{t("lic.how2")}</li>
+          <li>{t("lic.how3")}</li>
+          <li>{t("lic.how4")}</li>
+        </ul>
+      </section>
     </>
   );
 }
