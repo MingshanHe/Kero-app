@@ -9,48 +9,49 @@ pub const JOURNAL_DIR: &str = "journal";
 pub const WEEKLY_DIR: &str = "weekly";
 pub const TEMPLATES_DIR: &str = "templates";
 pub const META_DIR: &str = ".kero";
+pub const LIBRARY_DIR: &str = "library";
 
-pub const DEFAULT_DAILY_TEMPLATE: &str = "# {{date}} {{weekday}}
+/// Supported UI languages: "zh", "en", "ja".
+pub fn norm_lang(lang: &str) -> &'static str {
+    match lang {
+        "en" => "en",
+        "ja" => "ja",
+        _ => "zh",
+    }
+}
 
-## 今日完成
--
+pub fn default_template(kind: &str, lang: &str) -> &'static str {
+    match (kind, norm_lang(lang)) {
+        ("weekly", "en") => "# Weekly report {{week}} ({{start}} – {{end}})\n\n## Progress\n- \n\n## Problems & thoughts\n- \n\n## Plan for next week\n- [ ] \n",
+        ("weekly", "ja") => "# {{week}} 週報（{{start}} 〜 {{end}}）\n\n## 今週の進捗\n- \n\n## 課題・考察\n- \n\n## 来週の予定\n- [ ] \n",
+        ("weekly", _) => "# {{week}} 周报（{{start}} ~ {{end}}）\n\n## 本周进展\n- \n\n## 问题与思考\n- \n\n## 下周计划\n- [ ] \n",
+        (_, "en") => "# {{date}} {{weekday}}\n\n## Done today\n- \n\n## Problems\n- \n\n## Plan for tomorrow\n- [ ] \n\n## Notes\n",
+        (_, "ja") => "# {{date}} {{weekday}}\n\n## 今日やったこと\n- \n\n## 課題\n- \n\n## 明日の予定\n- [ ] \n\n## メモ\n",
+        _ => "# {{date}} {{weekday}}\n\n## 今日完成\n- \n\n## 遇到的问题\n- \n\n## 明日计划\n- [ ] \n\n## 备注\n",
+    }
+}
 
-## 遇到的问题
--
-
-## 明日计划
-- [ ]
-
-## 备注
-";
-
-pub const DEFAULT_WEEKLY_TEMPLATE: &str = "# {{week}} 周报（{{start}} ~ {{end}}）
-
-## 本周进展
--
-
-## 问题与思考
--
-
-## 下周计划
-- [ ]
-";
+pub fn template_file(kind: &str) -> &'static str {
+    if kind == "weekly" {
+        "weekly.md"
+    } else {
+        "daily.md"
+    }
+}
 
 /// Create the folder skeleton and default templates (never overwrites).
-pub fn init(root: &Path) -> Result<()> {
+pub fn init(root: &Path, lang: &str) -> Result<()> {
     if !root.is_dir() {
         return Err(anyhow!("数据文件夹不存在：{}", root.display()));
     }
-    for d in [JOURNAL_DIR, WEEKLY_DIR, TEMPLATES_DIR, META_DIR] {
+    for d in [JOURNAL_DIR, WEEKLY_DIR, TEMPLATES_DIR, META_DIR, LIBRARY_DIR] {
         std::fs::create_dir_all(root.join(d))?;
     }
-    let daily = root.join(TEMPLATES_DIR).join("daily.md");
-    if !daily.exists() {
-        crate::fsutil::write_atomic(&daily, DEFAULT_DAILY_TEMPLATE.as_bytes())?;
-    }
-    let weekly = root.join(TEMPLATES_DIR).join("weekly.md");
-    if !weekly.exists() {
-        crate::fsutil::write_atomic(&weekly, DEFAULT_WEEKLY_TEMPLATE.as_bytes())?;
+    for kind in ["daily", "weekly"] {
+        let path = root.join(TEMPLATES_DIR).join(template_file(kind));
+        if !path.exists() {
+            crate::fsutil::write_atomic(&path, default_template(kind, lang).as_bytes())?;
+        }
     }
     let readme = root.join(META_DIR).join("README.txt");
     if !readme.exists() {
@@ -103,15 +104,20 @@ pub fn weekly_path(root: &Path, year: i32, week: u32) -> PathBuf {
         .join(format!("{year:04}-W{week:02}.md"))
 }
 
-pub fn weekday_cn(d: NaiveDate) -> &'static str {
-    match d.weekday() {
-        Weekday::Mon => "星期一",
-        Weekday::Tue => "星期二",
-        Weekday::Wed => "星期三",
-        Weekday::Thu => "星期四",
-        Weekday::Fri => "星期五",
-        Weekday::Sat => "星期六",
-        Weekday::Sun => "星期日",
+pub fn weekday_name(d: NaiveDate, lang: &str) -> &'static str {
+    let i = d.weekday().num_days_from_monday() as usize;
+    match norm_lang(lang) {
+        "en" => [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday",
+        ][i],
+        "ja" => ["月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日", "日曜日"][i],
+        _ => ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"][i],
     }
 }
 
@@ -123,8 +129,9 @@ pub fn render(template: &str, vars: &[(&str, String)]) -> String {
     out
 }
 
-pub fn read_template(root: &Path, name: &str, fallback: &str) -> String {
-    std::fs::read_to_string(root.join(TEMPLATES_DIR).join(name)).unwrap_or_else(|_| fallback.to_string())
+pub fn read_template(root: &Path, kind: &str, lang: &str) -> String {
+    std::fs::read_to_string(root.join(TEMPLATES_DIR).join(template_file(kind)))
+        .unwrap_or_else(|_| default_template(kind, lang).to_string())
 }
 
 /// What a file inside the vault is, judged from its relative path.
@@ -135,6 +142,12 @@ pub enum DocKind {
     /// A copy created by a sync client for this journal date
     /// (e.g. "2026-10-11 (conflicted copy).md" or "2026-10-11-MacBook.md").
     JournalConflict(String),
+    /// library/<id>/meta.json
+    PaperMeta(String),
+    /// library/<id>/notes.md
+    PaperNotes(String),
+    /// library/<id>/annotations.json
+    PaperAnnotations(String),
 }
 
 impl DocKind {
@@ -143,11 +156,19 @@ impl DocKind {
             DocKind::Journal(_) => "journal",
             DocKind::Weekly(_) => "weekly",
             DocKind::JournalConflict(_) => "conflict",
+            DocKind::PaperMeta(_) => "paper",
+            DocKind::PaperNotes(_) => "paper-notes",
+            DocKind::PaperAnnotations(_) => "paper-annotations",
         }
     }
     pub fn key(&self) -> &str {
         match self {
-            DocKind::Journal(k) | DocKind::Weekly(k) | DocKind::JournalConflict(k) => k,
+            DocKind::Journal(k)
+            | DocKind::Weekly(k)
+            | DocKind::JournalConflict(k)
+            | DocKind::PaperMeta(k)
+            | DocKind::PaperNotes(k)
+            | DocKind::PaperAnnotations(k) => k,
         }
     }
 }
@@ -155,7 +176,22 @@ impl DocKind {
 pub fn classify(rel: &str) -> Option<DocKind> {
     let parts: Vec<&str> = rel.split('/').collect();
     let file = *parts.last()?;
-    if file.starts_with('.') || !file.to_lowercase().ends_with(".md") {
+    if file.starts_with('.') {
+        return None;
+    }
+    if parts.first().copied() == Some(LIBRARY_DIR) {
+        if parts.len() != 3 || !is_paper_id(parts[1]) {
+            return None;
+        }
+        let id = parts[1].to_string();
+        return match file {
+            "meta.json" => Some(DocKind::PaperMeta(id)),
+            "notes.md" => Some(DocKind::PaperNotes(id)),
+            "annotations.json" => Some(DocKind::PaperAnnotations(id)),
+            _ => None,
+        };
+    }
+    if !file.to_lowercase().ends_with(".md") {
         return None;
     }
     let stem = &file[..file.len() - 3];
@@ -177,6 +213,11 @@ pub fn classify(rel: &str) -> Option<DocKind> {
         Some(WEEKLY_DIR) => parse_week(stem).ok().map(|_| DocKind::Weekly(stem.to_string())),
         _ => None,
     }
+}
+
+/// Paper folder names are generated by Kero: ASCII letters, digits and dashes.
+pub fn is_paper_id(s: &str) -> bool {
+    !s.is_empty() && s.len() <= 64 && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
 #[cfg(test)]
@@ -204,6 +245,16 @@ mod tests {
         assert_eq!(classify("journal/2026/10/.2026-10-11.md.kero-tmp"), None);
         assert_eq!(classify("templates/daily.md"), None);
         assert_eq!(classify("journal/notes.md"), None);
+        assert_eq!(
+            classify("library/p-20261011-ab12cd/meta.json"),
+            Some(DocKind::PaperMeta("p-20261011-ab12cd".into()))
+        );
+        assert_eq!(
+            classify("library/p-1/notes.md"),
+            Some(DocKind::PaperNotes("p-1".into()))
+        );
+        assert_eq!(classify("library/p-1/paper.pdf"), None);
+        assert_eq!(classify("library/collections.json"), None);
     }
 
     #[test]
@@ -211,7 +262,7 @@ mod tests {
         let d = parse_date("2026-10-11").unwrap();
         let s = render(
             "# {{date}} {{weekday}}",
-            &[("date", "2026-10-11".into()), ("weekday", weekday_cn(d).into())],
+            &[("date", "2026-10-11".into()), ("weekday", weekday_name(d, "zh").into())],
         );
         assert_eq!(s, "# 2026-10-11 星期日");
     }

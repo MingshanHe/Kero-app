@@ -2,13 +2,16 @@
 //! deleting index.db loses nothing — it is rebuilt from the files.
 
 use crate::fsutil::rel_string;
-use crate::vault::{classify, JOURNAL_DIR, WEEKLY_DIR};
+use crate::vault::{classify, DocKind, JOURNAL_DIR, LIBRARY_DIR, WEEKLY_DIR};
 use anyhow::Result;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
+
+const SCHEMA_VERSION: &str = "2";
+const SEARCH_KINDS: &str = "('journal', 'weekly', 'paper', 'paper-notes', 'paper-annotations')";
 
 pub struct Index {
     conn: Connection,
@@ -20,6 +23,7 @@ pub struct Index {
 pub struct SearchHit {
     pub kind: String,
     pub key: String,
+    pub title: String,
     pub path: String,
     /// Matched text is wrapped in \u{1} ... \u{2}.
     pub snippet: String,
@@ -30,8 +34,22 @@ impl Index {
         let conn = Connection::open(db_path)?;
         conn.execute_batch(
             "PRAGMA journal_mode=WAL;
-             CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);
-             CREATE TABLE IF NOT EXISTS docs(
+             CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);",
+        )?;
+        let version: Option<String> = conn
+            .query_row("SELECT v FROM meta WHERE k = 'schema'", [], |r| r.get(0))
+            .optional()?;
+        if version.as_deref() != Some(SCHEMA_VERSION) {
+            // The index is only a cache: rebuild it from scratch on schema changes.
+            conn.execute_batch(
+                "DROP TABLE IF EXISTS docs;
+                 DROP TABLE IF EXISTS docs_fts;
+                 DELETE FROM meta;",
+            )?;
+            conn.execute("INSERT INTO meta(k, v) VALUES ('schema', ?1)", params![SCHEMA_VERSION])?;
+        }
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS docs(
                 path TEXT PRIMARY KEY,
                 kind TEXT NOT NULL,
                 key TEXT NOT NULL,
@@ -39,7 +57,7 @@ impl Index {
                 size INTEGER NOT NULL
              );
              CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5(
-                path UNINDEXED, kind UNINDEXED, key UNINDEXED, body,
+                path UNINDEXED, kind UNINDEXED, key UNINDEXED, title UNINDEXED, body,
                 tokenize = 'trigram'
              );",
         )?;
@@ -65,7 +83,7 @@ impl Index {
     pub fn full_scan(&mut self) -> Result<usize> {
         let mut seen = HashSet::new();
         let mut changed = 0;
-        for dir in [JOURNAL_DIR, WEEKLY_DIR] {
+        for dir in [JOURNAL_DIR, WEEKLY_DIR, LIBRARY_DIR] {
             let base = self.root.join(dir);
             if !base.is_dir() {
                 continue;
@@ -126,12 +144,13 @@ impl Index {
         if current == Some((mtime, size)) {
             return Ok(false);
         }
-        let body = std::fs::read_to_string(path).unwrap_or_default();
+        let raw = std::fs::read_to_string(path).unwrap_or_default();
+        let (title, body) = extract_text(&kind, &raw);
         let tx = self.conn.transaction()?;
         tx.execute("DELETE FROM docs_fts WHERE path = ?1", params![rel])?;
         tx.execute(
-            "INSERT INTO docs_fts(path, kind, key, body) VALUES (?1, ?2, ?3, ?4)",
-            params![rel, kind.kind_str(), kind.key(), body],
+            "INSERT INTO docs_fts(path, kind, key, title, body) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![rel, kind.kind_str(), kind.key(), title, body],
         )?;
         tx.execute(
             "INSERT OR REPLACE INTO docs(path, kind, key, mtime, size) VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -164,47 +183,119 @@ impl Index {
         if q.chars().count() >= 3 {
             // Trigram FTS: works for Chinese/Japanese/English alike.
             let phrase = format!("\"{}\"", q.replace('"', "\"\""));
-            let mut stmt = self.conn.prepare(
-                "SELECT kind, key, path, snippet(docs_fts, 3, char(1), char(2), '…', 16)
+            let sql = format!(
+                "SELECT kind, key, title, path, snippet(docs_fts, 4, char(1), char(2), '…', 16)
                  FROM docs_fts
-                 WHERE docs_fts MATCH ?1 AND kind IN ('journal', 'weekly')
-                 ORDER BY rank LIMIT ?2",
-            )?;
+                 WHERE docs_fts MATCH ?1 AND kind IN {SEARCH_KINDS}
+                 ORDER BY rank LIMIT ?2"
+            );
+            let mut stmt = self.conn.prepare(&sql)?;
             let rows = stmt.query_map(params![phrase, limit as i64], |r| {
                 Ok(SearchHit {
                     kind: r.get(0)?,
                     key: r.get(1)?,
-                    path: r.get(2)?,
-                    snippet: r.get(3)?,
+                    title: r.get(2)?,
+                    path: r.get(3)?,
+                    snippet: r.get(4)?,
                 })
             })?;
             hits.extend(rows.filter_map(|r| r.ok()));
         } else {
             // 1–2 characters: trigram can't match, fall back to LIKE.
             let like = format!("%{}%", q.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"));
-            let mut stmt = self.conn.prepare(
-                "SELECT kind, key, path, body FROM docs_fts
-                 WHERE body LIKE ?1 ESCAPE '\\' AND kind IN ('journal', 'weekly')
-                 ORDER BY key DESC LIMIT ?2",
-            )?;
+            let sql = format!(
+                "SELECT kind, key, title, path, body FROM docs_fts
+                 WHERE body LIKE ?1 ESCAPE '\\' AND kind IN {SEARCH_KINDS}
+                 ORDER BY key DESC LIMIT ?2"
+            );
+            let mut stmt = self.conn.prepare(&sql)?;
             let rows = stmt.query_map(params![like, limit as i64], |r| {
                 Ok((
                     r.get::<_, String>(0)?,
                     r.get::<_, String>(1)?,
                     r.get::<_, String>(2)?,
                     r.get::<_, String>(3)?,
+                    r.get::<_, String>(4)?,
                 ))
             })?;
-            for (kind, key, path, body) in rows.filter_map(|r| r.ok()) {
+            for (kind, key, title, path, body) in rows.filter_map(|r| r.ok()) {
                 hits.push(SearchHit {
                     kind,
                     key,
+                    title,
                     path,
                     snippet: make_snippet(&body, q),
                 });
             }
         }
+        // Notes / highlights show their paper's title.
+        for h in hits.iter_mut() {
+            if h.kind == "paper-notes" || h.kind == "paper-annotations" {
+                let t: Option<String> = self
+                    .conn
+                    .query_row(
+                        "SELECT title FROM docs_fts WHERE kind = 'paper' AND key = ?1",
+                        params![h.key],
+                        |r| r.get(0),
+                    )
+                    .optional()?;
+                if let Some(t) = t {
+                    h.title = t;
+                }
+            }
+        }
         Ok(hits)
+    }
+}
+
+/// (title, searchable text) for a file.
+fn extract_text(kind: &DocKind, raw: &str) -> (String, String) {
+    match kind {
+        DocKind::PaperMeta(id) => {
+            let v: serde_json::Value = serde_json::from_str(raw).unwrap_or(serde_json::Value::Null);
+            let s = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+            let list = |k: &str| {
+                v.get(k)
+                    .and_then(|x| x.as_array())
+                    .map(|a| a.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", "))
+                    .unwrap_or_default()
+            };
+            let title = s("title");
+            let year = v
+                .get("year")
+                .map(|y| y.to_string().trim_matches('"').to_string())
+                .unwrap_or_default();
+            let body = [
+                title.clone(),
+                list("authors"),
+                format!("{} {}", s("venue"), year),
+                list("tags"),
+                s("doi"),
+                s("abstract"),
+            ]
+            .into_iter()
+            .filter(|x| !x.trim().is_empty())
+            .collect::<Vec<_>>()
+            .join("\n");
+            (if title.is_empty() { id.clone() } else { title }, body)
+        }
+        DocKind::PaperAnnotations(id) => {
+            let v: serde_json::Value = serde_json::from_str(raw).unwrap_or(serde_json::Value::Null);
+            let mut parts = Vec::new();
+            if let Some(items) = v.get("highlights").and_then(|x| x.as_array()) {
+                for h in items {
+                    for k in ["text", "note"] {
+                        if let Some(t) = h.get(k).and_then(|x| x.as_str()) {
+                            if !t.trim().is_empty() {
+                                parts.push(t.to_string());
+                            }
+                        }
+                    }
+                }
+            }
+            (id.clone(), parts.join("\n"))
+        }
+        other => (other.key().to_string(), raw.to_string()),
     }
 }
 
@@ -276,6 +367,33 @@ mod tests {
         std::fs::remove_file(root.join("journal/2026/10/2026-10-12.md")).unwrap();
         assert_eq!(idx.full_scan().unwrap(), 1);
         assert!(idx.search("PPO paper", 10).unwrap().is_empty());
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn indexes_papers() {
+        let tmp = std::env::temp_dir().join(format!("kero-test-papers-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let root = tmp.join("vault");
+        std::fs::create_dir_all(root.join("library/p-1")).unwrap();
+        std::fs::write(
+            root.join("library/p-1/meta.json"),
+            r#"{"title":"Proximal Policy Optimization Algorithms","authors":["John Schulman"],"year":2017,"tags":["强化学习"]}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("library/p-1/annotations.json"),
+            r#"{"highlights":[{"text":"clipped surrogate objective","note":"核心公式"}]}"#,
+        )
+        .unwrap();
+        let mut idx = Index::open(&tmp.join("index.db"), &root).unwrap();
+        assert_eq!(idx.full_scan().unwrap(), 2);
+        let hits = idx.search("Schulman", 10).unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].title, "Proximal Policy Optimization Algorithms");
+        let hits = idx.search("核心公式", 10).unwrap();
+        assert_eq!(hits[0].kind, "paper-annotations");
+        assert_eq!(hits[0].title, "Proximal Policy Optimization Algorithms");
         let _ = std::fs::remove_dir_all(&tmp);
     }
 

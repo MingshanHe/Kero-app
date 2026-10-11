@@ -14,7 +14,8 @@ import {
 } from "date-fns";
 import { ChevronLeft, ChevronRight, ExternalLink, MapPin, Plus, RefreshCw, X } from "lucide-react";
 import { api, errorText } from "../lib/api";
-import { hm, parseEventTime, weekdayShort, ymd } from "../lib/dates";
+import { hm, parseEventTime, ymd } from "../lib/dates";
+import { useI18n } from "../i18n";
 import type { AppInfo, CalEvent, CalendarInfo } from "../lib/types";
 
 interface Props {
@@ -27,6 +28,7 @@ type Mode = "month" | "week";
 const HOUR_PX = 48;
 
 export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
+  const { t, fmt } = useI18n();
   const [mode, setMode] = useState<Mode>("week");
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()));
   const [calendars, setCalendars] = useState<CalendarInfo[]>([]);
@@ -76,16 +78,16 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
   };
 
   const step = (n: number) => setAnchor((a) => (mode === "week" ? addWeeks(a, n) : addMonths(a, n)));
-  const title = mode === "week" ? `${format(range.start, "yyyy年M月d日")} – ${format(addDays(range.start, 6), "M月d日")}` : format(anchor, "yyyy年M月");
+  const title = mode === "week" ? `${fmt.date(range.start)} – ${fmt.monthDay(addDays(range.start, 6))}` : fmt.month(anchor);
 
   if (!hasAccounts) {
     return (
       <div className="empty-state">
         <div className="empty-icon">📅</div>
-        <h2>还没有连接 Google 日历</h2>
-        <p className="muted">在设置中添加一个或多个 Google 账号，Kero 会把所有日历叠加显示在这里。</p>
+        <h2>{t("cal.emptyTitle")}</h2>
+        <p className="muted">{t("cal.emptyDesc")}</p>
         <button className="btn primary" onClick={onOpenSettings}>
-          去设置
+          {t("cal.goSettings")}
         </button>
       </div>
     );
@@ -98,7 +100,7 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
       <aside className="cal-side">
         <div className="side-top" data-tauri-drag-region />
         <button className="btn primary block" onClick={() => setDraft({ start: nextHalfHour(anchor), allDay: false })}>
-          <Plus size={16} /> 新建日程
+          <Plus size={16} /> {t("cal.newEvent")}
         </button>
         {info.accounts.map((a) => (
           <div className="cal-account" key={a.email}>
@@ -121,7 +123,7 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
       <section className="cal-main">
         <header className="cal-toolbar" data-tauri-drag-region>
           <button className="btn subtle" onClick={() => setAnchor(startOfDay(new Date()))}>
-            今天
+            {t("cal.today")}
           </button>
           <button className="icon-btn" onClick={() => step(-1)}>
             <ChevronLeft size={18} />
@@ -132,15 +134,15 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
           <h1>{title}</h1>
           <span className="spacer" />
           {loading && <RefreshCw size={15} className="spin muted" />}
-          <button className="icon-btn" title="刷新" onClick={() => (loadCalendars(), loadEvents())}>
+          <button className="icon-btn" title={t("common.refresh")} onClick={() => (loadCalendars(), loadEvents())}>
             <RefreshCw size={16} />
           </button>
           <div className="seg small">
             <button className={mode === "week" ? "on" : ""} onClick={() => setMode("week")}>
-              周
+              {t("cal.week")}
             </button>
             <button className={mode === "month" ? "on" : ""} onClick={() => setMode("month")}>
-              月
+              {t("cal.month")}
             </button>
           </div>
         </header>
@@ -211,14 +213,15 @@ function MonthGrid({
   onEvent: (e: CalEvent) => void;
   onDay: (d: Date) => void;
 }) {
+  const { t, fmt } = useI18n();
   const days: Date[] = [];
   for (let d = start; d < end; d = addDays(d, 1)) days.push(d);
   const today = new Date();
   return (
     <div className="month">
       <div className="month-head">
-        {["一", "二", "三", "四", "五", "六", "日"].map((h) => (
-          <div key={h}>周{h}</div>
+        {days.slice(0, 7).map((d) => (
+          <div key={ymd(d)}>{fmt.weekdayShort(d)}</div>
         ))}
       </div>
       <div className="month-grid" style={{ gridTemplateRows: `repeat(${days.length / 7}, 1fr)` }}>
@@ -245,7 +248,7 @@ function MonthGrid({
                   <span className="n">{e.title}</span>
                 </button>
               ))}
-              {list.length > shown.length && <div className="month-more">还有 {list.length - shown.length} 项</div>}
+              {list.length > shown.length && <div className="month-more">{t("cal.more", { n: list.length - shown.length })}</div>}
             </div>
           );
         })}
@@ -314,6 +317,7 @@ function WeekGrid({
   onEvent: (e: CalEvent) => void;
   onSlot: (d: Date) => void;
 }) {
+  const { t, fmt } = useI18n();
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const scroller = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(new Date());
@@ -341,13 +345,13 @@ function WeekGrid({
         <div className="gutter" />
         {days.map((d) => (
           <div key={ymd(d)} className={`week-head-day ${isSameDay(d, now) ? "today" : ""}`}>
-            <span>周{weekdayShort(d)}</span>
+            <span>{fmt.weekdayShort(d)}</span>
             <b>{d.getDate()}</b>
           </div>
         ))}
       </div>
       <div className="week-allday">
-        <div className="gutter">全天</div>
+        <div className="gutter">{t("cal.allDay")}</div>
         {days.map((d) => (
           <div key={ymd(d)} className="week-allday-cell">
             {events
@@ -411,16 +415,17 @@ function WeekGrid({
 // ------------------------------------------------------------------ dialogs
 
 function EventDetail({ ev, calendars, onClose }: { ev: CalEvent; calendars: CalendarInfo[]; onClose: () => void }) {
+  const { t, fmt } = useI18n();
   const cal = calendars.find((c) => c.account === ev.account && c.id === ev.calendarId);
   const s = parseEventTime(ev.start);
   const e = parseEventTime(ev.end);
   const when = ev.allDay
     ? isSameDay(addDays(e, -1), s)
-      ? `${format(s, "yyyy年M月d日")} 全天`
-      : `${format(s, "M月d日")} – ${format(addDays(e, -1), "M月d日")} 全天`
+      ? `${fmt.date(s)} · ${t("cal.allDay")}`
+      : `${fmt.monthDay(s)} – ${fmt.monthDay(addDays(e, -1))} · ${t("cal.allDay")}`
     : isSameDay(s, e)
-      ? `${format(s, "yyyy年M月d日")} 周${weekdayShort(s)} ${hm(s)} – ${hm(e)}`
-      : `${format(s, "M月d日 HH:mm")} – ${format(e, "M月d日 HH:mm")}`;
+      ? `${fmt.date(s)} ${fmt.weekdayShort(s)} ${hm(s)} – ${hm(e)}`
+      : `${fmt.monthDay(s)} ${hm(s)} – ${fmt.monthDay(e)} ${hm(e)}`;
   return (
     <div className="overlay" onMouseDown={onClose}>
       <div className="modal" onMouseDown={(x) => x.stopPropagation()}>
@@ -444,7 +449,7 @@ function EventDetail({ ev, calendars, onClose }: { ev: CalEvent; calendars: Cale
         <div className="modal-actions">
           {ev.htmlLink && (
             <button className="btn" onClick={() => api.openUrl(ev.htmlLink!)}>
-              <ExternalLink size={15} /> 在 Google 日历中打开
+              <ExternalLink size={15} /> {t("cal.openInGoogle")}
             </button>
           )}
         </div>
@@ -464,6 +469,7 @@ function EventDraft({
   onClose: () => void;
   onCreated: () => void;
 }) {
+  const { t } = useI18n();
   const defaultCal = calendars.find((c) => c.primary) ?? calendars[0];
   const [calKey, setCalKey] = useState(defaultCal ? `${defaultCal.account}|${defaultCal.id}` : "");
   const [title, setTitle] = useState("");
@@ -478,8 +484,8 @@ function EventDraft({
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const cal = calendars.find((c) => `${c.account}|${c.id}` === calKey);
-    if (!cal) return setError("请选择日历");
-    if (!title.trim()) return setError("请输入标题");
+    if (!cal) return setError(t("cal.pickCalendar"));
+    if (!title.trim()) return setError(t("cal.needTitle"));
     let start: string;
     let end: string;
     if (allDay) {
@@ -505,14 +511,14 @@ function EventDraft({
   return (
     <div className="overlay" onMouseDown={onClose}>
       <form className="modal" onMouseDown={(x) => x.stopPropagation()} onSubmit={submit}>
-        <h2>新建日程</h2>
+        <h2>{t("cal.newEvent")}</h2>
         {error && <div className="banner error">{error}</div>}
         <label className="field">
-          <span>标题</span>
-          <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="例如：组会" />
+          <span>{t("cal.fieldTitle")}</span>
+          <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("cal.titlePlaceholder")} />
         </label>
         <label className="field">
-          <span>日历</span>
+          <span>{t("cal.fieldCalendar")}</span>
           <select value={calKey} onChange={(e) => setCalKey(e.target.value)}>
             {calendars.map((c) => (
               <option key={`${c.account}|${c.id}`} value={`${c.account}|${c.id}`}>
@@ -523,35 +529,35 @@ function EventDraft({
         </label>
         <div className="field-row">
           <label className="field">
-            <span>日期</span>
+            <span>{t("cal.fieldDate")}</span>
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
           {!allDay && (
             <>
               <label className="field">
-                <span>开始</span>
+                <span>{t("cal.fieldStart")}</span>
                 <input type="time" value={startT} onChange={(e) => setStartT(e.target.value)} />
               </label>
               <label className="field">
-                <span>结束</span>
+                <span>{t("cal.fieldEnd")}</span>
                 <input type="time" value={endT} onChange={(e) => setEndT(e.target.value)} />
               </label>
             </>
           )}
         </div>
         <label className="check">
-          <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> 全天
+          <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> {t("cal.allDay")}
         </label>
         <label className="field">
-          <span>地点</span>
-          <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="可选" />
+          <span>{t("cal.fieldLocation")}</span>
+          <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder={t("common.optional")} />
         </label>
         <div className="modal-actions">
           <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>
-            取消
+            {t("common.cancel")}
           </button>
           <button type="submit" className="btn primary" disabled={busy}>
-            {busy ? "创建中…" : "创建"}
+            {busy ? t("cal.creating") : t("cal.create")}
           </button>
         </div>
       </form>

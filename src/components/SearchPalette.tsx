@@ -2,6 +2,15 @@ import { useEffect, useRef, useState, type ReactNode, type KeyboardEvent as Reac
 import { Search } from "lucide-react";
 import { api, errorText } from "../lib/api";
 import type { SearchHit } from "../lib/types";
+import { useI18n, type TKey } from "../i18n";
+
+const KIND_LABEL: Record<SearchHit["kind"], TKey> = {
+  journal: "kind.journal",
+  weekly: "kind.weekly",
+  paper: "kind.paper",
+  "paper-notes": "kind.paperNotes",
+  "paper-annotations": "kind.paperHighlights",
+};
 
 interface Props {
   onClose: () => void;
@@ -27,6 +36,7 @@ export function Snippet({ text }: { text: string }) {
 }
 
 export function SearchPalette({ onClose, onPick }: Props) {
+  const { t } = useI18n();
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [active, setActive] = useState(0);
@@ -74,24 +84,24 @@ export function SearchPalette({ onClose, onPick }: Props) {
           <input
             ref={inputRef}
             value={q}
-            placeholder="搜索日报和周报…"
+            placeholder={t("search.placeholder")}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKey}
           />
         </div>
         <div className="palette-results">
           {error && <div className="palette-empty error">{error}</div>}
-          {!error && q.trim() && hits.length === 0 && <div className="palette-empty">没有找到相关内容</div>}
+          {!error && q.trim() && hits.length === 0 && <div className="palette-empty">{t("search.empty")}</div>}
           {hits.map((h, i) => (
             <button
-              key={h.path}
+              key={`${h.kind}:${h.path}`}
               className={`palette-hit ${i === active ? "active" : ""}`}
               onMouseEnter={() => setActive(i)}
               onClick={() => onPick(h)}
             >
               <div className="hit-head">
-                <span className={`tag ${h.kind}`}>{h.kind === "journal" ? "日报" : "周报"}</span>
-                <span className="hit-key">{h.key}</span>
+                <span className={`tag ${h.kind.startsWith("paper") ? "paper" : h.kind}`}>{t(KIND_LABEL[h.kind] ?? "kind.journal")}</span>
+                <span className="hit-key">{h.title || h.key}</span>
               </div>
               <div className="hit-snippet">
                 <Snippet text={h.snippet} />

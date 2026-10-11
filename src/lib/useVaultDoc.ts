@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorText } from "./api";
+import type { TFn } from "../i18n";
 
 export type SaveStatus = "idle" | "pending" | "saving" | "saved" | "error";
 
@@ -193,17 +194,17 @@ export function useVaultDoc(opts: Options) {
   return { doc, status, error, external, onChange, replaceContent, acceptExternal, keepMine, reload, flush, current };
 }
 
-export function statusLabel(s: SaveStatus, exists: boolean): string {
+export function statusLabel(s: SaveStatus, exists: boolean, t: TFn): string {
   switch (s) {
     case "pending":
-      return "编辑中…";
+      return t("save.pending");
     case "saving":
-      return "保存中…";
+      return t("save.saving");
     case "saved":
-      return "已保存";
+      return t("save.saved");
     case "error":
-      return "保存失败";
+      return t("save.error");
     default:
-      return exists ? "已同步" : "新文档（输入后自动保存）";
+      return exists ? t("save.synced") : t("save.new");
   }
 }

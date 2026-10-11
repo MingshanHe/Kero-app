@@ -23,9 +23,15 @@ pub struct Config {
     pub accounts: Vec<GoogleAccount>,
     /// Calendars switched off in the UI, as "email|calendarId".
     pub hidden_calendars: Vec<String>,
+    /// UI preferences owned by the frontend (language, theme, …).
+    pub ui: serde_json::Value,
 }
 
 impl Config {
+    pub fn lang(&self) -> String {
+        self.ui.get("lang").and_then(|v| v.as_str()).unwrap_or("zh").to_string()
+    }
+
     pub fn load(path: &Path) -> Self {
         std::fs::read_to_string(path)
             .ok()

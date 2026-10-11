@@ -3,6 +3,7 @@ mod config;
 mod fsutil;
 mod google;
 mod index;
+mod library;
 mod state;
 mod vault;
 mod watcher;
@@ -31,6 +32,11 @@ pub fn run() {
             commands::set_data_dir,
             commands::set_google_client,
             commands::set_calendar_hidden,
+            commands::set_ui_prefs,
+            commands::template_read,
+            commands::template_write,
+            commands::template_default,
+            commands::save_text_file,
             commands::journal_read,
             commands::journal_write,
             commands::journal_month,
@@ -48,6 +54,21 @@ pub fn run() {
             google::calendar_list,
             google::calendar_events,
             google::calendar_create_event,
+            library::library_list,
+            library::library_import,
+            library::library_create,
+            library::library_update,
+            library::library_delete,
+            library::paper_attach_pdf,
+            library::paper_pdf,
+            library::paper_pdf_path,
+            library::paper_annotations_read,
+            library::paper_annotations_write,
+            library::paper_notes_read,
+            library::paper_notes_write,
+            library::library_collections_read,
+            library::library_collections_write,
+            library::lookup_metadata,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Kero");

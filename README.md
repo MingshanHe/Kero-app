@@ -7,6 +7,16 @@
 
 完整方案见 [docs/PLAN.md](docs/PLAN.md)。
 
+## v0.2 新增
+
+- **文献库**：拖入或导入 PDF，自动识别 DOI / arXiv 并从 Crossref / arXiv 补全标题、作者、期刊等信息；也可以只通过 DOI / arXiv 添加条目，之后再附加 PDF。
+- **应用内阅读**：PDF 阅读器支持选中文字高亮（5 种颜色）、为高亮写批注、一键引用到阅读笔记；缩放与适合宽度。
+- **分类管理**：收藏夹、标签、阅读状态（未读 / 在读 / 已读）、收藏、最近添加；按标题、作者、期刊、标签筛选。
+- **BibTeX**：导出当前列表为 `.bib`，或复制单篇 BibTeX。
+- **全局搜索**也能搜到文献标题、作者、摘要、高亮和批注。
+- **设置分类**：通用（语言：简体中文 / English / 日本語，启动页）、外观（跟随系统 / 浅色 / 亮色 / 深色 / 暗色，强调色，编辑器字号）、模板（在应用内编辑日报 / 周报模板，带预览和恢复默认）、数据与同步、账号、关于。
+- macOS 安装包改为 ad-hoc 签名。
+
 ## v0.1 功能
 
 - **数据文件夹**：自选一个文件夹（建议放在 Dropbox / OneDrive / Google Drive 中），两台电脑选同一个文件夹即可同步。所有内容都是普通 Markdown 文件。
@@ -21,10 +31,14 @@
 
 每次推送到 `main`，GitHub Actions 会构建安装包：进入仓库 **Actions → Build → 最新一次运行 → Artifacts**，下载 `Kero-macOS`（.dmg）或 `Kero-Windows`（.msi / .exe）。
 
-> 目前安装包**未签名**。
-> - macOS：首次打开如提示“已损坏”或“无法验证开发者”，把 Kero 拖进“应用程序”后在终端执行
->   `xattr -cr /Applications/Kero.app`，或在「系统设置 → 隐私与安全性」中点击“仍要打开”。
-> - Windows：SmartScreen 提示时点击“更多信息 → 仍要运行”。
+> 目前安装包只有 ad-hoc 签名，没有经过 Apple 公证，所以第一次打开需要手动放行：
+>
+> **macOS**
+> 1. 下载的 `Kero-macOS.zip` 解压后双击 `.dmg`，把 **Kero** 拖进「应用程序」。
+> 2. 打开「终端」，执行：`xattr -cr /Applications/Kero.app`（清除下载隔离标记，否则会提示“已损坏，无法打开”）。
+> 3. 双击打开 Kero。如果仍提示“无法验证开发者”，到「系统设置 → 隐私与安全性」，在页面下方点击 **“仍要打开”**。
+>
+> **Windows**：SmartScreen 提示时点击“更多信息 → 仍要运行”。
 
 ## 本地开发
 
@@ -57,6 +71,8 @@ Kero-Data/
 ├── weekly/2026/2026-W41.md         周报
 ├── templates/daily.md              日报模板（{{date}} {{weekday}}）
 ├── templates/weekly.md             周报模板（{{week}} {{start}} {{end}}）
+├── library/<id>/                   文献：paper.pdf、meta.json、notes.md、annotations.json
+├── library/collections.json        收藏夹
 └── .kero/                          Kero 元数据
 ```
 
@@ -67,18 +83,20 @@ src/                    React 前端
   lib/api.ts            调用 Rust 后端（浏览器中自动切换为 mock）
   lib/useVaultDoc.ts    文档加载 / 自动保存 / 同步冲突处理
   components/           编辑器、迷你日历、侧边栏、搜索
-  views/                日报、日历、设置、欢迎页
+  views/                日报、日历、文献库（library/）、设置、欢迎页
+  i18n/                 界面文字：zh / en / ja
 src-tauri/src/          Rust 后端
   vault.rs              数据文件夹布局、模板
   index.rs              SQLite + FTS5 索引
   watcher.rs            文件夹监听
   commands.rs           日报 / 周报 / 搜索 / 冲突命令
   google/               OAuth（loopback + PKCE）与 Calendar API
+  library.rs            文献库：导入、元数据（Crossref / arXiv）、批注、笔记
 ```
 
 ## 路线图
 
 - [x] v0.1 日报 / 周报、数据文件夹同步、Google 日历
-- [ ] v0.2 文献库：PDF 阅读、高亮批注、笔记、分类、BibTeX
+- [x] v0.2 文献库：PDF 阅读、高亮批注、笔记、分类、BibTeX；多语言与主题；模板编辑
 - [ ] v0.3 Gmail 统一收件箱、项目看板、投稿追踪
 - [ ] v0.4 AI 助理、每日晨报、MCP Server

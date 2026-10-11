@@ -1,6 +1,7 @@
-import { addDays, addMonths, format, isSameDay, isSameMonth, startOfMonth, startOfISOWeek } from "date-fns";
+import { addDays, addMonths, isSameDay, isSameMonth, startOfMonth, startOfISOWeek } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ymd } from "../lib/dates";
+import { useI18n } from "../i18n";
 
 interface Props {
   month: Date;
@@ -11,9 +12,8 @@ interface Props {
   highlightWeek?: boolean;
 }
 
-const HEAD = ["一", "二", "三", "四", "五", "六", "日"];
-
 export function MiniCalendar({ month, selected, marked, onSelect, onMonthChange, highlightWeek }: Props) {
+  const { t, fmt } = useI18n();
   const start = startOfISOWeek(startOfMonth(month));
   const days = Array.from({ length: 42 }, (_, i) => addDays(start, i));
   const today = new Date();
@@ -22,17 +22,17 @@ export function MiniCalendar({ month, selected, marked, onSelect, onMonthChange,
   return (
     <div className="mini-cal">
       <div className="mini-cal-head">
-        <button className="icon-btn" onClick={() => onMonthChange(addMonths(month, -1))} title="上个月">
+        <button className="icon-btn" onClick={() => onMonthChange(addMonths(month, -1))} title={t("cal.prevMonth")}>
           <ChevronLeft size={16} />
         </button>
-        <span className="mini-cal-title">{format(month, "yyyy年M月")}</span>
-        <button className="icon-btn" onClick={() => onMonthChange(addMonths(month, 1))} title="下个月">
+        <span className="mini-cal-title">{fmt.month(month)}</span>
+        <button className="icon-btn" onClick={() => onMonthChange(addMonths(month, 1))} title={t("cal.nextMonth")}>
           <ChevronRight size={16} />
         </button>
       </div>
       <div className="mini-cal-grid">
-        {HEAD.map((h) => (
-          <div key={h} className="mini-cal-dow">
+        {fmt.weekHeaders.map((h, i) => (
+          <div key={i} className="mini-cal-dow">
             {h}
           </div>
         ))}

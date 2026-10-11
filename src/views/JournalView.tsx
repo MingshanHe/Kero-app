@@ -1,25 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { addDays, format, startOfDay, startOfMonth } from "date-fns";
+import { addDays, startOfDay, startOfMonth } from "date-fns";
 import { AlertTriangle, CalendarClock, CopyCheck, ListPlus, RefreshCw } from "lucide-react";
 import { MarkdownEditor } from "../components/MarkdownEditor";
 import { MiniCalendar } from "../components/MiniCalendar";
 import { api, errorText } from "../lib/api";
-import {
-  fromYmd,
-  hm,
-  journalRel,
-  longDate,
-  parseEventTime,
-  weekDays,
-  weekKey,
-  weeklyRel,
-  weekStartFromKey,
-  weekdayShort,
-  ym,
-  ymd,
-} from "../lib/dates";
+import { fromYmd, hm, journalRel, parseEventTime, weekDays, weekKey, weeklyRel, weekStartFromKey, ym, ymd } from "../lib/dates";
 import type { AppInfo, CalEvent, ConflictFile, DayDoc, JumpTarget } from "../lib/types";
 import { statusLabel, useVaultDoc } from "../lib/useVaultDoc";
+import { useI18n } from "../i18n";
 
 interface Props {
   info: AppInfo;
@@ -28,6 +16,7 @@ interface Props {
 }
 
 export function JournalView({ info, jump, onOpenSettings }: Props) {
+  const { t } = useI18n();
   const [mode, setMode] = useState<"daily" | "weekly">("daily");
   const [selected, setSelected] = useState(() => startOfDay(new Date()));
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
@@ -53,7 +42,7 @@ export function JournalView({ info, jump, onOpenSettings }: Props) {
   }, [refreshMarked]);
 
   useEffect(() => {
-    if (!jump) return;
+    if (!jump || jump.kind === "paper") return;
     const d = jump.kind === "journal" ? fromYmd(jump.key) : weekStartFromKey(jump.key);
     setMode(jump.kind === "journal" ? "daily" : "weekly");
     setSelected(d);
@@ -71,10 +60,10 @@ export function JournalView({ info, jump, onOpenSettings }: Props) {
         <div className="side-top" data-tauri-drag-region />
         <div className="seg">
           <button className={mode === "daily" ? "on" : ""} onClick={() => setMode("daily")}>
-            日报
+            {t("journal.daily")}
           </button>
           <button className={mode === "weekly" ? "on" : ""} onClick={() => setMode("weekly")}>
-            周报
+            {t("journal.weekly")}
           </button>
         </div>
         <MiniCalendar
@@ -87,12 +76,12 @@ export function JournalView({ info, jump, onOpenSettings }: Props) {
         />
         <div className="side-actions">
           <button className="btn subtle" onClick={() => select(new Date())}>
-            回到今天
+            {t("journal.today")}
           </button>
-          <button className="btn subtle" onClick={() => select(addDays(selected, -1))} title="前一天">
+          <button className="btn subtle" onClick={() => select(addDays(selected, -1))} title={t("journal.prevDay")}>
             ‹
           </button>
-          <button className="btn subtle" onClick={() => select(addDays(selected, 1))} title="后一天">
+          <button className="btn subtle" onClick={() => select(addDays(selected, 1))} title={t("journal.nextDay")}>
             ›
           </button>
         </div>
@@ -119,6 +108,7 @@ export function JournalView({ info, jump, onOpenSettings }: Props) {
 // ------------------------------------------------------------------ daily
 
 function DailyPane({ date, onEntriesChanged }: { date: string; onEntriesChanged: () => void }) {
+  const { t, fmt, lang } = useI18n();
   const [conflicts, setConflicts] = useState<ConflictFile[]>([]);
   const [openConflict, setOpenConflict] = useState<ConflictFile | null>(null);
   const dateRef = useRef(date);
@@ -135,7 +125,7 @@ function DailyPane({ date, onEntriesChanged }: { date: string; onEntriesChanged:
     docKey: date,
     rel: journalRel(date),
     read: api.journalRead,
-    template: api.journalTemplate,
+    template: (k) => api.journalTemplate(k, lang),
     write: api.journalWrite,
     onSaved: onEntriesChanged,
     onVaultChange: (paths) => {
@@ -148,13 +138,12 @@ function DailyPane({ date, onEntriesChanged }: { date: string; onEntriesChanged:
 
   useEffect(refreshConflicts, [date, refreshConflicts]);
 
-  const d = fromYmd(date);
   return (
     <div className="doc-pane">
       <header className="doc-head" data-tauri-drag-region>
         <div>
-          <h1>{longDate(d)}</h1>
-          <span className={`save-status ${vd.status}`}>{statusLabel(vd.status, vd.doc?.exists ?? false)}</span>
+          <h1>{fmt.longDate(fromYmd(date))}</h1>
+          <span className={`save-status ${vd.status}`}>{statusLabel(vd.status, vd.doc?.exists ?? false, t)}</span>
           {vd.error && <span className="save-error">{vd.error}</span>}
         </div>
       </header>
@@ -162,21 +151,21 @@ function DailyPane({ date, onEntriesChanged }: { date: string; onEntriesChanged:
       {vd.external !== null && (
         <div className="banner warn">
           <RefreshCw size={16} />
-          <span>这篇日报在另一台电脑上被修改了，而你这里也有未保存的编辑。</span>
+          <span>{t("journal.externalChange")}</span>
           <button className="btn small" onClick={vd.acceptExternal}>
-            载入对方版本
+            {t("journal.loadTheirs")}
           </button>
           <button className="btn small ghost" onClick={vd.keepMine}>
-            保留我的版本
+            {t("journal.keepMine")}
           </button>
         </div>
       )}
       {conflicts.map((c) => (
         <div className="banner warn" key={c.rel}>
           <AlertTriangle size={16} />
-          <span>发现同步冲突副本：{c.rel.split("/").pop()}</span>
+          <span>{t("journal.conflictFound", { name: c.rel.split("/").pop() ?? c.rel })}</span>
           <button className="btn small" onClick={() => setOpenConflict(c)}>
-            查看并处理
+            {t("journal.conflictReview")}
           </button>
         </div>
       ))}
@@ -186,7 +175,7 @@ function DailyPane({ date, onEntriesChanged }: { date: string; onEntriesChanged:
           docKey={`${vd.doc.key}#${vd.doc.rev}`}
           value={vd.doc.content}
           onChange={vd.onChange}
-          placeholder="今天做了什么？"
+          placeholder={t("journal.placeholder")}
         />
       )}
 
@@ -217,6 +206,7 @@ function ConflictModal({
   onResolved: () => void;
   beforeResolve: () => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [content, setContent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -240,27 +230,27 @@ function ConflictModal({
   return (
     <div className="overlay" onMouseDown={onClose}>
       <div className="modal wide" onMouseDown={(e) => e.stopPropagation()}>
-        <h2>同步冲突副本</h2>
+        <h2>{t("conflict.title")}</h2>
         <p className="muted">
-          网盘在两台电脑同时修改同一篇日报时，会另存一份副本：<code>{file.rel}</code>。你可以把副本内容追加到当前日报，或直接删除副本。
+          {t("conflict.desc")} <code>{file.rel}</code>
         </p>
         {error && <div className="banner error">{error}</div>}
         <div className="conflict-preview">
           {content === null ? (
-            <div className="muted">读取中…</div>
+            <div className="muted">{t("common.loading")}</div>
           ) : (
             <MarkdownEditor docKey={file.rel} value={content} readOnly toolbar={false} />
           )}
         </div>
         <div className="modal-actions">
           <button className="btn ghost" onClick={onClose} disabled={busy}>
-            取消
+            {t("common.cancel")}
           </button>
           <button className="btn danger-ghost" onClick={() => act("discard")} disabled={busy}>
-            删除副本
+            {t("conflict.discard")}
           </button>
           <button className="btn primary" onClick={() => act("append")} disabled={busy}>
-            <CopyCheck size={15} /> 追加到当前日报并删除副本
+            <CopyCheck size={15} /> {t("conflict.append")}
           </button>
         </div>
       </div>
@@ -280,6 +270,7 @@ function stripTitle(md: string): string {
 }
 
 function WeeklyPane({ weekKey: key, anchor, onOpenDay }: { weekKey: string; anchor: Date; onOpenDay: (d: Date) => void }) {
+  const { t, fmt, lang } = useI18n();
   const days = weekDays(anchor);
   const start = ymd(days[0]);
   const end = ymd(days[6]);
@@ -297,7 +288,7 @@ function WeeklyPane({ weekKey: key, anchor, onOpenDay }: { weekKey: string; anch
     docKey: key,
     rel: weeklyRel(key),
     read: api.weeklyRead,
-    template: api.weeklyTemplate,
+    template: (k) => api.weeklyTemplate(k, lang),
     write: api.weeklyWrite,
     onVaultChange: (paths) => {
       if (paths.some((p) => p.startsWith("journal/"))) loadDays();
@@ -309,11 +300,11 @@ function WeeklyPane({ weekKey: key, anchor, onOpenDay }: { weekKey: string; anch
     const body = dayDocs
       .map((dd) => {
         const d = fromYmd(dd.date);
-        return `### ${format(d, "M/d")} 周${weekdayShort(d)}\n\n${stripTitle(dd.content)}`;
+        return `### ${fmt.monthDay(d)} ${fmt.weekdayShort(d)}\n\n${stripTitle(dd.content)}`;
       })
       .join("\n\n");
     const base = vd.current.current.trimEnd();
-    vd.replaceContent(`${base}\n\n## 本周日报汇总\n\n${body}\n`);
+    vd.replaceContent(`${base}\n\n## ${t("weekly.rollupHeading")}\n\n${body}\n`);
   };
 
   return (
@@ -322,24 +313,24 @@ function WeeklyPane({ weekKey: key, anchor, onOpenDay }: { weekKey: string; anch
         <header className="doc-head" data-tauri-drag-region>
           <div>
             <h1>
-              {key} 周报 <small>{`${format(days[0], "M月d日")} – ${format(days[6], "M月d日")}`}</small>
+              {t("weekly.title", { week: key })} <small>{`${fmt.monthDay(days[0])} – ${fmt.monthDay(days[6])}`}</small>
             </h1>
-            <span className={`save-status ${vd.status}`}>{statusLabel(vd.status, vd.doc?.exists ?? false)}</span>
+            <span className={`save-status ${vd.status}`}>{statusLabel(vd.status, vd.doc?.exists ?? false, t)}</span>
             {vd.error && <span className="save-error">{vd.error}</span>}
           </div>
-          <button className="btn" onClick={compile} disabled={!dayDocs.length} title="把本周每天的日报追加到周报末尾">
-            <ListPlus size={15} /> 汇总本周日报
+          <button className="btn" onClick={compile} disabled={!dayDocs.length} title={t("weekly.rollupHint")}>
+            <ListPlus size={15} /> {t("weekly.rollup")}
           </button>
         </header>
         {vd.external !== null && (
           <div className="banner warn">
             <RefreshCw size={16} />
-            <span>这份周报在另一台电脑上被修改了。</span>
+            <span>{t("weekly.externalChange")}</span>
             <button className="btn small" onClick={vd.acceptExternal}>
-              载入对方版本
+              {t("journal.loadTheirs")}
             </button>
             <button className="btn small ghost" onClick={vd.keepMine}>
-              保留我的版本
+              {t("journal.keepMine")}
             </button>
           </div>
         )}
@@ -348,23 +339,31 @@ function WeeklyPane({ weekKey: key, anchor, onOpenDay }: { weekKey: string; anch
             docKey={`${vd.doc.key}#${vd.doc.rev}`}
             value={vd.doc.content}
             onChange={vd.onChange}
-            placeholder="本周总结…"
+            placeholder={t("weekly.placeholder")}
           />
         )}
       </div>
       <aside className="week-days">
-        <div className="week-days-title">本周日报</div>
+        <div className="week-days-title">{t("weekly.thisWeek")}</div>
         {days.map((d) => {
           const dd = dayDocs.find((x) => x.date === ymd(d));
           return (
             <div className={`week-day ${dd ? "" : "empty"}`} key={ymd(d)}>
               <button className="week-day-head" onClick={() => onOpenDay(d)}>
                 <span>
-                  {format(d, "M/d")} 周{weekdayShort(d)}
+                  {fmt.monthDay(d)} {fmt.weekdayShort(d)}
                 </span>
-                <span className="muted">{dd ? "打开" : "未记录"}</span>
+                <span className="muted">{dd ? t("common.open") : t("weekly.noEntry")}</span>
               </button>
-              {dd && <MarkdownEditor docKey={`${dd.date}:${dd.content.length}`} value={stripTitle(dd.content)} readOnly toolbar={false} className="compact" />}
+              {dd && (
+                <MarkdownEditor
+                  docKey={`${dd.date}:${dd.content.length}`}
+                  value={stripTitle(dd.content)}
+                  readOnly
+                  toolbar={false}
+                  className="compact"
+                />
+              )}
             </div>
           );
         })}
@@ -376,6 +375,7 @@ function WeeklyPane({ weekKey: key, anchor, onOpenDay }: { weekKey: string; anch
 // ------------------------------------------------------------------ events
 
 function DayEvents({ date, info, onOpenSettings }: { date: Date; info: AppInfo; onOpenSettings: () => void }) {
+  const { t } = useI18n();
   const [events, setEvents] = useState<CalEvent[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const hasAccounts = info.accounts.length > 0;
@@ -388,7 +388,10 @@ function DayEvents({ date, info, onOpenSettings }: { date: Date; info: AppInfo; 
     const s = startOfDay(date);
     api
       .calendarEvents(s.toISOString(), addDays(s, 1).toISOString())
-      .then((ev) => alive && setEvents(ev))
+      .then(
+        (ev) =>
+          alive && setEvents([...ev].sort((a, b) => parseEventTime(a.start).getTime() - parseEventTime(b.start).getTime())),
+      )
       .catch((e) => alive && setError(errorText(e)));
     return () => {
       alive = false;
@@ -398,16 +401,16 @@ function DayEvents({ date, info, onOpenSettings }: { date: Date; info: AppInfo; 
   return (
     <div className="day-events">
       <div className="day-events-title">
-        <CalendarClock size={15} /> 当天日程
+        <CalendarClock size={15} /> {t("journal.dayEvents")}
       </div>
       {!hasAccounts && (
         <button className="hint-card" onClick={onOpenSettings}>
-          连接 Google 日历后，这里会显示当天的日程 →
+          {t("journal.connectCalendarHint")}
         </button>
       )}
       {hasAccounts && error && <div className="small-error">{error}</div>}
-      {hasAccounts && !error && events === null && <div className="muted small">加载中…</div>}
-      {hasAccounts && events?.length === 0 && <div className="muted small">没有日程</div>}
+      {hasAccounts && !error && events === null && <div className="muted small">{t("common.loading")}</div>}
+      {hasAccounts && events?.length === 0 && <div className="muted small">{t("journal.noEvents")}</div>}
       {events?.map((e) => {
         const s = parseEventTime(e.start);
         const en = parseEventTime(e.end);
@@ -416,7 +419,10 @@ function DayEvents({ date, info, onOpenSettings }: { date: Date; info: AppInfo; 
             <i style={{ background: e.color }} />
             <div>
               <div className="day-event-title">{e.title}</div>
-              <div className="muted small">{e.allDay ? "全天" : `${hm(s)} – ${hm(en)}`}{e.location ? ` · ${e.location}` : ""}</div>
+              <div className="muted small">
+                {e.allDay ? t("cal.allDay") : `${hm(s)} – ${hm(en)}`}
+                {e.location ? ` · ${e.location}` : ""}
+              </div>
             </div>
           </div>
         );

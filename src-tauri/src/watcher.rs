@@ -28,7 +28,10 @@ pub fn start(app: AppHandle, root: PathBuf) -> Result<VaultWatcher> {
             let Some(index) = guard.as_mut() else { return };
             for ev in events {
                 let path = ev.path;
-                let is_md = path.extension().map(|e| e.eq_ignore_ascii_case("md")).unwrap_or(false);
+                let is_md = path
+                    .extension()
+                    .map(|e| e.eq_ignore_ascii_case("md") || e.eq_ignore_ascii_case("json"))
+                    .unwrap_or(false);
                 let hidden = path
                     .file_name()
                     .map(|n| n.to_string_lossy().starts_with('.'))

@@ -23,6 +23,7 @@ pub struct AppInfo {
     pub google_client_id: String,
     pub accounts: Vec<GoogleAccount>,
     pub hidden_calendars: Vec<String>,
+    pub ui: serde_json::Value,
     pub version: String,
 }
 
@@ -34,6 +35,7 @@ impl AppInfo {
             google_client_id: c.google_client_id.clone(),
             accounts: c.accounts.clone(),
             hidden_calendars: c.hidden_calendars.clone(),
+            ui: c.ui.clone(),
             version: env!("CARGO_PKG_VERSION").to_string(),
         }
     }
@@ -53,7 +55,7 @@ pub fn activate_vault(app: &AppHandle) -> Result<()> {
         *st.index.lock().unwrap() = None;
         return Ok(());
     };
-    vault::init(&root)?;
+    vault::init(&root, &st.config_snapshot().lang())?;
     let mut index = Index::open(&st.index_path, &root)?;
     index.full_scan()?;
     *st.index.lock().unwrap() = Some(index);
@@ -98,6 +100,12 @@ pub fn set_google_client(state: State<'_, AppState>, client_id: String, client_s
         })
         .map_err(to_err)?;
     state.tokens.lock().unwrap().clear();
+    Ok(AppInfo::from_config(&cfg))
+}
+
+#[tauri::command]
+pub fn set_ui_prefs(state: State<'_, AppState>, prefs: serde_json::Value) -> CmdResult<AppInfo> {
+    let cfg = state.update_config(|c| c.ui = prefs).map_err(to_err)?;
     Ok(AppInfo::from_config(&cfg))
 }
 
@@ -169,16 +177,17 @@ pub fn journal_month(state: State<'_, AppState>, month: String) -> CmdResult<Vec
 }
 
 #[tauri::command]
-pub fn journal_template(state: State<'_, AppState>, date: String) -> CmdResult<String> {
+pub fn journal_template(state: State<'_, AppState>, date: String, lang: Option<String>) -> CmdResult<String> {
     (|| -> Result<_> {
         let root = state.require_root()?;
+        let lang = lang.unwrap_or_else(|| state.config_snapshot().lang());
         let d = vault::parse_date(&date)?;
-        let tpl = vault::read_template(&root, "daily.md", vault::DEFAULT_DAILY_TEMPLATE);
+        let tpl = vault::read_template(&root, "daily", &lang);
         Ok(vault::render(
             &tpl,
             &[
                 ("date", d.format("%Y-%m-%d").to_string()),
-                ("weekday", vault::weekday_cn(d).to_string()),
+                ("weekday", vault::weekday_name(d, &lang).to_string()),
             ],
         ))
     })()
@@ -239,12 +248,13 @@ pub fn weekly_write(state: State<'_, AppState>, key: String, content: String) ->
 }
 
 #[tauri::command]
-pub fn weekly_template(state: State<'_, AppState>, key: String) -> CmdResult<String> {
+pub fn weekly_template(state: State<'_, AppState>, key: String, lang: Option<String>) -> CmdResult<String> {
     (|| -> Result<_> {
         let root = state.require_root()?;
+        let lang = lang.unwrap_or_else(|| state.config_snapshot().lang());
         let (y, w) = vault::parse_week(&key)?;
         let (s, e) = vault::week_bounds(y, w);
-        let tpl = vault::read_template(&root, "weekly.md", vault::DEFAULT_WEEKLY_TEMPLATE);
+        let tpl = vault::read_template(&root, "weekly", &lang);
         Ok(vault::render(
             &tpl,
             &[
@@ -255,6 +265,52 @@ pub fn weekly_template(state: State<'_, AppState>, key: String) -> CmdResult<Str
         ))
     })()
     .map_err(to_err)
+}
+
+// ---------------------------------------------------------------- templates
+
+fn check_kind(kind: &str) -> Result<()> {
+    if kind == "daily" || kind == "weekly" {
+        Ok(())
+    } else {
+        Err(anyhow!("未知模板：{kind}"))
+    }
+}
+
+/// Raw template text (with {{placeholders}}) for "daily" or "weekly".
+#[tauri::command]
+pub fn template_read(state: State<'_, AppState>, kind: String) -> CmdResult<String> {
+    (|| -> Result<_> {
+        check_kind(&kind)?;
+        let root = state.require_root()?;
+        Ok(vault::read_template(&root, &kind, &state.config_snapshot().lang()))
+    })()
+    .map_err(to_err)
+}
+
+#[tauri::command]
+pub fn template_write(state: State<'_, AppState>, kind: String, content: String) -> CmdResult<()> {
+    (|| -> Result<_> {
+        check_kind(&kind)?;
+        let root = state.require_root()?;
+        write_atomic(
+            &root.join(vault::TEMPLATES_DIR).join(vault::template_file(&kind)),
+            content.as_bytes(),
+        )
+    })()
+    .map_err(to_err)
+}
+
+#[tauri::command]
+pub fn template_default(kind: String, lang: String) -> CmdResult<String> {
+    check_kind(&kind).map_err(to_err)?;
+    Ok(vault::default_template(&kind, &lang).to_string())
+}
+
+/// Write a text file to a path the user picked in a save dialog.
+#[tauri::command]
+pub fn save_text_file(path: String, content: String) -> CmdResult<()> {
+    std::fs::write(&path, content).map_err(|e| format!("保存失败：{e}"))
 }
 
 // ---------------------------------------------------------------- search

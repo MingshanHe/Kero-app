@@ -11,6 +11,7 @@ export interface AppInfo {
   googleClientId: string;
   accounts: GoogleAccount[];
   hiddenCalendars: string[];
+  ui: Record<string, unknown> | null;
   version: string;
 }
 
@@ -52,8 +53,9 @@ export interface NewEvent {
 }
 
 export interface SearchHit {
-  kind: "journal" | "weekly";
+  kind: "journal" | "weekly" | "paper" | "paper-notes" | "paper-annotations";
   key: string;
+  title: string;
   path: string;
   /** Matches are wrapped in \u0001 ... \u0002. */
   snippet: string;
@@ -72,7 +74,68 @@ export interface DayDoc {
 export type ViewId = "journal" | "calendar" | "library" | "mail" | "projects" | "submissions" | "settings";
 
 export interface JumpTarget {
-  kind: "journal" | "weekly";
+  kind: "journal" | "weekly" | "paper";
   key: string;
   nonce: number;
+}
+
+export type PaperStatus = "unread" | "reading" | "read";
+
+export interface PaperMeta {
+  id: string;
+  title: string;
+  authors: string[];
+  year: number | null;
+  venue: string;
+  entryType: string;
+  volume: string;
+  issue: string;
+  pages: string;
+  publisher: string;
+  doi: string;
+  arxiv: string;
+  url: string;
+  abstract: string;
+  tags: string[];
+  collections: string[];
+  status: PaperStatus | string;
+  favorite: boolean;
+  addedAt: string;
+  updatedAt: string;
+  pdf: string | null;
+  sha256: string;
+  originalName: string;
+}
+
+export interface ImportResult {
+  added: PaperMeta[];
+  duplicates: string[];
+  errors: string[];
+}
+
+export interface Collection {
+  id: string;
+  name: string;
+}
+
+export interface HighlightRect {
+  /** Normalised 0–1 relative to the page box. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface Highlight {
+  id: string;
+  page: number;
+  rects: HighlightRect[];
+  text: string;
+  color: string;
+  note: string;
+  createdAt: string;
+}
+
+export interface Annotations {
+  highlights: Highlight[];
 }

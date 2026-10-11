@@ -26,6 +26,7 @@ import {
   Table as TableIcon,
   SquareCode,
 } from "lucide-react";
+import { useI18n } from "../i18n";
 
 const ZWSP = "\u200b";
 
@@ -68,7 +69,7 @@ export function MarkdownEditor({ docKey, value, onChange, readOnly, placeholder,
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
-      Placeholder.configure({ placeholder: placeholder ?? "开始记录…" }),
+      Placeholder.configure({ placeholder: placeholder ?? "" }),
       TaskList,
       TaskItem.configure({ nested: true }),
       Link.configure({ openOnClick: false, autolink: true }),
@@ -117,6 +118,7 @@ export function MarkdownEditor({ docKey, value, onChange, readOnly, placeholder,
 }
 
 function Toolbar({ editor }: { editor: Editor }) {
+  const { t } = useI18n();
   const btn = (label: string, active: boolean, run: () => void, icon: ReactNode) => (
     <button
       type="button"
@@ -134,23 +136,23 @@ function Toolbar({ editor }: { editor: Editor }) {
   const s = 16;
   return (
     <div className="md-toolbar">
-      {btn("标题 1", editor.isActive("heading", { level: 1 }), () => c().toggleHeading({ level: 1 }).run(), <Heading1 size={s} />)}
-      {btn("标题 2", editor.isActive("heading", { level: 2 }), () => c().toggleHeading({ level: 2 }).run(), <Heading2 size={s} />)}
-      {btn("标题 3", editor.isActive("heading", { level: 3 }), () => c().toggleHeading({ level: 3 }).run(), <Heading3 size={s} />)}
+      {btn(t("editor.h1"), editor.isActive("heading", { level: 1 }), () => c().toggleHeading({ level: 1 }).run(), <Heading1 size={s} />)}
+      {btn(t("editor.h2"), editor.isActive("heading", { level: 2 }), () => c().toggleHeading({ level: 2 }).run(), <Heading2 size={s} />)}
+      {btn(t("editor.h3"), editor.isActive("heading", { level: 3 }), () => c().toggleHeading({ level: 3 }).run(), <Heading3 size={s} />)}
       <span className="tb-sep" />
-      {btn("加粗 ⌘B", editor.isActive("bold"), () => c().toggleBold().run(), <Bold size={s} />)}
-      {btn("斜体 ⌘I", editor.isActive("italic"), () => c().toggleItalic().run(), <Italic size={s} />)}
-      {btn("删除线", editor.isActive("strike"), () => c().toggleStrike().run(), <Strikethrough size={s} />)}
-      {btn("行内代码", editor.isActive("code"), () => c().toggleCode().run(), <Code size={s} />)}
+      {btn(t("editor.bold"), editor.isActive("bold"), () => c().toggleBold().run(), <Bold size={s} />)}
+      {btn(t("editor.italic"), editor.isActive("italic"), () => c().toggleItalic().run(), <Italic size={s} />)}
+      {btn(t("editor.strike"), editor.isActive("strike"), () => c().toggleStrike().run(), <Strikethrough size={s} />)}
+      {btn(t("editor.code"), editor.isActive("code"), () => c().toggleCode().run(), <Code size={s} />)}
       <span className="tb-sep" />
-      {btn("无序列表", editor.isActive("bulletList"), () => c().toggleBulletList().run(), <List size={s} />)}
-      {btn("有序列表", editor.isActive("orderedList"), () => c().toggleOrderedList().run(), <ListOrdered size={s} />)}
-      {btn("待办", editor.isActive("taskList"), () => c().toggleTaskList().run(), <ListChecks size={s} />)}
-      {btn("引用", editor.isActive("blockquote"), () => c().toggleBlockquote().run(), <Quote size={s} />)}
-      {btn("代码块", editor.isActive("codeBlock"), () => c().toggleCodeBlock().run(), <SquareCode size={s} />)}
-      {btn("分隔线", false, () => c().setHorizontalRule().run(), <Minus size={s} />)}
+      {btn(t("editor.bullet"), editor.isActive("bulletList"), () => c().toggleBulletList().run(), <List size={s} />)}
+      {btn(t("editor.ordered"), editor.isActive("orderedList"), () => c().toggleOrderedList().run(), <ListOrdered size={s} />)}
+      {btn(t("editor.task"), editor.isActive("taskList"), () => c().toggleTaskList().run(), <ListChecks size={s} />)}
+      {btn(t("editor.quote"), editor.isActive("blockquote"), () => c().toggleBlockquote().run(), <Quote size={s} />)}
+      {btn(t("editor.codeBlock"), editor.isActive("codeBlock"), () => c().toggleCodeBlock().run(), <SquareCode size={s} />)}
+      {btn(t("editor.hr"), false, () => c().setHorizontalRule().run(), <Minus size={s} />)}
       {btn(
-        "插入表格",
+        t("editor.table"),
         editor.isActive("table"),
         () => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
         <TableIcon size={s} />,

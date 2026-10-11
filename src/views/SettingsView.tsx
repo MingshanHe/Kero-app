@@ -1,37 +1,300 @@
-import { useState } from "react";
-import { FolderOpen, FolderSync, LogIn, Trash2 } from "lucide-react";
-import { api, errorText, isMac } from "../lib/api";
-import type { AppInfo } from "../lib/types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, FileText, FolderOpen, FolderSync, Globe, Info, LogIn, Palette, RotateCcw, Trash2 } from "lucide-react";
+import { api, errorText, isMac, type TemplateKind } from "../lib/api";
+import type { AppInfo, ViewId } from "../lib/types";
+import { LANGS, useI18n, type TKey } from "../i18n";
+import { ACCENTS, FONT_SIZES, THEMES, usePrefs, type ThemeId } from "../lib/prefs";
+import { MarkdownEditor } from "../components/MarkdownEditor";
+import { ymd } from "../lib/dates";
 
 interface Props {
   info: AppInfo;
   onInfo: (i: AppInfo) => void;
 }
 
+type Section = "general" | "appearance" | "templates" | "data" | "accounts" | "about";
+
+const SECTIONS: { id: Section; label: TKey; icon: typeof Globe }[] = [
+  { id: "general", label: "settings.nav.general", icon: Globe },
+  { id: "appearance", label: "settings.nav.appearance", icon: Palette },
+  { id: "templates", label: "settings.nav.templates", icon: FileText },
+  { id: "data", label: "settings.nav.data", icon: FolderSync },
+  { id: "accounts", label: "settings.nav.accounts", icon: LogIn },
+  { id: "about", label: "settings.nav.about", icon: Info },
+];
+
 export function SettingsView({ info, onInfo }: Props) {
+  const { t } = useI18n();
+  const [section, setSection] = useState<Section>("general");
   return (
     <div className="settings">
-      <header className="page-head" data-tauri-drag-region>
-        <h1>设置</h1>
-      </header>
+      <aside className="settings-nav">
+        <div className="side-top" data-tauri-drag-region />
+        <h1 className="settings-title">{t("nav.settings")}</h1>
+        {SECTIONS.map(({ id, label, icon: Icon }) => (
+          <button key={id} className={`nav-item ${section === id ? "active" : ""}`} onClick={() => setSection(id)}>
+            <Icon size={16} />
+            <span>{t(label)}</span>
+          </button>
+        ))}
+      </aside>
       <div className="settings-body">
-        <DataFolderSection info={info} onInfo={onInfo} />
-        <GoogleSection info={info} onInfo={onInfo} />
-        <section className="card">
-          <h2>关于</h2>
-          <p className="muted">Kero v{info.version} · 科研管理桌面应用</p>
-        </section>
+        <div className="settings-drag" data-tauri-drag-region />
+        {section === "general" && <GeneralSection />}
+        {section === "appearance" && <AppearanceSection />}
+        {section === "templates" && <TemplatesSection />}
+        {section === "data" && <DataFolderSection info={info} onInfo={onInfo} />}
+        {section === "accounts" && <GoogleSection info={info} onInfo={onInfo} />}
+        {section === "about" && <AboutSection info={info} />}
       </div>
     </div>
   );
 }
 
+// ---------------------------------------------------------------- general
+
+function GeneralSection() {
+  const { t } = useI18n();
+  const { prefs, setPrefs } = usePrefs();
+  const views: { id: ViewId; label: TKey }[] = [
+    { id: "journal", label: "nav.journal" },
+    { id: "calendar", label: "nav.calendar" },
+    { id: "library", label: "nav.library" },
+  ];
+  return (
+    <>
+      <h2 className="section-title">{t("settings.nav.general")}</h2>
+      <section className="card">
+        <h3>{t("settings.general.language")}</h3>
+        <p className="muted">{t("settings.general.languageHint")}</p>
+        <div className="choice-row">
+          {LANGS.map((l) => (
+            <button key={l.id} className={`choice ${prefs.lang === l.id ? "on" : ""}`} onClick={() => setPrefs({ lang: l.id })}>
+              {prefs.lang === l.id && <Check size={14} />} {l.label}
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className="card">
+        <h3>{t("settings.general.startView")}</h3>
+        <div className="choice-row">
+          {views.map((v) => (
+            <button key={v.id} className={`choice ${prefs.startView === v.id ? "on" : ""}`} onClick={() => setPrefs({ startView: v.id })}>
+              {prefs.startView === v.id && <Check size={14} />} {t(v.label)}
+            </button>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- appearance
+
+const THEME_LABEL: Record<ThemeId, TKey> = {
+  system: "theme.system",
+  light: "theme.light",
+  bright: "theme.bright",
+  dark: "theme.dark",
+  midnight: "theme.midnight",
+};
+
+function AppearanceSection() {
+  const { t } = useI18n();
+  const { prefs, setPrefs } = usePrefs();
+  return (
+    <>
+      <h2 className="section-title">{t("settings.nav.appearance")}</h2>
+      <section className="card">
+        <h3>{t("settings.appearance.theme")}</h3>
+        <div className="theme-grid">
+          {THEMES.map((id) => (
+            <button key={id} className={`theme-card ${prefs.theme === id ? "on" : ""}`} onClick={() => setPrefs({ theme: id })}>
+              <span className={`theme-preview tp-${id}`}>
+                <i className="tp-side" />
+                <i className="tp-main">
+                  <b />
+                  <b />
+                  <b style={{ background: prefs.accent }} />
+                </i>
+              </span>
+              <span className="theme-name">
+                {prefs.theme === id && <Check size={13} />} {t(THEME_LABEL[id])}
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className="card">
+        <h3>{t("settings.appearance.accent")}</h3>
+        <div className="swatches">
+          {ACCENTS.map((a) => (
+            <button
+              key={a.id}
+              className={`swatch ${prefs.accent.toLowerCase() === a.color ? "on" : ""}`}
+              style={{ background: a.color }}
+              title={a.id}
+              onClick={() => setPrefs({ accent: a.color })}
+            >
+              {prefs.accent.toLowerCase() === a.color && <Check size={14} color="#fff" />}
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className="card">
+        <h3>{t("settings.appearance.editorFont")}</h3>
+        <div className="seg small fit">
+          {FONT_SIZES.map((n) => (
+            <button key={n} className={prefs.editorFontSize === n ? "on" : ""} onClick={() => setPrefs({ editorFontSize: n })}>
+              {n}px
+            </button>
+          ))}
+        </div>
+        <p className="font-sample" style={{ fontSize: prefs.editorFontSize }}>
+          {t("settings.appearance.fontSample")}
+        </p>
+      </section>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- templates
+
+const PLACEHOLDERS: Record<TemplateKind, { token: string; label: TKey }[]> = {
+  daily: [
+    { token: "{{date}}", label: "tpl.ph.date" },
+    { token: "{{weekday}}", label: "tpl.ph.weekday" },
+  ],
+  weekly: [
+    { token: "{{week}}", label: "tpl.ph.week" },
+    { token: "{{start}}", label: "tpl.ph.start" },
+    { token: "{{end}}", label: "tpl.ph.end" },
+  ],
+};
+
+function TemplatesSection() {
+  const { t, lang, fmt } = useI18n();
+  const [kind, setKind] = useState<TemplateKind>("daily");
+  const [text, setText] = useState("");
+  const [saved, setSaved] = useState("");
+  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    setError(null);
+    setStatus(null);
+    api
+      .templateRead(kind)
+      .then((s) => {
+        setText(s);
+        setSaved(s);
+      })
+      .catch((e) => setError(errorText(e)));
+  }, [kind]);
+
+  const dirty = text !== saved;
+
+  const insert = (token: string) => {
+    const el = area.current;
+    if (!el) return setText((s) => s + token);
+    const { selectionStart: a, selectionEnd: b } = el;
+    const next = text.slice(0, a) + token + text.slice(b);
+    setText(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.selectionStart = el.selectionEnd = a + token.length;
+    });
+  };
+
+  const save = async () => {
+    try {
+      await api.templateWrite(kind, text);
+      setSaved(text);
+      setStatus(t("save.saved"));
+      setError(null);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const restore = async () => {
+    try {
+      setText(await api.templateDefault(kind, lang));
+      setStatus(t("tpl.restored"));
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const preview = useMemo(() => {
+    const today = new Date();
+    return text
+      .split("{{date}}")
+      .join(ymd(today))
+      .split("{{weekday}}")
+      .join(fmt.weekdayLong(today))
+      .split("{{week}}")
+      .join("2026-W41")
+      .split("{{start}}")
+      .join("2026-10-05")
+      .split("{{end}}")
+      .join("2026-10-11");
+  }, [text, fmt]);
+
+  return (
+    <>
+      <h2 className="section-title">{t("settings.nav.templates")}</h2>
+      <section className="card">
+        <div className="tpl-head">
+          <div className="seg small fit">
+            <button className={kind === "daily" ? "on" : ""} onClick={() => setKind("daily")}>
+              {t("tpl.daily")}
+            </button>
+            <button className={kind === "weekly" ? "on" : ""} onClick={() => setKind("weekly")}>
+              {t("tpl.weekly")}
+            </button>
+          </div>
+          <span className="spacer" />
+          {status && !dirty && <span className="muted small">{status}</span>}
+          {dirty && <span className="muted small">{t("tpl.unsaved")}</span>}
+          <button className="btn ghost" onClick={restore}>
+            <RotateCcw size={14} /> {t("tpl.restore")}
+          </button>
+          <button className="btn primary" onClick={save} disabled={!dirty}>
+            {t("common.save")}
+          </button>
+        </div>
+        <p className="muted">{t("tpl.hint")}</p>
+        <div className="tpl-tokens">
+          {PLACEHOLDERS[kind].map((p) => (
+            <button key={p.token} className="token" onClick={() => insert(p.token)} title={t(p.label)}>
+              <code>{p.token}</code> <span>{t(p.label)}</span>
+            </button>
+          ))}
+        </div>
+        {error && <div className="banner error">{error}</div>}
+        <div className="tpl-edit">
+          <textarea ref={area} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
+          <div className="tpl-preview">
+            <div className="tpl-preview-label">{t("tpl.preview")}</div>
+            <MarkdownEditor docKey={`preview:${preview}`} value={preview} readOnly toolbar={false} className="compact" />
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- data
+
 function DataFolderSection({ info, onInfo }: Props) {
+  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const change = async () => {
-    const path = await api.pickFolder();
+    const path = await api.pickFolder(t("settings.data.pickTitle"));
     if (!path) return;
     setBusy(true);
     setError(null);
@@ -45,31 +308,41 @@ function DataFolderSection({ info, onInfo }: Props) {
   };
 
   return (
-    <section className="card">
-      <h2>
-        <FolderSync size={18} /> 数据文件夹
-      </h2>
-      <p className="muted">
-        日报、周报、模板（以后还有文献和笔记）都以普通文件保存在这里。把它放在 Dropbox / OneDrive / Google Drive
-        里，两台电脑选择同一个文件夹即可自动同步。本地索引数据库保存在每台电脑自己的应用目录中，不会放进网盘。
-      </p>
-      <div className="path-row">
-        <code className="path">{info.dataDir ?? "未选择"}</code>
-        <button className="btn" onClick={change} disabled={busy}>
-          {busy ? "正在建立索引…" : "更改…"}
-        </button>
-        {info.dataDir && (
-          <button className="btn ghost" onClick={() => api.revealInFolder(info.dataDir!)}>
-            <FolderOpen size={15} /> {isMac ? "在访达中显示" : "在资源管理器中显示"}
+    <>
+      <h2 className="section-title">{t("settings.nav.data")}</h2>
+      <section className="card">
+        <h3>{t("settings.data.folder")}</h3>
+        <p className="muted">{t("settings.data.desc")}</p>
+        <div className="path-row">
+          <code className="path">{info.dataDir ?? "—"}</code>
+          <button className="btn" onClick={change} disabled={busy}>
+            {busy ? t("settings.data.indexing") : t("settings.data.change")}
           </button>
-        )}
-      </div>
-      {error && <div className="banner error">{error}</div>}
-    </section>
+          {info.dataDir && (
+            <button className="btn ghost" onClick={() => api.revealInFolder(info.dataDir!)}>
+              <FolderOpen size={15} /> {isMac ? t("common.revealMac") : t("common.revealWin")}
+            </button>
+          )}
+        </div>
+        {error && <div className="banner error">{error}</div>}
+      </section>
+      <section className="card">
+        <h3>{t("settings.data.layout")}</h3>
+        <pre className="layout-tree">{`Kero-Data/
+├── journal/2026/10/2026-10-11.md
+├── weekly/2026/2026-W41.md
+├── templates/daily.md, weekly.md
+├── library/<id>/paper.pdf, meta.json, notes.md, annotations.json
+└── .kero/`}</pre>
+      </section>
+    </>
   );
 }
 
+// ---------------------------------------------------------------- accounts
+
 function GoogleSection({ info, onInfo }: Props) {
+  const { t } = useI18n();
   const [clientId, setClientId] = useState(info.googleClientId);
   const [secret, setSecret] = useState("");
   const [saving, setSaving] = useState(false);
@@ -103,7 +376,7 @@ function GoogleSection({ info, onInfo }: Props) {
   };
 
   const remove = async (email: string) => {
-    if (!(await api.confirm(`确定移除 ${email}？此电脑上保存的登录凭证会被删除。`))) return;
+    if (!(await api.confirm(t("google.removeConfirm", { email })))) return;
     try {
       onInfo(await api.googleRemoveAccount(email));
     } catch (e) {
@@ -112,80 +385,89 @@ function GoogleSection({ info, onInfo }: Props) {
   };
 
   return (
-    <section className="card">
-      <h2>
-        <LogIn size={18} /> Google 账号
-      </h2>
-      <p className="muted">
-        可以添加多个 Google 账号，日历会叠加显示（Gmail 将在 v0.3 加入）。登录凭证保存在系统钥匙串中，每台电脑需要各自登录一次。
-      </p>
-
-      <div className="accounts">
-        {info.accounts.length === 0 && <div className="muted small">还没有添加账号</div>}
-        {info.accounts.map((a) => (
-          <div className="account-row" key={a.email}>
-            <i style={{ background: a.color }} />
-            <div className="account-main">
-              <b>{a.name || a.email}</b>
-              <span className="muted small">{a.email}</span>
+    <>
+      <h2 className="section-title">{t("settings.nav.accounts")}</h2>
+      <section className="card">
+        <h3>{t("google.accounts")}</h3>
+        <p className="muted">{t("google.desc")}</p>
+        <div className="accounts">
+          {info.accounts.length === 0 && <div className="muted small">{t("google.none")}</div>}
+          {info.accounts.map((a) => (
+            <div className="account-row" key={a.email}>
+              <i style={{ background: a.color }} />
+              <div className="account-main">
+                <b>{a.name || a.email}</b>
+                <span className="muted small">{a.email}</span>
+              </div>
+              <button className="icon-btn" title={t("common.remove")} onClick={() => remove(a.email)}>
+                <Trash2 size={16} />
+              </button>
             </div>
-            <button className="icon-btn" title="移除" onClick={() => remove(a.email)}>
-              <Trash2 size={16} />
-            </button>
-          </div>
-        ))}
-        <button className="btn primary" onClick={add} disabled={!info.hasGoogleClient || adding}>
-          {adding ? "请在浏览器中完成登录…" : "+ 添加 Google 账号"}
-        </button>
-        {!info.hasGoogleClient && <span className="muted small"> 先在下方填写 OAuth 客户端</span>}
-      </div>
+          ))}
+          <button className="btn primary" onClick={add} disabled={!info.hasGoogleClient || adding}>
+            {adding ? t("google.signingIn") : t("google.add")}
+          </button>
+          {!info.hasGoogleClient && <span className="muted small">{t("google.needClient")}</span>}
+        </div>
+      </section>
 
-      <div className="subsection">
+      <section className="card">
         <div className="subsection-head">
-          <h3>OAuth 客户端</h3>
+          <h3>{t("google.client")}</h3>
           <button className="link" onClick={() => setShowHelp((s) => !s)}>
-            {showHelp ? "收起说明" : "如何获取？"}
+            {showHelp ? t("google.hideHelp") : t("google.howTo")}
           </button>
         </div>
         {showHelp && (
           <ol className="help">
             <li>
-              打开 <a onClick={() => api.openUrl("https://console.cloud.google.com/")}>Google Cloud Console</a>，新建一个项目（例如 “Kero”）。
+              <a onClick={() => api.openUrl("https://console.cloud.google.com/")}>Google Cloud Console</a> — {t("google.step1")}
             </li>
-            <li>在「API 和服务 → 库」中启用 <b>Google Calendar API</b>（之后接邮件时再启用 Gmail API）。</li>
-            <li>
-              在「Google Auth Platform / OAuth 同意屏幕」中选择用户类型 <b>外部</b>，填写应用名称和你的邮箱。
-            </li>
-            <li>
-              在「目标对象 / Audience」中点击 <b>发布应用</b>，切换为「正式版 / In production」。
-              <span className="muted">（若停留在“测试”状态，登录每 7 天就会失效。）</span>
-            </li>
-            <li>
-              在「客户端 / 凭据」中创建 OAuth 客户端 ID，应用类型选 <b>桌面应用</b>，把客户端 ID 和密钥粘贴到下面。
-            </li>
-            <li>登录时会看到“Google 尚未验证此应用”，点「高级 → 继续」即可（这是你自己的应用）。</li>
+            <li>{t("google.step2")}</li>
+            <li>{t("google.step3")}</li>
+            <li>{t("google.step4")}</li>
+            <li>{t("google.step5")}</li>
+            <li>{t("google.step6")}</li>
           </ol>
         )}
         <div className="field-row">
           <label className="field grow">
-            <span>客户端 ID</span>
+            <span>{t("google.clientId")}</span>
             <input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="xxxx.apps.googleusercontent.com" />
           </label>
           <label className="field grow">
-            <span>客户端密钥</span>
+            <span>{t("google.clientSecret")}</span>
             <input
               type="password"
               value={secret}
               onChange={(e) => setSecret(e.target.value)}
-              placeholder={info.hasGoogleClient ? "已保存（重新输入可替换）" : "GOCSPX-…"}
+              placeholder={info.hasGoogleClient ? t("google.secretSaved") : "GOCSPX-…"}
             />
           </label>
         </div>
         <button className="btn" onClick={saveClient} disabled={saving || !clientId.trim() || !secret.trim()}>
-          {saving ? "保存中…" : "保存客户端"}
+          {saving ? t("save.saving") : t("google.saveClient")}
         </button>
-      </div>
-      {error && <div className="banner error pre">{error}</div>}
-    </section>
+        {error && <div className="banner error pre">{error}</div>}
+      </section>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- about
+
+function AboutSection({ info }: { info: AppInfo }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <h2 className="section-title">{t("settings.nav.about")}</h2>
+      <section className="card about">
+        <img src="/kero.png" width={56} height={56} alt="" />
+        <div>
+          <h3>Kero v{info.version}</h3>
+          <p className="muted">{t("about.tagline")}</p>
+        </div>
+      </section>
+    </>
   );
 }

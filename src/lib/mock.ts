@@ -2,7 +2,8 @@
 // without Tauri). Lets the interface be developed and previewed quickly.
 import { addDays, format, startOfDay } from "date-fns";
 import type { Api } from "./api";
-import type { AppInfo, CalEvent, CalendarInfo, SearchHit } from "./types";
+import type { AppInfo, CalEvent, CalendarInfo, PaperMeta, SearchHit } from "./types";
+import { SAMPLE_PDF_BASE64 } from "./samplePdf";
 
 const today = startOfDay(new Date());
 const d = (offset: number) => format(addDays(today, offset), "yyyy-MM-dd");
@@ -27,7 +28,8 @@ let info: AppInfo = {
     { email: "mingshan@lab.example.ac.jp", name: "Lab", color: "#2fa36b" },
   ],
   hiddenCalendars: [],
-  version: "0.1.0-mock",
+  ui: null,
+  version: "0.2.0-mock",
 };
 
 const calendars: CalendarInfo[] = [
@@ -53,6 +55,60 @@ let events: CalEvent[] = [
   { id: "7", account: calendars[0].account, calendarId: "primary-a", title: "论文修改", start: at(0, 10, 30), end: at(0, 12), allDay: false, color: "#4f7cff" },
 ];
 
+const TEMPLATES: Record<string, string> = {
+  daily: "# {{date}} {{weekday}}\n\n## 今日完成\n- \n\n## 遇到的问题\n- \n\n## 明日计划\n- [ ] \n",
+  weekly: "# {{week}} 周报（{{start}} ~ {{end}}）\n\n## 本周进展\n- \n\n## 问题与思考\n- \n\n## 下周计划\n- [ ] \n",
+};
+const templates = new Map<string, string>(Object.entries(TEMPLATES));
+
+const blankPaper = (p: Partial<PaperMeta>): PaperMeta => ({
+  id: "", title: "", authors: [], year: null, venue: "", entryType: "article", volume: "", issue: "", pages: "",
+  publisher: "", doi: "", arxiv: "", url: "", abstract: "", tags: [], collections: [], status: "unread",
+  favorite: false, addedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), pdf: null, sha256: "",
+  originalName: "", ...p,
+});
+
+let papers: PaperMeta[] = [
+  blankPaper({
+    id: "p-20261011-a1b2c3d4", title: "Proximal Policy Optimization Algorithms",
+    authors: ["John Schulman", "Filip Wolski", "Prafulla Dhariwal", "Alec Radford", "Oleg Klimov"], year: 2017,
+    venue: "arXiv", entryType: "preprint", arxiv: "1707.06347", url: "https://arxiv.org/abs/1707.06347",
+    abstract: "We propose a new family of policy gradient methods for reinforcement learning.",
+    tags: ["强化学习", "policy gradient"], collections: ["c-rl"], status: "reading", favorite: true, pdf: "paper.pdf",
+    addedAt: at(-1, 9),
+  }),
+  blankPaper({
+    id: "p-20261009-e5f6a7b8", title: "Deep learning", authors: ["Yann LeCun", "Yoshua Bengio", "Geoffrey Hinton"],
+    year: 2015, venue: "Nature", volume: "521", issue: "7553", pages: "436-444", doi: "10.1038/nature14539",
+    tags: ["survey"], status: "read", pdf: "paper.pdf", addedAt: at(-3, 9),
+  }),
+  blankPaper({
+    id: "p-20261005-c9d0e1f2", title: "Soft Actor-Critic: Off-Policy Maximum Entropy Deep Reinforcement Learning with a Stochastic Actor",
+    authors: ["Tuomas Haarnoja", "Aurick Zhou", "Pieter Abbeel", "Sergey Levine"], year: 2018, venue: "ICML",
+    entryType: "inproceedings", tags: ["强化学习"], collections: ["c-rl"], pdf: null, addedAt: at(-6, 9),
+  }),
+];
+let collections = JSON.stringify([{ id: "c-rl", name: "强化学习" }, { id: "c-thesis", name: "毕业论文" }]);
+const annotations = new Map<string, string>([
+  [
+    "p-20261011-a1b2c3d4",
+    JSON.stringify({
+      highlights: [
+        { id: "h1", page: 1, rects: [{ x: 0.118, y: 0.268, w: 0.62, h: 0.022 }], text: "We propose a new family of policy gradient methods for reinforcement learning",
+          color: "#ffd84d", note: "核心贡献", createdAt: new Date().toISOString() },
+      ],
+    }),
+  ],
+]);
+const notes = new Map<string, string>([["p-20261011-a1b2c3d4", "# 阅读笔记\n\n- clipped surrogate objective\n"]]);
+
+function samplePdf(): ArrayBuffer {
+  const bin = atob(SAMPLE_PDF_BASE64);
+  const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return buf.buffer;
+}
+
 const delay = <T,>(v: T, ms = 60) => new Promise<T>((r) => setTimeout(() => r(v), ms));
 
 export const mockApi: Api = {
@@ -67,12 +123,16 @@ export const mockApi: Api = {
   journalRead: (date) => delay(journal.get(date) ?? null),
   journalWrite: async (date, content) => void journal.set(date, content),
   journalMonth: (month) => delay([...journal.keys()].filter((k) => k.startsWith(month)).sort()),
-  journalTemplate: (date) => delay(`# ${date}\n\n## 今日完成\n- \n\n## 遇到的问题\n- \n\n## 明日计划\n- [ ] \n`),
+  journalTemplate: (date) => delay((templates.get("daily") ?? "").replace("{{date}}", date).replace("{{weekday}}", "")),
   journalRange: (start, end) =>
     delay([...journal.entries()].filter(([k]) => k >= start && k <= end).sort().map(([date, content]) => ({ date, content }))),
   weeklyRead: (key) => delay(weekly.get(key) ?? null),
   weeklyWrite: async (key, content) => void weekly.set(key, content),
-  weeklyTemplate: (key) => delay(`# ${key} 周报\n\n## 本周进展\n- \n\n## 问题与思考\n- \n\n## 下周计划\n- [ ] \n`),
+  weeklyTemplate: (key) => delay((templates.get("weekly") ?? "").replace("{{week}}", key).replace("{{start}}", "").replace("{{end}}", "")),
+  setUiPrefs: async (prefs) => ((info = { ...info, ui: prefs }), delay({ ...info })),
+  templateRead: (kind) => delay(templates.get(kind) ?? ""),
+  templateWrite: async (kind, content) => void templates.set(kind, content),
+  templateDefault: (kind) => delay(TEMPLATES[kind]),
 
   search: async (query) => {
     const hits: SearchHit[] = [];
@@ -83,10 +143,17 @@ export const mockApi: Api = {
         hits.push({
           kind: "journal",
           key,
+          title: key,
           path: `journal/${key}.md`,
           snippet: (body.slice(s, i) + "\u0001" + query + "\u0002" + body.slice(i + query.length, i + 40)).replace(/\n/g, " "),
         });
       }
+    }
+    for (const p of papers) {
+      const hay = `${p.title} ${p.authors.join(" ")} ${p.tags.join(" ")}`;
+      const i = hay.toLowerCase().indexOf(query.toLowerCase());
+      if (query && i >= 0) hits.push({ kind: "paper", key: p.id, title: p.title, path: `library/${p.id}/meta.json`,
+        snippet: hay.slice(Math.max(0, i - 20), i) + "\u0001" + hay.slice(i, i + query.length) + "\u0002" + hay.slice(i + query.length, i + 60) });
     }
     return delay(hits);
   },
@@ -113,7 +180,45 @@ export const mockApi: Api = {
     return delay(ev);
   },
 
+  libraryList: () => delay([...papers]),
+  libraryImport: async (paths) => {
+    const added = paths.map((p, i) =>
+      blankPaper({ id: `p-new-${Date.now()}-${i}`, title: p.split("/").pop()?.replace(/\.pdf$/i, "") ?? "Untitled", pdf: "paper.pdf" }),
+    );
+    papers = [...added, ...papers];
+    return delay({ added, duplicates: [], errors: [] });
+  },
+  libraryCreate: async (meta) => {
+    const m = { ...meta, id: `p-new-${Date.now()}`, addedAt: new Date().toISOString(), pdf: null };
+    papers = [m, ...papers];
+    return delay(m);
+  },
+  libraryUpdate: async (meta) => {
+    const m = { ...meta, updatedAt: new Date().toISOString() };
+    papers = papers.map((p) => (p.id === m.id ? m : p));
+    return delay(m);
+  },
+  libraryDelete: async (id) => void (papers = papers.filter((p) => p.id !== id)),
+  paperAttachPdf: async (id) => {
+    papers = papers.map((p) => (p.id === id ? { ...p, pdf: "paper.pdf" } : p));
+    return delay(papers.find((p) => p.id === id)!);
+  },
+  paperPdf: async () => delay(samplePdf()),
+  paperPdfPath: async (id) => `/Users/demo/Dropbox/Kero-Data/library/${id}/paper.pdf`,
+  paperAnnotationsRead: (id) => delay(annotations.get(id) ?? '{"highlights":[]}'),
+  paperAnnotationsWrite: async (id, content) => void annotations.set(id, content),
+  paperNotesRead: (id) => delay(notes.get(id) ?? null),
+  paperNotesWrite: async (id, content) => void notes.set(id, content),
+  collectionsRead: () => delay(collections),
+  collectionsWrite: async (content) => void (collections = content),
+  lookupMetadata: async (query) =>
+    delay(blankPaper({ title: "Attention Is All You Need", authors: ["Ashish Vaswani", "Noam Shazeer"], year: 2017, venue: "NeurIPS", doi: query }), 400),
+
   pickFolder: async () => "/Users/demo/Dropbox/Kero-Data",
+  pickPdfs: async () => ["/Users/demo/Downloads/sample-paper.pdf"],
+  saveFileDialog: async (_t, name) => `/Users/demo/Downloads/${name}`,
+  saveTextFile: async () => {},
+  onFileDrop: async () => () => {},
   confirm: async (message) => window.confirm(message),
   revealInFolder: async () => {},
   openUrl: async (url) => void window.open(url, "_blank"),

@@ -23,7 +23,21 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npm run build
+      - name: Type-check and build
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run build 2>&1 | tee build.log
+      - name: Report errors
+        if: failure()
+        shell: bash
+        run: |
+          grep -h -B2 -A6 -E "error TS[0-9]+|error during build|Error:" build.log | head -200 > errors.txt || true
+          split -l 40 errors.txt chunk_ || true
+          for f in chunk_*; do
+            msg=$(sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g' "$f")
+            echo "::error title=Build log::$msg"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: frontend-dist
@@ -67,10 +81,32 @@ jobs:
           workspaces: src-tauri -> target
       - run: npm install
       - name: Build app
-        run: npm run tauri build
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run tauri build 2>&1 | tee build.log
       - name: Rust unit tests
-        working-directory: src-tauri
-        run: cargo test --release
+        shell: bash
+        run: |
+          set -o pipefail
+          cd src-tauri && cargo test --release 2>&1 | tee ../test.log
+      # Surface compiler/test errors as annotations (readable through the API).
+      - name: Report errors
+        if: failure()
+        shell: bash
+        run: |
+          grep -h -A14 -E "^error(\[E[0-9]+\])?:|error TS[0-9]+|panicked at|FAILED|failed to bundle" build.log test.log 2>/dev/null | head -240 > errors.txt || true
+          split -l 40 errors.txt chunk_ || true
+          for f in chunk_*; do
+            msg=$(sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g' "$f")
+            echo "::error title=Build log::$msg"
+          done
+      - name: Verify macOS code signature
+        if: runner.os == 'macOS'
+        run: |
+          APP=src-tauri/target/release/bundle/macos/Kero.app
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dv "$APP" 2>&1 | grep -E "Signature|Identifier|Format"
       - name: Upload macOS installer
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v4

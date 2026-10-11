@@ -6,7 +6,9 @@ import type {
   CalendarInfo,
   ConflictFile,
   DayDoc,
+  ImportResult,
   NewEvent,
+  PaperMeta,
   SearchHit,
 } from "./types";
 import { mockApi } from "./mock";
@@ -15,21 +17,27 @@ export const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in
 export const isMac = typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent);
 
 export type Unlisten = () => void;
+export type TemplateKind = "daily" | "weekly";
 
 export interface Api {
   getAppInfo(): Promise<AppInfo>;
   setDataDir(path: string): Promise<AppInfo>;
   setGoogleClient(clientId: string, clientSecret: string): Promise<AppInfo>;
   setCalendarHidden(key: string, hidden: boolean): Promise<AppInfo>;
+  setUiPrefs(prefs: Record<string, unknown>): Promise<AppInfo>;
 
   journalRead(date: string): Promise<string | null>;
   journalWrite(date: string, content: string): Promise<void>;
   journalMonth(month: string): Promise<string[]>;
-  journalTemplate(date: string): Promise<string>;
+  journalTemplate(date: string, lang: string): Promise<string>;
   journalRange(start: string, end: string): Promise<DayDoc[]>;
   weeklyRead(key: string): Promise<string | null>;
   weeklyWrite(key: string, content: string): Promise<void>;
-  weeklyTemplate(key: string): Promise<string>;
+  weeklyTemplate(key: string, lang: string): Promise<string>;
+
+  templateRead(kind: TemplateKind): Promise<string>;
+  templateWrite(kind: TemplateKind, content: string): Promise<void>;
+  templateDefault(kind: TemplateKind, lang: string): Promise<string>;
 
   search(query: string): Promise<SearchHit[]>;
   listConflicts(): Promise<ConflictFile[]>;
@@ -42,12 +50,33 @@ export interface Api {
   calendarEvents(timeMin: string, timeMax: string): Promise<CalEvent[]>;
   calendarCreateEvent(input: NewEvent): Promise<CalEvent>;
 
-  pickFolder(): Promise<string | null>;
+  libraryList(): Promise<PaperMeta[]>;
+  libraryImport(paths: string[]): Promise<ImportResult>;
+  libraryCreate(meta: PaperMeta): Promise<PaperMeta>;
+  libraryUpdate(meta: PaperMeta): Promise<PaperMeta>;
+  libraryDelete(id: string): Promise<void>;
+  paperAttachPdf(id: string, path: string): Promise<PaperMeta>;
+  paperPdf(id: string): Promise<ArrayBuffer>;
+  paperPdfPath(id: string): Promise<string | null>;
+  paperAnnotationsRead(id: string): Promise<string>;
+  paperAnnotationsWrite(id: string, content: string): Promise<void>;
+  paperNotesRead(id: string): Promise<string | null>;
+  paperNotesWrite(id: string, content: string): Promise<void>;
+  collectionsRead(): Promise<string>;
+  collectionsWrite(content: string): Promise<void>;
+  lookupMetadata(query: string): Promise<PaperMeta>;
+
+  pickFolder(title: string): Promise<string | null>;
+  pickPdfs(title: string, multiple: boolean): Promise<string[]>;
+  saveFileDialog(title: string, defaultName: string): Promise<string | null>;
+  saveTextFile(path: string, content: string): Promise<void>;
   confirm(message: string): Promise<boolean>;
   revealInFolder(path: string): Promise<void>;
   openUrl(url: string): Promise<void>;
   onVaultChanged(cb: (paths: string[]) => void): Promise<Unlisten>;
   onVaultReady(cb: () => void): Promise<Unlisten>;
+  /** Files dropped onto the window. `over` is true while dragging over it. */
+  onFileDrop(cb: (e: { type: "over" | "drop" | "leave"; paths: string[] }) => void): Promise<Unlisten>;
 }
 
 const tauriApi: Api = {
@@ -55,15 +84,20 @@ const tauriApi: Api = {
   setDataDir: (path) => invoke("set_data_dir", { path }),
   setGoogleClient: (clientId, clientSecret) => invoke("set_google_client", { clientId, clientSecret }),
   setCalendarHidden: (key, hidden) => invoke("set_calendar_hidden", { key, hidden }),
+  setUiPrefs: (prefs) => invoke("set_ui_prefs", { prefs }),
 
   journalRead: (date) => invoke("journal_read", { date }),
   journalWrite: (date, content) => invoke("journal_write", { date, content }),
   journalMonth: (month) => invoke("journal_month", { month }),
-  journalTemplate: (date) => invoke("journal_template", { date }),
+  journalTemplate: (date, lang) => invoke("journal_template", { date, lang }),
   journalRange: (start, end) => invoke("journal_range", { start, end }),
   weeklyRead: (key) => invoke("weekly_read", { key }),
   weeklyWrite: (key, content) => invoke("weekly_write", { key, content }),
-  weeklyTemplate: (key) => invoke("weekly_template", { key }),
+  weeklyTemplate: (key, lang) => invoke("weekly_template", { key, lang }),
+
+  templateRead: (kind) => invoke("template_read", { kind }),
+  templateWrite: (kind, content) => invoke("template_write", { kind, content }),
+  templateDefault: (kind, lang) => invoke("template_default", { kind, lang }),
 
   search: (query) => invoke("search", { query }),
   listConflicts: () => invoke("list_conflicts"),
@@ -76,11 +110,39 @@ const tauriApi: Api = {
   calendarEvents: (timeMin, timeMax) => invoke("calendar_events", { timeMin, timeMax }),
   calendarCreateEvent: (input) => invoke("calendar_create_event", { input }),
 
-  pickFolder: async () => {
+  libraryList: () => invoke("library_list"),
+  libraryImport: (paths) => invoke("library_import", { paths }),
+  libraryCreate: (meta) => invoke("library_create", { meta }),
+  libraryUpdate: (meta) => invoke("library_update", { meta }),
+  libraryDelete: (id) => invoke("library_delete", { id }),
+  paperAttachPdf: (id, path) => invoke("paper_attach_pdf", { id, path }),
+  paperPdf: (id) => invoke("paper_pdf", { id }),
+  paperPdfPath: (id) => invoke("paper_pdf_path", { id }),
+  paperAnnotationsRead: (id) => invoke("paper_annotations_read", { id }),
+  paperAnnotationsWrite: (id, content) => invoke("paper_annotations_write", { id, content }),
+  paperNotesRead: (id) => invoke("paper_notes_read", { id }),
+  paperNotesWrite: (id, content) => invoke("paper_notes_write", { id, content }),
+  collectionsRead: () => invoke("library_collections_read"),
+  collectionsWrite: (content) => invoke("library_collections_write", { content }),
+  lookupMetadata: (query) => invoke("lookup_metadata", { query }),
+
+  pickFolder: async (title) => {
     const { open } = await import("@tauri-apps/plugin-dialog");
-    const res = await open({ directory: true, multiple: false, title: "选择 Kero 数据文件夹" });
+    const res = await open({ directory: true, multiple: false, title });
     return typeof res === "string" ? res : null;
   },
+  pickPdfs: async (title, multiple) => {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const res = await open({ multiple, title, filters: [{ name: "PDF", extensions: ["pdf"] }] });
+    if (!res) return [];
+    return Array.isArray(res) ? res : [res];
+  },
+  saveFileDialog: async (title, defaultName) => {
+    const { save } = await import("@tauri-apps/plugin-dialog");
+    const res = await save({ title, defaultPath: defaultName, filters: [{ name: "BibTeX", extensions: ["bib"] }] });
+    return res ?? null;
+  },
+  saveTextFile: (path, content) => invoke("save_text_file", { path, content }),
   confirm: async (message) => {
     const { ask } = await import("@tauri-apps/plugin-dialog");
     return ask(message, { title: "Kero", kind: "warning" });
@@ -95,6 +157,15 @@ const tauriApi: Api = {
   },
   onVaultChanged: (cb) => listen<string[]>("vault-changed", (e) => cb(e.payload)),
   onVaultReady: (cb) => listen("vault-ready", () => cb()),
+  onFileDrop: async (cb) => {
+    const { getCurrentWebview } = await import("@tauri-apps/api/webview");
+    return getCurrentWebview().onDragDropEvent((e) => {
+      const p = e.payload;
+      if (p.type === "enter" || p.type === "over") cb({ type: "over", paths: "paths" in p ? p.paths : [] });
+      else if (p.type === "drop") cb({ type: "drop", paths: p.paths });
+      else cb({ type: "leave", paths: [] });
+    });
+  },
 };
 
 /** Real backend inside the app; an in-memory mock when opened in a plain browser. */
