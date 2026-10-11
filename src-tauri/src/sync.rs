@@ -142,6 +142,8 @@ struct FileState {
 struct SyncState {
     commit: String,
     tree: String,
+    /// sync_pdfs setting the state was built with.
+    pdfs: bool,
     last_sync: Option<String>,
     files: BTreeMap<String, FileState>,
 }
@@ -449,7 +451,7 @@ async fn run_once(app: &AppHandle) -> Result<SyncReport> {
         Some(h) => h,
         None => init_repo(&repo, &branch, &token).await?,
     };
-    let (tree_sha, mut remote) = if head == state.commit && !state.tree.is_empty() {
+    let (tree_sha, mut remote) = if head == state.commit && !state.tree.is_empty() && state.pdfs == gh.sync_pdfs {
         let files = state
             .files
             .iter()
@@ -483,6 +485,9 @@ async fn run_once(app: &AppHandle) -> Result<SyncReport> {
     let mut new_base = state.files.clone();
     let mut p = plan(&local, &remote, &state.files, &exclude, gh.sync_pdfs, &mut new_base);
     let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
+    // Set when a remote change could not be applied this time; the next run
+    // then re-reads the remote tree instead of trusting the saved state.
+    let mut incomplete = false;
 
     // ---- local side: conflicts and adopted files move out of the way first
     // Expected local state of each path right before we overwrite it.
@@ -493,7 +498,8 @@ async fn run_once(app: &AppHandle) -> Result<SyncReport> {
     for path in std::mem::take(&mut p.conflicts) {
         let lf = &local[&path];
         if stat(&root.join(&path)) != Some((lf.size, lf.mtime)) {
-            continue; // edited during the run; next run will see it
+            incomplete = true; // edited during the run; next run will see it
+            continue;
         }
         let copy = conflict_name(&root, &path, &device);
         std::fs::rename(root.join(&path), root.join(&copy)).with_context(|| format!("无法保存冲突副本：{copy}"))?;
@@ -505,6 +511,7 @@ async fn run_once(app: &AppHandle) -> Result<SyncReport> {
     for path in std::mem::take(&mut p.adopt) {
         let lf = &local[&path];
         if stat(&root.join(&path)) != Some((lf.size, lf.mtime)) {
+            incomplete = true;
             continue;
         }
         trash(&root, &path, &stamp)?;
@@ -531,17 +538,20 @@ async fn run_once(app: &AppHandle) -> Result<SyncReport> {
             Ok(b) => b,
             Err(e) => {
                 report.warning = Some(format!("{path}: {e:#}"));
+                incomplete = true;
                 continue;
             }
         };
         let rf = &remote[&path];
         if blob_sha(&bytes) != rf.sha {
             report.warning = Some(format!("{path}: 下载内容校验失败"));
+            incomplete = true;
             continue;
         }
         let full = root.join(&path);
         if stat(&full) != expect.get(&path).cloned().flatten() {
-            continue; // changed locally meanwhile
+            incomplete = true; // changed locally meanwhile
+            continue;
         }
         write_atomic(&full, &bytes)?;
         if let Some((size, mtime)) = stat(&full) {
@@ -559,6 +569,7 @@ async fn run_once(app: &AppHandle) -> Result<SyncReport> {
     for path in &p.del_local {
         let lf = local.get(path);
         if stat(&root.join(path)) != lf.map(|f| (f.size, f.mtime)) {
+            incomplete = true;
             continue;
         }
         if lf.is_some() {
@@ -568,8 +579,9 @@ async fn run_once(app: &AppHandle) -> Result<SyncReport> {
         report.deleted_local += 1;
     }
 
-    state.commit = head.clone();
+    state.commit = if incomplete { String::new() } else { head.clone() };
     state.tree = tree_sha.clone();
+    state.pdfs = gh.sync_pdfs;
     state.files = new_base;
     if p.uploads.is_empty() && p.del_remote.is_empty() {
         state.last_sync = Some(chrono::Local::now().to_rfc3339());
@@ -692,7 +704,7 @@ async fn run_once(app: &AppHandle) -> Result<SyncReport> {
     for path in &p.del_remote {
         state.files.remove(path);
     }
-    state.commit = new_commit.clone();
+    state.commit = if incomplete { String::new() } else { new_commit.clone() };
     state.tree = tree;
     state.last_sync = Some(chrono::Local::now().to_rfc3339());
     save_state(&state_path, &state)?;

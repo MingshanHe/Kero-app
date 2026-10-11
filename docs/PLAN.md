@@ -85,6 +85,11 @@ Kero-Data/                         ← 用户选择，放在网盘中
 - 内置：填入 OpenAI API Key，可以起草日报和周报、对文献提问、从邮件中提取待办、生成每日晨报。
 - Kero 提供 MCP Server（`Kero --mcp`，stdio），可接入 Claude Desktop、Codex CLI 等；ChatGPT / dots 需要远程 HTTPS MCP，后续可考虑提供网关。
 
+### 4.8 GitHub 同步与 dots 接入（v0.5）
+- 数据文件夹与 GitHub 私有仓库双向同步（Git Data API，三方比较：本地 / GitHub / 上次同步的版本），冲突时保留两份，删除进回收站；自动定时 + 修改后同步。
+- 登录：OAuth App Device Flow 或 Fine-grained token（只授权一个仓库）；令牌在系统钥匙串。
+- dots 接入两条路：① Kero 本机的 Streamable HTTP MCP（加隧道 → ChatGPT 开发者模式连接器）；② ChatGPT 的 GitHub 插件直接读仓库，仓库内附 AGENTS.md 说明数据结构。
+
 ## 5. 里程碑
 
 | 版本 | 内容 |
@@ -93,10 +98,12 @@ Kero-Data/                         ← 用户选择，放在网盘中
 | **v0.2** ✅ | 文献库（导入、DOI/arXiv 识别、阅读、高亮批注、笔记、收藏夹/标签/状态、BibTeX）；设置分类；中/英/日三语；五种主题与强调色；模板编辑 |
 | **v0.3** ✅ | Gmail 统一收件箱（阅读、回复、归档、附件、转任务）、项目看板（拖拽、截止日期、关联文献）、投稿追踪（时间线、审稿意见回复、附件） |
 | **v0.4** ✅ | AI 助理（流式对话 + Kero 工具调用）、「今天」晨报页、日报/周报/邮件一键起草与提取待办、阅读器内论文问答、MCP Server（stdio） |
+| **v0.5** ✅ | GitHub 同步（代替网盘，自动备份与历史）、远程 MCP 接口（ChatGPT / dots）、AGENTS.md |
 
 ## 6. 已知风险
 
 - **Gmail 受限权限**：个人使用不需要 Google 审核，但 OAuth 同意屏幕必须设为"生产"状态，否则 refresh token 7 天就会过期；登录时会出现"未验证应用"提示。
 - **学校的 Google Workspace** 可能禁止未验证应用，需要实际测试。
-- **OpenAI dots** 目前没有公开的第三方接入方式，通过 MCP 或 API 兜底。
+- **OpenAI dots**（2026-09 发布，Pro / Business Premium）没有开放 API，只能通过 ChatGPT 插件（自定义 MCP 需公网 HTTPS）访问 Kero；Kero 内置助理无法反过来调用 dots。
+- **GitHub 同步**：仓库体积建议控制在几 GB 内；GitHub 对写入请求有速率限制，大量 PDF 首次上传需分批。
 - **两台电脑同时离线编辑同一文件**会产生冲突副本，由应用检测并提示。

@@ -1081,7 +1081,7 @@ function SyncSection({ info, onInfo, sync }: Props & { sync: SyncStatus | null }
               {t("sync.tokenHint")}{" "}
               <a onClick={() => api.openUrl("https://github.com/settings/personal-access-tokens/new")}>{t("sync.createToken")}</a>
             </p>
-            <div className="field-row">
+            <div className="field-row align-end">
               <label className="field grow">
                 <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="github_pat_…" />
               </label>

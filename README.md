@@ -3,9 +3,42 @@
 # Kero
 
 个人科研管理桌面应用（macOS / Windows），基于 **Tauri 2 + React + TypeScript**。
-日报 / 周报、Google 多账号日历，以及后续的文献库、Gmail、项目看板、投稿追踪和 AI 助理。
+日报 / 周报、文献库、Google 日历与 Gmail、项目看板、投稿追踪、AI 助理，数据文件夹可通过 GitHub 在多台电脑间同步。
 
 完整方案见 [docs/PLAN.md](docs/PLAN.md)。
+
+## v0.5 新增
+
+- **GitHub 同步**（设置 → GitHub 同步）：整个数据文件夹与一个 GitHub 私有仓库双向同步，可以代替 Dropbox / OneDrive。
+  - 启动时、修改后约 30 秒、以及每隔 5–60 分钟自动同步，侧栏底部显示同步状态，点一下立即同步。
+  - 每次同步会先下载 GitHub 上的改动，再把本机改动作为一次提交上传，所以 GitHub 上留有完整的修改历史。
+  - 两台电脑改了同一个文件时两份都保留：GitHub 的版本放在原位置，本机版本另存为「… (conflict 电脑名 时间).md」；日报的冲突副本可在日报页直接合并。被另一台电脑删除的文件会移到 `.kero/trash/`。
+  - 不需要安装 git，数据文件夹里也不会出现 `.git`。同步记录保存在本机应用目录。
+  - PDF 和投稿附件可选择是否同步（GitHub 单文件上限 100 MB；PDF 很多时首次上传会分批进行）。
+  - 仓库根目录会生成一份 `AGENTS.md`，说明数据结构，方便 dots / Codex 等 AI 读取。
+- **连接 ChatGPT / OpenAI dots**（设置 → MCP 接口）：
+  - 远程 MCP 接口：Kero 在 `127.0.0.1` 上提供 Streamable HTTP 形式的 MCP，配合隧道工具得到 HTTPS 地址后，在 ChatGPT 开发者模式里添加为连接器，dots 就能实时搜索、读取你的数据（可选允许写入、读取日历和邮件）。
+  - 通过 GitHub：开启 GitHub 同步后，在 ChatGPT 中连接 GitHub 插件并授权数据仓库，dots 可直接读取，电脑关机也能用。
+
+### 设置 GitHub 同步
+
+1. 在 GitHub 新建一个**私有**仓库（或在 Kero 里直接新建）。
+2. 登录方式二选一：
+   - **用 GitHub 登录**：在 [GitHub → Settings → Developer settings → OAuth Apps](https://github.com/settings/applications/new) 新建一个 OAuth App（名称 Kero，Homepage / Callback URL 填 `http://localhost`），创建后勾选 **Enable Device Flow**，把 Client ID 填到 Kero，点「用 GitHub 登录」，在浏览器里输入 Kero 显示的代码。
+   - **访问令牌**：在 [Fine-grained tokens](https://github.com/settings/personal-access-tokens/new) 新建令牌，只选择数据仓库，权限 **Contents: Read and write**，粘贴到 Kero。
+3. 选择仓库，点「保存并同步」。
+4. 第二台电脑：选一个**空的本地文件夹**作为数据文件夹，同样登录并选择同一个仓库，第一次同步会把所有内容下载下来。
+
+> 建议数据文件夹不要同时放在网盘里，避免网盘和 GitHub 同时同步互相干扰。
+
+### 让 dots 实时访问 Kero（远程 MCP）
+
+1. 设置 → MCP 接口 → 打开「远程 MCP 接口」。
+2. 用隧道工具把端口（默认 47821）变成 HTTPS 地址，例如 `tailscale funnel 47821`（地址固定，推荐）或 `cloudflared tunnel --url http://127.0.0.1:47821`。
+3. 把隧道地址填到「隧道的公网地址」，复制「连接器地址」。
+4. ChatGPT → 设置 → 打开开发者模式 → 添加连接器，填入连接器地址，身份验证选「无」。dots 会自动使用已安装的插件。
+
+连接器地址里包含一串随机密钥，知道地址的人就能读取数据，请勿分享；泄露后在 Kero 中点「更换密钥」。
 
 ## v0.4 新增
 
