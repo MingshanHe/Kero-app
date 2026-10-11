@@ -152,7 +152,7 @@ jobs:
                 fi
                 beta="https://kero-beta.$sub.workers.dev"
               fi
-              echo "KERO_UPDATE_URL=$beta/latest.json" >> "$GITHUB_ENV" ;;
+              ;;
           esac
           {
             echo "KERO_LS_STORE_ID=$store"
@@ -247,7 +247,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Kero ${{ inputs.release_tag || github.ref_name }}
           body_path: docs/RELEASE_NOTES.md
-          # v1.2.3-beta.1 → GitHub pre-release: not on the website, no update notice.
+          # v1.2.3-beta.1 → GitHub pre-release (the website's beta channel serves it).
           prerelease: ${{ contains(inputs.release_tag || github.ref_name, '-') }}
           make_latest: ${{ !contains(inputs.release_tag || github.ref_name, '-') }}
           files: |
@@ -256,33 +256,10 @@ jobs:
             out/Kero-windows-x64.msi
           fail_on_unmatched_files: true
 
-  # Beta pre-releases: installers go to the beta license server, where only
-  # people with a beta license can download them.
-  beta:
-    name: Beta upload
-    needs: release
-    if: ${{ contains(inputs.release_tag || github.ref_name, '-') }}
-    runs-on: ubuntu-latest
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || vars.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist-release
-      - name: Upload installers
-        run: |
-          tag="${{ inputs.release_tag || github.ref_name }}"
-          mac=$(find "$PWD/dist-release" -name '*.dmg' | head -1)
-          win=$(find "$PWD/dist-release" -name '*-setup.exe' | head -1)
-          bash beta-server/upload.sh "${tag#v}" "$mac" "$win" "$PWD/docs/RELEASE_NOTES.md"
-
   # Republish the website with the new installers in site/downloads/.
   pages:
     name: Website with installers
     needs: release
-    if: ${{ !contains(inputs.release_tag || github.ref_name, '-') }}
     uses: ./.github/workflows/static.yml
     permissions:
       contents: read

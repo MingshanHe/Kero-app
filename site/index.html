@@ -293,7 +293,7 @@ footer .brand { font-size: 16px; }
       <h1 data-i18n-html="hero.title">Your whole research week, on <span class="marker">one desk</span>.</h1>
       <p class="lede" data-i18n="hero.lede">Kero keeps your daily reports, papers, calendar, mail, project boards and submissions together in one fast desktop app — stored as plain files in a folder you own.</p>
       <div class="cta">
-        <a class="btn primary" href="https://kero-beta.hemingshan1999.workers.dev/" data-i18n="hero.cta">Download the beta</a>
+        <a class="btn primary" href="#download" data-i18n="hero.cta">Download the beta</a>
         <a class="btn ghost" href="#features" data-i18n="hero.cta2">See every feature</a>
       </div>
       <div class="fine"><span data-i18n="hero.f1">Private beta</span><span data-i18n="hero.f2">Invitation only</span><span>macOS 11+</span><span>Windows 10/11</span></div>
@@ -525,24 +525,24 @@ footer .brand { font-size: 16px; }
         <div class="price"><span id="price-amount">Beta</span><small data-i18n="buy.tax">invitation only · free during the beta</small></div>
         <p class="buy-terms"><span data-i18n="buy.trial">Personal beta license</span><span data-i18n="buy.devices">one computer per license</span></p>
         <div class="cta">
-          <a class="btn primary" id="buy" href="https://kero-beta.hemingshan1999.workers.dev/" data-i18n="buy.purchase">Download the beta</a>
+          <a class="btn primary" id="buy" href="#platforms" data-i18n="buy.purchase">Download the beta</a>
         </div>
         <ul class="buy-list">
           <li data-i18n="buy.l1">Every feature is unlocked during the beta, including the AI assistant, GitHub sync and the desktop overview</li>
           <li data-i18n="buy.l2">You get a personal beta license from the developer</li>
-          <li data-i18n="buy.l3">Enter it on the beta page to download, then in Kero to activate</li>
+          <li data-i18n="buy.l3">Download freely, then enter your license the first time you open Kero</li>
           <li data-i18n="buy.l4">Beta updates arrive inside the app</li>
         </ul>
       </div>
       <div class="platforms" id="platforms">
         <div class="platform">
           <div><h3>macOS</h3><p data-i18n="dl.macReq">Universal (Apple silicon and Intel) · macOS 11 or later</p></div>
-          <a class="btn primary dl-mac" href="https://kero-beta.hemingshan1999.workers.dev/" data-i18n="dl.dmg">Beta download page</a>
+          <a class="btn primary dl-mac" href="downloads/Kero-mac-universal.dmg" download data-i18n="dl.dmg">Download .dmg</a>
         </div>
         <div class="platform">
           <div><h3>Windows</h3><p data-i18n="dl.winReq">64-bit · Windows 10 or 11</p></div>
           <div class="dl-pair">
-            <a class="btn primary dl-win" href="https://kero-beta.hemingshan1999.workers.dev/" data-i18n="dl.exe">Beta download page</a>
+            <a class="btn primary dl-win" href="downloads/Kero-windows-x64-setup.exe" download data-i18n="dl.exe">Download installer</a>
           </div>
         </div>
         <p class="platform-note" data-i18n-html="dl.note">macOS: until the app is notarized, run <code>xattr -cr /Applications/Kero.app</code> once after installing. Windows: if SmartScreen appears, choose “More info → Run anyway”.</p>
@@ -556,12 +556,12 @@ footer .brand { font-size: 16px; }
   <div class="wrap">
     <div class="tag"><b>→</b><span data-i18n="inst.tag">Install</span></div>
     <h2 data-i18n="inst.h">Up and running in a minute</h2>
-    <p class="inst-lede" data-i18n="inst.lede">Downloads need a beta license. Enter it on the beta download page, then once more the first time you open Kero.</p>
+    <p class="inst-lede" data-i18n="inst.lede">The download starts as soon as you click. Kero asks for your beta license the first time you open it.</p>
     <div class="steps-grid">
       <div class="steps">
         <h3>macOS</h3>
         <ol>
-          <li><b data-i18n="inst.dl">Download</b><span data-i18n="inst.m1">Open the beta download page, enter your license and choose “Download for macOS”. The universal installer works on Apple silicon and Intel Macs.</span></li>
+          <li><b data-i18n="inst.dl">Download</b><span data-i18n="inst.m1">Click “Download .dmg”. The universal installer works on Apple silicon and Intel Macs.</span></li>
           <li><b data-i18n="inst.install">Install</b><span data-i18n="inst.m2">Open the .dmg and drag Kero onto the Applications folder.</span></li>
           <li><b data-i18n="inst.allow">Allow the first launch</b><span data-i18n="inst.m3">Kero isn't notarized by Apple yet, so macOS blocks it the first time. Open Terminal and run this once:</span>
             <div class="cmd"><code>xattr -cr /Applications/Kero.app</code><button type="button" class="copy" data-copy="xattr -cr /Applications/Kero.app" data-i18n="inst.copy">Copy</button></div>
@@ -572,7 +572,7 @@ footer .brand { font-size: 16px; }
       <div class="steps">
         <h3>Windows</h3>
         <ol>
-          <li><b data-i18n="inst.dl">Download</b><span data-i18n="inst.w1">Open the beta download page, enter your license and choose “Download for Windows” to get the 64-bit setup (.exe).</span></li>
+          <li><b data-i18n="inst.dl">Download</b><span data-i18n="inst.w1">Click “Download installer” to get the 64-bit setup (.exe).</span></li>
           <li><b data-i18n="inst.run">Run the installer</b><span data-i18n="inst.w2">If SmartScreen says “Windows protected your PC”, choose “More info”, then “Run anyway”.</span></li>
           <li><b data-i18n="inst.start">Start</b><span data-i18n="inst.w3">Kero opens when setup finishes; later you'll find it in the Start menu. Choose a folder for your data.</span></li>
         </ol>
@@ -736,30 +736,30 @@ footer .brand { font-size: 16px; }
   "buy.download": "下载内测版",
   "buy.l1": "内测期间所有功能全部开放，包括 AI 助理、GitHub 同步和桌面总览",
   "buy.l2": "开发者会发给你一个专属的内测许可证",
-  "buy.l3": "在内测下载页输入它即可下载，打开 Kero 后再输入一次即可激活",
+  "buy.l3": "直接下载安装，第一次打开 Kero 时输入许可证即可使用",
   "buy.l4": "内测版的更新会在应用内推送",
   "buy.stores": "Mac App Store 和 Microsoft Store 版本正在计划中。",
-  "dl.dmg": "前往内测下载页",
-  "dl.exe": "前往内测下载页",
+  "dl.dmg": "下载 .dmg",
+  "dl.exe": "下载安装程序",
   "dl.note": "macOS：在完成 Apple 公证之前，安装后请先执行一次 <code>xattr -cr /Applications/Kero.app</code>。Windows：如果出现 SmartScreen 提示，请选择「更多信息 → 仍要运行」。",
   "dl.forMac": "下载 macOS 版",
   "dl.forWin": "下载 Windows 版",
   "nav.install": "安装",
   "inst.tag": "安装",
   "inst.h": "一分钟装好",
-  "inst.lede": "下载需要内测许可证。在内测下载页输入许可证即可下载，第一次打开 Kero 时再输入一次。",
+  "inst.lede": "点击后立即开始下载。第一次打开 Kero 时输入内测许可证即可使用。",
   "inst.dl": "下载",
   "inst.install": "安装",
   "inst.allow": "允许首次打开",
   "inst.start": "开始使用",
   "inst.run": "运行安装程序",
   "inst.copy": "复制",
-  "inst.m1": "打开内测下载页，输入许可证后点「下载 macOS 版」。通用安装包同时支持 Apple 芯片和 Intel 的 Mac。",
+  "inst.m1": "点「下载 .dmg」。通用安装包同时支持 Apple 芯片和 Intel 的 Mac。",
   "inst.m2": "打开 .dmg，把 Kero 拖进「应用程序」文件夹。",
   "inst.m3": "Kero 还没有通过 Apple 公证，第一次打开会被 macOS 拦下。打开「终端」执行一次：",
   "inst.m3b": "也可以打开「系统设置 → 隐私与安全性」，点击「仍要打开」。",
   "inst.m4": "从「应用程序」打开 Kero，选择一个文件夹保存你的数据。",
-  "inst.w1": "打开内测下载页，输入许可证后点「下载 Windows 版」，获取 64 位安装程序（.exe）。",
+  "inst.w1": "点「下载安装程序」获取 64 位安装程序（.exe）。",
   "inst.w2": "如果 SmartScreen 提示「Windows 已保护你的电脑」，点「更多信息」，再点「仍要运行」。",
   "inst.w3": "安装完成后 Kero 会自动打开，之后可以在开始菜单中找到。选择一个文件夹保存你的数据。",
   "inst.a1h": "激活内测许可证",
@@ -890,30 +890,30 @@ footer .brand { font-size: 16px; }
   "buy.download": "ベータ版をダウンロード",
   "buy.l1": "ベータ期間中は AI アシスタント、GitHub 同期、デスクトップ概要を含むすべての機能を利用できます",
   "buy.l2": "開発者から個別のベータライセンスが届きます",
-  "buy.l3": "ベータページで入力してダウンロードし、Kero でも入力して有効化します",
+  "buy.l3": "自由にダウンロードでき、Kero を初めて開いたときにライセンスを入力します",
   "buy.l4": "ベータ版のアップデートはアプリ内で届きます",
   "buy.stores": "Mac App Store 版と Microsoft Store 版を計画中です。",
-  "dl.dmg": "ベータダウンロードページ",
-  "dl.exe": "ベータダウンロードページ",
+  "dl.dmg": ".dmg をダウンロード",
+  "dl.exe": "インストーラーをダウンロード",
   "dl.note": "macOS：公証が完了するまでは、インストール後に一度 <code>xattr -cr /Applications/Kero.app</code> を実行してください。Windows：SmartScreen が表示されたら「詳細情報 → 実行」を選んでください。",
   "dl.forMac": "macOS 版をダウンロード",
   "dl.forWin": "Windows 版をダウンロード",
   "nav.install": "インストール",
   "inst.tag": "インストール",
   "inst.h": "1 分で使い始められます",
-  "inst.lede": "ダウンロードにはベータライセンスが必要です。ベータダウンロードページで入力し、Kero を初めて開いたときにもう一度入力してください。",
+  "inst.lede": "クリックするとすぐにダウンロードが始まります。Kero を初めて開いたときにベータライセンスを入力してください。",
   "inst.dl": "ダウンロード",
   "inst.install": "インストール",
   "inst.allow": "初回の起動を許可",
   "inst.start": "使い始める",
   "inst.run": "インストーラを実行",
   "inst.copy": "コピー",
-  "inst.m1": "ベータダウンロードページでライセンスを入力し、「macOS 版をダウンロード」を選びます。ユニバーサル版は Apple シリコンと Intel の Mac に対応しています。",
+  "inst.m1": "「.dmg をダウンロード」をクリックします。ユニバーサル版は Apple シリコンと Intel の Mac に対応しています。",
   "inst.m2": ".dmg を開き、Kero を「アプリケーション」フォルダにドラッグします。",
   "inst.m3": "Kero はまだ Apple の公証を受けていないため、初回は macOS に止められます。「ターミナル」で一度だけ次を実行してください：",
   "inst.m3b": "または「システム設定 → プライバシーとセキュリティ」で「このまま開く」をクリックします。",
   "inst.m4": "「アプリケーション」から Kero を開き、データを保存するフォルダを選びます。",
-  "inst.w1": "ベータダウンロードページでライセンスを入力し、「Windows 版をダウンロード」を選んで 64 ビット版セットアップ（.exe）を入手します。",
+  "inst.w1": "「インストーラーをダウンロード」をクリックして 64 ビット版セットアップ（.exe）を入手します。",
   "inst.w2": "SmartScreen に「Windows によって PC が保護されました」と表示されたら、「詳細情報」→「実行」を選びます。",
   "inst.w3": "セットアップが終わると Kero が開きます。あとからはスタートメニューから起動できます。データを保存するフォルダを選びます。",
   "inst.a1h": "ベータライセンスを有効化",
@@ -928,10 +928,8 @@ footer .brand { font-size: 16px; }
 <script>
 (function () {
   // Where the download buttons point.
-  var CONFIG = {
-    // Beta download page (Kero's own license server).
-    betaUrl: "https://kero-beta.hemingshan1999.workers.dev/"
-  };
+  var CONFIG = { releases: "downloads/" };
+  var FILES = { mac: "Kero-mac-universal.dmg", exe: "Kero-windows-x64-setup.exe" };
   var ua = navigator.userAgent || "";
   var os = /Mac|iPhone|iPad/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : "";
   var dict = {};
@@ -958,10 +956,15 @@ footer .brand { font-size: 16px; }
     document.querySelectorAll(".foot-privacy").forEach(function (a) { a.href = "privacy.html?lang=" + lang; });
   }
 
-  // Private beta: every download goes through the beta page, which asks
-  // for a beta license before handing out the installer.
-  function betaLink(a) { a.href = CONFIG.betaUrl; a.removeAttribute("download"); }
-  document.querySelectorAll("#buy, .dl-mac, .dl-win, a.btn[data-i18n='hero.cta']").forEach(betaLink);
+  // Direct downloads (same site, download attribute): the file starts
+  // downloading right away; Kero asks for the beta license on first launch.
+  function fileLink(a, name) { a.href = CONFIG.releases + name; a.setAttribute("download", name); }
+  document.querySelectorAll(".dl-mac").forEach(function (a) { fileLink(a, FILES.mac); });
+  document.querySelectorAll(".dl-win").forEach(function (a) { fileLink(a, FILES.exe); });
+  var mine = os === "mac" ? FILES.mac : os === "win" ? FILES.exe : "";
+  document.querySelectorAll("#buy, a.btn[data-i18n='hero.cta']").forEach(function (a) {
+    if (mine) fileLink(a, mine); else a.href = "#platforms";
+  });
   document.querySelectorAll(".langs button").forEach(function (b) {
     b.addEventListener("click", function () { apply(b.getAttribute("data-lang")); });
   });

@@ -28,28 +28,35 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      # Private beta: the website links to the beta download page and hosts no
-      # installers. Set the repository variable KERO_PUBLIC_DOWNLOADS=true to
-      # serve the latest public release from /downloads/ again.
-      - name: Add installers of the latest release
-        if: ${{ vars.KERO_PUBLIC_DOWNLOADS == 'true' }}
+      # The site serves the newest release of the current channel from
+      # /downloads/ (direct download, no license needed; the app asks for the
+      # license). Channel "beta" (default) = newest tag containing "beta";
+      # set the repository variable KERO_DOWNLOAD_CHANNEL=stable for the
+      # newest release without a suffix.
+      - name: Add installers of the newest release
         env:
           GH_TOKEN: ${{ github.token }}
+          CHANNEL: ${{ vars.KERO_DOWNLOAD_CHANNEL || 'beta' }}
         run: |
           mkdir -p site/downloads
-          if gh release download --repo "$GITHUB_REPOSITORY" --pattern 'Kero-*' --dir site/downloads --clobber; then
-            ls -la site/downloads
-          else
-            echo "No release yet; the site is published without installers."
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" --jq '[.[] | select(.draft | not)] | sort_by(.published_at) | reverse | .[].tag_name' \
+            | { if [ "$CHANNEL" = beta ]; then grep -i -- '-beta' ; else grep -v -- '-'; fi; } \
+            | grep -vxF -e v0.7.0-beta.1 | head -1 || true)
+          # (v0.7.0-beta.1 predates the beta license server and still has a trial.)
+          if [ -z "$tag" ]; then
+            echo "No $CHANNEL release yet; the site is published without installers."
+            exit 0
           fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'Kero-*' --dir site/downloads --clobber
+          ls -la site/downloads
       # Update feed read by the app (Settings → About → Check for updates).
       - name: Write update feed (downloads/latest.json)
-        if: ${{ vars.KERO_PUBLIC_DOWNLOADS == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ ! -f site/downloads/Kero-mac-universal.dmg ]; then exit 0; fi
-          gh release view --repo "$GITHUB_REPOSITORY" --json tagName,body,publishedAt > release.json
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,body,publishedAt > release.json
           python3 - <<'PY'
           import hashlib, json, os, re
           rel = json.load(open("release.json"))
