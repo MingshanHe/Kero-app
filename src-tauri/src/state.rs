@@ -19,6 +19,8 @@ pub struct AppState {
     /// Cached Google access tokens: email -> (token, expiry).
     pub tokens: Mutex<HashMap<String, (String, Instant)>>,
     pub http: reqwest::Client,
+    /// AI requests the UI asked to stop.
+    pub ai_cancelled: Mutex<std::collections::HashSet<String>>,
 }
 
 impl AppState {
@@ -42,6 +44,7 @@ impl AppState {
             activation: Mutex::new(()),
             tokens: Mutex::new(HashMap::new()),
             http,
+            ai_cancelled: Mutex::new(Default::default()),
         })
     }
 

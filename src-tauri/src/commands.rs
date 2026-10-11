@@ -24,6 +24,7 @@ pub struct AppInfo {
     pub accounts: Vec<GoogleAccount>,
     pub hidden_calendars: Vec<String>,
     pub ui: serde_json::Value,
+    pub ai: crate::config::AiConfig,
     pub version: String,
 }
 
@@ -36,6 +37,7 @@ impl AppInfo {
             accounts: c.accounts.clone(),
             hidden_calendars: c.hidden_calendars.clone(),
             ui: c.ui.clone(),
+            ai: c.ai.clone(),
             version: env!("CARGO_PKG_VERSION").to_string(),
         }
     }

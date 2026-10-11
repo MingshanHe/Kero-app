@@ -262,6 +262,25 @@ pub async fn gmail_list(state: State<'_, AppState>, input: ListInput) -> CmdResu
     Ok(out)
 }
 
+/// Unread inbox threads across all Gmail accounts (newest first).
+pub async fn unread_threads(state: &AppState, limit: usize) -> Vec<ThreadSummary> {
+    let accounts = gmail_accounts(state, &[]);
+    let results = futures::future::join_all(
+        accounts
+            .iter()
+            .map(|a| list_account(state, a, Some("INBOX"), "is:unread", None)),
+    )
+    .await;
+    let mut out: Vec<ThreadSummary> = results
+        .into_iter()
+        .filter_map(|r| r.ok())
+        .flat_map(|(t, _)| t)
+        .collect();
+    out.sort_by(|a, b| b.date.cmp(&a.date));
+    out.truncate(limit);
+    out
+}
+
 #[tauri::command]
 pub async fn gmail_unread_counts(state: State<'_, AppState>) -> CmdResult<HashMap<String, i64>> {
     let accounts = gmail_accounts(&state, &[]);

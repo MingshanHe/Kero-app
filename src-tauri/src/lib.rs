@@ -1,15 +1,23 @@
+mod ai;
 mod commands;
 mod config;
 mod fsutil;
 mod google;
 mod index;
 mod library;
+mod mcp;
 mod records;
 mod state;
+mod tools;
 mod vault;
 mod watcher;
 
 use tauri::Manager;
+
+/// Entry point for `kero --mcp`.
+pub fn mcp_main() {
+    mcp::serve_stdio();
+}
 
 pub fn run() {
     tauri::Builder::default()
@@ -87,6 +95,14 @@ pub fn run() {
             records::submission_attach,
             records::submission_open_file,
             records::submission_remove_file,
+            ai::ai_set_config,
+            ai::ai_models,
+            ai::ai_chat,
+            ai::ai_cancel,
+            ai::brief_data,
+            ai::brief_read,
+            ai::brief_write,
+            ai::mcp_info,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Kero");

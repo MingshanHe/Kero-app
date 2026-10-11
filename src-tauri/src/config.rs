@@ -27,6 +27,33 @@ pub struct Config {
     pub hidden_calendars: Vec<String>,
     /// UI preferences owned by the frontend (language, theme, …).
     pub ui: serde_json::Value,
+    pub ai: AiConfig,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AiConfig {
+    /// OpenAI-compatible endpoint, e.g. https://api.openai.com/v1
+    pub base_url: String,
+    pub model: String,
+    /// The key itself lives in the OS keychain.
+    pub has_key: bool,
+    /// Let the assistant read calendar events and unread mail.
+    pub allow_google: bool,
+    /// Generate the AI summary on the Today page once a day.
+    pub auto_brief: bool,
+}
+
+impl Default for AiConfig {
+    fn default() -> Self {
+        Self {
+            base_url: "https://api.openai.com/v1".into(),
+            model: "gpt-5-mini".into(),
+            has_key: false,
+            allow_google: true,
+            auto_brief: false,
+        }
+    }
 }
 
 impl Config {

@@ -257,7 +257,7 @@ impl Index {
 }
 
 /// (title, searchable text) for a file.
-fn extract_text(kind: &DocKind, raw: &str) -> (String, String) {
+pub(crate) fn extract_text(kind: &DocKind, raw: &str) -> (String, String) {
     match kind {
         DocKind::PaperMeta(id) => {
             let v: serde_json::Value = serde_json::from_str(raw).unwrap_or(serde_json::Value::Null);

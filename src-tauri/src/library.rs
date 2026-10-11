@@ -72,7 +72,7 @@ fn now() -> String {
     chrono::Local::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, false)
 }
 
-fn read_meta(dir: &Path) -> Option<PaperMeta> {
+pub(crate) fn read_meta(dir: &Path) -> Option<PaperMeta> {
     let text = std::fs::read_to_string(dir.join("meta.json")).ok()?;
     let mut meta: PaperMeta = serde_json::from_str(&text).ok()?;
     // The folder name is authoritative.
@@ -84,7 +84,7 @@ fn write_meta(dir: &Path, meta: &PaperMeta) -> Result<()> {
     write_atomic(&dir.join("meta.json"), serde_json::to_string_pretty(meta)?.as_bytes())
 }
 
-fn list_all(lib: &Path) -> Vec<PaperMeta> {
+pub(crate) fn list_all(lib: &Path) -> Vec<PaperMeta> {
     let mut out = Vec::new();
     if let Ok(rd) = std::fs::read_dir(lib) {
         for entry in rd.flatten() {

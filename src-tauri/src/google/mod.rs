@@ -308,9 +308,14 @@ pub async fn calendar_events(
     time_min: String,
     time_max: String,
 ) -> CmdResult<Vec<CalEvent>> {
-    let (cals, mut errors) = all_calendars(&state).await;
+    events_between(&state, &time_min, &time_max).await
+}
+
+/// Events of all visible calendars; errors only when nothing could be loaded.
+pub async fn events_between(state: &AppState, time_min: &str, time_max: &str) -> Result<Vec<CalEvent>, String> {
+    let (cals, mut errors) = all_calendars(state).await;
     let visible: Vec<&CalendarInfo> = cals.iter().filter(|c| !c.hidden).collect();
-    let results = join_all(visible.iter().map(|c| events_for(&state, c, &time_min, &time_max))).await;
+    let results = join_all(visible.iter().map(|c| events_for(state, c, time_min, time_max))).await;
     let mut events = Vec::new();
     for (cal, r) in visible.iter().zip(results) {
         match r {
