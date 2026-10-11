@@ -1,36 +1,65 @@
-# Uploads a release's installers to the beta license server, which hands them
-# out only for a valid beta license (website download box / in-app updates).
+# Uploads installers to the beta license server, which hands them out only
+# for a valid beta license (website download box / in-app updates).
+# Source: the artifacts of a Build run (run_id), or a GitHub release (tag).
 name: Beta upload
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to upload (e.g. v0.7.1-beta.1)"
+        description: "Version tag (e.g. v0.7.1-beta.1)"
         required: true
+      run_id:
+        description: "Build run whose installers to upload (empty = use the GitHub release of this tag)"
+        required: false
+        default: ""
   workflow_call:
     inputs:
       tag:
         type: string
         required: true
+      run_id:
+        type: string
+        required: false
+        default: ""
 
 jobs:
   upload:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Download release installers
+      - name: Installers from the build run
+        if: ${{ inputs.run_id != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: dist
+      - name: Installers from the GitHub release
+        if: ${{ inputs.run_id == '' }}
         run: |
           mkdir -p dist
           gh release download "${{ inputs.tag }}" --repo "$GITHUB_REPOSITORY" --pattern 'Kero-*' --dir dist
-          ls -la dist
       - name: Upload to the license server
         run: |
           tag="${{ inputs.tag }}"
-          bash beta-server/upload.sh "${tag#v}" "$PWD/dist/Kero-mac-universal.dmg" "$PWD/dist/Kero-windows-x64-setup.exe" "$PWD/docs/RELEASE_NOTES.md"
+          mac=$(find "$PWD/dist" -name '*.dmg' | head -1)
+          win=$(find "$PWD/dist" -name '*-setup.exe' | head -1)
+          ls -la "$mac" "$win"
+          bash beta-server/upload.sh "${tag#v}" "$mac" "$win" "$PWD/docs/RELEASE_NOTES.md"
+
+  # Refresh the website's update feed (read by installed Kero).
+  pages:
+    needs: upload
+    uses: ./.github/workflows/static.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

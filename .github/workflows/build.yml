@@ -224,7 +224,8 @@ jobs:
   release:
     name: GitHub release
     needs: desktop
-    if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+    # Public releases only; betas go to the license server (job "beta").
+    if: (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '') && !contains(inputs.release_tag || github.ref_name, '-')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -261,12 +262,18 @@ jobs:
   # them out for a valid beta license.
   beta:
     name: Beta upload
-    needs: release
-    if: ${{ contains(inputs.release_tag || github.ref_name, '-') }}
+    needs: desktop
+    if: (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '') && contains(inputs.release_tag || github.ref_name, '-')
     uses: ./.github/workflows/beta-upload.yml
     with:
       tag: ${{ inputs.release_tag || github.ref_name }}
+      run_id: ${{ github.run_id }}
     secrets: inherit
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
 
   # Republish the website (and, if public downloads are on, its installers).
   pages:

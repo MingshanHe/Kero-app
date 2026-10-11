@@ -35,6 +35,7 @@ jobs:
       # set the repository variable KERO_DOWNLOAD_CHANNEL=stable for the
       # newest release without a suffix.
       - name: Get the newest release
+        if: ${{ vars.KERO_PUBLIC_DOWNLOADS == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           CHANNEL: ${{ vars.KERO_DOWNLOAD_CHANNEL || 'beta' }}
@@ -62,6 +63,26 @@ jobs:
           PUBLIC: ${{ vars.KERO_PUBLIC_DOWNLOADS == 'true' }}
           BETA_URL: ${{ vars.KERO_BETA_URL || 'https://kero-beta.hemingshan1999.workers.dev' }}
         run: |
+          mkdir -p site/downloads
+          if [ "$PUBLIC" != true ]; then
+            # Beta: the license server knows the current build; its download
+            # links need the license, which the app sends.
+            if curl -fsS "$BETA_URL/latest.json" -o feed.json; then
+              python3 - <<'PY'
+          import json, os
+          beta = os.environ["BETA_URL"].rstrip("/")
+          feed = json.load(open("feed.json"))
+          if feed.get("version"):
+              for k in ("mac", "windows"):
+                  a = feed.get(k) or {}
+                  if a.get("url") and not a["url"].startswith("http"):
+                      a["url"] = f"{beta}/{a['url']}"
+              json.dump(feed, open("site/downloads/latest.json", "w"), ensure_ascii=False, indent=2)
+              print("feed:", feed["version"])
+          PY
+            fi
+            exit 0
+          fi
           if [ ! -f dist/Kero-mac-universal.dmg ]; then exit 0; fi
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,body,publishedAt > release.json
           python3 - <<'PY'
