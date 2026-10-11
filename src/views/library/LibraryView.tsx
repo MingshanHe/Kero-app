@@ -432,6 +432,10 @@ export function LibraryView({
     window.addEventListener("pointerup", up);
   };
 
+  const menuOpen = useRef(false);
+  useEffect(() => {
+    menuOpen.current = menu !== null;
+  }, [menu]);
   // ⌘A selects the visible papers, Esc clears the selection.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -441,12 +445,19 @@ export function LibraryView({
         e.preventDefault();
         setSel(visible.map((p) => p.id));
       } else if (e.key === "Escape") {
+        // The first Esc closes an open menu, the next one clears the selection.
+        if (menuOpen.current) return;
         setSel([]);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [visible, readerId]);
+
+  // Menus about the selection go away with it.
+  useEffect(() => {
+    if (sel.length === 0) setMenu((m) => (m && m.kind !== "collection" ? null : m));
+  }, [sel.length]);
 
   const deleteSelected = async () => {
     const ids = [...sel];
