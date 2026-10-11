@@ -27,9 +27,21 @@ import {
   SquareCode,
 } from "lucide-react";
 
+const ZWSP = "\u200b";
+
+/**
+ * markdown-it only recognises "- [ ] " as a task when text follows it, so
+ * empty template tasks would show up as literal "[ ]". Give them an
+ * invisible placeholder, which getMarkdown() strips again.
+ */
+function prepare(md: string): string {
+  return md.replace(/^(\s*[-*+] \[[ xX]\])[ \t]*$/gm, `$1 ${ZWSP}`);
+}
+
 export function getMarkdown(editor: Editor): string {
   // tiptap-markdown stores its serializer on editor.storage.markdown
-  return (editor.storage as Record<string, { getMarkdown: () => string }>).markdown.getMarkdown();
+  const md = (editor.storage as Record<string, { getMarkdown: () => string }>).markdown.getMarkdown();
+  return md.split(ZWSP).join("");
 }
 
 interface Props {
@@ -46,6 +58,12 @@ interface Props {
 export function MarkdownEditor({ docKey, value, onChange, readOnly, placeholder, toolbar = true, className }: Props) {
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  // Only report real user edits: loading content (and plugins that normalise
+  // it right after) must not count as a change, or every opened day would be
+  // saved to disk.
+  const suppress = useRef(true);
+  const baseline = useRef<string | null>(null);
+  const touched = useRef(false);
 
   const editor = useEditor({
     extensions: [
@@ -60,15 +78,29 @@ export function MarkdownEditor({ docKey, value, onChange, readOnly, placeholder,
       TableCell,
       Markdown.configure({ html: false, tightLists: true, linkify: true, breaks: false, transformPastedText: true }),
     ],
-    content: value,
+    content: prepare(value),
     editable: !readOnly,
-    onUpdate: ({ editor }) => onChangeRef.current?.(getMarkdown(editor)),
+    onCreate: ({ editor }) => {
+      baseline.current = getMarkdown(editor);
+      suppress.current = false;
+    },
+    onUpdate: ({ editor }) => {
+      if (suppress.current) return;
+      const md = getMarkdown(editor);
+      if (!touched.current && md === baseline.current) return;
+      touched.current = true;
+      onChangeRef.current?.(md);
+    },
   });
 
   // Load new content when the document changes (date switch, external reload).
   useEffect(() => {
     if (!editor) return;
-    editor.commands.setContent(value, false);
+    suppress.current = true;
+    editor.commands.setContent(prepare(value), false);
+    baseline.current = getMarkdown(editor);
+    touched.current = false;
+    suppress.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [docKey, editor]);
 

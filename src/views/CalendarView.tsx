@@ -60,7 +60,7 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
     api
       .calendarEvents(range.start.toISOString(), range.end.toISOString())
       .then((ev) => {
-        setEvents(ev);
+        setEvents([...ev].sort((a, b) => parseEventTime(a.start).getTime() - parseEventTime(b.start).getTime()));
         setError(null);
       })
       .catch((e) => setError(errorText(e)))
