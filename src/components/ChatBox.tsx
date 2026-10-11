@@ -5,6 +5,7 @@ import { errorText } from "../lib/api";
 import type { ChatMessage } from "../lib/types";
 import { useI18n, type TKey } from "../i18n";
 import { MarkdownEditor } from "./MarkdownEditor";
+import { ErrorBoundary } from "./ErrorBoundary";
 
 interface Turn extends ChatMessage {
   id: string;
@@ -61,19 +62,32 @@ export function ChatBox({ tools, context, suggestions = [], placeholder, disable
     const history = [...turns.filter((x) => !x.error), user].map(({ role, content }) => ({ role, content }));
     setTurns((ts) => [...ts, user, reply]);
     const patch = (p: Partial<Turn>) => setTurns((ts) => ts.map((x) => (x.id === reply.id ? { ...x, ...p } : x)));
+    // Streamed text arrives token by token; render at most once per frame.
+    let pending: string | null = null;
+    let frame = 0;
+    const flush = () => {
+      frame = 0;
+      if (pending !== null) patch({ content: pending });
+      pending = null;
+    };
     try {
       if (context && contextCache.current === null) contextCache.current = await context();
       const r = runAi({
         messages: history,
         tools,
         context: contextCache.current ?? undefined,
-        onDelta: (full) => patch({ content: full }),
+        onDelta: (full) => {
+          pending = full;
+          if (!frame) frame = requestAnimationFrame(flush);
+        },
         onTool: (name) => setTurns((ts) => ts.map((x) => (x.id === reply.id ? { ...x, tools: [...(x.tools ?? []), name] } : x))),
       });
       setRun(r);
       const final = await r.promise;
+      if (frame) cancelAnimationFrame(frame);
       patch({ content: final, streaming: false });
     } catch (e) {
+      if (frame) cancelAnimationFrame(frame);
       patch({ error: errorText(e), streaming: false });
     } finally {
       setRun(null);
@@ -128,7 +142,9 @@ export function ChatBox({ tools, context, suggestions = [], placeholder, disable
               </div>
             ) : (
               <div className="chat-answer">
-                <MarkdownEditor docKey={m.id} value={m.content} readOnly toolbar={false} className="compact" />
+                <ErrorBoundary name="chat-answer" fallback={() => <div className="chat-answer-plain">{m.content}</div>}>
+                  <MarkdownEditor docKey={m.id} value={m.content} readOnly toolbar={false} className="compact" />
+                </ErrorBoundary>
                 <button className="icon-btn chat-copy" title={t("common.copy")} onClick={() => navigator.clipboard?.writeText(m.content)}>
                   <Copy size={13} />
                 </button>

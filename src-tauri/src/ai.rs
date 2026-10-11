@@ -214,15 +214,18 @@ async fn stream_once(
 
     let mut text = String::new();
     let mut calls: BTreeMap<u64, ToolCallAcc> = BTreeMap::new();
-    let mut buf = String::new();
+    // Raw bytes: a network chunk can end in the middle of a multi-byte
+    // character (Chinese, Japanese), so only decode complete lines.
+    let mut buf: Vec<u8> = Vec::new();
     let mut stream = resp.bytes_stream();
     while let Some(chunk) = stream.next().await {
-        if state.ai_cancelled.lock().unwrap().contains(request_id) {
+        if state.ai_cancelled.lock().unwrap_or_else(|e| e.into_inner()).contains(request_id) {
             break;
         }
-        buf.push_str(&String::from_utf8_lossy(&chunk?));
-        while let Some(pos) = buf.find('\n') {
-            let line: String = buf.drain(..=pos).collect();
+        buf.extend_from_slice(&chunk?);
+        while let Some(pos) = buf.iter().position(|b| *b == b'\n') {
+            let raw: Vec<u8> = buf.drain(..=pos).collect();
+            let line = String::from_utf8_lossy(&raw);
             let line = line.trim();
             let Some(data) = line.strip_prefix("data:") else {
                 continue;
@@ -266,11 +269,22 @@ async fn stream_once(
 #[tauri::command]
 pub async fn ai_chat(app: AppHandle, input: ChatInput) -> CmdResult<String> {
     crate::license::require_pro(&app.state::<AppState>()).map_err(to_err)?;
+    let started = std::time::Instant::now();
+    crate::kinfo!(
+        "ai_chat {} start: {} message(s), tools={}",
+        input.request_id,
+        input.messages.len(),
+        input.tools
+    );
     let result = run_chat(&app, &input).await;
+    match &result {
+        Ok(text) => crate::kinfo!("ai_chat {} done in {:.1}s ({} chars)", input.request_id, started.elapsed().as_secs_f32(), text.chars().count()),
+        Err(e) => crate::klog!("ai_chat {} failed after {:.1}s: {e:#}", input.request_id, started.elapsed().as_secs_f32()),
+    }
     app.state::<AppState>()
         .ai_cancelled
         .lock()
-        .unwrap()
+        .unwrap_or_else(|e| e.into_inner())
         .remove(&input.request_id);
     result.map_err(to_err)
 }
@@ -298,7 +312,7 @@ async fn run_chat(app: &AppHandle, input: &ChatInput) -> Result<String> {
     for _ in 0..MAX_STEPS {
         let (text, calls) = stream_once(app, &input.request_id, &messages, Some(&tool_list)).await?;
         answer.push_str(&text);
-        if calls.is_empty() || state.ai_cancelled.lock().unwrap().contains(&input.request_id) {
+        if calls.is_empty() || state.ai_cancelled.lock().unwrap_or_else(|e| e.into_inner()).contains(&input.request_id) {
             return Ok(answer);
         }
         messages.push(json!({
@@ -320,9 +334,16 @@ async fn run_chat(app: &AppHandle, input: &ChatInput) -> Result<String> {
                 "ai-tool",
                 json!({ "id": input.request_id, "name": c.name, "args": args }),
             );
+            let t0 = std::time::Instant::now();
             let result = match tools::call(&ctx, &c.name, &args).await {
-                Ok(r) => r,
-                Err(e) => format!("Error: {e:#}"),
+                Ok(r) => {
+                    crate::kinfo!("ai tool {} ok in {}ms ({} chars)", c.name, t0.elapsed().as_millis(), r.chars().count());
+                    r
+                }
+                Err(e) => {
+                    crate::klog!("ai tool {} failed in {}ms: {e:#}", c.name, t0.elapsed().as_millis());
+                    format!("Error: {e:#}")
+                }
             };
             messages.push(json!({ "role": "tool", "tool_call_id": c.id, "content": result }));
         }
@@ -335,7 +356,7 @@ async fn run_chat(app: &AppHandle, input: &ChatInput) -> Result<String> {
 
 #[tauri::command]
 pub fn ai_cancel(state: State<'_, AppState>, request_id: String) {
-    state.ai_cancelled.lock().unwrap().insert(request_id);
+    state.ai_cancelled.lock().unwrap_or_else(|e| e.into_inner()).insert(request_id);
 }
 
 // ---------------------------------------------------------------- today / brief

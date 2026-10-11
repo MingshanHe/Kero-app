@@ -26,7 +26,6 @@ pub struct AppInfo {
     pub ui: serde_json::Value,
     pub ai: crate::config::AiConfig,
     pub github: crate::config::GithubConfig,
-    pub mcp_remote: crate::config::McpRemoteConfig,
     pub widget: crate::config::WidgetConfig,
     pub license: crate::license::LicenseStatus,
     pub update: crate::config::UpdateConfig,
@@ -46,7 +45,6 @@ impl AppInfo {
             ui: c.ui.clone(),
             ai: c.ai.clone(),
             github: c.github.clone(),
-            mcp_remote: c.mcp_remote.clone(),
             widget: c.widget.clone(),
             license: crate::license::status_of(c),
             update: c.update.clone(),
@@ -109,10 +107,27 @@ pub async fn set_data_dir(app: AppHandle, path: String) -> CmdResult<AppInfo> {
 
 #[tauri::command]
 pub fn set_google_client(state: State<'_, AppState>, client_id: String, client_secret: String) -> CmdResult<AppInfo> {
+    // Accounts keep working with the client they signed in with: remember the
+    // old default client (and its secret) for them before replacing it.
+    let old = state.config_snapshot();
+    let (old_id, old_secret) = (old.google_client_id.trim().to_string(), old.google_client_secret.trim().to_string());
+    let new_id = client_id.trim().to_string();
+    let keep_old = !old_id.is_empty() && !old_secret.is_empty() && old_id != new_id;
+    if keep_old {
+        crate::google::remember_client_secret(&old_id, &old_secret).map_err(to_err)?;
+    }
     let cfg = state
         .update_config(|c| {
-            c.google_client_id = client_id.trim().to_string();
-            c.google_client_secret = client_secret.trim().to_string();
+            if keep_old {
+                for a in c.accounts.iter_mut().filter(|a| a.client_id.is_empty() || a.client_id == old_id) {
+                    a.client_id = old_id.clone();
+                }
+            }
+            c.google_client_id = new_id.clone();
+            // An empty secret field means "keep the current secret" for the same client.
+            if !client_secret.trim().is_empty() || old_id != new_id {
+                c.google_client_secret = client_secret.trim().to_string();
+            }
         })
         .map_err(to_err)?;
     state.tokens.lock().unwrap().clear();

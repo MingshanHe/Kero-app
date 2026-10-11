@@ -4,6 +4,9 @@ import type {
   AiChatInput,
   BriefData,
   BulkPatch,
+  CrashReport,
+  AccountStatus,
+  AddAccountInput,
   FeedbackInput,
   LatestRelease,
   UpdateProgress,
@@ -14,7 +17,6 @@ import type {
   ConflictFile,
   DayDoc,
   DeviceCode,
-  McpRemoteStatus,
   NavigateTarget,
   RepoInfo,
   SyncStatus,
@@ -63,7 +65,9 @@ export interface Api {
   readConflict(rel: string): Promise<string>;
   resolveConflict(rel: string, action: "append" | "discard"): Promise<void>;
 
-  googleAddAccount(): Promise<AppInfo>;
+  googleAddAccount(input?: AddAccountInput): Promise<AppInfo>;
+  googleReauthAccount(email: string): Promise<AppInfo>;
+  googleAccountStatus(): Promise<AccountStatus[]>;
   googleRemoveAccount(email: string): Promise<AppInfo>;
   calendarList(): Promise<CalendarInfo[]>;
   calendarEvents(timeMin: string, timeMax: string): Promise<CalEvent[]>;
@@ -115,15 +119,6 @@ export interface Api {
   briefRead(date: string): Promise<string | null>;
   briefWrite(date: string, content: string): Promise<void>;
   mcpInfo(): Promise<{ command: string; args: string[] }>;
-  mcpRemoteConfigure(input: {
-    enabled: boolean;
-    port: number;
-    allowWrite: boolean;
-    allowGoogle: boolean;
-    publicUrl: string;
-    regenerateToken: boolean;
-  }): Promise<AppInfo>;
-  mcpRemoteStatus(): Promise<McpRemoteStatus>;
 
   githubDeviceStart(clientId: string): Promise<DeviceCode>;
   githubDevicePoll(deviceCode: string): Promise<{ status: "pending" | "slow_down" | "ok"; info?: AppInfo | null }>;
@@ -157,6 +152,11 @@ export interface Api {
   onUpdateAvailable(cb: (l: LatestRelease) => void): Promise<Unlisten>;
   onUpdateProgress(cb: (p: UpdateProgress) => void): Promise<Unlisten>;
   feedbackDiagnostics(): Promise<string>;
+  diagPendingCrash(): Promise<CrashReport | null>;
+  diagAckCrash(): Promise<void>;
+  diagReport(crashId: string | null): Promise<string>;
+  diagLogDir(): Promise<string>;
+  diagLog(level: "error" | "warn" | "info", message: string): Promise<void>;
   feedbackSend(input: FeedbackInput): Promise<void>;
   feedbackIssueUrl(input: FeedbackInput): Promise<string>;
   syncNow(): Promise<SyncStatus>;
@@ -203,7 +203,9 @@ const tauriApi: Api = {
   readConflict: (rel) => invoke("read_conflict", { rel }),
   resolveConflict: (rel, action) => invoke("resolve_conflict", { rel, action }),
 
-  googleAddAccount: () => invoke("google_add_account"),
+  googleAddAccount: (input) => invoke("google_add_account", { input: input ?? null }),
+  googleReauthAccount: (email) => invoke("google_reauth_account", { email }),
+  googleAccountStatus: () => invoke("google_account_status"),
   googleRemoveAccount: (email) => invoke("google_remove_account", { email }),
   calendarList: () => invoke("calendar_list"),
   calendarEvents: (timeMin, timeMax) => invoke("calendar_events", { timeMin, timeMax }),
@@ -256,8 +258,6 @@ const tauriApi: Api = {
   briefRead: (date) => invoke("brief_read", { date }),
   briefWrite: (date, content) => invoke("brief_write", { date, content }),
   mcpInfo: () => invoke("mcp_info"),
-  mcpRemoteConfigure: (input) => invoke("mcp_remote_configure", { input }),
-  mcpRemoteStatus: () => invoke("mcp_remote_status"),
 
   githubDeviceStart: (clientId) => invoke("github_device_start", { clientId }),
   githubDevicePoll: (deviceCode) => invoke("github_device_poll", { deviceCode }),
@@ -308,6 +308,11 @@ const tauriApi: Api = {
   onUpdateAvailable: (cb) => listen<LatestRelease>("update-available", (e) => cb(e.payload)),
   onUpdateProgress: (cb) => listen<UpdateProgress>("update-progress", (e) => cb(e.payload)),
   feedbackDiagnostics: () => invoke("feedback_diagnostics"),
+  diagPendingCrash: () => invoke("diag_pending_crash"),
+  diagAckCrash: () => invoke("diag_ack_crash"),
+  diagReport: (crashId) => invoke("diag_report", { crashId }),
+  diagLogDir: () => invoke("diag_log_dir"),
+  diagLog: (level, message) => invoke("diag_log", { level, message }),
   feedbackSend: (input) => invoke("feedback_send", { input }),
   feedbackIssueUrl: (input) => invoke("feedback_issue_url", { input }),
   syncNow: () => invoke("sync_now"),

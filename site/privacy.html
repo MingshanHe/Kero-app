@@ -104,6 +104,7 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
   <ul>
     <li><strong>Your data folder</strong> — journal entries, weekly reports, the paper library and its PDFs, notes and annotations, project boards and submissions. You choose where it is. We have no access to it.</li>
     <li><strong>Settings and search index</strong> — kept in the app's own folder on each computer.</li>
+    <li><strong>Log and crash reports</strong> — a log of app events and errors (no note, mail or chat contents) in the app's log folder. It stays on your computer unless you attach it to a bug report.</li>
     <li><strong>Secrets</strong> — Google sign-in tokens, your AI API key, your GitHub token and your license key are stored in the system keychain (macOS Keychain / Windows Credential Manager), not in files.</li>
   </ul>
 
@@ -122,9 +123,6 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
 
   <h3>Paper details</h3>
   <p>When you add a paper by DOI or arXiv ID, that identifier is sent to Crossref or arXiv to fetch the title, authors and other details.</p>
-
-  <h3>Remote MCP (ChatGPT / OpenAI)</h3>
-  <p>The remote MCP endpoint runs only on your computer and is off by default and read-only unless you change it. If you make it reachable from the internet (for example with a tunnel), anyone with the address and its secret token can read the data it exposes.</p>
 
   <h3>License checks</h3>
   <p>When you activate a license, and about once a week after that, Kero contacts Lemon Squeezy's license service with your license key and an instance name (“Kero · ” followed by your computer's name). As with any internet request, your IP address is visible to Lemon Squeezy. The response — license status and the name and email on the order — is shown in Settings → License. Deactivating removes the computer from your license.</p>
@@ -185,6 +183,7 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
   <ul>
     <li><strong>数据文件夹</strong>——日报、周报、文献库及 PDF、笔记和批注、项目看板、投稿记录。位置由你选择，我们无法访问。</li>
     <li><strong>设置和搜索索引</strong>——保存在每台电脑上应用自己的文件夹中。</li>
+    <li><strong>日志和崩溃报告</strong>——应用运行记录和错误信息（不含笔记、邮件或对话内容），保存在应用的日志文件夹中。除非你在问题报告中附上，否则不会离开你的电脑。</li>
     <li><strong>密钥类信息</strong>——Google 登录凭据、AI API Key、GitHub 令牌和许可证保存在系统钥匙串（macOS 钥匙串 / Windows 凭据管理器）中，不写入文件。</li>
   </ul>
 
@@ -203,9 +202,6 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
 
   <h3>文献信息查询</h3>
   <p>通过 DOI 或 arXiv 编号添加文献时，该编号会发送给 Crossref 或 arXiv，用来获取标题、作者等信息。</p>
-
-  <h3>远程 MCP（ChatGPT / OpenAI）</h3>
-  <p>远程 MCP 接口只在你的电脑上运行，默认关闭，并且默认只读。如果你让它可以从互联网访问（例如通过隧道），任何知道地址和密钥的人都能读取它提供的数据。</p>
 
   <h3>许可证验证</h3>
   <p>激活许可证时，以及之后大约每周一次，Kero 会把许可证和一个实例名称（“Kero · ”加上你的电脑名称）发送给 Lemon Squeezy 的许可证服务。和所有网络请求一样，Lemon Squeezy 能看到你的 IP 地址。返回的许可证状态以及订单上的姓名和邮箱会显示在「设置 → 许可证」中。停用后，这台电脑会从你的许可证中移除。</p>
@@ -266,6 +262,7 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
   <ul>
     <li><strong>データフォルダー</strong>——日報、週報、文献ライブラリと PDF、メモと注釈、プロジェクトボード、投稿記録。保存場所はあなたが選び、当方はアクセスできません。</li>
     <li><strong>設定と検索インデックス</strong>——各コンピューターのアプリ専用フォルダーに保存されます。</li>
+    <li><strong>ログとクラッシュレポート</strong>——アプリの動作記録とエラー（ノート・メール・チャットの内容は含みません）をアプリのログフォルダーに保存します。不具合の報告に添付しない限り、コンピューターの外に出ることはありません。</li>
     <li><strong>秘密情報</strong>——Google のサインイン情報、AI の API キー、GitHub トークン、ライセンスキーは、ファイルではなくシステムのキーチェーン（macOS キーチェーン / Windows 資格情報マネージャー）に保存されます。</li>
   </ul>
 
@@ -284,9 +281,6 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
 
   <h3>文献情報の取得</h3>
   <p>DOI や arXiv ID で文献を追加すると、その識別子が Crossref または arXiv に送信され、タイトルや著者などの情報を取得します。</p>
-
-  <h3>リモート MCP（ChatGPT / OpenAI）</h3>
-  <p>リモート MCP エンドポイントはあなたのコンピューター上でのみ動作し、初期状態では無効かつ読み取り専用です。トンネルなどでインターネットから到達可能にした場合、アドレスと秘密トークンを知っている人は公開されたデータを読み取れます。</p>
 
   <h3>ライセンスの確認</h3>
   <p>ライセンスの有効化時と、その後およそ週 1 回、Kero はライセンスキーとインスタンス名（「Kero · 」とコンピューター名）を Lemon Squeezy のライセンスサービスに送信します。通常のインターネット通信と同様に、Lemon Squeezy にはあなたの IP アドレスが見えます。返されたライセンスの状態と、注文時の氏名・メールアドレスは「設定 → ライセンス」に表示されます。無効化すると、そのコンピューターはライセンスから外れます。</p>

@@ -317,7 +317,6 @@ footer .brand { font-size: 16px; }
     <a href="#assistant" data-i18n="idx.assistant">AI assistant</a>
     <a href="#overview" data-i18n="idx.overview">Desktop overview</a>
     <a href="#sync" data-i18n="idx.sync">GitHub sync</a>
-    <a href="#mcp" data-i18n="idx.mcp">ChatGPT · dots · MCP</a>
     <a href="#local" data-i18n="idx.local">Local-first</a>
   </div>
 </nav>
@@ -488,26 +487,10 @@ footer .brand { font-size: 16px; }
   </div>
 </section>
 
-<section class="feature" id="mcp">
-  <div class="wrap">
-    <div class="text">
-      <div class="tag"><b>11</b><span data-i18n="idx.mcp">ChatGPT · dots · MCP</span></div>
-      <h2 data-i18n="mcp.h">Open to the AI tools you already use</h2>
-      <p data-i18n="mcp.p">Kero speaks the Model Context Protocol. Claude Desktop and Codex use it on your computer; ChatGPT and OpenAI dots reach it through a secure tunnel, or read your synced GitHub repository with the AGENTS.md guide Kero writes for them.</p>
-      <ul>
-        <li data-i18n="mcp.l1">Read-only by default; writing is a switch you turn on</li>
-        <li data-i18n="mcp.l2">Copy-ready settings for Claude Desktop and Codex</li>
-        <li data-i18n="mcp.l3">A secret connector address you can replace at any time</li>
-      </ul>
-    </div>
-    <div class="window"><div class="bar"><i></i><i></i><i></i><code>kero --mcp</code></div><img data-shot="mcp" src="shots/en/mcp.jpg" alt="" width="1440" height="880" loading="lazy"></div>
-  </div>
-</section>
-
 <section class="feature local" id="local">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>12</b><span data-i18n="idx.local">Local-first</span></div>
+      <div class="tag"><b>11</b><span data-i18n="idx.local">Local-first</span></div>
       <h2 data-i18n="local.h">Local-first by design</h2>
       <p data-i18n="local.p">Everything Kero knows lives in a folder you choose, as plain Markdown and JSON. Back it up, search it, open it in another editor — it stays readable with or without Kero.</p>
       <ul>
@@ -654,7 +637,6 @@ footer .brand { font-size: 16px; }
   "idx.assistant": "AI 助理",
   "idx.overview": "桌面总览",
   "idx.sync": "GitHub 同步",
-  "idx.mcp": "ChatGPT · dots · MCP",
   "idx.local": "本地优先",
   "today.h": "一页看清今天要做的事",
   "today.p": "「今天」页把早上需要知道的都放在一起：所有 Google 日历的日程、未读邮件、逾期任务、三周内的投稿截止、在读的论文，以及你昨天写下的计划。点一下就能生成一段简短的 AI 晨报。",
@@ -712,11 +694,6 @@ footer .brand { font-size: 16px; }
   "sync.l1": "启动时、修改后不久以及定时自动同步",
   "sync.l2": "删除的文件先进回收站，不会直接删掉",
   "sync.l3": "不需要安装 git",
-  "mcp.h": "向你已经在用的 AI 工具开放",
-  "mcp.p": "Kero 支持 Model Context Protocol。Claude Desktop 和 Codex 可以在本机直接使用；ChatGPT 和 OpenAI dots 可以通过安全隧道访问，或者读取你同步到 GitHub 的仓库——Kero 会为它们写好 AGENTS.md 说明。",
-  "mcp.l1": "默认只读，写入需要你手动打开",
-  "mcp.l2": "Claude Desktop 和 Codex 的配置可直接复制",
-  "mcp.l3": "连接器地址带有密钥，随时可以更换",
   "local.h": "本地优先",
   "local.p": "Kero 的所有内容都以普通 Markdown 和 JSON 保存在你选择的文件夹里。可以自己备份、搜索，用别的编辑器打开——有没有 Kero 都能读。",
   "local.l1": "搜索索引保存在每台电脑上，不会上传到云端",
@@ -814,7 +791,6 @@ footer .brand { font-size: 16px; }
   "idx.assistant": "AI アシスタント",
   "idx.overview": "デスクトップ概要",
   "idx.sync": "GitHub 同期",
-  "idx.mcp": "ChatGPT · dots · MCP",
   "idx.local": "ローカルファースト",
   "today.h": "一日のはじまりを 1 ページで",
   "today.p": "「今日」ページには朝に知りたいことが揃います。すべての Google カレンダーの予定、未読メール、期限切れのタスク、3 週間以内の投稿締切、読んでいる論文、そして昨日書いた予定。ワンクリックで短い AI ブリーフにまとまります。",
@@ -872,11 +848,6 @@ footer .brand { font-size: 16px; }
   "sync.l1": "起動時、編集の少し後、そして定期的に同期",
   "sync.l2": "削除されたファイルはまずゴミ箱フォルダへ",
   "sync.l3": "git のインストールは不要",
-  "mcp.h": "いつもの AI ツールにつながる",
-  "mcp.p": "Kero は Model Context Protocol に対応しています。Claude Desktop と Codex はパソコン上でそのまま使え、ChatGPT と OpenAI dots は安全なトンネル経由でアクセスするか、Kero が用意する AGENTS.md を手がかりに同期済みの GitHub リポジトリを読めます。",
-  "mcp.l1": "既定は読み取り専用、書き込みは手動でオン",
-  "mcp.l2": "Claude Desktop と Codex の設定をそのままコピー",
-  "mcp.l3": "コネクタのアドレスにはシークレット付き、いつでも再発行",
   "local.h": "ローカルファースト",
   "local.p": "Kero のデータはすべて、あなたが選んだフォルダに普通の Markdown と JSON として保存されます。バックアップも検索も、別のエディタで開くことも自由。Kero がなくても読めます。",
   "local.l1": "検索インデックスは各パソコンに保存し、クラウドには置かない",

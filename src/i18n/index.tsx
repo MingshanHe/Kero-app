@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { addDays, format, startOfISOWeek, type Locale } from "date-fns";
 import { enUS, ja as jaLocale, zhCN } from "date-fns/locale";
 import { zh, type Dict } from "./zh";
@@ -80,6 +80,11 @@ const I18nContext = createContext<I18n>(makeI18n("zh"));
 
 export function I18nProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
   const value = useMemo(() => makeI18n(lang), [lang]);
+  // The page language picks the right CJK font (see --font in styles.css):
+  // without it, Windows draws Chinese with Japanese glyph shapes.
+  useEffect(() => {
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
+  }, [lang]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

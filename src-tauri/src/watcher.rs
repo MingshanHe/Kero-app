@@ -54,7 +54,7 @@ pub fn start(app: AppHandle, root: PathBuf) -> Result<VaultWatcher> {
                     index.remove_path(&path)
                 };
                 if let Err(e) = result {
-                    eprintln!("[kero] index update failed for {}: {e:#}", path.display());
+                    crate::klog!("index update failed for {}: {e:#}", path.display());
                 }
                 if let Some(rel) = index.rel(&path) {
                     if !changed.contains(&rel) {

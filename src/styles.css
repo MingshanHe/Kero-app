@@ -4,8 +4,18 @@
   --accent: #2a9d6a;
   --editor-font-size: 15px;
   --radius: 8px;
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Hiragino Sans", "Yu Gothic UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Latin first (San Francisco / Segoe UI), then the CJK font for the UI
+     language. Windows: Microsoft YaHei UI for Chinese, Yu Gothic UI / Meiryo
+     UI for Japanese — never a Japanese font for Chinese text. */
+  --font-latin: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI";
+  --font-zh: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC";
+  --font-ja: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo UI", "Meiryo", "Noto Sans CJK JP", "Source Han Sans JP";
+  --font: var(--font-latin), var(--font-zh), var(--font-ja), sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, var(--font-zh), monospace;
+}
+:root:lang(ja) {
+  --font: var(--font-latin), var(--font-ja), var(--font-zh), sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, var(--font-ja), monospace;
 }
 
 :root,
@@ -4498,4 +4508,82 @@ input[type="range"] {
   background: var(--accent-soft);
   border-radius: 999px;
   padding: 2px 7px;
+}
+
+/* ---------------------------------------------------------------- google accounts */
+.account-row.bad {
+  border-color: color-mix(in srgb, var(--error) 45%, var(--border));
+}
+.account-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.acct-pill {
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 1px 8px;
+  background: var(--side);
+  color: var(--muted);
+}
+.acct-pill.ok {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.acct-pill.bad {
+  background: color-mix(in srgb, var(--error) 14%, transparent);
+  color: var(--error);
+}
+.acct-msg {
+  color: var(--error);
+  margin-top: 2px;
+  line-height: 1.5;
+}
+.own-client {
+  width: 100%;
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+/* ---------------------------------------------------------------- crashes */
+.error-fallback {
+  margin: 48px auto;
+  max-width: 520px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.error-fallback h3 {
+  margin: 0 0 8px;
+}
+.error-fallback pre,
+.crash-summary {
+  background: var(--side);
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 160px;
+  overflow: auto;
+}
+.crash-modal {
+  width: 500px;
+}
+.crash-id {
+  font-family: var(--mono);
+  background: var(--side);
+  border-radius: 5px;
+  padding: 1px 6px;
+  user-select: all;
+}
+.warn-icon {
+  color: var(--warn, #c98a12);
+}
+.chat-answer-plain {
+  white-space: pre-wrap;
 }

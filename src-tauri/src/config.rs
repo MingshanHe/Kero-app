@@ -14,6 +14,9 @@ pub struct GoogleAccount {
     pub color: String,
     /// OAuth scopes granted for this account.
     pub scopes: Vec<String>,
+    /// OAuth client this account signed in with. Its refresh token only works
+    /// with that client, so it's kept per account ("" = the default client).
+    pub client_id: String,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -29,7 +32,6 @@ pub struct Config {
     pub ui: serde_json::Value,
     pub ai: AiConfig,
     pub github: GithubConfig,
-    pub mcp_remote: McpRemoteConfig,
     pub widget: WidgetConfig,
     pub license: LicenseConfig,
     pub update: UpdateConfig,
@@ -144,34 +146,6 @@ impl Default for GithubConfig {
             interval_min: 10,
             sync_pdfs: true,
             device_name: String::new(),
-        }
-    }
-}
-
-/// Streamable-HTTP MCP endpoint on 127.0.0.1, meant to sit behind an HTTPS
-/// tunnel so ChatGPT / dots can reach it.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct McpRemoteConfig {
-    pub enabled: bool,
-    pub port: u16,
-    /// Secret path segment; whoever knows the URL can use the tools.
-    pub token: String,
-    pub allow_write: bool,
-    pub allow_google: bool,
-    /// Public HTTPS base URL of the tunnel, e.g. https://kero.example.ts.net
-    pub public_url: String,
-}
-
-impl Default for McpRemoteConfig {
-    fn default() -> Self {
-        Self {
-            enabled: false,
-            port: 47821,
-            token: String::new(),
-            allow_write: false,
-            allow_google: false,
-            public_url: String::new(),
         }
     }
 }

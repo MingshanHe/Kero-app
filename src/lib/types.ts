@@ -4,6 +4,23 @@ export interface GoogleAccount {
   picture?: string | null;
   color: string;
   scopes?: string[];
+  /** OAuth client this account signed in with ("" = default client). */
+  clientId?: string;
+}
+
+export interface AccountStatus {
+  email: string;
+  ok: boolean;
+  /** "" | "expired" | "client" | "admin" | "scopes" | "credential" | "network" | "other" */
+  kind: string;
+  message: string;
+  ownClient: boolean;
+}
+
+export interface AddAccountInput {
+  clientId?: string;
+  clientSecret?: string;
+  loginHint?: string;
 }
 
 export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.modify";
@@ -17,7 +34,6 @@ export interface AppInfo {
   ui: Record<string, unknown> | null;
   ai: AiConfig;
   github: GithubConfig;
-  mcpRemote: McpRemoteConfig;
   widget: WidgetConfig;
   license: LicenseStatus;
   update: UpdateConfig;
@@ -25,6 +41,17 @@ export interface AppInfo {
   /** "macos" | "windows" | "linux" */
   platform: string;
   version: string;
+}
+
+export interface CrashReport {
+  /** Tracking id, e.g. "K-20261011-2215-3fa9" */
+  id: string;
+  /** "panic" (internal error) | "exit" (ended unexpectedly) */
+  kind: "panic" | "exit";
+  at: string;
+  version: string;
+  summary: string;
+  details: string;
 }
 
 export interface UpdateConfig {
@@ -131,15 +158,6 @@ export interface GithubConfig {
   deviceName: string;
 }
 
-export interface McpRemoteConfig {
-  enabled: boolean;
-  port: number;
-  token: string;
-  allowWrite: boolean;
-  allowGoogle: boolean;
-  publicUrl: string;
-}
-
 /** Changes applied to several papers at once. */
 export interface BulkPatch {
   addCollections?: string[];
@@ -184,14 +202,6 @@ export interface SyncStatus {
   phase?: "checking" | "downloading" | "uploading" | null;
   lastSync?: string | null;
   report?: SyncReport | null;
-  error?: string | null;
-}
-
-export interface McpRemoteStatus {
-  running: boolean;
-  port?: number | null;
-  calls: number;
-  lastCall?: string | null;
   error?: string | null;
 }
 

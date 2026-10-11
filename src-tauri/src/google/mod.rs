@@ -7,7 +7,7 @@ mod oauth;
 use crate::commands::{to_err, AppInfo, CmdResult};
 use crate::config::GoogleAccount;
 use crate::state::AppState;
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{anyhow, bail, Result};
 use futures::future::join_all;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -19,12 +19,36 @@ const ACCOUNT_COLORS: [&str; 6] = ["#4f7cff", "#e2574c", "#2fa36b", "#f2a33a", "
 
 // ---------------------------------------------------------------- tokens
 
+pub fn remember_client_secret(client_id: &str, secret: &str) -> Result<()> {
+    oauth::store_client_secret(client_id, secret)
+}
+
+const CALENDAR_SCOPE: &str = "https://www.googleapis.com/auth/calendar";
+
 fn client_credentials(state: &AppState) -> Result<(String, String)> {
     let c = state.config_snapshot();
     if c.google_client_id.trim().is_empty() || c.google_client_secret.trim().is_empty() {
         bail!("请先在设置中填写 Google OAuth 客户端 ID 和密钥");
     }
     Ok((c.google_client_id, c.google_client_secret))
+}
+
+/// The OAuth client an account signed in with (refresh tokens are bound to
+/// the client that issued them).
+fn client_for(state: &AppState, email: &str) -> Result<(String, String)> {
+    let c = state.config_snapshot();
+    let own = c
+        .accounts
+        .iter()
+        .find(|a| a.email == email)
+        .map(|a| a.client_id.trim().to_string())
+        .unwrap_or_default();
+    if own.is_empty() || own == c.google_client_id.trim() {
+        return client_credentials(state);
+    }
+    let secret = oauth::load_client_secret(&own)
+        .ok_or_else(|| anyhow!("找不到 {email} 使用的 OAuth 客户端密钥，请重新登录这个账号"))?;
+    Ok((own, secret))
 }
 
 /// A valid access token for `email`, refreshing it when needed.
@@ -35,11 +59,18 @@ async fn access_token(state: &AppState, email: &str) -> Result<String> {
             return Ok(token);
         }
     }
-    let (client_id, client_secret) = client_credentials(state)?;
+    fresh_token(state, email).await
+}
+
+async fn fresh_token(state: &AppState, email: &str) -> Result<String> {
+    let (client_id, client_secret) = client_for(state, email)?;
     let refresh = oauth::load_refresh_token(email)?;
     let tok = oauth::refresh(&state.http, &client_id, &client_secret, &refresh)
         .await
-        .with_context(|| format!("{email} 的登录已失效，请在设置中重新登录"))?;
+        .map_err(|e| match e.downcast_ref::<oauth::RefreshError>() {
+            Some(r) => anyhow::Error::new(oauth::RefreshError { kind: r.kind, message: format!("{email}：{}", r.message) }),
+            None => e.context(format!("{email}：无法连接 Google")),
+        })?;
     let expiry = Instant::now() + Duration::from_secs(tok.expires_in);
     state
         .tokens
@@ -69,20 +100,61 @@ fn api_error_message(body: &Value) -> String {
 
 // ---------------------------------------------------------------- accounts
 
-#[tauri::command]
-pub async fn google_add_account(app: AppHandle) -> CmdResult<AppInfo> {
-    let state = app.state::<AppState>();
-    add_account(&app, &state).await.map_err(to_err)
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AddAccountInput {
+    /// Use a separate OAuth client for this account (e.g. a school's own).
+    pub client_id: String,
+    pub client_secret: String,
+    /// Pre-select this Google account on the sign-in page.
+    pub login_hint: String,
 }
 
-async fn add_account(app: &AppHandle, state: &AppState) -> Result<AppInfo> {
-    let (client_id, client_secret) = client_credentials(state)?;
-    let tok = oauth::authorize(app, &state.http, &client_id, &client_secret).await?;
+#[tauri::command]
+pub async fn google_add_account(app: AppHandle, input: Option<AddAccountInput>) -> CmdResult<AppInfo> {
+    let state = app.state::<AppState>();
+    add_account(&app, &state, input.unwrap_or_default()).await.map_err(to_err)
+}
+
+/// Sign in again to an existing account, with the client it uses.
+#[tauri::command]
+pub async fn google_reauth_account(app: AppHandle, email: String) -> CmdResult<AppInfo> {
+    let state = app.state::<AppState>();
+    let run = async {
+        let cfg = state.config_snapshot();
+        let own = cfg.accounts.iter().find(|a| a.email == email).map(|a| a.client_id.clone()).unwrap_or_default();
+        let mut input = AddAccountInput { login_hint: email.clone(), ..Default::default() };
+        if !own.is_empty() && own != cfg.google_client_id {
+            if let Some(secret) = oauth::load_client_secret(&own) {
+                input.client_id = own;
+                input.client_secret = secret;
+            }
+        }
+        add_account(&app, &state, input).await
+    };
+    run.await.map_err(to_err)
+}
+
+async fn add_account(app: &AppHandle, state: &AppState, input: AddAccountInput) -> Result<AppInfo> {
+    let custom = !input.client_id.trim().is_empty();
+    let (client_id, client_secret) = if custom {
+        if input.client_secret.trim().is_empty() {
+            bail!("请同时填写这个 OAuth 客户端的密钥");
+        }
+        (input.client_id.trim().to_string(), input.client_secret.trim().to_string())
+    } else {
+        client_credentials(state)?
+    };
+    let hint = input.login_hint.trim();
+    let tok = oauth::authorize(app, &state.http, &client_id, &client_secret, Some(hint)).await?;
     let refresh = tok
         .refresh_token
         .clone()
         .ok_or_else(|| anyhow!("Google 没有返回 refresh token，请重试"))?;
     let user = oauth::userinfo(&state.http, &tok.access_token).await?;
+    if custom {
+        oauth::store_client_secret(&client_id, &client_secret)?;
+    }
     oauth::store_refresh_token(&user.email, &refresh)?;
     state.tokens.lock().unwrap().insert(
         user.email.clone(),
@@ -111,9 +183,93 @@ async fn add_account(app: &AppHandle, state: &AppState) -> Result<AppInfo> {
                 .split_whitespace()
                 .map(|s| s.to_string())
                 .collect(),
+            client_id: client_id.clone(),
         });
     })?;
+    // Google lets people untick permissions on the consent page.
+    let granted = tok.scope.as_deref().unwrap_or("");
+    let missing = missing_scopes(granted);
+    if !missing.is_empty() {
+        bail!(
+            "已登录 {}，但没有授予{}权限。请点这个账号的「重新登录」，并在 Google 授权页勾选所有权限。",
+            user.email,
+            missing.join("、")
+        );
+    }
     Ok(AppInfo::from_config(&cfg))
+}
+
+fn missing_scopes(granted: &str) -> Vec<&'static str> {
+    let g: Vec<&str> = granted.split_whitespace().collect();
+    let mut out = Vec::new();
+    if !g.contains(&CALENDAR_SCOPE) {
+        out.push("日历");
+    }
+    if !g.contains(&oauth::GMAIL_SCOPE) {
+        out.push("Gmail");
+    }
+    out
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountStatus {
+    pub email: String,
+    pub ok: bool,
+    /// "" | "expired" | "client" | "admin" | "scopes" | "credential" | "network" | "other"
+    pub kind: String,
+    pub message: String,
+    /// The account signs in with its own OAuth client instead of the default.
+    pub own_client: bool,
+}
+
+/// Check every account against Google (fresh token + granted scopes).
+#[tauri::command]
+pub async fn google_account_status(state: State<'_, AppState>) -> CmdResult<Vec<AccountStatus>> {
+    let cfg = state.config_snapshot();
+    let checks = cfg.accounts.iter().map(|a| {
+        let state = state.inner();
+        let email = a.email.clone();
+        let own_client = !a.client_id.is_empty() && a.client_id != cfg.google_client_id;
+        async move {
+            let mut st = AccountStatus { email: email.clone(), ok: false, kind: String::new(), message: String::new(), own_client };
+            if oauth::load_refresh_token(&email).is_err() {
+                st.kind = "credential".into();
+                st.message = "这台电脑上找不到这个账号的登录凭证，请重新登录。".into();
+                return st;
+            }
+            let token = match fresh_token(state, &email).await {
+                Ok(t) => t,
+                Err(e) => {
+                    match e.downcast_ref::<oauth::RefreshError>() {
+                        Some(r) => {
+                            st.kind = r.kind.into();
+                            st.message = r.message.clone();
+                        }
+                        None => {
+                            st.kind = if e.to_string().contains("OAuth 客户端密钥") { "client" } else { "network" }.into();
+                            st.message = format!("{e:#}");
+                        }
+                    }
+                    return st;
+                }
+            };
+            match oauth::granted_scopes(&state.http, &token).await {
+                Ok(scopes) => {
+                    let missing = missing_scopes(&scopes.join(" "));
+                    if !missing.is_empty() {
+                        st.kind = "scopes".into();
+                        st.message = format!("没有授予{}权限，请重新登录并勾选所有权限。", missing.join("、"));
+                        return st;
+                    }
+                }
+                Err(_) => {}
+            }
+            st.ok = true;
+            st
+        }
+    });
+    Ok(join_all(checks).await)
 }
 
 #[tauri::command]
@@ -327,7 +483,7 @@ pub async fn events_between(state: &AppState, time_min: &str, time_max: &str) ->
         return Err(errors.join("\n"));
     }
     if !errors.is_empty() {
-        eprintln!("[kero] some calendars failed: {}", errors.join("; "));
+        crate::klog!("some calendars failed: {}", errors.join("; "));
     }
     events.sort_by(|a, b| a.start.cmp(&b.start));
     Ok(events)

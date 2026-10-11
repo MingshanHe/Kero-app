@@ -1,6 +1,6 @@
 [package]
 name = "kero"
-version = "0.7.0"
+version = "0.7.1"
 description = "Kero — research management desktop app"
 authors = ["Mingshan He"]
 edition = "2021"
@@ -36,7 +36,6 @@ encoding_rs = "0.8"
 dirs = "5"
 sha1 = "0.10"
 gethostname = "0.5"
-tiny_http = "0.12"
 machine-uid = "0.5"
 keyring = { version = "3", features = ["apple-native", "windows-native"] }
 

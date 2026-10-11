@@ -66,6 +66,7 @@ pub async fn authorize(
     http: &reqwest::Client,
     client_id: &str,
     client_secret: &str,
+    login_hint: Option<&str>,
 ) -> Result<TokenResponse> {
     let listener = TcpListener::bind("127.0.0.1:0").context("无法启动本地登录回调")?;
     let port = listener.local_addr()?.port();
@@ -73,9 +74,7 @@ pub async fn authorize(
     let (verifier, challenge) = pkce_pair();
     let state = random_token(16);
 
-    let auth_url = Url::parse_with_params(
-        AUTH_URL,
-        &[
+    let mut params: Vec<(&str, &str)> = vec![
             ("client_id", client_id),
             ("redirect_uri", redirect_uri.as_str()),
             ("response_type", "code"),
@@ -86,8 +85,11 @@ pub async fn authorize(
             ("access_type", "offline"),
             ("include_granted_scopes", "true"),
             ("prompt", "consent select_account"),
-        ],
-    )?;
+    ];
+    if let Some(h) = login_hint.filter(|h| !h.is_empty()) {
+        params.push(("login_hint", h));
+    }
+    let auth_url = Url::parse_with_params(AUTH_URL, &params)?;
     app.opener()
         .open_url(auth_url.as_str(), None::<&str>)
         .map_err(|e| anyhow!("无法打开浏览器：{e}"))?;
@@ -110,9 +112,33 @@ pub async fn authorize(
         .await?;
     if !resp.status().is_success() {
         let text = resp.text().await.unwrap_or_default();
-        bail!("换取令牌失败：{text}");
+        let (_, msg) = classify_error(&text);
+        bail!("换取令牌失败：{msg}");
     }
     Ok(resp.json::<TokenResponse>().await?)
+}
+
+/// Google's OAuth error code → (kind, explanation) for the UI.
+pub fn classify_error(body: &str) -> (&'static str, String) {
+    let v: serde_json::Value = serde_json::from_str(body).unwrap_or_default();
+    let code = v["error"].as_str().unwrap_or("").to_string();
+    let desc = v["error_description"].as_str().unwrap_or(body).to_string();
+    match code.as_str() {
+        "invalid_grant" => (
+            "expired",
+            "登录已过期或已被撤销，请重新登录。如果 Google Cloud 的「OAuth 同意屏幕」还处于「测试」状态，Google 会在 7 天后让登录失效——在 Cloud Console 中点「发布应用」即可避免。".into(),
+        ),
+        "unauthorized_client" | "invalid_client" | "deleted_client" => (
+            "client",
+            "这个账号登录时用的 OAuth 客户端已经变更或被删除，请重新登录这个账号。".into(),
+        ),
+        "admin_policy_enforced" | "org_internal" => (
+            "admin",
+            "这个账号所属的组织（例如学校）不允许此应用访问。可以请管理员放行，或为这个账号使用组织内部的 OAuth 客户端。".into(),
+        ),
+        "" => ("other", desc),
+        _ => ("other", format!("{code}: {desc}")),
+    }
 }
 
 fn wait_for_code(listener: TcpListener, expected_state: &str) -> Result<String> {
@@ -137,6 +163,9 @@ fn wait_for_code(listener: TcpListener, expected_state: &str) -> Result<String> 
 
                 if let Some(err) = params.get("error") {
                     respond(&mut stream, false, "登录已取消，可以关闭此页面。");
+                    if err == "access_denied" {
+                        bail!("Google 拒绝了登录（access_denied）。常见原因：1）OAuth 同意屏幕处于「测试」状态，而这个账号不在「测试用户」列表里——在 Google Cloud Console → OAuth 同意屏幕 → 测试用户 中添加它，或直接「发布应用」；2）账号所属的组织（如学校）禁止未验证的应用；3）在授权页点了「取消」。");
+                    }
                     bail!("Google 登录被取消或拒绝：{err}");
                 }
                 match (params.get("code"), params.get("state")) {
@@ -197,9 +226,36 @@ pub async fn refresh(
         .await?;
     if !resp.status().is_success() {
         let text = resp.text().await.unwrap_or_default();
-        bail!("刷新令牌失败：{text}");
+        let (kind, msg) = classify_error(&text);
+        return Err(RefreshError { kind, message: msg }.into());
     }
     Ok(resp.json::<TokenResponse>().await?)
+}
+
+/// A refresh failure Google explained (as opposed to a network error).
+#[derive(Debug)]
+pub struct RefreshError {
+    pub kind: &'static str,
+    pub message: String,
+}
+
+impl std::fmt::Display for RefreshError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for RefreshError {}
+
+/// Scopes actually granted to an access token.
+pub async fn granted_scopes(http: &reqwest::Client, access_token: &str) -> Result<Vec<String>> {
+    let resp = http
+        .get("https://oauth2.googleapis.com/tokeninfo")
+        .query(&[("access_token", access_token)])
+        .send()
+        .await?;
+    let v: serde_json::Value = resp.json().await.unwrap_or_default();
+    Ok(v["scope"].as_str().unwrap_or("").split_whitespace().map(str::to_string).collect())
 }
 
 pub async fn userinfo(http: &reqwest::Client, access_token: &str) -> Result<UserInfo> {
@@ -230,6 +286,18 @@ pub fn load_refresh_token(email: &str) -> Result<String> {
         .map_err(|e| anyhow!("找不到 {email} 的登录凭证（{e}），请重新登录"))
 }
 
+/// Secrets of additional OAuth clients (per-account clients, or the old
+/// default client after it was changed) live in the keychain.
+pub fn store_client_secret(client_id: &str, secret: &str) -> Result<()> {
+    entry(&format!("client:{client_id}"))?
+        .set_password(secret)
+        .map_err(|e| anyhow!("无法保存 OAuth 客户端密钥到钥匙串：{e}"))
+}
+
+pub fn load_client_secret(client_id: &str) -> Option<String> {
+    entry(&format!("client:{client_id}")).ok()?.get_password().ok()
+}
+
 pub fn delete_refresh_token(email: &str) {
     if let Ok(e) = entry(email) {
         let _ = e.delete_credential();
@@ -239,6 +307,14 @@ pub fn delete_refresh_token(email: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn classifies_google_errors() {
+        assert_eq!(classify_error(r#"{"error":"invalid_grant","error_description":"Token has been expired or revoked."}"#).0, "expired");
+        assert_eq!(classify_error(r#"{"error":"unauthorized_client"}"#).0, "client");
+        assert_eq!(classify_error(r#"{"error":"admin_policy_enforced"}"#).0, "admin");
+        assert_eq!(classify_error("not json").0, "other");
+    }
 
     #[test]
     fn pkce_challenge_is_s256_of_verifier() {

@@ -17,14 +17,13 @@ import {
   LogIn,
   Palette,
   Pencil,
-  Plug,
   RefreshCw,
   RotateCcw,
   Sparkles,
   Trash2,
 } from "lucide-react";
 import { api, errorText, isMac, type TemplateKind } from "../lib/api";
-import type { AppInfo, DeviceCode, LatestRelease, McpRemoteStatus, RepoInfo, SyncStatus, UpdateStatus, ViewId } from "../lib/types";
+import type { AccountStatus, AppInfo, DeviceCode, LatestRelease, RepoInfo, SyncStatus, UpdateStatus, ViewId } from "../lib/types";
 import { LANGS, useI18n, type TKey } from "../i18n";
 import { ACCENTS, FONT_SIZES, THEMES, usePrefs, type ThemeId } from "../lib/prefs";
 import { MarkdownEditor } from "../components/MarkdownEditor";
@@ -35,7 +34,7 @@ interface Props {
   onInfo: (i: AppInfo) => void;
 }
 
-export type Section = "general" | "appearance" | "templates" | "data" | "sync" | "desktop" | "accounts" | "ai" | "mcp" | "license" | "about";
+export type Section = "general" | "appearance" | "templates" | "data" | "sync" | "desktop" | "accounts" | "ai" | "license" | "about";
 
 const SECTIONS: { id: Section; label: TKey; icon: typeof Globe }[] = [
   { id: "general", label: "settings.nav.general", icon: Globe },
@@ -46,7 +45,6 @@ const SECTIONS: { id: Section; label: TKey; icon: typeof Globe }[] = [
   { id: "desktop", label: "settings.nav.desktop", icon: LayoutDashboard },
   { id: "accounts", label: "settings.nav.accounts", icon: LogIn },
   { id: "ai", label: "settings.nav.ai", icon: Sparkles },
-  { id: "mcp", label: "settings.nav.mcp", icon: Plug },
   { id: "license", label: "settings.nav.license", icon: KeyRound },
   { id: "about", label: "settings.nav.about", icon: Info },
 ];
@@ -91,7 +89,6 @@ export function SettingsView({
         {section === "desktop" && <DesktopSection info={info} onInfo={onInfo} />}
         {section === "accounts" && <GoogleSection info={info} onInfo={onInfo} />}
         {section === "ai" && <AiSection info={info} onInfo={onInfo} />}
-        {section === "mcp" && <McpSection info={info} onInfo={onInfo} onGoSync={() => setSection("sync")} />}
         {section === "license" && <LicenseSection info={info} onInfo={onInfo} />}
         {section === "about" && <AboutSection info={info} onInfo={onInfo} onUpdate={onUpdate} onFeedback={onFeedback} />}
       </div>
@@ -399,6 +396,58 @@ function GoogleSection({ info, onInfo }: Props) {
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showHelp, setShowHelp] = useState(!info.hasGoogleClient);
+  const [status, setStatus] = useState<Record<string, AccountStatus>>({});
+  const [checking, setChecking] = useState(false);
+  const [busyEmail, setBusyEmail] = useState<string | null>(null);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const [ownId, setOwnId] = useState("");
+  const [ownSecret, setOwnSecret] = useState("");
+
+  const check = useCallback(async () => {
+    setChecking(true);
+    try {
+      const list = await api.googleAccountStatus();
+      setStatus(Object.fromEntries(list.map((s) => [s.email, s])));
+    } catch {
+      /* keep the last result */
+    } finally {
+      setChecking(false);
+    }
+  }, []);
+
+  const accountKey = info.accounts.map((a) => a.email).join(",");
+  useEffect(() => {
+    if (accountKey) void check();
+  }, [accountKey, check]);
+
+  const reauth = async (email: string) => {
+    setBusyEmail(email);
+    setError(null);
+    try {
+      onInfo(await api.googleReauthAccount(email));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusyEmail(null);
+      void check();
+    }
+  };
+
+  const addOwn = async () => {
+    setAdding(true);
+    setError(null);
+    try {
+      onInfo(await api.googleAddAccount({ clientId: ownId.trim(), clientSecret: ownSecret.trim() }));
+      setOwnOpen(false);
+      setOwnId("");
+      setOwnSecret("");
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setAdding(false);
+      void check();
+    }
+  };
 
   const saveClient = async () => {
     setSaving(true);
@@ -422,6 +471,7 @@ function GoogleSection({ info, onInfo }: Props) {
       setError(errorText(e));
     } finally {
       setAdding(false);
+      void check();
     }
   };
 
@@ -442,23 +492,70 @@ function GoogleSection({ info, onInfo }: Props) {
         <p className="muted">{t("google.desc")}</p>
         <div className="accounts">
           {info.accounts.length === 0 && <div className="muted small">{t("google.none")}</div>}
-          {info.accounts.map((a) => (
-            <div className="account-row" key={a.email}>
-              <i style={{ background: a.color }} />
-              <div className="account-main">
-                <b>{a.name || a.email}</b>
-                <span className="muted small">{a.email}</span>
+          {info.accounts.map((a) => {
+            const st = status[a.email];
+            return (
+              <div className={`account-row ${st && !st.ok ? "bad" : ""}`} key={a.email}>
+                <i style={{ background: a.color }} />
+                <div className="account-main">
+                  <div className="account-title">
+                    <b>{a.name || a.email}</b>
+                    {st && (
+                      <span className={`acct-pill ${st.ok ? "ok" : "bad"}`}>
+                        {st.ok ? t("google.st.ok") : st.kind === "scopes" ? t("google.st.scopes") : st.kind === "network" ? t("google.st.network") : st.kind === "admin" ? t("google.st.admin") : t("google.st.relogin")}
+                      </span>
+                    )}
+                    {st?.ownClient && <span className="acct-pill">{t("google.ownClientTag")}</span>}
+                  </div>
+                  <span className="muted small">{a.email}</span>
+                  {st && !st.ok && st.message && <span className="acct-msg small">{st.message}</span>}
+                </div>
+                {st && !st.ok && st.kind !== "network" && (
+                  <button className="btn small primary" onClick={() => reauth(a.email)} disabled={!!busyEmail || adding}>
+                    {busyEmail === a.email ? <Loader2 size={13} className="spin" /> : <LogIn size={13} />} {t("google.relogin")}
+                  </button>
+                )}
+                <button className="icon-btn" title={t("common.remove")} onClick={() => remove(a.email)}>
+                  <Trash2 size={16} />
+                </button>
               </div>
-              <button className="icon-btn" title={t("common.remove")} onClick={() => remove(a.email)}>
-                <Trash2 size={16} />
+            );
+          })}
+          <div className="inline-row">
+            <button className="btn primary" onClick={add} disabled={!info.hasGoogleClient || adding}>
+              {adding ? t("google.signingIn") : t("google.add")}
+            </button>
+            {info.accounts.length > 0 && (
+              <button className="btn ghost" onClick={check} disabled={checking}>
+                {checking ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />} {t("google.check")}
+              </button>
+            )}
+            <button className="link" onClick={() => setOwnOpen((o) => !o)}>
+              {t("google.addOwn")}
+            </button>
+          </div>
+          {!info.hasGoogleClient && <span className="muted small">{t("google.needClient")}</span>}
+          {ownOpen && (
+            <div className="own-client">
+              <p className="muted small">{t("google.ownHint")}</p>
+              <div className="field-row">
+                <label className="field grow">
+                  <span>{t("google.clientId")}</span>
+                  <input value={ownId} onChange={(e) => setOwnId(e.target.value)} placeholder="xxxx.apps.googleusercontent.com" />
+                </label>
+                <label className="field grow">
+                  <span>{t("google.clientSecret")}</span>
+                  <input type="password" value={ownSecret} onChange={(e) => setOwnSecret(e.target.value)} placeholder="GOCSPX-…" />
+                </label>
+              </div>
+              <button className="btn" onClick={addOwn} disabled={adding || !ownId.trim() || !ownSecret.trim()}>
+                {adding ? t("google.signingIn") : t("google.addWithOwn")}
               </button>
             </div>
-          ))}
-          <button className="btn primary" onClick={add} disabled={!info.hasGoogleClient || adding}>
-            {adding ? t("google.signingIn") : t("google.add")}
-          </button>
-          {!info.hasGoogleClient && <span className="muted small">{t("google.needClient")}</span>}
+          )}
         </div>
+        {error && <div className="banner error pre">{error}</div>}
+        <p className="muted small">{t("google.multiNote")}</p>
       </section>
 
       <section className="card">
@@ -498,7 +595,7 @@ function GoogleSection({ info, onInfo }: Props) {
         <button className="btn" onClick={saveClient} disabled={saving || !clientId.trim() || !secret.trim()}>
           {saving ? t("save.saving") : t("google.saveClient")}
         </button>
-        {error && <div className="banner error pre">{error}</div>}
+        <p className="muted small">{t("google.clientChangeNote")}</p>
       </section>
     </>
   );
@@ -619,72 +716,6 @@ function AiSection({ info, onInfo }: Props) {
   );
 }
 
-// ---------------------------------------------------------------- MCP
-
-function McpSection({ info, onInfo, onGoSync }: Props & { onGoSync: () => void }) {
-  const { t } = useI18n();
-  const [cmd, setCmd] = useState<{ command: string; args: string[] } | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
-  useEffect(() => {
-    api.mcpInfo().then(setCmd).catch(() => {});
-  }, []);
-  const claude = cmd ? JSON.stringify({ mcpServers: { kero: { command: cmd.command, args: cmd.args } } }, null, 2) : "";
-  const codex = cmd ? `[mcp_servers.kero]\ncommand = ${JSON.stringify(cmd.command)}\nargs = ${JSON.stringify(cmd.args)}` : "";
-  const copy = (key: string, text: string) =>
-    navigator.clipboard?.writeText(text).then(() => {
-      setCopied(key);
-      window.setTimeout(() => setCopied(null), 2000);
-    });
-  const block = (key: string, title: string, hint: string, text: string) => (
-    <section className="card">
-      <div className="subsection-head">
-        <h3>{title}</h3>
-        <button className="btn small ghost" onClick={() => copy(key, text)}>
-          {copied === key ? <Check size={13} /> : <ClipboardCopy size={13} />} {copied === key ? t("ai.copied") : t("common.copy")}
-        </button>
-      </div>
-      <p className="muted">{hint}</p>
-      <pre className="layout-tree">{text}</pre>
-    </section>
-  );
-  return (
-    <>
-      <h2 className="section-title">{t("settings.nav.mcp")}</h2>
-      <section className="card">
-        <p className="muted">{t("mcp.intro")}</p>
-        <ul className="mcp-tools">
-          <li>search_kero · get_journal · get_weekly_report</li>
-          <li>list_papers · get_paper</li>
-          <li>list_tasks · list_submissions</li>
-          <li>create_task · append_to_journal</li>
-        </ul>
-        <p className="muted small">{t("mcp.remoteNote")}</p>
-      </section>
-      {cmd && block("claude", "Claude Desktop", t("mcp.claudeHint"), claude)}
-      {cmd && block("codex", "Codex CLI", t("mcp.codexHint"), codex)}
-      <h2 className="section-title sub">{t("mcpr.heading")}</h2>
-      <section className="card">
-        <p className="muted">{t("mcpr.intro")}</p>
-      </section>
-      <RemoteMcpCard info={info} onInfo={onInfo} />
-      <section className="card">
-        <h3>{t("mcpg.title")}</h3>
-        <p className="muted">{t("mcpg.desc")}</p>
-        <ol className="help">
-          <li>{t("mcpg.step1")}</li>
-          <li>{t("mcpg.step2")}</li>
-          <li>{t("mcpg.step3")}</li>
-        </ol>
-        <div className="inline-row">
-          <button className="btn" onClick={onGoSync}>
-            <GitBranch size={14} /> {info.github.repo ? info.github.repo : t("mcpg.setup")}
-          </button>
-        </div>
-      </section>
-    </>
-  );
-}
-
 function useCopy() {
   const [copied, setCopied] = useState<string | null>(null);
   const copy = (key: string, text: string) =>
@@ -693,159 +724,6 @@ function useCopy() {
       window.setTimeout(() => setCopied(null), 2000);
     });
   return { copied, copy };
-}
-
-function CopyRow({ label, value, id, copy, copied }: { label: string; value: string; id: string } & ReturnType<typeof useCopy>) {
-  const { t } = useI18n();
-  return (
-    <div className="copy-row">
-      <span className="muted small">{label}</span>
-      <div className="copy-row-main">
-        <code className="path">{value}</code>
-        <button className="btn small ghost" onClick={() => copy(id, value)}>
-          {copied === id ? <Check size={13} /> : <ClipboardCopy size={13} />} {copied === id ? t("ai.copied") : t("common.copy")}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function RemoteMcpCard({ info, onInfo }: Props) {
-  const { t, locale } = useI18n();
-  const m = info.mcpRemote;
-  const [enabled, setEnabled] = useState(m.enabled);
-  const [port, setPort] = useState(String(m.port));
-  const [publicUrl, setPublicUrl] = useState(m.publicUrl);
-  const [allowWrite, setAllowWrite] = useState(m.allowWrite);
-  const [allowGoogle, setAllowGoogle] = useState(m.allowGoogle);
-  const [status, setStatus] = useState<McpRemoteStatus | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
-  const { copied, copy } = useCopy();
-
-  const load = useCallback(() => api.mcpRemoteStatus().then(setStatus).catch(() => {}), []);
-  useEffect(() => {
-    load();
-    const id = window.setInterval(load, 5000);
-    return () => window.clearInterval(id);
-  }, [load]);
-
-  const apply = async (opts: { enabled?: boolean; regenerate?: boolean } = {}) => {
-    setBusy(true);
-    setError(null);
-    setMsg(null);
-    try {
-      const next = await api.mcpRemoteConfigure({
-        enabled: opts.enabled ?? enabled,
-        port: Number(port) || 47821,
-        allowWrite,
-        allowGoogle,
-        publicUrl,
-        regenerateToken: !!opts.regenerate,
-      });
-      onInfo(next);
-      setEnabled(next.mcpRemote.enabled);
-      setPort(String(next.mcpRemote.port));
-      setPublicUrl(next.mcpRemote.publicUrl);
-      if (opts.regenerate) setMsg(t("mcpr.regenerated"));
-      else if (opts.enabled === undefined) setMsg(t("save.saved"));
-    } catch (e) {
-      setError(errorText(e));
-      if (opts.enabled) setEnabled(false);
-    } finally {
-      setBusy(false);
-      load();
-    }
-  };
-
-  const local = m.token ? `http://127.0.0.1:${m.port}/mcp/${m.token}` : "";
-  const connector = m.token && m.publicUrl ? `${m.publicUrl}/mcp/${m.token}` : "";
-
-  return (
-    <section className="card">
-      <div className="subsection-head">
-        <h3>{t("mcpr.title")}</h3>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={enabled}
-            disabled={busy}
-            onChange={(e) => {
-              setEnabled(e.target.checked);
-              apply({ enabled: e.target.checked });
-            }}
-          />
-          <span>{enabled ? t("mcpr.on") : t("mcpr.off")}</span>
-        </label>
-      </div>
-      <p className="muted">{t("mcpr.desc")}</p>
-      {status?.running && (
-        <div className="status-line ok">
-          <i />
-          {t("mcpr.running", { port: status.port ?? m.port, n: status.calls })}
-          {status.lastCall && <span className="muted"> · {t("mcpr.lastCall", { time: formatDistanceToNow(new Date(status.lastCall), { addSuffix: true, locale }) })}</span>}
-        </div>
-      )}
-      {status?.error && <div className="banner error pre">{status.error}</div>}
-      <div className="field-row">
-        <label className="field" style={{ width: 120 }}>
-          <span>{t("mcpr.port")}</span>
-          <input value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, ""))} />
-        </label>
-        <label className="field grow">
-          <span>{t("mcpr.publicUrl")}</span>
-          <input value={publicUrl} onChange={(e) => setPublicUrl(e.target.value)} placeholder="https://my-mac.tail1234.ts.net" />
-        </label>
-      </div>
-      <label className="check">
-        <input type="checkbox" checked={allowWrite} onChange={(e) => setAllowWrite(e.target.checked)} /> {t("mcpr.allowWrite")}
-      </label>
-      <label className="check">
-        <input type="checkbox" checked={allowGoogle} onChange={(e) => setAllowGoogle(e.target.checked)} /> {t("mcpr.allowGoogle")}
-      </label>
-      <div className="inline-row">
-        <button className="btn primary" onClick={() => apply()} disabled={busy}>
-          {busy ? <Loader2 size={14} className="spin" /> : null} {t("common.save")}
-        </button>
-        {m.token && (
-          <button className="btn ghost" onClick={() => apply({ regenerate: true })} disabled={busy}>
-            <RotateCcw size={14} /> {t("mcpr.regenerate")}
-          </button>
-        )}
-      </div>
-      {msg && <div className="banner ok">{msg}</div>}
-      {error && <div className="banner error pre">{error}</div>}
-      {local && <CopyRow label={t("mcpr.localUrl")} value={local} id="local" copy={copy} copied={copied} />}
-      {connector ? (
-        <CopyRow label={t("mcpr.connectorUrl")} value={connector} id="connector" copy={copy} copied={copied} />
-      ) : (
-        m.token && <p className="muted small">{t("mcpr.needPublic")}</p>
-      )}
-      <details className="guide">
-        <summary>{t("mcpr.guide")}</summary>
-        <ol className="help">
-          <li>
-            {t("mcpr.step1")}
-            <pre className="layout-tree">{`# Tailscale Funnel（${t("mcpr.stable")}）
-tailscale funnel ${m.port}
-
-# Cloudflare（${t("mcpr.temporary")}）
-cloudflared tunnel --url http://127.0.0.1:${m.port}
-
-# ngrok
-ngrok http ${m.port}`}</pre>
-          </li>
-          <li>{t("mcpr.step2")}</li>
-          <li>{t("mcpr.step3")}</li>
-          <li>{t("mcpr.step4")}</li>
-        </ol>
-      </details>
-      <div className="banner warn">
-        <AlertTriangle size={14} /> {t("mcpr.security")}
-      </div>
-    </section>
-  );
 }
 
 // ---------------------------------------------------------------- desktop overview
@@ -1559,6 +1437,37 @@ function LicenseSection({ info, onInfo }: Props) {
 
 export const SITE_URL = "https://mingshanhe.github.io/Kero-app/";
 
+function DiagnosticsCard() {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState(false);
+  const copyReport = async () => {
+    const text = await api.diagReport(null);
+    await navigator.clipboard?.writeText(text);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  };
+  return (
+    <section className="card">
+      <h2>{t("diag.title")}</h2>
+      <p className="muted">{t("diag.desc")}</p>
+      <div className="about-links">
+        <button
+          className="btn ghost"
+          onClick={async () => {
+            const dir = await api.diagLogDir();
+            if (dir) void api.revealInFolder(dir);
+          }}
+        >
+          <FolderOpen size={14} /> {t("diag.openLogs")}
+        </button>
+        <button className="btn ghost" onClick={copyReport}>
+          {copied ? <Check size={14} /> : <ClipboardCopy size={14} />} {copied ? t("ai.copied") : t("diag.copy")}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function AboutSection({
   info,
   onInfo,
@@ -1650,6 +1559,7 @@ function AboutSection({
           </button>
         </div>
       </section>
+      <DiagnosticsCard />
     </>
   );
 }

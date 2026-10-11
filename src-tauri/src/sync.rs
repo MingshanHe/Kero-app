@@ -849,7 +849,7 @@ async fn run_guarded(app: &AppHandle) -> Result<SyncReport> {
         }),
         Err(e) => {
             let msg = format!("{e:#}");
-            eprintln!("[kero] sync failed: {msg}");
+            crate::klog!("sync failed: {msg}");
             update(|s| {
                 s.state = "error".into();
                 s.phase = None;
@@ -914,68 +914,6 @@ pub async fn sync_now(app: AppHandle) -> Result<SyncStatus, String> {
 #[tauri::command]
 pub fn sync_status() -> SyncStatus {
     rt().status.lock().unwrap().clone()
-}
-
-// ---------------------------------------------------------------- AGENTS.md
-
-const AGENTS_MD: &str = r#"# Kero data folder
-
-This repository is the data folder of **Kero**, a desktop app for managing research work. Everything is plain files, kept in sync by the Kero app on the owner's computers; Kero re-indexes changes automatically. Agents (ChatGPT / dots, Codex, …) may read these files. When editing, follow the conventions below so Kero can still read them.
-
-## Layout
-
-| Path | Content |
-|---|---|
-| `journal/YYYY/MM/YYYY-MM-DD.md` | Daily reports (Markdown). Sections follow `templates/daily.md`. |
-| `weekly/YYYY/YYYY-Www.md` | Weekly reports, ISO week (e.g. `weekly/2026/2026-W41.md`). |
-| `templates/daily.md`, `templates/weekly.md` | Templates with `{{date}}`, `{{weekday}}`, `{{week}}`, `{{start}}`, `{{end}}` placeholders. |
-| `library/<id>/meta.json` | Paper metadata: `title`, `authors`, `year`, `venue`, `doi`, `arxiv`, `abstract`, `tags`, `collections`, `status` (`unread` / `reading` / `read`), `favorite`, `pdf`. |
-| `library/<id>/notes.md` | Reading notes for the paper. |
-| `library/<id>/annotations.json` | PDF highlights and comments. |
-| `library/collections.json` | Paper collections. |
-| `projects/<pid>/project.json` | A task board: `name`, `columns` (`id`, `name`). |
-| `projects/<pid>/cards/<cid>.md` | A task card. |
-| `submissions/<id>.md` | A paper submission (status, venue, deadline, reviews…); files in `submissions/<id>/files/`. |
-| `.kero/briefs/YYYY-MM-DD.md` | Daily AI briefings. |
-
-## Record files (task cards, submissions)
-
-A front-matter block between `---` lines with one `key: <JSON value>` per line, then a Markdown body:
-
-```
----
-title: "Write the related-work section"
-column: "todo"
-order: 3000
-due: "2026-10-20"
-labels: []
-papers: []
-createdAt: "2026-10-11T09:00:00.000Z"
-updatedAt: "2026-10-11T09:00:00.000Z"
----
-
-Notes in Markdown.
-```
-
-- Every value must be valid JSON (strings in double quotes).
-- `column` is one of the column ids in the board's `project.json`.
-- IDs (`<id>`, `<pid>`, `<cid>`) use lowercase letters, digits and dashes. Don't rename existing files.
-- Submission `status`: `drafting`, `submitted`, `under_review`, `major_revision`, `minor_revision`, `accepted`, `rejected`, `withdrawn`.
-
-## Etiquette
-
-- Prefer adding to a daily report over rewriting it; never delete the owner's text.
-- Dates are `YYYY-MM-DD` in the owner's local time.
-- Files named `… (conflict <device> <time>).md` are copies Kero kept when two computers changed the same file.
-"#;
-
-/// Write AGENTS.md at the root of the data folder if it is missing.
-pub fn ensure_agents_md(root: &Path) -> Result<()> {
-    let p = root.join("AGENTS.md");
-    if !p.exists() {
-        write_atomic(&p, AGENTS_MD.as_bytes())?;
-    }
-    Ok(())
 }
 
 #[cfg(test)]

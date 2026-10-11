@@ -12,11 +12,24 @@ const KINDS: { id: Kind; icon: typeof Bug; label: "fb.kind.feature" | "fb.kind.b
   { id: "other", icon: MessageCircleQuestion, label: "fb.kind.other" },
 ];
 
-export function FeedbackModal({ info, initialKind = "feature", onClose }: { info: AppInfo; initialKind?: Kind; onClose: () => void }) {
+export function FeedbackModal({
+  info,
+  initialKind = "feature",
+  initialTitle = "",
+  initialBody = "",
+  onClose,
+}: {
+  info: AppInfo;
+  initialKind?: Kind;
+  initialTitle?: string;
+  /** Pre-filled details (e.g. a crash report) — loaded lazily. */
+  initialBody?: string | (() => Promise<string>);
+  onClose: () => void;
+}) {
   const { t } = useI18n();
   const [kind, setKind] = useState<Kind>(initialKind);
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
+  const [title, setTitle] = useState(initialTitle);
+  const [body, setBody] = useState(typeof initialBody === "string" ? initialBody : "");
   const [email, setEmail] = useState("");
   const [diag, setDiag] = useState(true);
   const [diagText, setDiagText] = useState("");
@@ -27,6 +40,12 @@ export function FeedbackModal({ info, initialKind = "feature", onClose }: { info
 
   useEffect(() => {
     api.feedbackDiagnostics().then(setDiagText).catch(() => {});
+    if (typeof initialBody === "function") {
+      initialBody()
+        .then((text) => setBody((b) => (b ? b : `${t("crash.describe")}\n\n\n${text}`)))
+        .catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const input = (): FeedbackInput => ({ kind, title, body, email, includeDiagnostics: diag });

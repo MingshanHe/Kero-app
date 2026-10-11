@@ -40,7 +40,6 @@ let info: AppInfo = {
   ui: null,
   ai: { baseUrl: "https://api.openai.com/v1", model: "gpt-5-mini", hasKey: true, allowGoogle: true, autoBrief: false },
   github: { clientId: "", connected: false, login: "", avatar: "", repo: "", branch: "", autoSync: true, intervalMin: 10, syncPdfs: true, deviceName: "MacBook-Pro" },
-  mcpRemote: { enabled: false, port: 47821, token: "", allowWrite: false, allowGoogle: false, publicUrl: "" },
   widget: { enabled: false, level: "bottom", effect: "blur", opacity: 0.72, allSpaces: true, layout: null },
   platform: "macos",
   license: { state: "active", pro: true, trialDaysLeft: 0, email: "mingshan.demo@gmail.com", name: "Mingshan", product: "Kero Pro · 3 devices", keyHint: "38b1…4d51", activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString(), buyUrl: "https://mingshanhe.github.io/Kero-app/#pricing", beta: false, locked: false, notice: "" },
@@ -303,6 +302,16 @@ export const mockApi: Api = {
   resolveConflict: async () => {},
 
   googleAddAccount: () => delay({ ...info }, 600),
+  googleReauthAccount: () => delay({ ...info }, 600),
+  googleAccountStatus: async () =>
+    delay(
+      info.accounts.map((a, i) =>
+        i === 1
+          ? { email: a.email, ok: false, kind: "expired", message: L("登录已过期或已被撤销，请重新登录。", "The sign-in expired or was revoked. Sign in again.", "ログインの有効期限が切れたか取り消されました。もう一度ログインしてください。"), ownClient: false }
+          : { email: a.email, ok: true, kind: "", message: "", ownClient: false },
+      ),
+      400,
+    ),
   googleRemoveAccount: async (email) => ((info = { ...info, accounts: info.accounts.filter((a) => a.email !== email) }), delay({ ...info })),
   calendarList: () => delay(calendars.map((c) => ({ ...c, hidden: info.hiddenCalendars.includes(`${c.account}|${c.id}`) }))),
   calendarEvents: (timeMin, timeMax) =>
@@ -437,12 +446,6 @@ export const mockApi: Api = {
     }, 300),
   briefRead: async () => delay(null),
   briefWrite: async () => {},
-  mcpRemoteConfigure: async (input) => {
-    const token = !info.mcpRemote.token || input.regenerateToken ? Array.from({ length: 48 }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("") : info.mcpRemote.token;
-    info = { ...info, mcpRemote: { enabled: input.enabled, port: input.port, allowWrite: input.allowWrite, allowGoogle: input.allowGoogle, publicUrl: input.publicUrl.replace(/\/+$/, ""), token } };
-    return delay({ ...info });
-  },
-  mcpRemoteStatus: async () => delay({ running: info.mcpRemote.enabled, port: info.mcpRemote.enabled ? info.mcpRemote.port : null, calls: info.mcpRemote.enabled ? 12 : 0, lastCall: info.mcpRemote.enabled ? new Date(now - 5 * 60e3).toISOString() : null, error: null }),
   githubDeviceStart: async (clientId) => {
     info = { ...info, github: { ...info.github, clientId } };
     return delay({ deviceCode: "dev", userCode: "WDJB-MJHT", verificationUri: "https://github.com/login/device", expiresIn: 900, interval: 1 }, 400);
@@ -534,6 +537,14 @@ export const mockApi: Api = {
   },
   onUpdateAvailable: async () => () => {},
   onUpdateProgress: async (cb) => (progressListeners.add(cb), () => void progressListeners.delete(cb)),
+  diagPendingCrash: async () =>
+    /[?&]crash=1/.test(typeof location !== "undefined" ? location.search : "")
+      ? { id: "K-20261011-2215-3fa9", kind: "exit", at: new Date().toISOString(), version: "0.7.0", summary: "", details: "Kero 0.7.0\nKind: unexpected exit" }
+      : null,
+  diagAckCrash: async () => {},
+  diagReport: async (id) => delay(`Kero 0.7.0\nOS: macos aarch64\n${id ? `\n--- crash ${id} ---\nKind: unexpected exit\n` : ""}\n--- recent log ---\n2026-10-11T22:14:02+09:00 [INFO] ai_chat ai-1 start: 3 message(s), tools=true`),
+  diagLogDir: async () => "/Users/demo/Library/Logs/app.kero.desktop",
+  diagLog: async (level, message) => void console.debug("[diag]", level, message),
   feedbackDiagnostics: async () =>
     delay(["Kero 0.7.0", "OS: macos aarch64", `Language: ${MOCK_LANG}`, "License: active", "Data folder set: true", "Google accounts: 1", "GitHub sync: false", "Desktop overview: false"].join("\n")),
   feedbackSend: async (input) => {

@@ -209,7 +209,7 @@ pub fn setup_tray(app: &AppHandle) -> Result<()> {
                         let _ = w.hide();
                     }
                 } else if let Err(e) = open(&app) {
-                    eprintln!("[kero] cannot open overview: {e:#}");
+                    crate::klog!("cannot open overview: {e:#}");
                 }
             });
         }
@@ -242,11 +242,11 @@ fn refresh_tray(app: &AppHandle, enabled: bool) {
 /// Called once at start-up.
 pub fn init(app: &AppHandle) {
     if let Err(e) = setup_tray(app) {
-        eprintln!("[kero] tray setup failed: {e:#}");
+        crate::klog!("tray setup failed: {e:#}");
     }
     if keep_in_background(app) && crate::license::status_of(&app.state::<AppState>().config_snapshot()).pro {
         if let Err(e) = open(app) {
-            eprintln!("[kero] cannot open overview: {e:#}");
+            crate::klog!("cannot open overview: {e:#}");
         }
     }
 }

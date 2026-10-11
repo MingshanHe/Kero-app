@@ -425,9 +425,6 @@ pub async fn github_configure(app: AppHandle, state: State<'_, AppState>, input:
         })?;
         crate::sync::refresh_status(&cfg);
         if !cfg.github.repo.is_empty() {
-            if let Some(root) = cfg.data_dir.as_ref() {
-                let _ = crate::sync::ensure_agents_md(std::path::Path::new(root));
-            }
             crate::sync::request_soon(&app);
         }
         Ok::<_, anyhow::Error>(AppInfo::from_config(&cfg))

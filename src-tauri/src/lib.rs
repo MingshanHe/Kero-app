@@ -1,6 +1,8 @@
 mod ai;
 mod commands;
 mod config;
+#[macro_use]
+mod crashlog;
 mod feedback;
 mod fsutil;
 mod github;
@@ -9,7 +11,6 @@ mod index;
 mod library;
 mod license;
 mod mcp;
-mod mcp_http;
 mod records;
 mod state;
 mod sync;
@@ -33,18 +34,18 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let handle = app.handle().clone();
+            crashlog::init(&handle);
             let st = state::AppState::init(&handle)?;
             app.manage(st);
             license::init(&handle);
             sync::start(handle.clone());
-            mcp_http::start_from_config(&handle);
             widget::init(&handle);
             update::start(handle.clone());
 
             // Open the data folder (if one is configured) without blocking the UI.
             std::thread::spawn(move || {
                 if let Err(e) = commands::activate_vault(&handle) {
-                    eprintln!("[kero] failed to open data folder: {e:#}");
+                    klog!("failed to open data folder: {e:#}");
                 }
             });
             Ok(())
@@ -73,6 +74,8 @@ pub fn run() {
             commands::resolve_conflict,
             google::google_add_account,
             google::google_remove_account,
+            google::google_reauth_account,
+            google::google_account_status,
             google::calendar_list,
             google::calendar_events,
             google::calendar_create_event,
@@ -126,8 +129,6 @@ pub fn run() {
             github::github_configure,
             sync::sync_now,
             sync::sync_status,
-            mcp_http::mcp_remote_configure,
-            mcp_http::mcp_remote_status,
             widget::widget_set_enabled,
             widget::widget_configure,
             widget::widget_save_layout,
@@ -140,6 +141,11 @@ pub fn run() {
             license::license_refresh,
             license::license_deactivate,
             license::license_status,
+            crashlog::diag_pending_crash,
+            crashlog::diag_ack_crash,
+            crashlog::diag_report,
+            crashlog::diag_log_dir,
+            crashlog::diag_log,
             update::update_check,
             update::update_status,
             update::update_install,
@@ -164,6 +170,9 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen { .. } = event {
                 widget::show_main(app);
+            }
+            if let tauri::RunEvent::Exit = event {
+                crashlog::clean_exit();
             }
             let _ = (app, event);
         });
