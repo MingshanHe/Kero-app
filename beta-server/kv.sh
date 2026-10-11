@@ -2,6 +2,10 @@
 # Shared helpers for the beta server scripts (Cloudflare REST API).
 # Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
 set -euo pipefail
+# Pasted secrets sometimes carry spaces or line breaks.
+CLOUDFLARE_API_TOKEN=$(printf '%s' "${CLOUDFLARE_API_TOKEN:-}" | tr -d '[:space:]')
+CLOUDFLARE_ACCOUNT_ID=$(printf '%s' "${CLOUDFLARE_ACCOUNT_ID:-}" | tr -d '[:space:]')
+export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
 CF="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}"
 KV_TITLE="kero-beta-licenses"
 
