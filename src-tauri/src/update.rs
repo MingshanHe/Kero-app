@@ -235,15 +235,26 @@ struct Progress {
 }
 
 async fn download(app: &AppHandle, asset: &Asset, dest: &Path) -> Result<()> {
-    let mut req = http().get(absolute(&asset.url));
-    // Beta builds download from the license server, which wants the key.
-    if let Some((key, device)) = crate::license::beta_download_auth() {
-        req = req.header("X-Kero-Key", key).header("X-Kero-Device", device);
+    // Beta builds download from the license server (which wants the key);
+    // try its other addresses when one can't be reached.
+    let auth = crate::license::beta_download_auth();
+    let mut resp = None;
+    let mut last_err = anyhow::anyhow!("下载更新失败");
+    for url in crate::license::beta_url_candidates(&absolute(&asset.url)) {
+        let mut req = http().get(&url);
+        if let Some((key, device)) = &auth {
+            req = req.header("X-Kero-Key", key.as_str()).header("X-Kero-Device", device.as_str());
+        }
+        match req.send().await {
+            Ok(r) if r.status().is_success() => {
+                resp = Some(r);
+                break;
+            }
+            Ok(r) => last_err = anyhow::anyhow!("下载更新失败（HTTP {}）", r.status()),
+            Err(e) => last_err = anyhow::Error::new(e).context("下载更新失败"),
+        }
     }
-    let resp = req.send().await.context("下载更新失败")?;
-    if !resp.status().is_success() {
-        bail!("下载更新失败（HTTP {}）", resp.status());
-    }
+    let Some(resp) = resp else { return Err(last_err) };
     let total = resp.content_length().unwrap_or(asset.size);
     let mut file = std::fs::File::create(dest)?;
     let mut hasher = Sha256::new();

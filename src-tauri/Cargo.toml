@@ -1,6 +1,6 @@
 [package]
 name = "kero"
-version = "0.8.0"
+version = "0.8.1"
 description = "Kero — research management desktop app"
 authors = ["Mingshan He"]
 edition = "2021"
@@ -25,7 +25,9 @@ chrono = { version = "0.4", features = ["serde"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 walkdir = "2"
 notify-debouncer-mini = "0.4"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+# macos-system-configuration (= system-proxy in newer 0.12) makes requests use the
+# system proxy on macOS and Windows, so a VPN in "system proxy" mode works.
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream", "macos-system-configuration"] }
 futures = "0.3"
 url = "2"
 urlencoding = "2"

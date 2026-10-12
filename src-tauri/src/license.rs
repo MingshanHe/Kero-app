@@ -67,6 +67,37 @@ pub fn beta_mode() -> bool {
     beta_url().is_some()
 }
 
+/// All addresses of the license server: the main one, then optional mirrors
+/// (KERO_BETA_MIRRORS, comma-separated) — e.g. a custom domain that's
+/// reachable where workers.dev is blocked.
+pub fn beta_bases() -> Vec<String> {
+    let Some(main) = beta_url() else { return Vec::new() };
+    let mut out = vec![main.to_string()];
+    if let Some(m) = env_or_none(option_env!("KERO_BETA_MIRRORS")) {
+        for u in m.split(',').map(|x| x.trim().trim_end_matches('/')).filter(|x| x.starts_with("https://")) {
+            if !out.iter().any(|o| o == u) {
+                out.push(u.to_string());
+            }
+        }
+    }
+    out
+}
+
+/// Index into beta_bases() of the address that answered last.
+static BETA_BASE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// A license-server URL rewritten for every known address, the one that
+/// answered last first (used for downloading updates).
+pub fn beta_url_candidates(url: &str) -> Vec<String> {
+    let bases = beta_bases();
+    let Some(base) = bases.iter().find(|b| url.starts_with(b.as_str())) else {
+        return vec![url.to_string()];
+    };
+    let rest = &url[base.len()..];
+    let first = BETA_BASE.load(std::sync::atomic::Ordering::Relaxed).min(bases.len() - 1);
+    (0..bases.len()).map(|k| format!("{}{rest}", bases[(first + k) % bases.len()])).collect()
+}
+
 pub fn licensing_enabled() -> bool {
     store_id().is_some() || beta_mode()
 }
@@ -500,20 +531,68 @@ pub fn beta_download_auth() -> Option<(String, String)> {
     load_secret().map(|s| (s.key, device_id()))
 }
 
+fn beta_http() -> reqwest::Client {
+    reqwest::Client::builder()
+        .user_agent(concat!("Kero/", env!("CARGO_PKG_VERSION")))
+        .connect_timeout(std::time::Duration::from_secs(10))
+        .timeout(std::time::Duration::from_secs(20))
+        .build()
+        .expect("http client")
+}
+
+/// Explain a failed connection in plain words (most often: workers.dev is
+/// blocked on this network, or a VPN is needed).
+fn connect_error(e: &reqwest::Error) -> String {
+    let what = if e.is_timeout() {
+        "连接超时"
+    } else if e.is_connect() {
+        "连接失败"
+    } else {
+        "网络错误"
+    };
+    format!(
+        "无法连接内测许可证服务器（{what}）。如果你在中国大陆，或者所在的公司 / 学校网络屏蔽了 workers.dev，请打开 VPN（系统代理或全局模式）后重试；也可以换一个网络（例如手机热点）。技术信息：{e}"
+    )
+}
+
+/// POST to the license server, trying each address (main + mirrors) and
+/// retrying once when the network is flaky.
 async fn beta_post(path: &str, body: Value) -> Result<Value> {
-    let base = beta_url().ok_or_else(|| anyhow!("not a beta build"))?;
-    let resp = http()
-        .post(format!("{base}/api/{path}"))
-        .json(&body)
-        .send()
-        .await
-        .context("无法连接内测许可证服务器，请检查网络")?;
-    let status = resp.status();
-    let v: Value = resp.json().await.unwrap_or(Value::Null);
-    if v.is_null() {
-        bail!("许可证服务器返回错误（HTTP {status}）");
+    use std::sync::atomic::Ordering;
+    let bases = beta_bases();
+    if bases.is_empty() {
+        bail!("not a beta build");
     }
-    Ok(v)
+    let start = BETA_BASE.load(Ordering::Relaxed).min(bases.len() - 1);
+    let client = beta_http();
+    let mut last_err: Option<String> = None;
+    for round in 0..2 {
+        for k in 0..bases.len() {
+            let i = (start + k) % bases.len();
+            let base = &bases[i];
+            match client.post(format!("{base}/api/{path}")).json(&body).send().await {
+                Ok(resp) => {
+                    let status = resp.status();
+                    let v: Value = resp.json().await.unwrap_or(Value::Null);
+                    if v.is_null() {
+                        // Reached a server, but not a sensible answer: try the next address.
+                        last_err = Some(format!("许可证服务器返回错误（HTTP {status}）"));
+                        continue;
+                    }
+                    BETA_BASE.store(i, Ordering::Relaxed);
+                    return Ok(v);
+                }
+                Err(e) => {
+                    crate::klog!("license server {base} unreachable (round {round}): {e}");
+                    last_err = Some(connect_error(&e));
+                }
+            }
+        }
+        if round == 0 {
+            tauri::async_runtime::spawn_blocking(|| std::thread::sleep(std::time::Duration::from_secs(2))).await.ok();
+        }
+    }
+    bail!("{}", last_err.unwrap_or_else(|| "无法连接内测许可证服务器".into()))
 }
 
 fn beta_body(key: &str) -> Value {

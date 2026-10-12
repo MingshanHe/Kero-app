@@ -107,6 +107,10 @@ export interface Api {
   projectDelete(id: string): Promise<void>;
   projectNotesRead(id: string): Promise<string>;
   assetWrite(dir: string, name: string, base64: string): Promise<string>;
+  /** Copy a file from disk into an asset folder; returns "assets/<file>". */
+  assetImport(dir: string, path: string): Promise<string>;
+  /** Open a file in the data folder with its default app (or show it in Finder / Explorer). */
+  openDataFile(path: string, reveal: boolean): Promise<void>;
   fileReadBase64(path: string): Promise<string>;
   paperBacklinks(id: string): Promise<Backlink[]>;
   dataRead(rel: string): Promise<string>;
@@ -193,7 +197,7 @@ export interface Api {
   onVaultChanged(cb: (paths: string[]) => void): Promise<Unlisten>;
   onVaultReady(cb: () => void): Promise<Unlisten>;
   /** Files dropped onto the window. `over` is true while dragging over it. */
-  onFileDrop(cb: (e: { type: "over" | "drop" | "leave"; paths: string[] }) => void): Promise<Unlisten>;
+  onFileDrop(cb: (e: { type: "over" | "drop" | "leave"; paths: string[]; x?: number; y?: number }) => void): Promise<Unlisten>;
 }
 
 const tauriApi: Api = {
@@ -263,6 +267,8 @@ const tauriApi: Api = {
   projectDelete: (id) => invoke("project_delete", { id }),
   projectNotesRead: (id) => invoke("project_notes_read", { id }),
   assetWrite: (dir, name, base64) => invoke("asset_write", { dir, name, data: base64 }),
+  assetImport: (dir, path) => invoke("asset_import", { dir, path }),
+  openDataFile: (path, reveal) => invoke("open_data_file", { path, reveal }),
   fileReadBase64: (path) => invoke("file_read_base64", { path }),
   paperBacklinks: (id) => invoke("paper_backlinks", { id }),
   dataRead: (rel) => invoke("data_read", { rel }),
@@ -403,8 +409,11 @@ const tauriApi: Api = {
     const { getCurrentWebview } = await import("@tauri-apps/api/webview");
     return getCurrentWebview().onDragDropEvent((e) => {
       const p = e.payload;
-      if (p.type === "enter" || p.type === "over") cb({ type: "over", paths: "paths" in p ? p.paths : [] });
-      else if (p.type === "drop") cb({ type: "drop", paths: p.paths });
+      // Physical pixels → CSS pixels, so the position works with elementFromPoint.
+      const ratio = window.devicePixelRatio || 1;
+      const pos = "position" in p && p.position ? { x: p.position.x / ratio, y: p.position.y / ratio } : {};
+      if (p.type === "enter" || p.type === "over") cb({ type: "over", paths: "paths" in p ? p.paths : [], ...pos });
+      else if (p.type === "drop") cb({ type: "drop", paths: p.paths, ...pos });
       else cb({ type: "leave", paths: [] });
     });
   },

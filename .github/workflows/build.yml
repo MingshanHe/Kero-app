@@ -117,6 +117,8 @@ jobs:
           TEST_BUY: ${{ vars.KERO_TEST_BUY_URL || 'https://keroai.lemonsqueezy.com/checkout/buy/eee49ee6-8177-4e0d-b644-755213b0c7f6' }}
           TAG: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
           BETA_URL: ${{ vars.KERO_BETA_URL || 'https://kero-beta.hemingshan1999.workers.dev' }}
+          # Optional extra license-server addresses (comma-separated), tried when the main one fails.
+          BETA_MIRRORS: ${{ vars.KERO_BETA_MIRRORS }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # Private beta: every build needs a beta license (no trial). Set the
@@ -160,6 +162,7 @@ jobs:
             echo "KERO_LS_PRODUCT_IDS=$ids"
             echo "KERO_BUY_URL=$buy"
             echo "KERO_BETA_URL=$beta"
+            echo "KERO_BETA_MIRRORS=$BETA_MIRRORS"
           } >> "$GITHUB_ENV"
           if [ "$kind" = beta ]; then
             echo "::notice title=License::Beta build ($TAG): license server $beta"

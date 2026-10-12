@@ -646,6 +646,8 @@ function PageEditor({
           placeholder={t("nb.bodyPh")}
           className="nb-editor"
           assetBase={assetBase}
+          attachDir={assetsDir(project.id)}
+          mediaButtons="attach"
           onImageFile={onImageFile}
           onLink={onLink}
           onTrigger={(kind, ctx) => setPicker({ mode: kind, ctx })}

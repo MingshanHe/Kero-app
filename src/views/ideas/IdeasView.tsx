@@ -350,6 +350,8 @@ function IdeaPanel({
           placeholder={t("idea.bodyPh")}
           className="nb-editor compact-toolbar"
           assetBase={assetBase}
+          attachDir={IDEA_ASSETS}
+          mediaButtons="attach"
           onImageFile={(blob, name) => saveImage(IDEA_ASSETS, blob, name).catch((e) => (setError(errorText(e)), null))}
           onLink={onLink}
           onTrigger={(kind, ctx) => kind !== "slash" && setPicker({ mode: kind, ctx })}

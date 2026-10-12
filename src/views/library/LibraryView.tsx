@@ -35,6 +35,7 @@ import { mergeLookup, PaperDetails, STATUS_LABEL } from "./PaperDetails";
 import { Reader } from "./Reader";
 import { AddPapersModal, CollectionMenu, MenuItem, Popover } from "./CollectionMenu";
 import { FeedsPane } from "./FeedsPane";
+import { overDropTarget } from "../../lib/fileDrop";
 import { GraphPane } from "./GraphPane";
 import { loadState, newCount } from "../../lib/feeds";
 
@@ -71,10 +72,12 @@ export function LibraryView({
   jump,
   aiReady,
   onOpenSettings,
+  dataDir,
 }: {
   jump: JumpTarget | null;
   aiReady: boolean;
   onOpenSettings: () => void;
+  dataDir?: string;
 }) {
   const { t, fmt } = useI18n();
   const [papers, setPapers] = useState<PaperMeta[]>([]);
@@ -274,11 +277,13 @@ export function LibraryView({
     let disposed = false;
     api
       .onFileDrop((e) => {
-        if (e.type === "over") setDragOver(true);
+        // Files dropped onto a notes editor go into the note, not the library.
+        const intoEditor = overDropTarget(e.x, e.y);
+        if (e.type === "over") setDragOver(!intoEditor);
         else if (e.type === "leave") setDragOver(false);
         else {
           setDragOver(false);
-          void importPaths(e.paths);
+          if (!intoEditor) void importPaths(e.paths);
         }
       })
       .then((u) => (disposed ? u() : (un = u)));
@@ -550,6 +555,7 @@ export function LibraryView({
           setReaderAt(null);
         }}
         initial={readerAt}
+        dataDir={dataDir}
         aiReady={aiReady}
         onOpenSettings={onOpenSettings}
         onChange={savePaper}

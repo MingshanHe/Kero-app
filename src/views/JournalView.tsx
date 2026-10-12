@@ -11,6 +11,8 @@ import type { AppInfo, CalEvent, ConflictFile, DayDoc, JumpTarget } from "../lib
 import { statusLabel, useVaultDoc } from "../lib/useVaultDoc";
 import { useI18n } from "../i18n";
 import { ReviewPane } from "./ReviewView";
+import { dataPath } from "../lib/attachments";
+import { openKeroHref } from "../lib/notebook";
 
 interface Props {
   info: AppInfo;
@@ -104,12 +106,13 @@ export function JournalView({ info, jump, onOpenSettings }: Props) {
       </aside>
       <section className="journal-main">
         {mode === "review" ? (
-          <ReviewPane anchor={month} aiReady={info.ai.hasKey} />
+          <ReviewPane anchor={month} aiReady={info.ai.hasKey} dataDir={info.dataDir ?? ""} />
         ) : mode === "daily" ? (
-          <DailyPane date={ymd(selected)} onEntriesChanged={refreshMarked} aiReady={info.ai.hasKey} />
+          <DailyPane date={ymd(selected)} onEntriesChanged={refreshMarked} aiReady={info.ai.hasKey} dataDir={info.dataDir ?? ""} />
         ) : (
           <WeeklyPane
             aiReady={info.ai.hasKey}
+            dataDir={info.dataDir ?? ""}
             weekKey={weekKey(selected)}
             anchor={selected}
             onOpenDay={(d) => {
@@ -125,7 +128,7 @@ export function JournalView({ info, jump, onOpenSettings }: Props) {
 
 // ------------------------------------------------------------------ daily
 
-function DailyPane({ date, onEntriesChanged, aiReady }: { date: string; onEntriesChanged: () => void; aiReady: boolean }) {
+function DailyPane({ date, onEntriesChanged, aiReady, dataDir }: { date: string; onEntriesChanged: () => void; aiReady: boolean; dataDir: string }) {
   const { t, fmt, lang } = useI18n();
   const [drafting, setDrafting] = useState(false);
   const [conflicts, setConflicts] = useState<ConflictFile[]>([]);
@@ -232,6 +235,9 @@ function DailyPane({ date, onEntriesChanged, aiReady }: { date: string; onEntrie
           value={vd.doc.content}
           onChange={vd.onChange}
           placeholder={t("journal.placeholder")}
+          assetBase={dataDir ? dataPath(dataDir, `journal/${date.slice(0, 4)}/${date.slice(5, 7)}`) : undefined}
+          attachDir={`journal/${date.slice(0, 4)}/${date.slice(5, 7)}/assets`}
+          onLink={openKeroHref}
         />
       )}
 
@@ -330,11 +336,13 @@ function WeeklyPane({
   anchor,
   onOpenDay,
   aiReady,
+  dataDir,
 }: {
   weekKey: string;
   anchor: Date;
   onOpenDay: (d: Date) => void;
   aiReady: boolean;
+  dataDir: string;
 }) {
   const { t, fmt, lang } = useI18n();
   const [drafting, setDrafting] = useState(false);
@@ -445,6 +453,9 @@ function WeeklyPane({
             value={vd.doc.content}
             onChange={vd.onChange}
             placeholder={t("weekly.placeholder")}
+            assetBase={dataDir ? dataPath(dataDir, `weekly/${key.slice(0, 4)}`) : undefined}
+            attachDir={`weekly/${key.slice(0, 4)}/assets`}
+            onLink={openKeroHref}
           />
         )}
       </div>
@@ -467,6 +478,8 @@ function WeeklyPane({
                   readOnly
                   toolbar={false}
                   className="compact"
+                  assetBase={dataDir ? dataPath(dataDir, `journal/${dd.date.slice(0, 4)}/${dd.date.slice(5, 7)}`) : undefined}
+                  onLink={openKeroHref}
                 />
               )}
             </div>

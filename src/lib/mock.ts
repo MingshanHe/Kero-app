@@ -407,6 +407,8 @@ export const mockApi: Api = {
   assetWrite: async (_dir, name) => delay(`assets/${name}`),
   fileReadBase64: async () => "",
   paperBacklinks: async () => delay([]),
+  assetImport: async (_dir, path) => delay(`assets/${path.split(/[\\/]/).pop() ?? "file"}`),
+  openDataFile: async (path) => void console.info("[open]", path),
   dataRead: async (rel) => delay(dataFiles[rel] ?? ""),
   dataWrite: async (rel, content) => void (dataFiles[rel] = content),
   dataAppend: async (rel, line) => void (dataFiles[rel] = (dataFiles[rel] ?? "") + line + "\n"),

@@ -1,3 +1,17 @@
+## Kero 0.8.1
+
+**中文**
+- **专注计时实时走秒**：修复侧栏、专注面板和「今天」页的倒计时不刷新的问题。
+- **日报 / 周报可以插入图片和媒体**：粘贴截图、从访达 / 资源管理器拖入文件，或点工具栏的图片和 📎 按钮；视频和音频在笔记里直接播放，PDF、PPT 等文件显示成附件，点击用系统程序打开（⌥ / Alt + 点击在文件夹中显示）。文件保存在笔记旁边的 `assets` 文件夹，随数据文件夹同步，单个文件上限 50 MB。阅读笔记、项目笔记本、灵感和研究回顾也支持。
+- **网络**：许可证验证和下载更新会走系统代理（VPN 的「系统代理」模式也能用），连接失败会自动重试，并给出更清楚的提示。
+
+**English**
+- Focus timer now counts down live everywhere.
+- Images, video, audio and file attachments in daily / weekly notes (paste, drag from Finder / Explorer, or the toolbar). Also in reading notes, notebook pages, ideas and reviews. Files are stored next to the note and sync with the data folder (up to 50 MB each).
+- License checks and update downloads use the system proxy, retry on network errors and explain connection problems.
+
+**日本語**：集中タイマーがリアルタイムで更新されるようになりました。日報・週報に画像・動画・音声・ファイルを挿入できます（貼り付け、ドラッグ、ツールバー）。ライセンス確認とアップデートはシステムのプロキシを使い、接続エラー時に再試行します。
+
 ## Kero 0.8.0 — research workbench
 
 **中文**

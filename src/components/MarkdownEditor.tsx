@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -6,7 +6,9 @@ import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
-import { api } from "../lib/api";
+import { api, errorText } from "../lib/api";
+import { assetKind, importBlob, importPath, isLocalHref, linkLabel, resolveLocal, type SavedAsset } from "../lib/attachments";
+import { registerDropTarget } from "../lib/fileDrop";
 import Table from "@tiptap/extension-table";
 import TableRow from "@tiptap/extension-table-row";
 import TableHeader from "@tiptap/extension-table-header";
@@ -18,7 +20,9 @@ import {
   Heading1,
   Heading2,
   Heading3,
+  ImagePlus,
   Italic,
+  Paperclip,
   List,
   ListChecks,
   ListOrdered,
@@ -80,6 +84,14 @@ interface Props {
   onReady?: (editor: Editor) => void;
   /** Extra toolbar buttons. */
   extraToolbar?: ReactNode;
+  /**
+   * Data-folder relative asset folder ("journal/2026/10/assets"). Turns on
+   * inserting images, video, audio and other files (paste, drag from Finder /
+   * Explorer, toolbar). Needs `assetBase` (the folder the note is in).
+   */
+  attachDir?: string;
+  /** Which insert buttons the toolbar shows when attachDir is set (default: image + file). */
+  mediaButtons?: "all" | "attach" | "none";
 }
 
 const ABSOLUTE = /^(https?:|data:|blob:|asset:|tauri:|file:)/i;
@@ -107,7 +119,19 @@ export function MarkdownEditor({
   onTrigger,
   onReady,
   extraToolbar,
+  attachDir,
+  mediaButtons = "all",
 }: Props) {
+  const { t } = useI18n();
+  const attachRef = useRef(attachDir);
+  attachRef.current = readOnly ? undefined : attachDir;
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const id = window.setTimeout(() => setNotice(null), 7000);
+    return () => window.clearTimeout(id);
+  }, [notice]);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const baseRef = useRef(assetBase);
@@ -130,6 +154,56 @@ export function MarkdownEditor({
     }
     return true;
   };
+
+  /** Put a saved file into the document: media as an embed, anything else as a 📎 link. */
+  const insertAsset = (a: SavedAsset, at?: number) => {
+    const ed = editorRef.current;
+    if (!ed) return;
+    let chain = ed.chain().focus();
+    if (at !== undefined) chain = chain.setTextSelection(at);
+    if (a.kind === "file") {
+      chain
+        .insertContent([
+          { type: "text", text: `📎 ${linkLabel(a.name)}`, marks: [{ type: "link", attrs: { href: a.rel } }] },
+          { type: "text", text: " " },
+        ])
+        .run();
+    } else {
+      chain.setImage({ src: a.rel, alt: linkLabel(a.name) }).run();
+    }
+  };
+
+  /** Copy files from disk (dragged in or picked) into the note's asset folder. */
+  const importFiles = async (paths: string[], at?: number) => {
+    const dir = attachRef.current;
+    if (!dir || !paths.length) return;
+    setNotice(t("editor.inserting", { n: paths.length }));
+    const errors: string[] = [];
+    let pos = at;
+    for (const p of paths) {
+      try {
+        insertAsset(await importPath(dir, p), pos);
+        pos = undefined; // the next ones go after the first
+      } catch (e) {
+        errors.push(errorText(e));
+      }
+    }
+    setNotice(errors.length ? errors.join("\n") : null);
+  };
+
+  const importBlobs = async (files: File[]) => {
+    const dir = attachRef.current;
+    if (!dir) return;
+    const errors: string[] = [];
+    for (const f of files) {
+      try {
+        insertAsset(await importBlob(dir, f, f.name));
+      } catch (e) {
+        errors.push(errorText(e));
+      }
+    }
+    if (errors.length) setNotice(errors.join("\n"));
+  };
   // Only report real user edits: loading content (and plugins that normalise
   // it right after) must not count as a change, or every opened day would be
   // saved to disk.
@@ -145,9 +219,37 @@ export function MarkdownEditor({
       TaskItem.configure({ nested: true }),
       Link.configure({ openOnClick: false, autolink: true, protocols: ["kero"] }),
       Image.extend({
-        // Keep the relative path in the document; show it through the asset protocol.
-        renderHTML({ HTMLAttributes }) {
-          return ["img", { ...HTMLAttributes, src: resolveAsset(String(HTMLAttributes.src ?? ""), baseRef.current) }];
+        // The document keeps the relative path ("assets/x.png"); the view shows it through the
+        // asset protocol. Video and audio use the same Markdown (![name](assets/x.mp4)) and play inline.
+        addNodeView() {
+          return ({ node }) => {
+            const src = String(node.attrs.src ?? "");
+            const alt = String(node.attrs.alt ?? "");
+            const kind = assetKind(src);
+            const url = resolveAsset(src, baseRef.current);
+            if (kind === "video" || kind === "audio") {
+              const wrap = document.createElement("div");
+              wrap.className = `md-media ${kind}`;
+              wrap.contentEditable = "false";
+              const media = document.createElement(kind);
+              media.controls = true;
+              media.preload = "metadata";
+              media.src = url;
+              wrap.appendChild(media);
+              if (alt) {
+                const cap = document.createElement("div");
+                cap.className = "md-media-cap";
+                cap.textContent = alt;
+                wrap.appendChild(cap);
+              }
+              return { dom: wrap, stopEvent: (e: Event) => media.contains(e.target as Node), ignoreMutation: () => true };
+            }
+            const img = document.createElement("img");
+            img.src = url;
+            if (alt) img.alt = alt;
+            if (node.attrs.title) img.title = String(node.attrs.title);
+            return { dom: img };
+          };
         },
       }).configure({ inline: false, allowBase64: false }),
       Table.configure({ resizable: false }),
@@ -160,21 +262,42 @@ export function MarkdownEditor({
     editable: !readOnly,
     editorProps: {
       handlePaste: (_view, event) => {
-        const files = Array.from<File>((event as ClipboardEvent).clipboardData?.files ?? []).filter((f) => f.type.startsWith("image/"));
-        if (!files.length || !imageRef.current) return false;
+        const files = Array.from<File>((event as ClipboardEvent).clipboardData?.files ?? []);
+        if (!files.length) return false;
+        const images = files.every((f) => f.type.startsWith("image/"));
+        if (images && imageRef.current) {
+          event.preventDefault();
+          return insertImages(files);
+        }
+        if (!attachRef.current) return false;
         event.preventDefault();
-        return insertImages(files);
+        void importBlobs(files);
+        return true;
       },
       handleDrop: (_view, event) => {
-        const files = Array.from<File>((event as DragEvent).dataTransfer?.files ?? []).filter((f) => f.type.startsWith("image/"));
-        if (!files.length || !imageRef.current) return false;
+        const files = Array.from<File>((event as DragEvent).dataTransfer?.files ?? []);
+        if (!files.length) return false;
+        const images = files.every((f) => f.type.startsWith("image/"));
+        if (images && imageRef.current) {
+          event.preventDefault();
+          return insertImages(files);
+        }
+        if (!attachRef.current) return false;
         event.preventDefault();
-        return insertImages(files);
+        void importBlobs(files);
+        return true;
       },
       handleClick: (_view, _pos, event) => {
         const a = (event.target as HTMLElement | null)?.closest?.("a");
         const href = a?.getAttribute("href") ?? "";
-        if (!href || !linkRef.current) return false;
+        if (!href) return false;
+        // Attachments ("assets/report.pdf"): open with the default app; ⌥/Alt-click shows it in the folder.
+        if (isLocalHref(href) && baseRef.current) {
+          event.preventDefault();
+          api.openDataFile(resolveLocal(baseRef.current, href), event.altKey).catch((e) => setNotice(errorText(e)));
+          return true;
+        }
+        if (!linkRef.current) return false;
         if (href.startsWith("kero://") || event.metaKey || event.ctrlKey) {
           event.preventDefault();
           linkRef.current(href);
@@ -233,10 +356,65 @@ export function MarkdownEditor({
     editor?.setEditable(!readOnly);
   }, [editor, readOnly]);
 
+  // Files dragged in from Finder / Explorer land where the pointer is.
+  const canAttach = !!attachDir && !readOnly && !!assetBase;
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!canAttach || !el || !editor) return;
+    return registerDropTarget(el, (paths, x, y) => {
+      const at = editor.view.posAtCoords({ left: x, top: y })?.pos;
+      void importFiles(paths, at);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canAttach, editor]);
+
+  const pickImages = useCallback(async () => {
+    const paths = await api.pickImages(t("nb.pickImages"));
+    await importFiles(paths);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t]);
+  const pickFiles = useCallback(async () => {
+    const paths = await api.pickFiles(t("editor.pickFiles"));
+    await importFiles(paths);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t]);
+
+  const media =
+    canAttach && mediaButtons !== "none" ? (
+      <>
+        {mediaButtons === "all" && (
+          <button type="button" className="tb-btn" title={t("nb.cmd.image")} onMouseDown={(e) => (e.preventDefault(), void pickImages())}>
+            <ImagePlus size={16} />
+          </button>
+        )}
+        <button type="button" className="tb-btn" title={t("editor.attach")} onMouseDown={(e) => (e.preventDefault(), void pickFiles())}>
+          <Paperclip size={16} />
+        </button>
+      </>
+    ) : null;
+
   return (
-    <div className={`md-editor ${readOnly ? "readonly" : ""} ${className ?? ""}`}>
-      {toolbar && !readOnly && editor && <Toolbar editor={editor} extra={extraToolbar} />}
+    <div ref={wrapRef} className={`md-editor ${readOnly ? "readonly" : ""} ${className ?? ""}`}>
+      {toolbar && !readOnly && editor && (
+        <Toolbar
+          editor={editor}
+          extra={
+            media || extraToolbar ? (
+              <>
+                {media}
+                {extraToolbar}
+              </>
+            ) : undefined
+          }
+        />
+      )}
       <EditorContent editor={editor} className="md-content" />
+      {canAttach && <div className="md-drop-hint">{t("editor.dropHint")}</div>}
+      {notice && (
+        <div className="md-notice pre" onClick={() => setNotice(null)}>
+          {notice}
+        </div>
+      )}
     </div>
   );
 }

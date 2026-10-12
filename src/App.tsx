@@ -99,8 +99,10 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
   useEffect(() => {
     const onOpen = (e: Event) => {
       const href = (e as CustomEvent<string>).detail;
-      const link = typeof href === "string" ? parseKeroLink(href) : null;
+      if (typeof href !== "string") return;
+      const link = parseKeroLink(href);
       if (link) openKero(link);
+      else if (/^(https?:|mailto:)/i.test(href)) void api.openUrl(href).catch(() => {});
     };
     window.addEventListener("kero-open", onOpen);
     return () => window.removeEventListener("kero-open", onOpen);
@@ -268,7 +270,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         {view === "today" && <TodayView info={info} onNavigate={setView} onOpenSettings={openSettings} onGo={go} />}
         {view === "journal" && <JournalView info={info} jump={jump} onOpenSettings={openSettings} />}
         {view === "calendar" && <CalendarView info={info} onInfo={onInfo} onOpenSettings={openSettings} />}
-        {view === "library" && <LibraryView jump={jump} aiReady={info.ai.hasKey} onOpenSettings={openSettings} />}
+        {view === "library" && <LibraryView jump={jump} aiReady={info.ai.hasKey} onOpenSettings={openSettings} dataDir={info.dataDir ?? undefined} />}
         {view === "settings" && (
           <SettingsView info={info} onInfo={onInfo} sync={sync} jump={settingsJump} onUpdate={showUpdate} onFeedback={openFeedback} />
         )}

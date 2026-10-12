@@ -7,6 +7,8 @@ import { cardsDir, toCard } from "../lib/records";
 import type { FocusSession, Idea, NotePage, PaperMeta, Project } from "../lib/types";
 import { useI18n, type TKey } from "../i18n";
 import { MarkdownEditor } from "../components/MarkdownEditor";
+import { dataPath } from "../lib/attachments";
+import { openKeroHref } from "../lib/notebook";
 import { AiDraftModal } from "../components/AiDraftModal";
 
 type Scope = "month" | "year";
@@ -89,7 +91,7 @@ async function collect(from: string, to: string): Promise<Data> {
   };
 }
 
-export function ReviewPane({ anchor, aiReady }: { anchor: Date; aiReady: boolean }) {
+export function ReviewPane({ anchor, aiReady, dataDir }: { anchor: Date; aiReady: boolean; dataDir: string }) {
   const { t, fmt } = useI18n();
   const [scope, setScope] = useState<Scope>("month");
   const [data, setData] = useState<Data | null>(null);
@@ -309,7 +311,15 @@ export function ReviewPane({ anchor, aiReady }: { anchor: Date; aiReady: boolean
               </button>
             </div>
             <p className="muted small">{t("review.summaryHint", { file: `reviews/${key}.md` })}</p>
-            <MarkdownEditor docKey={`${key}:${ver}`} value={review} onChange={setReview} placeholder={t("review.placeholder")} />
+            <MarkdownEditor
+              docKey={`${key}:${ver}`}
+              value={review}
+              onChange={setReview}
+              placeholder={t("review.placeholder")}
+              assetBase={dataDir ? dataPath(dataDir, "reviews") : undefined}
+              attachDir="reviews/assets"
+              onLink={openKeroHref}
+            />
           </section>
         </>
       )}

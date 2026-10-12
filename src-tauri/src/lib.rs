@@ -108,6 +108,8 @@ pub fn run() {
             records::project_notes_read,
             records::project_notes_write,
             workbench::asset_write,
+            workbench::asset_import,
+            workbench::open_data_file,
             workbench::file_read_base64,
             workbench::paper_backlinks,
             workbench::data_read,

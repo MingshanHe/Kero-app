@@ -293,6 +293,12 @@ export const zh08 = {
   "today.noIdeas": "还没有灵感。随时按 ⌘⇧I / Ctrl+Shift+I 记一个。",
   "today.reviewDue": "{month} 快结束了，写一份研究回顾吧。",
   "today.reviewOpen": "开始回顾",
+
+  // ------------------------------------------------ attachments (0.8.1)
+  "editor.attach": "插入附件（图片、视频、音频、PDF 等文件）",
+  "editor.pickFiles": "选择要插入的文件",
+  "editor.inserting": "正在插入 {n} 个文件…",
+  "editor.dropHint": "松开鼠标，把文件插入到这里",
 };
 
 type Keys = Record<keyof typeof zh08, string>;
@@ -583,6 +589,11 @@ export const en08: Keys = {
   "today.noIdeas": "No ideas yet. Press ⌘⇧I / Ctrl+Shift+I anytime to capture one.",
   "today.reviewDue": "{month} is almost over — time for a research review.",
   "today.reviewOpen": "Start review",
+
+  "editor.attach": "Insert a file (image, video, audio, PDF…)",
+  "editor.pickFiles": "Choose files to insert",
+  "editor.inserting": "Inserting {n} file(s)…",
+  "editor.dropHint": "Drop to insert the files here",
 };
 
 export const ja08: Keys = {
@@ -871,4 +882,9 @@ export const ja08: Keys = {
   "today.noIdeas": "アイデアはまだありません。⌘⇧I / Ctrl+Shift+I でいつでも記録できます。",
   "today.reviewDue": "{month}もそろそろ終わりです。研究の振り返りを書きましょう。",
   "today.reviewOpen": "振り返りを始める",
+
+  "editor.attach": "ファイルを挿入（画像・動画・音声・PDF など）",
+  "editor.pickFiles": "挿入するファイルを選択",
+  "editor.inserting": "{n} 個のファイルを挿入中…",
+  "editor.dropHint": "ここにドロップしてファイルを挿入",
 };

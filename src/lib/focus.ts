@@ -171,7 +171,10 @@ function startTicking() {
     if (!state.paused && Date.now() >= state.endsAt) void finishSegment();
     else {
       updateTray();
-      for (const l of listeners) l(state);
+      // A fresh object every second: React skips re-rendering when it gets the same object back,
+      // which left the countdown frozen until something else changed.
+      const snap = { ...state };
+      for (const l of listeners) l(snap);
     }
   }, 1000);
   updateTray();

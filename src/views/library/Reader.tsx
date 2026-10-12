@@ -6,6 +6,8 @@ import { api, errorText } from "../../lib/api";
 import type { Annotations, Collection, Highlight, PaperMeta } from "../../lib/types";
 import { useI18n } from "../../i18n";
 import { MarkdownEditor } from "../../components/MarkdownEditor";
+import { dataPath } from "../../lib/attachments";
+import { openKeroHref } from "../../lib/notebook";
 import { statusLabel, useVaultDoc } from "../../lib/useVaultDoc";
 import { HIGHLIGHT_COLORS, PdfViewer, type ScrollTarget, type ZoomMode } from "./PdfViewer";
 import { PaperDetails } from "./PaperDetails";
@@ -20,6 +22,8 @@ interface Props {
   onOpenSettings: () => void;
   /** Open at a page or highlight (links from notebook pages). */
   initial?: { page?: number; highlight?: string; nonce: number } | null;
+  /** Data folder (for images and attachments in reading notes). */
+  dataDir?: string;
 }
 
 type Tab = "highlights" | "notes" | "info" | "ai";
@@ -29,7 +33,7 @@ function newId() {
   return `h${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export function Reader({ paper, collections, onBack, onChange, onDeleted, aiReady, onOpenSettings, initial }: Props) {
+export function Reader({ paper, collections, onBack, onChange, onDeleted, aiReady, onOpenSettings, initial, dataDir }: Props) {
   const { t } = useI18n();
   const [data, setData] = useState<ArrayBuffer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -289,6 +293,9 @@ export function Reader({ paper, collections, onBack, onChange, onDeleted, aiRead
                   onChange={notes.onChange}
                   placeholder={t("reader.notesPlaceholder")}
                   className="compact"
+                  assetBase={dataDir ? dataPath(dataDir, `library/${paper.id}`) : undefined}
+                  attachDir={`library/${paper.id}/assets`}
+                  onLink={openKeroHref}
                 />
               )}
             </div>

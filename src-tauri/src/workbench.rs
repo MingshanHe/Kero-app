@@ -22,12 +22,49 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 /// Folders the UI may write assets into.
 fn asset_dir(root: &Path, dir: &str) -> Result<PathBuf> {
+    let digits = |s: &str, n: usize| s.len() == n && s.chars().all(|c| c.is_ascii_digit());
     let parts: Vec<&str> = dir.split('/').collect();
     match parts.as_slice() {
         ["projects", pid, "assets"] if crate::vault::is_paper_id(pid) => Ok(root.join("projects").join(pid).join("assets")),
+        ["library", id, "assets"] if crate::vault::is_paper_id(id) => Ok(root.join("library").join(id).join("assets")),
         ["ideas", "assets"] => Ok(root.join("ideas").join("assets")),
+        ["reviews", "assets"] => Ok(root.join("reviews").join("assets")),
+        // Next to the Markdown file: journal/2026/10/2026-10-13.md → journal/2026/10/assets/
+        ["journal", y, m, "assets"] if digits(y, 4) && digits(m, 2) => Ok(root.join("journal").join(y).join(m).join("assets")),
+        ["weekly", y, "assets"] if digits(y, 4) => Ok(root.join("weekly").join(y).join("assets")),
         _ => bail!("不允许的目录：{dir}"),
     }
+}
+
+/// Largest file that can be inserted into a note (GitHub sync skips > 95 MB).
+const MAX_ATTACHMENT: u64 = 50 * 1024 * 1024;
+
+/// A new, unused file name in an asset folder: "<stamp>-<ascii stem>.<ext>".
+/// Non-ASCII names become "file" (the original name is kept in the link text),
+/// so links never need URL-encoding.
+fn new_asset_path(folder: &Path, name: &str, default_ext: &str) -> PathBuf {
+    let (stem, ext) = match name.rsplit_once('.') {
+        Some((s, e)) if !e.is_empty() && e.len() <= 8 && e.chars().all(|c| c.is_ascii_alphanumeric()) => (s, e.to_lowercase()),
+        _ => (name, default_ext.to_string()),
+    };
+    let stem: String = stem
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '-' })
+        .collect();
+    let stem = stem.trim_matches('-');
+    let stem: String = if stem.chars().filter(|c| c.is_ascii_alphanumeric()).count() < 2 {
+        "file".into()
+    } else {
+        stem.chars().take(48).collect()
+    };
+    let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
+    let mut file = folder.join(format!("{stamp}-{stem}.{ext}"));
+    let mut n = 1;
+    while file.exists() {
+        file = folder.join(format!("{stamp}-{stem}-{n}.{ext}"));
+        n += 1;
+    }
+    file
 }
 
 /// Small data files the UI may read / write directly.
@@ -40,19 +77,6 @@ fn data_file(root: &Path, rel: &str) -> Result<PathBuf> {
         bail!("不允许的文件：{rel}");
     }
     Ok(root.join(rel))
-}
-
-fn safe_name(name: &str) -> String {
-    let stem: String = name
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.' { c } else { '-' })
-        .collect();
-    let stem = stem.trim_matches(|c| c == '-' || c == '.').to_string();
-    if stem.is_empty() {
-        "image.png".into()
-    } else {
-        stem.chars().take(60).collect()
-    }
 }
 
 /// Let the web view show files from this folder (images, music).
@@ -73,25 +97,64 @@ pub fn asset_write(state: State<'_, AppState>, dir: String, name: String, data: 
         std::fs::create_dir_all(&folder)?;
         let bytes = base64::engine::general_purpose::STANDARD
             .decode(data.trim())
-            .context("图片数据无效")?;
-        if bytes.len() > 10 * 1024 * 1024 {
-            bail!("图片太大（超过 10 MB）");
+            .context("文件数据无效")?;
+        if bytes.len() as u64 > MAX_ATTACHMENT {
+            bail!("文件太大（超过 50 MB）");
         }
-        let base = safe_name(&name);
-        let (stem, ext) = match base.rsplit_once('.') {
-            Some((s, e)) => (s.to_string(), e.to_lowercase()),
-            None => (base.clone(), "png".into()),
-        };
-        let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
-        let mut file = folder.join(format!("{stamp}-{stem}.{ext}"));
-        let mut n = 1;
-        while file.exists() {
-            file = folder.join(format!("{stamp}-{stem}-{n}.{ext}"));
-            n += 1;
-        }
+        let file = new_asset_path(&folder, &name, "png");
         let mut f = std::fs::File::create(&file)?;
         f.write_all(&bytes)?;
         Ok(format!("assets/{}", file.file_name().unwrap().to_string_lossy()))
+    })()
+    .map_err(to_err)
+}
+
+/// Copy a file from disk (dragged in or picked) into an asset folder;
+/// returns "assets/<file>".
+#[tauri::command(async)]
+pub fn asset_import(state: State<'_, AppState>, dir: String, path: String) -> CmdResult<String> {
+    (|| -> Result<String> {
+        let root = state.require_root()?;
+        let folder = asset_dir(&root, &dir)?;
+        let src = PathBuf::from(&path);
+        let name = src.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "file".into());
+        let meta = std::fs::metadata(&src).with_context(|| format!("找不到文件：{name}"))?;
+        if !meta.is_file() {
+            bail!("只能插入文件，不能插入文件夹：{name}");
+        }
+        if meta.len() > MAX_ATTACHMENT {
+            bail!("「{name}」太大（超过 50 MB）。大文件会让同步变慢，建议放在别处并插入链接。");
+        }
+        std::fs::create_dir_all(&folder)?;
+        let file = new_asset_path(&folder, &name, "bin");
+        std::fs::copy(&src, &file).with_context(|| format!("无法复制「{name}」"))?;
+        Ok(format!("assets/{}", file.file_name().unwrap().to_string_lossy()))
+    })()
+    .map_err(to_err)
+}
+
+/// Open a file inside the data folder with its default app (attachments in
+/// notes), or show it in Finder / Explorer.
+#[tauri::command(async)]
+pub fn open_data_file(app: AppHandle, state: State<'_, AppState>, path: String, reveal: bool) -> CmdResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    (|| -> Result<()> {
+        let root = std::fs::canonicalize(state.require_root()?)?;
+        let p = std::fs::canonicalize(&path).with_context(|| "找不到这个附件（可能还没有同步到这台电脑）".to_string())?;
+        if !p.starts_with(&root) {
+            bail!("只能打开数据文件夹里的文件");
+        }
+        // Windows: canonicalize() gives "\\?\C:\…", which some apps can't open.
+        let p = match p.to_string_lossy().strip_prefix(r"\\?\") {
+            Some(rest) if rest.chars().nth(1) == Some(':') => PathBuf::from(rest),
+            _ => p.clone(),
+        };
+        if reveal {
+            app.opener().reveal_item_in_dir(&p)?;
+        } else {
+            app.opener().open_path(p.to_string_lossy().to_string(), None::<&str>)?;
+        }
+        Ok(())
     })()
     .map_err(to_err)
 }
