@@ -36,6 +36,8 @@ import { pickAndSaveImages, saveImage } from "../../lib/images";
 import type { Card, Experiment, Highlight, Idea, NotePage, PageStatus, PaperMeta, Project } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
 import { MarkdownEditor, type TriggerContext } from "../../components/MarkdownEditor";
+import { LocalGraph } from "../../components/LocalGraph";
+import { Mentions } from "../library/KnowledgeGraph";
 import { InsertPicker, type LinkChoice, type SlashCommand } from "../../components/InsertPicker";
 import { AiDraftModal } from "../../components/AiDraftModal";
 import type { PagesApi } from "./usePages";
@@ -719,6 +721,8 @@ function PageEditor({
             </div>
           )}
         </section>
+        <LocalGraph id={`page:${project.id}/${page.id}`} height={200} />
+        <Mentions id={`page:${project.id}/${page.id}`} compact />
       </footer>
 
       {picker && (

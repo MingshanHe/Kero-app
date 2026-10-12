@@ -11,9 +11,10 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-const SCHEMA_VERSION: &str = "3";
-const SEARCH_KINDS: &str =
-    "('journal', 'weekly', 'paper', 'paper-notes', 'paper-annotations', 'project', 'card', 'submission')";
+const SCHEMA_VERSION: &str = "4";
+const SEARCH_KINDS: &str = "('journal', 'weekly', 'paper', 'paper-notes', 'paper-annotations', 'project', 'card', 'submission', 'page', 'idea', 'review')";
+/// Notes whose plain text can mention something without linking it.
+const MENTION_KINDS: &str = "('journal', 'weekly', 'page', 'idea', 'card', 'review', 'paper-notes')";
 
 pub struct Index {
     conn: Connection,
@@ -46,6 +47,7 @@ impl Index {
             conn.execute_batch(
                 "DROP TABLE IF EXISTS docs;
                  DROP TABLE IF EXISTS docs_fts;
+                 DROP TABLE IF EXISTS links;
                  DELETE FROM meta;",
             )?;
             conn.execute("INSERT INTO meta(k, v) VALUES ('schema', ?1)", params![SCHEMA_VERSION])?;
@@ -56,8 +58,18 @@ impl Index {
                 kind TEXT NOT NULL,
                 key TEXT NOT NULL,
                 mtime INTEGER NOT NULL,
-                size INTEGER NOT NULL
+                size INTEGER NOT NULL,
+                node TEXT NOT NULL DEFAULT '',
+                info TEXT NOT NULL DEFAULT ''
              );
+             CREATE TABLE IF NOT EXISTS links(
+                path TEXT NOT NULL,
+                src TEXT NOT NULL,
+                dst TEXT NOT NULL,
+                kind TEXT NOT NULL
+             );
+             CREATE INDEX IF NOT EXISTS links_path ON links(path);
+             CREATE INDEX IF NOT EXISTS links_dst ON links(dst);
              CREATE VIRTUAL TABLE IF NOT EXISTS docs_fts USING fts5(
                 path UNINDEXED, kind UNINDEXED, key UNINDEXED, title UNINDEXED, body,
                 tokenize = 'trigram'
@@ -68,7 +80,7 @@ impl Index {
             .query_row("SELECT v FROM meta WHERE k = 'root'", [], |r| r.get(0))
             .optional()?;
         if prev.as_deref() != Some(root_s.as_str()) {
-            conn.execute_batch("DELETE FROM docs; DELETE FROM docs_fts;")?;
+            conn.execute_batch("DELETE FROM docs; DELETE FROM docs_fts; DELETE FROM links;")?;
             conn.execute("INSERT OR REPLACE INTO meta(k, v) VALUES ('root', ?1)", params![root_s])?;
         }
         Ok(Self {
@@ -156,6 +168,11 @@ impl Index {
         }
         let raw = std::fs::read_to_string(path).unwrap_or_default();
         let (title, body) = extract_text(&kind, &raw);
+        let graph = crate::kgraph::analyze(&kind, &rel, &raw);
+        let (node, info) = match &graph {
+            Some(g) => (g.node.clone(), g.info.as_ref().map(|v| v.to_string()).unwrap_or_default()),
+            None => (String::new(), String::new()),
+        };
         let tx = self.conn.transaction()?;
         tx.execute("DELETE FROM docs_fts WHERE path = ?1", params![rel])?;
         tx.execute(
@@ -163,9 +180,18 @@ impl Index {
             params![rel, kind.kind_str(), kind.key(), title, body],
         )?;
         tx.execute(
-            "INSERT OR REPLACE INTO docs(path, kind, key, mtime, size) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![rel, kind.kind_str(), kind.key(), mtime, size],
+            "INSERT OR REPLACE INTO docs(path, kind, key, mtime, size, node, info) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![rel, kind.kind_str(), kind.key(), mtime, size, node, info],
         )?;
+        tx.execute("DELETE FROM links WHERE path = ?1", params![rel])?;
+        if let Some(g) = &graph {
+            for (dst, k) in &g.links {
+                tx.execute(
+                    "INSERT INTO links(path, src, dst, kind) VALUES (?1, ?2, ?3, ?4)",
+                    params![rel, g.node, dst, k],
+                )?;
+            }
+        }
         tx.commit()?;
         Ok(true)
     }
@@ -179,9 +205,111 @@ impl Index {
 
     fn remove_rel(&mut self, rel: &str) -> Result<()> {
         self.conn.execute("DELETE FROM docs WHERE path = ?1", params![rel])?;
+        self.conn.execute("DELETE FROM links WHERE path = ?1", params![rel])?;
         self.conn
             .execute("DELETE FROM docs_fts WHERE path = ?1", params![rel])?;
         Ok(())
+    }
+
+    /// The whole knowledge graph: one node per paper / page / idea / journal
+    /// day / …, and the links between them.
+    pub fn graph(&self) -> Result<crate::kgraph::GraphData> {
+        use crate::kgraph::{GraphData, GraphEdge, GraphNode};
+        let mut nodes = Vec::new();
+        let mut ids = HashSet::new();
+        {
+            let mut stmt = self.conn.prepare("SELECT node, info FROM docs WHERE node != '' AND info != ''")?;
+            let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+            for (id, info) in rows.flatten() {
+                if !ids.insert(id.clone()) {
+                    continue;
+                }
+                let kind = id.split(':').next().unwrap_or("").to_string();
+                let info: serde_json::Value = serde_json::from_str(&info).unwrap_or(serde_json::Value::Null);
+                nodes.push(GraphNode { id, kind, info });
+            }
+        }
+        let mut edges = Vec::new();
+        let mut seen = HashSet::new();
+        {
+            let mut stmt = self.conn.prepare("SELECT src, dst, kind FROM links")?;
+            let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?)))?;
+            for (s, t, kind) in rows.flatten() {
+                if s == t || !ids.contains(&s) || !ids.contains(&t) {
+                    continue;
+                }
+                let pair = if s < t { (s.clone(), t.clone()) } else { (t.clone(), s.clone()) };
+                if !seen.insert(pair) {
+                    continue;
+                }
+                edges.push(GraphEdge { s, t, kind });
+            }
+        }
+        Ok(GraphData { nodes, edges })
+    }
+
+    /// (kind, title) of a graph node.
+    pub fn node_title(&self, id: &str) -> Result<Option<(String, String)>> {
+        let info: Option<String> = self
+            .conn
+            .query_row("SELECT info FROM docs WHERE node = ?1 AND info != '' LIMIT 1", params![id], |r| r.get(0))
+            .optional()?;
+        Ok(info.map(|i| {
+            let v: serde_json::Value = serde_json::from_str(&i).unwrap_or(serde_json::Value::Null);
+            let kind = id.split(':').next().unwrap_or("").to_string();
+            (kind, v.get("title").and_then(|t| t.as_str()).unwrap_or("").to_string())
+        }))
+    }
+
+    /// Notes that contain one of `phrases` but don't link to node `id`.
+    pub fn mentions(&self, id: &str, phrases: &[String], limit: usize) -> Result<Vec<crate::kgraph::Mention>> {
+        let linked: HashSet<String> = {
+            let mut stmt = self.conn.prepare("SELECT src FROM links WHERE dst = ?1")?;
+            let rows = stmt.query_map(params![id], |r| r.get::<_, String>(0))?;
+            rows.flatten().collect()
+        };
+        let mut out = Vec::new();
+        let mut seen = HashSet::new();
+        for phrase in phrases {
+            let like = format!("%{}%", phrase.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"));
+            let sql = format!(
+                "SELECT d.path, d.node, d.kind, t.title, t.body FROM docs_fts t JOIN docs d ON d.path = t.path
+                 WHERE t.body LIKE ?1 ESCAPE '\\' AND d.kind IN {MENTION_KINDS}
+                 ORDER BY d.key DESC LIMIT 200"
+            );
+            let mut stmt = self.conn.prepare(&sql)?;
+            let rows = stmt.query_map(params![like], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, String>(3)?,
+                    r.get::<_, String>(4)?,
+                ))
+            })?;
+            for (path, node, kind, title, body) in rows.flatten() {
+                if node == id || linked.contains(&node) || !seen.insert(path.clone()) {
+                    continue;
+                }
+                let title = if kind == "paper-notes" {
+                    self.node_title(&node)?.map(|(_, t)| t).unwrap_or(title)
+                } else {
+                    title
+                };
+                out.push(crate::kgraph::Mention {
+                    path,
+                    node,
+                    kind,
+                    title,
+                    phrase: phrase.clone(),
+                    snippet: make_snippet(&body, phrase),
+                });
+                if out.len() >= limit {
+                    return Ok(out);
+                }
+            }
+        }
+        Ok(out)
     }
 
     pub fn search(&self, query: &str, limit: usize) -> Result<Vec<SearchHit>> {

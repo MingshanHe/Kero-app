@@ -278,3 +278,28 @@ export function tick(g: Graph, alpha: number): number {
 export function nodeRadius(n: GNode): number {
   return n.lib ? 5 + Math.min(9, Math.sqrt(n.weight) * 2.2) : 4 + Math.min(8, n.weight * 1.4);
 }
+
+/** Citations between papers that are both in the library: [citing id, cited id]. */
+export function libraryCitations(papers: PaperMeta[], cache: GraphCache): [string, string][] {
+  const byKey = new Map<string, PaperMeta>();
+  const byTitle = new Map<string, PaperMeta>();
+  for (const p of papers) {
+    for (const k of libraryKeys(p)) byKey.set(k, p);
+    const nt = normTitle(p.title);
+    if (nt.length > 12) byTitle.set(nt, p);
+  }
+  const out: [string, string][] = [];
+  for (const p of papers) {
+    const refs = cache.refs[p.id]?.refs;
+    if (!refs) continue;
+    const seen = new Set<string>();
+    for (const r of refs) {
+      const hit = byKey.get(r.key) ?? byTitle.get(normTitle(r.title));
+      if (hit && hit.id !== p.id && !seen.has(hit.id)) {
+        seen.add(hit.id);
+        out.push([p.id, hit.id]);
+      }
+    }
+  }
+  return out;
+}

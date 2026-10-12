@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BookOpen, ExternalLink, Network, Plus, RefreshCw, Square, X } from "lucide-react";
 import { api, errorText } from "../../lib/api";
 import { buildGraph, fetchRefs, loadGraphCache, needsFetch, nodeRadius, tick, type GNode, type Graph, type GraphCache } from "../../lib/graph";
@@ -10,10 +10,12 @@ export function GraphPane({
   papers,
   onAdded,
   onOpenPaper,
+  switcher,
 }: {
   papers: PaperMeta[];
   onAdded: (p: PaperMeta) => void;
   onOpenPaper: (id: string) => void;
+  switcher?: ReactNode;
 }) {
   const { t } = useI18n();
   const [cache, setCache] = useState<GraphCache | null>(null);
@@ -81,6 +83,7 @@ export function GraphPane({
         <h2>
           <Network size={17} /> {t("graph.title")}
         </h2>
+        {switcher}
         <span className="muted small">{graph ? t("graph.stats", { papers: graph.fetched, nodes: graph.nodes.length, edges: graph.edges.length }) : ""}</span>
         <span className="spacer" />
         <input className="graph-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("graph.search")} />

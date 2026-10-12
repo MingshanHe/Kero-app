@@ -5,6 +5,8 @@ import type {
   BriefData,
   BulkPatch,
   Backlink,
+  KGraph,
+  Mention,
   CrashReport,
   AccountStatus,
   AddAccountInput,
@@ -113,6 +115,11 @@ export interface Api {
   openDataFile(path: string, reveal: boolean): Promise<void>;
   fileReadBase64(path: string): Promise<string>;
   paperBacklinks(id: string): Promise<Backlink[]>;
+  graphData(): Promise<KGraph>;
+  /** Notes that mention a node's title without linking to it. */
+  graphMentions(id: string): Promise<Mention[]>;
+  /** Turn the first plain mention of `phrase` in a note into a link; false when none was found. */
+  graphLinkMention(path: string, phrase: string, href: string): Promise<boolean>;
   dataRead(rel: string): Promise<string>;
   dataWrite(rel: string, content: string): Promise<void>;
   dataAppend(rel: string, line: string): Promise<void>;
@@ -271,6 +278,9 @@ const tauriApi: Api = {
   openDataFile: (path, reveal) => invoke("open_data_file", { path, reveal }),
   fileReadBase64: (path) => invoke("file_read_base64", { path }),
   paperBacklinks: (id) => invoke("paper_backlinks", { id }),
+  graphData: () => invoke("graph_data"),
+  graphMentions: (id) => invoke("graph_mentions", { id }),
+  graphLinkMention: (path, phrase, href) => invoke("graph_link_mention", { path, phrase, href }),
   dataRead: (rel) => invoke("data_read", { rel }),
   dataWrite: (rel, content) => invoke("data_write", { rel, content }),
   dataAppend: (rel, line) => invoke("data_append", { rel, line }),

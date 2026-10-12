@@ -6,6 +6,8 @@ import type { Backlink, Collection, PaperMeta } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
 import { CollectionMenu, Popover } from "./CollectionMenu";
 import { openKeroHref } from "../../lib/notebook";
+import { LocalGraph } from "../../components/LocalGraph";
+import { Mentions } from "./KnowledgeGraph";
 
 export const STATUS_LABEL: Record<string, TKey> = {
   unread: "lib.status.unread",
@@ -301,6 +303,8 @@ export function PaperDetails({ paper, collections, onChange, onOpen, onDeleted, 
 
       <TagEditor tags={draft.tags} onChange={(tags) => commit({ tags })} />
       <PaperBacklinks id={paper.id} />
+      <LocalGraph id={`paper:${paper.id}`} height={180} />
+      <Mentions id={`paper:${paper.id}`} compact />
 
 
       <label className="field">

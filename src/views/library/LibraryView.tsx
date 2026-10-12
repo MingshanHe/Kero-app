@@ -37,6 +37,7 @@ import { AddPapersModal, CollectionMenu, MenuItem, Popover } from "./CollectionM
 import { FeedsPane } from "./FeedsPane";
 import { overDropTarget } from "../../lib/fileDrop";
 import { GraphPane } from "./GraphPane";
+import { KnowledgeGraph } from "./KnowledgeGraph";
 import { loadState, newCount } from "../../lib/feeds";
 
 type Menu =
@@ -103,6 +104,8 @@ export function LibraryView({
   const [readerId, setReaderId] = useState<string | null>(null);
   const [readerAt, setReaderAt] = useState<{ page?: number; highlight?: string; nonce: number } | null>(null);
   const [pane, setPane] = useState<"papers" | "feeds" | "graph">("papers");
+  const [graphMode, setGraphMode] = useState<"knowledge" | "citations">("knowledge");
+  const [graphFocus, setGraphFocus] = useState<string | null>(null);
   const [feedNew, setFeedNew] = useState(0);
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -175,6 +178,10 @@ export function LibraryView({
     } else if (jump?.kind === "feeds" || jump?.kind === "graph") {
       setReaderId(null);
       setPane(jump.kind);
+      if (jump.kind === "graph" && jump.key) {
+        setGraphMode("knowledge");
+        setGraphFocus(jump.key);
+      }
     }
   }, [jump, setSelectedId]);
 
@@ -601,7 +608,7 @@ export function LibraryView({
           </button>
           <button className={`lib-group ${pane === "graph" ? "active" : ""}`} onClick={() => setPane("graph")}>
             <Network size={15} />
-            <span>{t("graph.title")}</span>
+            <span>{t("kg.nav")}</span>
           </button>
         </div>
 
@@ -707,7 +714,20 @@ export function LibraryView({
       )}
       {pane === "graph" && (
         <section className="lib-main">
-          <GraphPane papers={papers} onAdded={addedFromPane} onOpenPaper={openFromPane} />
+          {graphMode === "knowledge" ? (
+            <KnowledgeGraph
+              papers={papers}
+              focus={graphFocus}
+              switcher={<GraphSwitch mode={graphMode} onMode={setGraphMode} />}
+            />
+          ) : (
+            <GraphPane
+              papers={papers}
+              onAdded={addedFromPane}
+              onOpenPaper={openFromPane}
+              switcher={<GraphSwitch mode={graphMode} onMode={setGraphMode} />}
+            />
+          )}
         </section>
       )}
       <section className="lib-main" hidden={pane !== "papers"}>
@@ -1120,6 +1140,20 @@ function AddByIdModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function GraphSwitch({ mode, onMode }: { mode: "knowledge" | "citations"; onMode: (m: "knowledge" | "citations") => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="segmented small-seg">
+      <button className={mode === "knowledge" ? "on" : ""} onClick={() => onMode("knowledge")}>
+        {t("kg.modeKnowledge")}
+      </button>
+      <button className={mode === "citations" ? "on" : ""} onClick={() => onMode("citations")}>
+        {t("kg.modeCitations")}
+      </button>
     </div>
   );
 }

@@ -329,6 +329,56 @@ export interface Backlink {
   title: string;
 }
 
+// ---------------------------------------------------------------- v0.9 knowledge graph
+
+export type KNodeKind = "paper" | "page" | "idea" | "journal" | "weekly" | "project" | "card" | "review" | "submission" | "tag" | "author";
+
+export interface KNodeInfo {
+  title?: string;
+  /** ISO date or date-time. */
+  created?: string;
+  tags?: string[];
+  authors?: string[];
+  collections?: string[];
+  status?: string;
+  /** Project id (pages, cards, projects). */
+  group?: string;
+  /** Page type ("experiment"). */
+  sub?: string;
+  icon?: string;
+  color?: string;
+  year?: number | null;
+  archived?: boolean;
+}
+
+export interface KNode {
+  /** "paper:<id>", "page:<pid>/<pageId>", "journal:2026-10-13", … */
+  id: string;
+  kind: KNodeKind;
+  info: KNodeInfo;
+}
+
+export interface KEdge {
+  s: string;
+  t: string;
+  /** "link" | "parent" | "project" | "paper" | "promoted" | "cites" | "tag" | "author" */
+  kind: string;
+}
+
+export interface KGraph {
+  nodes: KNode[];
+  edges: KEdge[];
+}
+
+export interface Mention {
+  path: string;
+  node: string;
+  kind: string;
+  title: string;
+  phrase: string;
+  snippet: string;
+}
+
 export interface FocusSession {
   start: string;
   minutes: number;

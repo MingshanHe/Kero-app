@@ -90,7 +90,11 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
       else if (link.kind === "card") go("projects", { kind: "card", key: link.key });
       else if (link.kind === "project") go("projects", { kind: "project", key: link.key });
       else if (link.kind === "journal") go("journal", { kind: "journal", key: link.key });
+      else if (link.kind === "weekly") go("journal", { kind: "weekly", key: link.key });
+      else if (link.kind === "review") go("journal", { kind: "review", key: link.key });
       else if (link.kind === "idea") go("ideas", { kind: "idea", key: link.key });
+      else if (link.kind === "submission") go("submissions", { kind: "submission", key: link.key });
+      else if (link.kind === "graph") go("library", { kind: "graph", key: link.key });
     },
     [go],
   );

@@ -8,6 +8,7 @@ mod fsutil;
 mod github;
 mod google;
 mod index;
+mod kgraph;
 mod library;
 mod license;
 mod records;
@@ -107,6 +108,9 @@ pub fn run() {
             records::project_delete,
             records::project_notes_read,
             records::project_notes_write,
+            kgraph::graph_data,
+            kgraph::graph_mentions,
+            kgraph::graph_link_mention,
             workbench::asset_write,
             workbench::asset_import,
             workbench::open_data_file,

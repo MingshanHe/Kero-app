@@ -2,7 +2,7 @@
 // without Tauri). Lets the interface be developed and previewed quickly.
 import { addDays, format, startOfDay } from "date-fns";
 import type { Api } from "./api";
-import type { AppInfo, RepoInfo, SyncStatus, CalEvent, CalendarInfo, MailMessage, PaperMeta, Project, RecordFile, SearchHit, ThreadSummary } from "./types";
+import type { AppInfo, RepoInfo, SyncStatus, CalEvent, CalendarInfo, KEdge, KNode, MailMessage, PaperMeta, Project, RecordFile, SearchHit, ThreadSummary } from "./types";
 import { GMAIL_SCOPE } from "./types";
 import { SAMPLE_PDF_BASE64 } from "./samplePdf";
 
@@ -407,6 +407,37 @@ export const mockApi: Api = {
   assetWrite: async (_dir, name) => delay(`assets/${name}`),
   fileReadBase64: async () => "",
   paperBacklinks: async () => delay([]),
+  graphData: async () => {
+    const nodes: KNode[] = [];
+    const edges: KEdge[] = [];
+    for (const p of papers)
+      nodes.push({ id: `paper:${p.id}`, kind: "paper", info: { title: p.title, created: p.addedAt, tags: p.tags, authors: p.authors, collections: p.collections, status: p.status, year: p.year } });
+    for (const pr of projects) {
+      nodes.push({ id: `project:${pr.id}`, kind: "project", info: { title: pr.name, created: pr.createdAt, group: pr.id, color: pr.color } });
+      for (const pid of pr.papers ?? []) edges.push({ s: `project:${pr.id}`, t: `paper:${pid}`, kind: "paper" });
+    }
+    for (const [date, text] of journal) {
+      nodes.push({ id: `journal:${date}`, kind: "journal", info: { title: date, created: date } });
+      for (const m of text.matchAll(/kero:\/\/paper\/([\w-]+)/g)) edges.push({ s: `journal:${date}`, t: `paper:${m[1]}`, kind: "link" });
+    }
+    for (const [dir, list] of records) {
+      const m = dir.match(/^projects\/([^/]+)\/(cards|pages)$/);
+      if (!m) continue;
+      for (const r of list) {
+        const kind = m[2] === "cards" ? "card" : "page";
+        const id = `${kind}:${m[1]}/${r.id}`;
+        nodes.push({ id, kind, info: { title: String(r.meta.title ?? r.id), created: String(r.meta.createdAt ?? ""), group: m[1] } });
+        edges.push({ s: id, t: `project:${m[1]}`, kind: "project" });
+        for (const pp of (r.meta.papers as string[] | undefined) ?? []) edges.push({ s: id, t: `paper:${pp}`, kind: "paper" });
+      }
+    }
+    // A few links between the sample papers so the preview has some structure.
+    for (let i = 1; i < papers.length; i++) edges.push({ s: `paper:${papers[i].id}`, t: `paper:${papers[i - 1].id}`, kind: "link" });
+    const ids = new Set(nodes.map((n) => n.id));
+    return delay({ nodes, edges: edges.filter((e) => ids.has(e.s) && ids.has(e.t)) });
+  },
+  graphMentions: async () => delay([]),
+  graphLinkMention: async () => delay(false),
   assetImport: async (_dir, path) => delay(`assets/${path.split(/[\\/]/).pop() ?? "file"}`),
   openDataFile: async (path) => void console.info("[open]", path),
   dataRead: async (rel) => delay(dataFiles[rel] ?? ""),

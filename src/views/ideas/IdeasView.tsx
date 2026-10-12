@@ -9,6 +9,7 @@ import type { AppInfo, Idea, IdeaStatus, JumpTarget, NotePage, PaperMeta, Projec
 import { useI18n, type TKey } from "../../i18n";
 import { MarkdownEditor, type TriggerContext } from "../../components/MarkdownEditor";
 import { InsertPicker } from "../../components/InsertPicker";
+import { LocalGraph } from "../../components/LocalGraph";
 import { TagInput } from "../../components/TagInput";
 import { AiDraftModal } from "../../components/AiDraftModal";
 
@@ -431,6 +432,7 @@ function IdeaPanel({
         </button>
       </div>
       {error && <div className="banner error pre">{error}</div>}
+      <LocalGraph id={`idea:${idea.id}`} height={180} />
 
       {picker && (
         <InsertPicker
