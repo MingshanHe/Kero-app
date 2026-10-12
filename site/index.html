@@ -333,6 +333,7 @@ footer .brand { font-size: 16px; }
     <a href="#mail" data-i18n="idx.mail">Mail</a>
     <a href="#projects" data-i18n="idx.projects">Project boards</a>
     <a href="#submissions" data-i18n="idx.submissions">Submissions</a>
+    <a href="#expenses" data-i18n="idx.expenses">Reimbursements</a>
     <a href="#assistant" data-i18n="idx.assistant">AI assistant</a>
     <a href="#overview" data-i18n="idx.overview">Desktop overview</a>
     <a href="#sync" data-i18n="idx.sync">GitHub sync</a>
@@ -417,7 +418,8 @@ footer .brand { font-size: 16px; }
         <li data-i18n="mail.l1">Turn a message into a task on a project board</li>
         <li data-i18n="mail.l2">Let the AI draft a reply in the thread's language and tone</li>
         <li data-i18n="mail.l3">Extract every action item from a long thread</li>
-        <li data-i18n="mail.l4">Gmail search syntax and attachment downloads</li>
+        <li data-i18n="mail.l4">Groups (academic, updates, promotions…) you can collapse or hide</li>
+        <li data-i18n="mail.l5">Desktop notifications for new mail, and an inbox that opens instantly</li>
       </ul>
     </div>
     <div class="window"><div class="bar"><i></i><i></i><i></i><code>Inbox</code></div><img data-shot="mail" src="shots/en/mail.jpg" alt="" width="1440" height="880" loading="lazy"></div>
@@ -456,10 +458,26 @@ footer .brand { font-size: 16px; }
   </div>
 </section>
 
-<section class="feature flip" id="assistant">
+<section class="feature flip" id="expenses">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>08</b><span data-i18n="idx.assistant">AI assistant</span></div>
+      <div class="tag"><b>08</b><span data-i18n="idx.expenses">Reimbursements</span></div>
+      <h2 data-i18n="expenses.h">Know what you're still owed</h2>
+      <p data-i18n="expenses.p">Record the consumables, reagents and fees you pay for. Each purchase carries the documents the office needs and moves from not submitted to submitted, approved and reimbursed — with totals for the fiscal year and money still owed to you.</p>
+      <ul>
+        <li data-i18n="expenses.l1">Receipts and invoices dragged straight onto the checklist</li>
+        <li data-i18n="expenses.l2">Mark a batch as submitted with one claim number, export CSV for the office</li>
+        <li data-i18n="expenses.l3">Turn an order confirmation mail into a record, attachments included</li>
+      </ul>
+    </div>
+    <div class="window"><div class="bar"><i></i><i></i><i></i><code>expenses/</code></div><img data-shot="expenses" src="shots/en/expenses.jpg" alt="" width="1440" height="880" loading="lazy"></div>
+  </div>
+</section>
+
+<section class="feature" id="assistant">
+  <div class="wrap">
+    <div class="text">
+      <div class="tag"><b>09</b><span data-i18n="idx.assistant">AI assistant</span></div>
       <h2 data-i18n="assistant.h">An assistant that knows your notes</h2>
       <p data-i18n-html="assistant.p">Add an OpenAI-compatible API key and press <kbd>⌘J</kbd>. The assistant searches your journal, papers, tasks and submissions, reads your calendar and unread mail if you allow it, and adds tasks or notes when you ask.</p>
       <ul>
@@ -473,10 +491,10 @@ footer .brand { font-size: 16px; }
   </div>
 </section>
 
-<section class="feature" id="overview">
+<section class="feature flip" id="overview">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>09</b><span data-i18n="idx.overview">Desktop overview</span></div>
+      <div class="tag"><b>10</b><span data-i18n="idx.overview">Desktop overview</span></div>
       <h2 data-i18n="overview.h">Your day, on the desktop</h2>
       <p data-i18n="overview.p">Turn on the desktop overview and a translucent board sits on your desktop, under every window: today's events with a countdown, tasks you can tick off, deadlines, a quick-note box that adds to today's report, unread mail and papers in progress.</p>
       <ul>
@@ -490,10 +508,10 @@ footer .brand { font-size: 16px; }
   </div>
 </section>
 
-<section class="feature flip" id="sync">
+<section class="feature" id="sync">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>10</b><span data-i18n="idx.sync">GitHub sync</span></div>
+      <div class="tag"><b>11</b><span data-i18n="idx.sync">GitHub sync</span></div>
       <h2 data-i18n="sync.h">Two computers, one folder, full history</h2>
       <p data-i18n="sync.p">Point Kero at a private GitHub repository and the data folder syncs both ways: automatic backups with a commit for every change, and no cloud drive needed. If both computers change the same file, Kero keeps both copies, and journal conflicts merge right in the app.</p>
       <ul>
@@ -509,7 +527,7 @@ footer .brand { font-size: 16px; }
 <section class="feature local" id="local">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>11</b><span data-i18n="idx.local">Local-first</span></div>
+      <div class="tag"><b>12</b><span data-i18n="idx.local">Local-first</span></div>
       <h2 data-i18n="local.h">Local-first by design</h2>
       <p data-i18n="local.p">Everything Kero knows lives in a folder you choose, as plain Markdown and JSON. Back it up, search it, open it in another editor — it stays readable with or without Kero.</p>
       <ul>
@@ -705,7 +723,8 @@ footer .brand { font-size: 16px; }
   "mail.l1": "把邮件转成项目看板上的任务",
   "mail.l2": "让 AI 按原邮件的语言和语气起草回复",
   "mail.l3": "从长邮件串里提取所有待办事项",
-  "mail.l4": "支持 Gmail 搜索语法和附件下载",
+  "mail.l4": "学术、通知、推广等分组，可折叠或隐藏",
+  "mail.l5": "新邮件桌面通知，打开收件箱不用等",
   "projects.h": "项目与实验看板",
   "projects.p": "每个项目一块看板，列可以自定义。卡片带截止日期、标签、关联文献和 Markdown 笔记——每张卡片都是你文件夹里的一个文件。",
   "projects.l1": "在列之间拖动卡片",
@@ -716,6 +735,12 @@ footer .brand { font-size: 16px; }
   "submissions.l1": "每条审稿意见的回复进度",
   "submissions.l2": "投稿号、合作者、关联文献和项目",
   "submissions.l3": "各版本稿件集中保存",
+  "idx.expenses": "报销管理",
+  "expenses.h": "垫付的钱，一笔都不落下",
+  "expenses.p": "记录自己买的实验耗材、试剂和各种费用。每笔都带着财务需要的材料清单，从未提交、已提交、已审批到已到账一目了然；按财年统计总花费，随时知道还有多少钱没拿回来。",
+  "expenses.l1": "收据、发票直接拖到材料清单上",
+  "expenses.l2": "同一批一起标记为已提交并填写报销单号，导出 CSV 交给财务",
+  "expenses.l3": "订单确认邮件一键转成报销记录，附件自动保存",
   "assistant.h": "懂你笔记的 AI 助理",
   "assistant.p": "填入兼容 OpenAI 的 API Key，按 <kbd>⌘J</kbd>。助理可以搜索你的日报、文献、任务和投稿，在你允许时查看日历和未读邮件，并在你要求时新建任务或写入笔记。",
   "assistant.l1": "根据你实际做过的事起草日报和周报",
@@ -869,7 +894,8 @@ footer .brand { font-size: 16px; }
   "mail.l1": "メールをプロジェクトボードのタスクに",
   "mail.l2": "スレッドの言語と丁寧さに合わせて AI が返信を下書き",
   "mail.l3": "長いスレッドから対応事項をすべて抽出",
-  "mail.l4": "Gmail の検索構文と添付ファイルのダウンロード",
+  "mail.l4": "学術・通知・プロモーションなどのグループを折りたたみ・非表示に",
+  "mail.l5": "新着メールのデスクトップ通知と、すぐ開く受信トレイ",
   "projects.h": "プロジェクトと実験のボード",
   "projects.p": "プロジェクトごとに列を自由に決められるカンバンボード。カードには期限、ラベル、関連論文、Markdown のノートを付けられ、1 枚 1 枚がフォルダ内のファイルです。",
   "projects.l1": "カードを列の間でドラッグ",
@@ -880,6 +906,12 @@ footer .brand { font-size: 16px; }
   "submissions.l1": "査読コメントごとの回答の進み具合",
   "submissions.l2": "投稿番号、共著者、関連論文とプロジェクト",
   "submissions.l3": "原稿の各版を 1 か所に保存",
+  "idx.expenses": "立替精算",
+  "expenses.h": "立て替えたお金を、取りこぼさない",
+  "expenses.p": "自分で購入した消耗品・試薬・各種費用を記録します。購入ごとに事務へ出す書類のチェックリストがあり、未提出・提出済み・承認済み・入金済みの状況がひと目でわかります。年度ごとの支出と、まだ戻っていない立替金もすぐに確認できます。",
+  "expenses.l1": "領収書や請求書をチェックリストにドラッグするだけ",
+  "expenses.l2": "まとめて提出済みにして精算番号を付け、CSV で事務に提出",
+  "expenses.l3": "注文確認メールから記録を作成、添付も自動保存",
   "assistant.h": "あなたのノートを知っているアシスタント",
   "assistant.p": "OpenAI 互換の API キーを入れて <kbd>⌘J</kbd>。アシスタントは日報・文献・タスク・投稿を検索し、許可すればカレンダーと未読メールも読み、頼めばタスクやメモを追加します。",
   "assistant.l1": "実際にやったことから日報・週報を下書き",

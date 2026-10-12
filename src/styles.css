@@ -8263,3 +8263,6 @@ a[href^="kero://"]:hover {
     max-height: 50vh;
   }
 }
+.exp-head select.exp-period {
+  max-width: 240px;
+}
