@@ -9,6 +9,7 @@ import { TodayResearch } from "./TodayResearch";
 import { useI18n } from "../i18n";
 import { MarkdownEditor } from "../components/MarkdownEditor";
 import { STATUS_KEY } from "./submissions/SubmissionsView";
+import { classify, loadGroups } from "../lib/mailGroups";
 
 interface Props {
   info: AppInfo;
@@ -57,7 +58,9 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
     setLoading(true);
     setError(null);
     try {
-      const [d, b] = await Promise.all([api.briefData(today), api.briefRead(today)]);
+      const [d0, b, groups] = await Promise.all([api.briefData(today), api.briefRead(today), loadGroups()]);
+      // Only mail from groups that are shown in full (no promotions, social… unless you show them).
+      const d = { ...d0, unread: d0.unread.filter((m) => (groups.groups.find((g) => g.id === classify(groups, m))?.mode ?? "show") === "show") };
       setData(d);
       setBrief(b);
       return { d, b };

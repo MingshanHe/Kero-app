@@ -382,7 +382,12 @@ const LOCALES: Record<Lang, string> = { zh: "zh-CN", en: "en-US", ja: "ja-JP" };
 
 export function money(amount: number, currency: string, lang: Lang): string {
   try {
-    return new Intl.NumberFormat(LOCALES[lang], { style: "currency", currency, maximumFractionDigits: ["JPY", "KRW", "TWD"].includes(currency) ? 0 : 2 }).format(amount);
+    return new Intl.NumberFormat(LOCALES[lang], {
+      style: "currency",
+      currency,
+      currencyDisplay: "narrowSymbol",
+      maximumFractionDigits: ["JPY", "KRW", "TWD"].includes(currency) ? 0 : 2,
+    }).format(amount);
   } catch {
     return `${currency} ${amount.toLocaleString()}`;
   }

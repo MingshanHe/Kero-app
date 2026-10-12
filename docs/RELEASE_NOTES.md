@@ -8,6 +8,7 @@
 - **批量处理**：勾选几笔一起标记为已提交并填写报销单号，或导出 CSV（Excel 可直接打开）给财务。
 - **从邮件创建**：在订单确认邮件里点 🧾，自动填好物品、店铺、日期和金额，邮件里的 PDF / 图片附件直接保存为报销材料。
 - 「今天」页提示待报销金额和被退回的记录；项目概览显示项目的支出和待报销。
+- 「今天」页的未读邮件只列出完整显示的邮件分组（折叠或隐藏的推广、社交等不再出现），AI 晨报也一样。
 
 **English**
 - **Reimbursements** (new in the sidebar): track lab purchases — amount, who paid (you or the lab), project, budget, optional line items.
@@ -16,6 +17,7 @@
 - **Totals**: owed to you (not submitted / in process), total spent, paid by you, reimbursed, self-paid and lab-paid for the month, fiscal year or all time, a progress bar, and breakdowns by category, project and budget.
 - Bulk status and claim numbers, CSV export for the accounting office, and 🧾 in Mail turns an order confirmation into a record with its attachments.
 - Today shows what is still owed; the project overview shows the project's spending.
+- Today's unread mail (and the AI brief) only lists mail groups that are shown in full.
 
 **日本語**：立替精算を追加しました。購入した消耗品などの金額・支払い（立替／公費）・プロジェクト・予算・明細、必要書類のチェックリストと添付（ドラッグで追加）、提出〜入金までの進行状況、未精算額・支出合計・入金済み・自己負担の集計（年度は 4 月始まり）、まとめて提出済みにする、CSV 書き出し、メールの注文確認から作成。
 
