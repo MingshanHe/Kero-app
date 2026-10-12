@@ -35,7 +35,7 @@ import { countRemoteImages, MailHtml } from "./MailHtml";
 import { ComposeModal } from "./ComposeModal";
 import { ToTaskModal } from "./ToTaskModal";
 import { cachedList, cachedThread, dropCached, initMailCache, keepAccounts, listKey, patchCached, prefetchThreads, storeList, storeThread } from "../../lib/mailCache";
-import { assignedKey, classify, domainOf, senderKey, useMailGroups, type GroupMode, type MailGroup, type MailGroupsConfig } from "../../lib/mailGroups";
+import { assignedKey, classify, domainOf, isPublicDomain, senderKey, useMailGroups, type GroupMode, type MailGroup, type MailGroupsConfig } from "../../lib/mailGroups";
 import { groupLabel, MailGroupsModal } from "./MailGroupsModal";
 
 type Folder = "INBOX" | "UNREAD" | "STARRED" | "SENT" | "ALL";
@@ -729,7 +729,7 @@ function MoveToGroup({
               {x.id === current && <Check size={13} />}
             </button>
           ))}
-          {domain && (
+          {domain && !isPublicDomain(domain) && (
             <label className="check small move-grp-domain">
               <input type="checkbox" checked={whole} onChange={(e) => setWhole(e.target.checked)} /> {t("mailgrp.wholeDomain", { domain: `@${domain}` })}
             </label>

@@ -97,6 +97,15 @@ type Facts = Pick<ThreadSummary, "from" | "fromEmail" | "subject" | "labels"> & 
 
 export const domainOf = (email: string) => email.trim().toLowerCase().split("@")[1] ?? "";
 
+/** Free mail providers: putting the whole domain in a group makes no sense. */
+const PUBLIC_DOMAINS = new Set([
+  "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "msn.com", "yahoo.com", "yahoo.co.jp",
+  "icloud.com", "me.com", "mac.com", "aol.com", "proton.me", "protonmail.com", "gmx.com", "gmx.de", "mail.com",
+  "qq.com", "foxmail.com", "163.com", "126.com", "yeah.net", "sina.com", "sohu.com", "aliyun.com",
+  "naver.com", "docomo.ne.jp", "ezweb.ne.jp", "softbank.ne.jp", "i.softbank.jp", "nifty.com", "ybb.ne.jp",
+]);
+export const isPublicDomain = (domain: string) => PUBLIC_DOMAINS.has(domain.trim().toLowerCase());
+
 function matches(r: MailRule, m: Facts, domain: string): boolean {
   if (r.field === "bulk") return !!m.bulk;
   const v = r.value.trim().toLowerCase();

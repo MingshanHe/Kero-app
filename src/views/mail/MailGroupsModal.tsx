@@ -273,52 +273,60 @@ export function MailGroupsModal({ cfg, info, onInfo, onSave, onClose }: Props) {
 
 function RulesEditor({ group, onChange }: { group: MailGroup; onChange: (rules: MailRule[]) => void }) {
   const { t } = useI18n();
+  const [q, setQ] = useState("");
   const rules = group.rules;
   const set = (i: number, r: Partial<MailRule>) => onChange(rules.map((x, j) => (j === i ? { ...x, ...r } : x)));
+  const needle = q.trim().toLowerCase();
+  const shown = rules.map((r, i) => ({ r, i })).filter(({ r }) => !needle || r.value.toLowerCase().includes(needle));
   return (
     <div className="mg-rules">
+      <div className="mg-rules-head">
+        <button className="btn tiny ghost" onClick={() => onChange([{ field: "from", value: "" }, ...rules])}>
+          <Plus size={12} /> {t("mailgrp.addRule")}
+        </button>
+        {rules.length > 8 && <input className="mg-rule-filter" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("mailgrp.filterRules")} />}
+      </div>
       {group.id === "primary" && rules.length === 0 && <p className="muted small">{t("mailgrp.primaryHint")}</p>}
-      {rules.map((r, i) => (
-        <div key={i} className="mg-rule">
-          <select
-            value={r.field}
-            onChange={(e) => {
-              const field = e.target.value as MailRule["field"];
-              set(i, { field, value: field === "category" ? "promotions" : field === "bulk" ? "" : r.value });
-            }}
-          >
-            {RULE_FIELDS.map((f) => (
-              <option key={f} value={f}>
-                {t(`mailgrp.field.${f}` as TKey)}
-              </option>
-            ))}
-          </select>
-          {r.field === "category" ? (
-            <select className="grow" value={r.value} onChange={(e) => set(i, { value: e.target.value })}>
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {t(`mailgrp.cat.${c}` as TKey)}
+      <div className="mg-rule-list">
+        {shown.map(({ r, i }) => (
+          <div key={i} className="mg-rule">
+            <select
+              value={r.field}
+              onChange={(e) => {
+                const field = e.target.value as MailRule["field"];
+                set(i, { field, value: field === "category" ? "promotions" : field === "bulk" ? "" : r.value });
+              }}
+            >
+              {RULE_FIELDS.map((f) => (
+                <option key={f} value={f}>
+                  {t(`mailgrp.field.${f}` as TKey)}
                 </option>
               ))}
             </select>
-          ) : r.field === "bulk" ? (
-            <span className="grow muted small">{t("mailgrp.bulkHint")}</span>
-          ) : (
-            <input
-              className="grow"
-              value={r.value}
-              placeholder={t(`mailgrp.ph.${r.field}` as TKey)}
-              onChange={(e) => set(i, { value: e.target.value })}
-            />
-          )}
-          <button className="icon-btn" onClick={() => onChange(rules.filter((_, j) => j !== i))}>
-            <X size={13} />
-          </button>
-        </div>
-      ))}
-      <button className="btn tiny ghost" onClick={() => onChange([...rules, { field: "from", value: "" }])}>
-        <Plus size={12} /> {t("mailgrp.addRule")}
-      </button>
+            {r.field === "category" ? (
+              <select className="grow" value={r.value} onChange={(e) => set(i, { value: e.target.value })}>
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {t(`mailgrp.cat.${c}` as TKey)}
+                  </option>
+                ))}
+              </select>
+            ) : r.field === "bulk" ? (
+              <span className="grow muted small">{t("mailgrp.bulkHint")}</span>
+            ) : (
+              <input
+                className="grow"
+                value={r.value}
+                placeholder={t(`mailgrp.ph.${r.field}` as TKey)}
+                onChange={(e) => set(i, { value: e.target.value })}
+              />
+            )}
+            <button className="icon-btn" onClick={() => onChange(rules.filter((_, j) => j !== i))}>
+              <X size={13} />
+            </button>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
