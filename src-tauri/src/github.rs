@@ -432,3 +432,50 @@ pub async fn github_configure(app: AppHandle, state: State<'_, AppState>, input:
     .await
     .map_err(to_err)
 }
+
+// ---------------------------------------------------------------- project repositories
+
+/// Read-only GitHub API for a project's code repository: the repo itself and
+/// its commits, issues, pull requests, releases, branches and README.
+/// Uses the GitHub account from Settings → Sync when there is one (private
+/// repositories), otherwise asks anonymously (public repositories only).
+#[tauri::command]
+pub async fn github_get(path: String) -> CmdResult<Value> {
+    async {
+        let (route, query) = path.split_once('?').unwrap_or((path.as_str(), ""));
+        let parts: Vec<&str> = route.trim_matches('/').split('/').collect();
+        let name_ok = |s: &str| !s.is_empty() && s.len() <= 100 && s.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)) && s != "." && s != "..";
+        let ok = match parts.as_slice() {
+            ["repos", o, r] => name_ok(o) && name_ok(r),
+            ["repos", o, r, "commits" | "issues" | "pulls" | "releases" | "readme" | "branches" | "languages"] => name_ok(o) && name_ok(r),
+            ["repos", o, r, "commits", sha] => name_ok(o) && name_ok(r) && sha.chars().all(|c| c.is_ascii_hexdigit()) && sha.len() <= 40,
+            _ => false,
+        };
+        let query_ok = query.chars().all(|c| c.is_ascii_alphanumeric() || "=&_-.,:".contains(c));
+        if !ok || !query_ok {
+            bail!("不支持的 GitHub 请求：{path}");
+        }
+        let url = format!("{API}/{}{}", parts.join("/"), if query.is_empty() { String::new() } else { format!("?{query}") });
+        let resp = match token() {
+            Ok(t) => request(reqwest::Method::GET, &url, &t).send().await?,
+            Err(_) => http()
+                .get(&url)
+                .header("Accept", "application/vnd.github+json")
+                .header("X-GitHub-Api-Version", "2022-11-28")
+                .send()
+                .await?,
+        };
+        if resp.status().as_u16() == 404 {
+            bail!("找不到这个仓库（如果是私有仓库，请先在「设置 → 同步」中连接 GitHub）");
+        }
+        Ok::<Value, anyhow::Error>(check(resp).await?.json().await?)
+    }
+    .await
+    .map_err(to_err)
+}
+
+/// Whether a GitHub account is connected (private repositories available).
+#[tauri::command]
+pub fn github_connected() -> bool {
+    token().is_ok()
+}

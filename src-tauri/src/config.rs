@@ -35,6 +35,23 @@ pub struct Config {
     pub widget: WidgetConfig,
     pub license: LicenseConfig,
     pub update: UpdateConfig,
+    pub mail: MailConfig,
+}
+
+/// New-mail check in the background (per machine).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MailConfig {
+    /// Desktop notifications for new mail.
+    pub notify: bool,
+    /// Minutes between checks.
+    pub interval_min: u32,
+}
+
+impl Default for MailConfig {
+    fn default() -> Self {
+        Self { notify: true, interval_min: 3 }
+    }
 }
 
 /// Free in-app updates.

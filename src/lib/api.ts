@@ -28,6 +28,8 @@ import type {
   MailListInput,
   MailListOutput,
   MailMessage,
+  MailNewEvent,
+  MailPrefs,
   NewEvent,
   PaperMeta,
   Project,
@@ -154,6 +156,9 @@ export interface Api {
   githubSetToken(token: string): Promise<AppInfo>;
   githubDisconnect(): Promise<AppInfo>;
   githubRepos(): Promise<RepoInfo[]>;
+  /** Read-only GitHub API for project repositories (path like "/repos/owner/name/commits?per_page=30"). */
+  githubGet(path: string): Promise<unknown>;
+  githubConnected(): Promise<boolean>;
   githubCreateRepo(name: string): Promise<RepoInfo>;
   githubConfigure(input: { repo: string; autoSync: boolean; intervalMin: number; syncPdfs: boolean; deviceName: string }): Promise<AppInfo>;
   widgetSetEnabled(enabled: boolean): Promise<AppInfo>;
@@ -178,6 +183,10 @@ export interface Api {
   updateStatus(): Promise<UpdateStatus>;
   updateInstall(): Promise<void>;
   updatePrefs(input: { autoCheck: boolean; skipVersion?: string }): Promise<AppInfo>;
+  mailSetPrefs(prefs: MailPrefs): Promise<AppInfo>;
+  /** The mail view is open (no notifications while you're reading mail). */
+  mailViewActive(active: boolean): Promise<void>;
+  onMailNew(cb: (e: MailNewEvent) => void): Promise<Unlisten>;
   onUpdateAvailable(cb: (l: LatestRelease) => void): Promise<Unlisten>;
   onUpdateProgress(cb: (p: UpdateProgress) => void): Promise<Unlisten>;
   feedbackDiagnostics(): Promise<string>;
@@ -319,6 +328,8 @@ const tauriApi: Api = {
   githubSetToken: (token) => invoke("github_set_token", { token }),
   githubDisconnect: () => invoke("github_disconnect"),
   githubRepos: () => invoke("github_repos"),
+  githubGet: (path) => invoke("github_get", { path }),
+  githubConnected: () => invoke("github_connected"),
   githubCreateRepo: (name) => invoke("github_create_repo", { name }),
   githubConfigure: (input) => invoke("github_configure", { input }),
   widgetSetEnabled: (enabled) => invoke("widget_set_enabled", { enabled }),
@@ -360,6 +371,9 @@ const tauriApi: Api = {
   updateStatus: () => invoke("update_status"),
   updateInstall: () => invoke("update_install"),
   updatePrefs: (input) => invoke("update_prefs", { input }),
+  mailSetPrefs: (prefs) => invoke("mail_set_prefs", { prefs }),
+  mailViewActive: (active) => invoke("mail_view_active", { active }),
+  onMailNew: (cb) => listen<MailNewEvent>("mail-new", (e) => cb(e.payload)),
   onUpdateAvailable: (cb) => listen<LatestRelease>("update-available", (e) => cb(e.payload)),
   onUpdateProgress: (cb) => listen<UpdateProgress>("update-progress", (e) => cb(e.payload)),
   feedbackDiagnostics: () => invoke("feedback_diagnostics"),

@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { checkIfDue, loadState, type FeedItem } from "../lib/feeds";
 import { minutesByDay, onSession, sessionsBetween, startFocus, useFocus, mmss, remainingMs } from "../lib/focus";
 import { fromIdea, IDEAS_DIR, REVIEWS_DIR, toIdea } from "../lib/notebook";
+import { anniversaries, useMarks } from "../lib/marks";
 import type { Idea, JumpTarget, ViewId } from "../lib/types";
 import { useI18n } from "../i18n";
 
@@ -75,9 +76,25 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
   };
 
   const running = focus.phase !== "idle";
+  const { marks } = useMarks();
+  const annis = useMemo(() => anniversaries(marks, new Date(), 7), [marks]);
 
   return (
     <>
+      {annis.length > 0 && (
+        <div className="anniversaries">
+          {annis.map((a) => (
+            <button key={`${a.date}-${a.inDays}`} className={`anniversary ${a.inDays === 0 ? "today" : ""}`} onClick={() => go("journal", { kind: "journal", key: a.date })}>
+              <span className="anni-emoji">{a.mark.emoji}</span>
+              <span className="grow">
+                <b>{a.inDays === 0 ? t("mark.todayYears", { n: a.years }) : t("mark.inDays", { d: a.inDays, n: a.years })}</b>
+                {a.mark.label ? ` · ${a.mark.label}` : ""}
+              </span>
+              <span className="muted small">{a.date}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {reviewDue && (
         <div className="banner info review-due">
           <CalendarRange size={15} />

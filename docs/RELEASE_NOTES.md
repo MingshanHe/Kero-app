@@ -1,3 +1,23 @@
+## Kero 0.10.0
+
+**中文**
+- **项目连接 GitHub 仓库**：项目里新增「代码」标签页，填写仓库地址或从自己的仓库里选一个，就能看到最近的提交（附 4 周活跃度）、Issue、PR、发布版本和 README；项目概览里有代码卡片，实验记录的「代码版本」可以直接从最近的提交里选，并在 GitHub 上打开。公开仓库直接可用，私有仓库沿用「设置 → 同步」里连接的 GitHub 账号。Kero 只读取，不会改动仓库。
+- **日历纪念日 emoji**：在日报里点日期旁的按钮，给重要的日子加一个 emoji 和说明（论文被接收、生日……），日历上直接显示；可以设为每年提醒，「今天」页会提前 7 天提示周年纪念。保存在数据文件夹（`journal/marks.json`），随同步。
+- **邮件不用每次重新加载**：进入邮件立刻显示上次的列表，后台再更新；最近读过的邮件和收件箱前几封会提前缓存，点开就能看。缓存只保存在这台电脑上。
+- **新邮件桌面通知**：Kero 运行时（包括关掉窗口留在托盘 / 菜单栏时）每 3 分钟检查一次新邮件并发送桌面通知，侧栏「邮件」显示新邮件数。只通知开启了 🔔 的分组，正在看邮件时不打扰；可以在「设置 → 账号」或邮件里的「分组与通知」中关闭或调整间隔。
+- **邮件分组**：收件箱按「主要 / 学术 / 通知 / 论坛 / 社交 / 推广」分组显示，每个分组可以设为显示、折叠（只显示一行摘要）或隐藏。学术邮件按大学域名、出版社和投稿系统、Google Scholar 和关键词自动识别；可以新建分组、设置规则（发件人、域名、主题、收件人、邮件列表、Gmail 分类、群发邮件），也可以在邮件右上角一键「归入分组」（某个地址或整个域名）。分组设置保存在数据文件夹，多台电脑共用。
+- 账号登录已取消，仍然是一个许可证对应一台电脑。
+
+**English**
+- **Projects ↔ GitHub**: a Code tab with recent commits (4-week activity), issues, pull requests, releases and the README; a code card on the project overview; pick an experiment's code version from recent commits. Public repositories work right away; private ones use the GitHub account connected for sync. Read-only.
+- **Emoji for special days** in the journal calendar, with yearly anniversary reminders on Today.
+- **Mail opens instantly**: cached lists and recently read messages, refreshed in the background (the cache stays on this computer).
+- **New-mail notifications** while Kero runs (also from the tray / menu bar) and a badge on Mail; only groups with 🔔 on, and quiet while you're reading mail.
+- **Mail groups**: Primary / Academic / Updates / Forums / Social / Promotions, each shown, collapsed or hidden; academic mail recognized by university domains, publishers, submission systems and keywords; your own groups and rules; "Move to group" for one sender or a whole domain. Groups sync with the data folder.
+- Kero accounts were removed: still one beta license per computer.
+
+**日本語**：プロジェクトと GitHub リポジトリの連携（コミット、Issue、PR、リリース、README）、日報カレンダーの記念日絵文字と毎年のリマインド、メールのキャッシュ（すぐに開く）、新着メールのデスクトップ通知、メールのグループ分け（メイン／学術／通知／フォーラム／ソーシャル／プロモーション。表示・折りたたみ・非表示、独自のルール、差出人の振り分け）を追加しました。アカウント機能は廃止し、引き続き 1 ライセンス 1 台です。
+
 ## Kero 0.9.0
 
 **中文**

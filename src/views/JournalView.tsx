@@ -12,6 +12,8 @@ import { statusLabel, useVaultDoc } from "../lib/useVaultDoc";
 import { useI18n } from "../i18n";
 import { ReviewPane } from "./ReviewView";
 import { dataPath } from "../lib/attachments";
+import { useMarks, type DayMark } from "../lib/marks";
+import { DayMarkButton } from "../components/DayMarkButton";
 import { openKeroHref } from "../lib/notebook";
 
 interface Props {
@@ -26,6 +28,7 @@ export function JournalView({ info, jump, onOpenSettings }: Props) {
   const [selected, setSelected] = useState(() => startOfDay(new Date()));
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [marked, setMarked] = useState<Set<string>>(new Set());
+  const { marks, setMark } = useMarks();
 
   const refreshMarked = useCallback(() => {
     api
@@ -90,6 +93,7 @@ export function JournalView({ info, jump, onOpenSettings }: Props) {
           onSelect={select}
           onMonthChange={setMonth}
           highlightWeek={mode === "weekly"}
+          marks={marks}
         />
         <div className="side-actions">
           <button className="btn subtle" onClick={() => select(new Date())}>
@@ -108,7 +112,14 @@ export function JournalView({ info, jump, onOpenSettings }: Props) {
         {mode === "review" ? (
           <ReviewPane anchor={month} aiReady={info.ai.hasKey} dataDir={info.dataDir ?? ""} />
         ) : mode === "daily" ? (
-          <DailyPane date={ymd(selected)} onEntriesChanged={refreshMarked} aiReady={info.ai.hasKey} dataDir={info.dataDir ?? ""} />
+          <DailyPane
+            date={ymd(selected)}
+            onEntriesChanged={refreshMarked}
+            aiReady={info.ai.hasKey}
+            dataDir={info.dataDir ?? ""}
+            mark={marks[ymd(selected)]}
+            onMark={(m) => void setMark(ymd(selected), m)}
+          />
         ) : (
           <WeeklyPane
             aiReady={info.ai.hasKey}
@@ -128,7 +139,21 @@ export function JournalView({ info, jump, onOpenSettings }: Props) {
 
 // ------------------------------------------------------------------ daily
 
-function DailyPane({ date, onEntriesChanged, aiReady, dataDir }: { date: string; onEntriesChanged: () => void; aiReady: boolean; dataDir: string }) {
+function DailyPane({
+  date,
+  onEntriesChanged,
+  aiReady,
+  dataDir,
+  mark,
+  onMark,
+}: {
+  date: string;
+  onEntriesChanged: () => void;
+  aiReady: boolean;
+  dataDir: string;
+  mark?: DayMark;
+  onMark: (m: DayMark | null) => void;
+}) {
   const { t, fmt, lang } = useI18n();
   const [drafting, setDrafting] = useState(false);
   const [conflicts, setConflicts] = useState<ConflictFile[]>([]);
@@ -164,7 +189,10 @@ function DailyPane({ date, onEntriesChanged, aiReady, dataDir }: { date: string;
     <div className="doc-pane">
       <header className="doc-head" data-tauri-drag-region>
         <div>
-          <h1>{fmt.longDate(fromYmd(date))}</h1>
+          <div className="doc-title-row">
+            <h1>{fmt.longDate(fromYmd(date))}</h1>
+            <DayMarkButton mark={mark} onChange={onMark} />
+          </div>
           <span className={`save-status ${vd.status}`}>{statusLabel(vd.status, vd.doc?.exists ?? false, t)}</span>
           {vd.error && <span className="save-error">{vd.error}</span>}
         </div>

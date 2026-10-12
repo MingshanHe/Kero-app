@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { BookOpen, CalendarClock, ExternalLink, FlaskConical, History, Lightbulb, Link2, Loader2, NotebookText, Target, Trash2 } from "lucide-react";
+import { BookOpen, CalendarClock, Code2, ExternalLink, FlaskConical, Github, History, Lightbulb, Link2, Loader2, NotebookText, Target, Trash2 } from "lucide-react";
+import { commits as repoCommits, repoMeta, type Commit, type RepoMeta } from "../../lib/repo";
 import { api } from "../../lib/api";
 import { daysUntil } from "../../lib/records";
 import type { Card, NotePage, PaperMeta, Project, SearchHit } from "../../lib/types";
@@ -7,7 +8,7 @@ import { useI18n, type TKey } from "../../i18n";
 import { TagInput } from "../../components/TagInput";
 import { PaperPicker } from "../../components/PaperPicker";
 
-export type ProjectTab = "overview" | "notebook" | "board" | "experiments" | "papers";
+export type ProjectTab = "overview" | "notebook" | "board" | "experiments" | "papers" | "code";
 
 const TABS: { id: ProjectTab; label: TKey; icon: typeof Target }[] = [
   { id: "overview", label: "proj.tab.overview", icon: Target },
@@ -15,6 +16,7 @@ const TABS: { id: ProjectTab; label: TKey; icon: typeof Target }[] = [
   { id: "board", label: "proj.tab.board", icon: CalendarClock },
   { id: "experiments", label: "proj.tab.experiments", icon: FlaskConical },
   { id: "papers", label: "proj.tab.papers", icon: BookOpen },
+  { id: "code", label: "proj.tab.code", icon: Code2 },
 ];
 
 /** All papers the project uses: linked to the project, or to one of its cards. */
@@ -194,6 +196,7 @@ export function ProjectOverview({
             </ul>
           )}
         </section>
+        <RepoCard project={project} onTab={onTab} />
       </div>
 
       <section className="card">
@@ -347,5 +350,57 @@ export function ProjectPapers({
         )}
       </section>
     </div>
+  );
+}
+
+/** Overview card: the project's code repository (or a button to connect one). */
+function RepoCard({ project, onTab }: { project: Project; onTab: (t: ProjectTab) => void }) {
+  const { t } = useI18n();
+  const [meta, setMeta] = useState<RepoMeta | null>(null);
+  const [last, setLast] = useState<Commit | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    if (!project.repo) return;
+    let alive = true;
+    setError(false);
+    Promise.all([repoMeta(project.repo), repoCommits(project.repo, false, 5)])
+      .then(([m, c]) => {
+        if (!alive) return;
+        setMeta(m);
+        setLast(c[0] ?? null);
+      })
+      .catch(() => alive && setError(true));
+    return () => {
+      alive = false;
+    };
+  }, [project.repo]);
+  return (
+    <section className="card">
+      <h3>
+        <Github size={15} /> {t("code.cardTitle")}
+      </h3>
+      {!project.repo ? (
+        <>
+          <p className="muted small">{t("code.cardEmpty")}</p>
+          <button className="btn small" onClick={() => onTab("code")}>
+            <Link2 size={13} /> {t("code.connectTitle")}
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="proj-repo-name mono">{project.repo}</div>
+          {error && <p className="muted small">{t("code.loadFailed")}</p>}
+          {last && (
+            <p className="small">
+              <span className="mono muted">{last.short}</span> {last.message.split("\n")[0]}
+            </p>
+          )}
+          {meta && <p className="muted small">{t("code.cardFacts", { issues: meta.openIssues, branch: meta.defaultBranch })}</p>}
+          <button className="link small" onClick={() => onTab("code")}>
+            {t("code.openCode")}
+          </button>
+        </>
+      )}
+    </section>
   );
 }

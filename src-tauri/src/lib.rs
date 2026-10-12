@@ -39,6 +39,7 @@ pub fn run() {
             widget::init(&handle);
             workbench::init_shortcut(&handle);
             update::start(handle.clone());
+            google::mailwatch::start(handle.clone());
 
             // Open the data folder (if one is configured) without blocking the UI.
             std::thread::spawn(move || {
@@ -100,6 +101,8 @@ pub fn run() {
             google::gmail::gmail_trash,
             google::gmail::gmail_send,
             google::gmail::gmail_save_attachment,
+            google::mailwatch::mail_set_prefs,
+            google::mailwatch::mail_view_active,
             records::records_list,
             records::record_save,
             records::record_delete,
@@ -108,6 +111,8 @@ pub fn run() {
             records::project_delete,
             records::project_notes_read,
             records::project_notes_write,
+            github::github_get,
+            github::github_connected,
             kgraph::graph_data,
             kgraph::graph_mentions,
             kgraph::graph_link_mention,

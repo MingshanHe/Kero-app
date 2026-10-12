@@ -2,6 +2,7 @@ import { addDays, addMonths, isSameDay, isSameMonth, startOfMonth, startOfISOWee
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ymd } from "../lib/dates";
 import { useI18n } from "../i18n";
+import type { Marks } from "../lib/marks";
 
 interface Props {
   month: Date;
@@ -10,9 +11,11 @@ interface Props {
   onSelect: (d: Date) => void;
   onMonthChange: (d: Date) => void;
   highlightWeek?: boolean;
+  /** Emoji marks for special days. */
+  marks?: Marks;
 }
 
-export function MiniCalendar({ month, selected, marked, onSelect, onMonthChange, highlightWeek }: Props) {
+export function MiniCalendar({ month, selected, marked, onSelect, onMonthChange, highlightWeek, marks }: Props) {
   const { t, fmt } = useI18n();
   const start = startOfISOWeek(startOfMonth(month));
   const days = Array.from({ length: 42 }, (_, i) => addDays(start, i));
@@ -46,10 +49,11 @@ export function MiniCalendar({ month, selected, marked, onSelect, onMonthChange,
             !highlightWeek && isSameDay(d, selected) ? "selected" : "",
             inWeek ? "in-week" : "",
           ].join(" ");
+          const mark = marks?.[key];
           return (
-            <button key={key} className={cls} onClick={() => onSelect(d)}>
+            <button key={key} className={`${cls} ${mark ? "has-mark" : ""}`} onClick={() => onSelect(d)} title={mark ? `${mark.emoji} ${mark.label}`.trim() : undefined}>
               <span>{d.getDate()}</span>
-              {marked.has(key) && <i className="dot" />}
+              {mark ? <em className="mc-emoji">{mark.emoji}</em> : marked.has(key) && <i className="dot" />}
             </button>
           );
         })}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { SearchPalette } from "./components/SearchPalette";
 import { api, errorText, isMac, isTauri } from "./lib/api";
@@ -74,6 +74,27 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
   const [crash, setCrash] = useState<CrashReport | null>(null);
   const [capture, setCapture] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [mailNew, setMailNew] = useState(0);
+  const viewRef = useRef(view);
+  viewRef.current = view;
+
+  // New mail found by the background check: a badge on 邮件 until you look.
+  useEffect(() => {
+    let un: (() => void) | undefined;
+    let alive = true;
+    api
+      .onMailNew((e) => {
+        if (viewRef.current !== "mail" && e.notify > 0) setMailNew((n) => n + e.notify);
+      })
+      .then((u) => (alive ? (un = u) : u()));
+    return () => {
+      alive = false;
+      un?.();
+    };
+  }, []);
+  useEffect(() => {
+    if (view === "mail") setMailNew(0);
+  }, [view]);
 
   const go = useCallback((v: ViewId, j?: { kind: JumpTarget["kind"]; key: string }) => {
     setView(v);
@@ -264,6 +285,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         update={update}
         onUpdate={() => update && showUpdate(update)}
         onFeedback={openFeedback}
+        mailBadge={mailNew}
         onLicense={() => {
           setSettingsJump({ section: "license", n: Date.now() });
           setView("settings");

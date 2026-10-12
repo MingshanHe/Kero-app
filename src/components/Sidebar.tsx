@@ -18,6 +18,8 @@ interface Props {
   update: LatestRelease | null;
   onUpdate: () => void;
   onFeedback: () => void;
+  /** New mail since you last opened 邮件. */
+  mailBadge?: number;
 }
 
 const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }[] = [
@@ -31,7 +33,7 @@ const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }
   { id: "submissions", label: "nav.submissions", icon: Send },
 ];
 
-export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync, license, onLicense, update, onUpdate, onFeedback }: Props) {
+export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync, license, onLicense, update, onUpdate, onFeedback, mailBadge }: Props) {
   const { t, locale } = useI18n();
   const syncLabel = !sync
     ? ""
@@ -56,13 +58,16 @@ export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, 
         <kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
       <nav className="nav">
-        {NAV.map(({ id, label, icon: Icon, badge }) => (
-          <button key={id} className={`nav-item ${view === id ? "active" : ""}`} onClick={() => onChange(id)}>
-            <Icon size={17} />
-            <span>{t(label)}</span>
-            {badge && <em className="badge">{badge}</em>}
-          </button>
-        ))}
+        {NAV.map(({ id, label, icon: Icon, badge }) => {
+          const b = id === "mail" && mailBadge ? (mailBadge > 99 ? "99+" : String(mailBadge)) : badge;
+          return (
+            <button key={id} className={`nav-item ${view === id ? "active" : ""}`} onClick={() => onChange(id)}>
+              <Icon size={17} />
+              <span>{t(label)}</span>
+              {b && <em className={`badge ${id === "mail" ? "mail-badge" : ""}`}>{b}</em>}
+            </button>
+          );
+        })}
       </nav>
       <div className="sidebar-foot">
         <FocusTimer />

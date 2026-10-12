@@ -8,6 +8,7 @@ import { CardModal } from "./CardModal";
 import { ProjectOverview, ProjectPapers, ProjectTabsBar, projectPaperIds, type ProjectTab } from "./ProjectTabs";
 import { ProjectNotebook } from "./ProjectNotebook";
 import { ProjectExperiments } from "./ProjectExperiments";
+import { ProjectCode } from "./ProjectCode";
 import { usePages } from "./usePages";
 import type { KeroLink } from "../../lib/notebook";
 
@@ -512,6 +513,7 @@ export function ProjectsView({
                 }}
               />
             )}
+            {tab === "code" && <ProjectCode project={project} onSave={saveProject} />}
             {tab === "papers" && (
               <ProjectPapers
                 project={project}

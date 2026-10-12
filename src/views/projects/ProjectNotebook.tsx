@@ -36,6 +36,7 @@ import { pickAndSaveImages, saveImage } from "../../lib/images";
 import type { Card, Experiment, Highlight, Idea, NotePage, PageStatus, PaperMeta, Project } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
 import { MarkdownEditor, type TriggerContext } from "../../components/MarkdownEditor";
+import { commits as repoCommits, repoUrl, type Commit as RepoCommit } from "../../lib/repo";
 import { LocalGraph } from "../../components/LocalGraph";
 import { Mentions } from "../library/KnowledgeGraph";
 import { InsertPicker, type LinkChoice, type SlashCommand } from "../../components/InsertPicker";
@@ -638,7 +639,7 @@ function PageEditor({
         </p>
       )}
 
-      {page.type === "experiment" && page.exp && <ExperimentForm exp={page.exp} onChange={(exp) => saveMeta({ exp })} />}
+      {page.type === "experiment" && page.exp && <ExperimentForm exp={page.exp} repo={project.repo} onChange={(exp) => saveMeta({ exp })} />}
 
       <div className="page-body">
         <MarkdownEditor
@@ -786,9 +787,18 @@ function PageEditor({
 
 // ---------------------------------------------------------------- experiment fields
 
-function ExperimentForm({ exp, onChange }: { exp: Experiment; onChange: (e: Experiment) => void }) {
+function ExperimentForm({ exp, repo, onChange }: { exp: Experiment; repo?: string; onChange: (e: Experiment) => void }) {
   const { t } = useI18n();
   const [draft, setDraft] = useState(exp);
+  // Recent commits of the project's repository, offered for the "code version" field.
+  const [recent, setRecent] = useState<RepoCommit[] | null>(null);
+  const loadCommits = () => {
+    if (!repo || recent) return;
+    setRecent([]);
+    repoCommits(repo, false, 30)
+      .then(setRecent)
+      .catch(() => setRecent([]));
+  };
   const timer = useRef<number | undefined>(undefined);
   const latest = useRef(draft);
   latest.current = draft;
@@ -885,8 +895,35 @@ function ExperimentForm({ exp, onChange }: { exp: Experiment; onChange: (e: Expe
           <input value={draft.data} onChange={(e) => set({ data: e.target.value })} placeholder="~/experiments/run-12" />
         </label>
         <label className="field">
-          <span>{t("exp.commit")}</span>
-          <input value={draft.commit} onChange={(e) => set({ commit: e.target.value })} placeholder="a1b2c3d" />
+          <span>
+            {t("exp.commit")}
+            {repo && draft.commit.trim() && (
+              <button
+                type="button"
+                className="link small exp-commit-link"
+                title={t("code.openCommit")}
+                onClick={() => void api.openUrl(`${repoUrl(repo)}/commit/${draft.commit.trim()}`)}
+              >
+                ↗
+              </button>
+            )}
+          </span>
+          <input
+            value={draft.commit}
+            onChange={(e) => set({ commit: e.target.value })}
+            onFocus={loadCommits}
+            list={repo ? `commits-${repo}` : undefined}
+            placeholder={repo ? t("code.commitPh") : "a1b2c3d"}
+          />
+          {repo && (
+            <datalist id={`commits-${repo}`}>
+              {(recent ?? []).map((c) => (
+                <option key={c.sha} value={c.short}>
+                  {c.message.split("\n")[0].slice(0, 80)}
+                </option>
+              ))}
+            </datalist>
+          )}
         </label>
       </div>
       <div className="exp-row">

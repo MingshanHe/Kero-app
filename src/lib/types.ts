@@ -37,10 +37,28 @@ export interface AppInfo {
   widget: WidgetConfig;
   license: LicenseStatus;
   update: UpdateConfig;
+  mail: MailPrefs;
   feedback: FeedbackInfo;
   /** "macos" | "windows" | "linux" */
   platform: string;
   version: string;
+}
+
+/** New-mail check in the background (per computer). */
+export interface MailPrefs {
+  /** Desktop notifications for new mail. */
+  notify: boolean;
+  /** Minutes between checks. */
+  intervalMin: number;
+}
+
+/** Sent by the background check when new mail arrived. */
+export interface MailNewEvent {
+  /** New messages in the inbox. */
+  count: number;
+  /** How many of them are in groups with notifications on. */
+  notify: number;
+  accounts: string[];
 }
 
 export interface CrashReport {
@@ -464,6 +482,12 @@ export interface ThreadSummary {
   count: number;
   labels: string[];
   hasAttachment: boolean;
+  /** To of the newest message. */
+  to?: string;
+  /** List-Id header (mailing lists). */
+  list?: string;
+  /** Has a List-Unsubscribe header (newsletters, notifications). */
+  bulk?: boolean;
 }
 
 export interface MailListInput {
@@ -541,6 +565,8 @@ export interface Project {
   keywords?: string[];
   /** Papers linked to the project as a whole (cards can link more). */
   papers?: string[];
+  /** GitHub repository with the project's code ("owner/name"). */
+  repo?: string;
 }
 
 export interface CardSource {

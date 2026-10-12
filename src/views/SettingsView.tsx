@@ -23,7 +23,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { api, errorText, isMac, type TemplateKind } from "../lib/api";
-import type { AccountStatus, AppInfo, DeviceCode, LatestRelease, RepoInfo, SyncStatus, UpdateStatus, ViewId } from "../lib/types";
+import { GMAIL_SCOPE, type AccountStatus, type AppInfo, type DeviceCode, type LatestRelease, type RepoInfo, type SyncStatus, type UpdateStatus, type ViewId } from "../lib/types";
+import { MailNotifyPrefs } from "./mail/MailGroupsModal";
 import { LANGS, useI18n, type TKey } from "../i18n";
 import { ACCENTS, FONT_SIZES, THEMES, usePrefs, type ThemeId } from "../lib/prefs";
 import { MarkdownEditor } from "../components/MarkdownEditor";
@@ -557,6 +558,13 @@ function GoogleSection({ info, onInfo }: Props) {
         {error && <div className="banner error pre">{error}</div>}
         <p className="muted small">{t("google.multiNote")}</p>
       </section>
+
+      {info.accounts.some((a) => a.scopes?.includes(GMAIL_SCOPE)) && (
+        <section className="card">
+          <h3>{t("mailnotif.title")}</h3>
+          <MailNotifyPrefs info={info} onInfo={onInfo} />
+        </section>
+      )}
 
       <section className="card">
         <div className="subsection-head">

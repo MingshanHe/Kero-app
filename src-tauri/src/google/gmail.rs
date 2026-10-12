@@ -12,10 +12,11 @@ use base64::Engine;
 use futures::stream::{self, StreamExt};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
+use std::sync::Mutex;
 use tauri::State;
 
-const GMAIL: &str = "https://gmail.googleapis.com/gmail/v1/users/me";
+pub(super) const GMAIL: &str = "https://gmail.googleapis.com/gmail/v1/users/me";
 
 /// Gmail uses URL-safe base64, with or without padding.
 const B64URL: GeneralPurpose = GeneralPurpose::new(
@@ -23,7 +24,7 @@ const B64URL: GeneralPurpose = GeneralPurpose::new(
     GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent),
 );
 
-fn gmail_accounts(state: &AppState, only: &[String]) -> Vec<String> {
+pub(super) fn gmail_accounts(state: &AppState, only: &[String]) -> Vec<String> {
     state
         .config_snapshot()
         .accounts
@@ -34,7 +35,7 @@ fn gmail_accounts(state: &AppState, only: &[String]) -> Vec<String> {
         .collect()
 }
 
-fn header(headers: &Value, name: &str) -> String {
+pub(super) fn header(headers: &Value, name: &str) -> String {
     headers
         .as_array()
         .and_then(|hs| {
@@ -64,14 +65,14 @@ pub fn split_address(s: &str) -> (String, String) {
     (s.to_string(), s.to_string())
 }
 
-fn labels_of(msg: &Value) -> Vec<String> {
+pub(super) fn labels_of(msg: &Value) -> Vec<String> {
     msg.get("labelIds")
         .and_then(|l| l.as_array())
         .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
         .unwrap_or_default()
 }
 
-fn internal_date(msg: &Value) -> i64 {
+pub(super) fn internal_date(msg: &Value) -> i64 {
     msg.get("internalDate")
         .and_then(|d| d.as_str())
         .and_then(|d| d.parse().ok())
@@ -80,7 +81,10 @@ fn internal_date(msg: &Value) -> i64 {
 
 // ---------------------------------------------------------------- list
 
-#[derive(Debug, Serialize)]
+/// Headers needed for the thread list and for grouping (see mail/groups.json).
+pub(super) const META_HEADERS: [&str; 6] = ["From", "Subject", "Date", "To", "List-Id", "List-Unsubscribe"];
+
+#[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ThreadSummary {
     pub account: String,
@@ -96,6 +100,12 @@ pub struct ThreadSummary {
     pub count: usize,
     pub labels: Vec<String>,
     pub has_attachment: bool,
+    /// To of the newest message.
+    pub to: String,
+    /// List-Id header (mailing lists).
+    pub list: String,
+    /// Has a List-Unsubscribe header (newsletters, notifications).
+    pub bulk: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -136,6 +146,14 @@ fn summarize(account: &str, thread: &Value) -> Option<ThreadSummary> {
     }
     let subject = header(&first["payload"]["headers"], "Subject");
     let (from, from_email) = split_address(&header(&last["payload"]["headers"], "From"));
+    let list = msgs
+        .iter()
+        .map(|m| header(&m["payload"]["headers"], "List-Id"))
+        .find(|l| !l.is_empty())
+        .unwrap_or_default();
+    let bulk = msgs
+        .iter()
+        .any(|m| !header(&m["payload"]["headers"], "List-Unsubscribe").is_empty());
     let has_attachment = msgs.iter().any(|m| {
         m.pointer("/payload/mimeType")
             .and_then(|x| x.as_str())
@@ -155,10 +173,49 @@ fn summarize(account: &str, thread: &Value) -> Option<ThreadSummary> {
         count: msgs.len(),
         labels,
         has_attachment,
+        to: header(&last["payload"]["headers"], "To"),
+        list,
+        bulk,
     })
 }
 
-fn html_unescape(s: &str) -> String {
+/// Thread summaries already fetched, keyed by account and thread, with the
+/// thread's historyId: unchanged threads aren't fetched again on refresh.
+struct SummaryCache {
+    map: HashMap<(String, String), (String, ThreadSummary)>,
+    order: VecDeque<(String, String)>,
+}
+
+const SUMMARY_CACHE_MAX: usize = 5000;
+static SUMMARIES: Mutex<Option<SummaryCache>> = Mutex::new(None);
+
+fn cached_summary(account: &str, id: &str, history: &str) -> Option<ThreadSummary> {
+    if history.is_empty() {
+        return None;
+    }
+    let g = SUMMARIES.lock().unwrap_or_else(|e| e.into_inner());
+    let (h, s) = g.as_ref()?.map.get(&(account.to_string(), id.to_string()))?;
+    (h == history).then(|| s.clone())
+}
+
+fn remember_summary(account: &str, history: &str, summary: &ThreadSummary) {
+    if history.is_empty() {
+        return;
+    }
+    let mut g = SUMMARIES.lock().unwrap_or_else(|e| e.into_inner());
+    let c = g.get_or_insert_with(|| SummaryCache { map: HashMap::new(), order: VecDeque::new() });
+    let key = (account.to_string(), summary.id.clone());
+    if c.map.insert(key.clone(), (history.to_string(), summary.clone())).is_none() {
+        c.order.push_back(key);
+    }
+    while c.order.len() > SUMMARY_CACHE_MAX {
+        if let Some(old) = c.order.pop_front() {
+            c.map.remove(&old);
+        }
+    }
+}
+
+pub(super) fn html_unescape(s: &str) -> String {
     s.replace("&#39;", "'")
         .replace("&quot;", "\"")
         .replace("&lt;", "<")
@@ -173,7 +230,7 @@ async fn list_account(
     query: &str,
     page_token: Option<&str>,
 ) -> Result<(Vec<ThreadSummary>, Option<String>)> {
-    let mut q: Vec<(&str, String)> = vec![("maxResults", "25".into())];
+    let mut q: Vec<(&str, String)> = vec![("maxResults", "40".into())];
     if let Some(l) = label {
         q.push(("labelIds", l.to_string()));
     }
@@ -184,12 +241,17 @@ async fn list_account(
         q.push(("pageToken", t.to_string()));
     }
     let list = get_json(state, account, &format!("{GMAIL}/threads"), &q).await?;
-    let ids: Vec<String> = list
+    // (thread id, historyId): the historyId changes whenever anything in the thread does.
+    let ids: Vec<(String, String)> = list
         .get("threads")
         .and_then(|t| t.as_array())
         .map(|a| {
             a.iter()
-                .filter_map(|t| t.get("id")?.as_str().map(|s| s.to_string()))
+                .filter_map(|t| {
+                    let id = t.get("id")?.as_str()?.to_string();
+                    let h = t.get("historyId").and_then(|h| h.as_str()).unwrap_or("").to_string();
+                    Some((id, h))
+                })
                 .collect()
         })
         .unwrap_or_default();
@@ -198,20 +260,24 @@ async fn list_account(
         .and_then(|t| t.as_str())
         .map(|s| s.to_string());
 
-    let meta_q: Vec<(&str, String)> = vec![
-        ("format", "metadata".into()),
-        ("metadataHeaders", "From".into()),
-        ("metadataHeaders", "Subject".into()),
-        ("metadataHeaders", "Date".into()),
-    ];
+    let meta_q: Vec<(&str, String)> = META_HEADERS
+        .iter()
+        .map(|h| ("metadataHeaders", h.to_string()))
+        .chain(std::iter::once(("format", "metadata".to_string())))
+        .collect();
     let threads: Vec<Option<ThreadSummary>> = stream::iter(ids)
-        .map(|id| {
+        .map(|(id, history)| {
             let meta_q = meta_q.clone();
             async move {
+                if let Some(s) = cached_summary(account, &id, &history) {
+                    return Some(s);
+                }
                 let t = get_json(state, account, &format!("{GMAIL}/threads/{id}"), &meta_q)
                     .await
                     .ok()?;
-                summarize(account, &t)
+                let s = summarize(account, &t)?;
+                remember_summary(account, &history, &s);
+                Some(s)
             }
         })
         .buffered(8)

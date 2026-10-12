@@ -44,6 +44,7 @@ let info: AppInfo = {
   platform: "macos",
   license: { state: "active", pro: true, trialDaysLeft: 0, email: "mingshan.demo@gmail.com", name: "Mingshan", product: "Kero Pro · 3 devices", keyHint: "38b1…4d51", activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString(), buyUrl: "https://mingshanhe.github.io/Kero-app/#pricing", beta: false, locked: false, notice: "" },
   update: { autoCheck: true, skipVersion: "" },
+  mail: { notify: true, intervalMin: 3 },
   feedback: { direct: true, issuesUrl: "https://github.com/MingshanHe/kero-feedback/issues" },
   version: "0.7.0",
 };
@@ -171,6 +172,27 @@ let threads: ThreadSummary[] = [
   { account: "mingshan@lab.example.ac.jp", id: "t4", subject: L("实验平台使用申请", "Robot platform booking request", "実験装置の利用申請"), from: "Lab Admin", fromEmail: "admin@lab.example.ac.jp",
     snippet: "Your reservation for the motion-capture room on Oct 14 is confirmed.", date: now - 50 * 3600e3,
     unread: false, starred: false, count: 2, labels: ["INBOX"], hasAttachment: false },
+  { account: "mingshan.demo@gmail.com", id: "t5", subject: L("周末想一起去爬山吗？", "Hiking this weekend?", "週末ハイキング行かない？"), from: "Lin Wei",
+    fromEmail: "linwei.home@gmail.com", snippet: L("天气预报说周六晴天，高尾山怎么样？", "Saturday looks sunny — how about Mt. Takao?", "土曜は晴れらしいよ。高尾山はどう？"), date: now - 80 * 60e3,
+    unread: true, starred: false, count: 1, labels: ["INBOX", "UNREAD", "CATEGORY_PERSONAL"], hasAttachment: false },
+  { account: "mingshan.demo@gmail.com", id: "t6", subject: "New citations to my articles", from: "Google Scholar Alerts",
+    fromEmail: "scholaralerts-noreply@google.com", snippet: "Learning Diverse and Stable Grasps — cited by 3 new articles", date: now - 5 * 3600e3,
+    unread: true, starred: false, count: 1, labels: ["INBOX", "UNREAD", "CATEGORY_UPDATES"], hasAttachment: false, bulk: true },
+  { account: "mingshan.demo@gmail.com", id: "t7", subject: "[MingshanHe/Kero-app] Run failed: Build - main", from: "GitHub",
+    fromEmail: "notifications@github.com", snippet: "Build: All jobs have failed. View workflow run", date: now - 7 * 3600e3,
+    unread: true, starred: false, count: 1, labels: ["INBOX", "UNREAD", "CATEGORY_UPDATES"], hasAttachment: false, bulk: true },
+  { account: "mingshan.demo@gmail.com", id: "t8", subject: L("您的云录制已可查看", "Cloud recording is now available", "クラウドレコーディングが利用可能です"), from: "Zoom",
+    fromEmail: "no-reply@zoom.us", snippet: "Lab meeting — recording is now available", date: now - 20 * 3600e3,
+    unread: false, starred: false, count: 1, labels: ["INBOX", "CATEGORY_UPDATES"], hasAttachment: false },
+  { account: "mingshan.demo@gmail.com", id: "t9", subject: L("限时特惠：全场 7 折", "Flash sale: 30% off everything", "タイムセール：全品30%オフ"), from: "Amazon",
+    fromEmail: "store-news@amazon.co.jp", snippet: "Deals picked for you", date: now - 9 * 3600e3,
+    unread: true, starred: false, count: 1, labels: ["INBOX", "UNREAD", "CATEGORY_PROMOTIONS"], hasAttachment: false, bulk: true },
+  { account: "mingshan@lab.example.ac.jp", id: "t10", subject: L("新品上市", "New arrivals for autumn", "秋の新作入荷"), from: "UNIQLO",
+    fromEmail: "news@mail.uniqlo.com", snippet: "Heattech is back", date: now - 30 * 3600e3,
+    unread: true, starred: false, count: 1, labels: ["INBOX", "UNREAD", "CATEGORY_PROMOTIONS"], hasAttachment: false, bulk: true },
+  { account: "mingshan.demo@gmail.com", id: "t11", subject: "You appeared in 12 searches this week", from: "LinkedIn",
+    fromEmail: "notifications-noreply@linkedin.com", snippet: "See who's looking at your profile", date: now - 28 * 3600e3,
+    unread: true, starred: false, count: 1, labels: ["INBOX", "UNREAD", "CATEGORY_SOCIAL"], hasAttachment: false, bulk: true },
 ];
 const mailMessages: Record<string, MailMessage[]> = {
   t1: [
@@ -521,6 +543,31 @@ export const mockApi: Api = {
     return delay({ ...info });
   },
   githubRepos: async () => delay([...mockRepos], 300),
+  githubConnected: async () => delay(info.github.connected),
+  githubGet: async (path) => {
+    const now = Date.now();
+    const iso = (h: number) => new Date(now - h * 3600e3).toISOString();
+    if (/\/commits/.test(path))
+      return delay(
+        [
+          ["Add grasp stability metric", 3],
+          ["Fix contact sampling at table edge", 20],
+          ["Ablation: friction cone 4 vs 8 edges", 46],
+          ["Train baseline on 3 seeds", 70],
+          ["Initial simulator setup", 200],
+        ].map(([m, h], i) => ({
+          sha: `${(i + 10).toString(16)}f3c9a1b2d4e5f60718293a4b5c6d7e8f9a0b1c2`.slice(0, 40),
+          html_url: "https://github.com/demo/grasp-lab/commit/abc",
+          commit: { message: m, author: { name: "Mingshan", date: iso(h as number) } },
+          author: { login: "mingshan" },
+        })),
+      );
+    if (/\/issues/.test(path)) return delay([{ number: 12, title: "Contact points drift after 10k steps", html_url: "https://github.com/demo/grasp-lab/issues/12", user: { login: "taro" }, created_at: iso(30), comments: 3, labels: [{ name: "bug", color: "d73a4a" }] }]);
+    if (/\/pulls/.test(path)) return delay([{ number: 14, title: "Domain randomization for object mass", html_url: "https://github.com/demo/grasp-lab/pull/14", user: { login: "mingshan" }, created_at: iso(8), draft: false }]);
+    if (/\/releases/.test(path)) return delay([]);
+    if (/\/readme/.test(path)) return delay({ content: btoa("# grasp-lab\n\nSimulation and training code for stable grasping.\n"), encoding: "base64" });
+    return delay({ full_name: "demo/grasp-lab", description: "Simulation and training code for stable grasping", private: true, default_branch: "main", stargazers_count: 3, forks_count: 0, open_issues_count: 2, html_url: "https://github.com/demo/grasp-lab", language: "Python", pushed_at: iso(3) });
+  },
   githubCreateRepo: async (name) => {
     const r: RepoInfo = { fullName: `MingshanHe/${name}`, private: true, defaultBranch: "main", htmlUrl: `https://github.com/MingshanHe/${name}`, size: 0, canPush: true, updatedAt: new Date().toISOString() };
     mockRepos.unshift(r);
@@ -591,6 +638,12 @@ export const mockApi: Api = {
     return delay({ ...info });
   },
   onUpdateAvailable: async () => () => {},
+  mailSetPrefs: async (prefs) => {
+    info = { ...info, mail: prefs };
+    return delay(info);
+  },
+  mailViewActive: async () => {},
+  onMailNew: async () => () => {},
   onUpdateProgress: async (cb) => (progressListeners.add(cb), () => void progressListeners.delete(cb)),
   diagPendingCrash: async () =>
     /[?&]crash=1/.test(typeof location !== "undefined" ? location.search : "")
