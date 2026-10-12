@@ -101,6 +101,7 @@ pub fn run() {
             google::gmail::gmail_trash,
             google::gmail::gmail_send,
             google::gmail::gmail_save_attachment,
+            google::gmail::gmail_attachment_to_asset,
             google::mailwatch::mail_set_prefs,
             google::mailwatch::mail_view_active,
             records::records_list,

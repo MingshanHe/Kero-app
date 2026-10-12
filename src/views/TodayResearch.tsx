@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { BellRing, CalendarRange, Lightbulb, Play, Shuffle, Timer } from "lucide-react";
+import { BellRing, CalendarRange, Lightbulb, Play, Receipt, Shuffle, Timer } from "lucide-react";
 import { api } from "../lib/api";
 import { checkIfDue, loadState, type FeedItem } from "../lib/feeds";
 import { minutesByDay, onSession, sessionsBetween, startFocus, useFocus, mmss, remainingMs } from "../lib/focus";
 import { fromIdea, IDEAS_DIR, REVIEWS_DIR, toIdea } from "../lib/notebook";
 import { anniversaries, useMarks } from "../lib/marks";
+import { EXPENSES_DIR, isPending, moneyList, toExpense, totals as expenseTotals } from "../lib/expenses";
 import type { Idea, JumpTarget, ViewId } from "../lib/types";
 import { useI18n } from "../i18n";
 
@@ -19,7 +20,7 @@ function hash(s: string) {
 
 /** Research widgets on the Today page: review reminder, focus, new papers, an idea to revisit. */
 export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTarget["kind"]; key: string }) => void }) {
-  const { t, fmt } = useI18n();
+  const { t, fmt, lang } = useI18n();
   const focus = useFocus();
   const [focusMin, setFocusMin] = useState<{ min: number; n: number } | null>(null);
   const [feed, setFeed] = useState<FeedItem[] | null>(null);
@@ -27,6 +28,7 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
   const [shift, setShift] = useState(0);
   const [reviewDue, setReviewDue] = useState<{ key: string; label: string } | null>(null);
   const today = ymdOf(new Date());
+  const [owed, setOwed] = useState<{ todo: number; process: number; rejected: number; amount: string } | null>(null);
 
   useEffect(() => {
     const load = () =>
@@ -42,6 +44,20 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
     api
       .recordsList(IDEAS_DIR)
       .then((rs) => alive && setIdeas(rs.map(toIdea)))
+      .catch(() => {});
+    // Reimbursements still waiting (yours, not paid back yet).
+    api
+      .recordsList(EXPENSES_DIR)
+      .then((rs) => {
+        const out = rs.map(toExpense).filter(isPending);
+        if (!alive || !out.length) return;
+        setOwed({
+          todo: out.filter((e) => e.status === "draft").length,
+          process: out.filter((e) => e.status === "submitted" || e.status === "approved").length,
+          rejected: out.filter((e) => e.status === "rejected").length,
+          amount: moneyList(expenseTotals(out), "pending", lang, out[0].currency),
+        });
+      })
       .catch(() => {});
     // Month-end (or first days of the next month): offer the monthly review.
     const d = new Date();
@@ -93,6 +109,20 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
               <span className="muted small">{a.date}</span>
             </button>
           ))}
+        </div>
+      )}
+      {owed && (
+        <div className="banner info exp-today">
+          <Receipt size={15} />
+          <span className="grow">
+            {t("exp.todayOwed", { amount: owed.amount })}
+            {owed.todo > 0 && ` · ${t("exp.todayTodo", { n: owed.todo })}`}
+            {owed.process > 0 && ` · ${t("exp.todayProcess", { n: owed.process })}`}
+            {owed.rejected > 0 && <b className="exp-today-rej"> · {t("exp.todayRejected", { n: owed.rejected })}</b>}
+          </span>
+          <button className="btn small" onClick={() => go("expenses", { kind: "expense", key: "outstanding" })}>
+            {t("today.open")}
+          </button>
         </div>
       )}
       {reviewDue && (

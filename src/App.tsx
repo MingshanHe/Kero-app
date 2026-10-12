@@ -21,6 +21,7 @@ import { CrashNotice } from "./components/CrashNotice";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { BetaGate } from "./components/BetaGate";
 import { IdeasView } from "./views/ideas/IdeasView";
+import { ExpensesView } from "./views/expenses/ExpensesView";
 import { QuickCapture } from "./components/QuickCapture";
 import { parseKeroLink, type KeroLink } from "./lib/notebook";
 
@@ -116,6 +117,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
       else if (link.kind === "idea") go("ideas", { kind: "idea", key: link.key });
       else if (link.kind === "submission") go("submissions", { kind: "submission", key: link.key });
       else if (link.kind === "graph") go("library", { kind: "graph", key: link.key });
+      else if (link.kind === "expense") go("expenses", { kind: "expense", key: link.key });
     },
     [go],
   );
@@ -304,6 +306,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         {view === "projects" && <ProjectsView info={info} jump={jump} onOpenHit={openHit} onOpenSettings={openSettings} onOpenLink={openKero} />}
         {view === "ideas" && <IdeasView info={info} jump={jump} onOpenLink={openKero} onOpenSettings={openSettings} onCapture={() => setCapture(true)} />}
         {view === "submissions" && <SubmissionsView info={info} jump={jump} />}
+        {view === "expenses" && <ExpensesView info={info} jump={jump} />}
         </ErrorBoundary>
       </main>
       {assistant && (

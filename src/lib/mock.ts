@@ -236,6 +236,32 @@ const records = new Map<string, RecordFile[]>([
         { id: "r2", reviewer: "R2", comment: "Please compare with recent tactile methods.", response: "", done: false }], createdAt: new Date().toISOString() }, body: "" },
   ]],
 ]);
+
+// Reimbursements (expenses/): a few purchases in different states.
+{
+  const d = (days: number) => new Date(now - days * 86400e3).toISOString().slice(0, 10);
+  const doc = (name: string, done: boolean, files: { path: string; name: string }[] = []) => ({ name, done, files });
+  const exp = (id: string, meta: Record<string, unknown>, body = ""): RecordFile => ({
+    id,
+    body,
+    meta: { vendor: "", currency: "JPY", paidBy: "me", category: "consumables", project: "", fund: "", status: "draft", submittedAt: "", approvedAt: "", paidAt: "", received: null, claim: "", items: [], createdAt: new Date(now).toISOString(), updatedAt: new Date(now).toISOString(), ...meta },
+  });
+  records.set("expenses", [
+    exp("e-1", { title: L("1.5 mL 离心管 ×500", "1.5 mL tubes ×500", "1.5 mL チューブ ×500"), vendor: "MonotaRO", date: d(2), amount: 4380, project: "pr-grasp", fund: L("科研费（基盘 C）", "Grant (Kiban C)", "科研費（基盤C）"),
+      docs: [doc(L("领收书（領収書）", "Receipt", "領収書"), true, [{ path: "assets/receipt.pdf", name: "領収書_monotaro.pdf" }]), doc(L("纳品书（納品書）", "Delivery note", "納品書"), false), doc(L("付款凭证（信用卡明细等）", "Proof of payment", "支払いの証明"), false)] }),
+    exp("e-2", { title: L("力传感器 Nano17", "Force sensor Nano17", "力覚センサ Nano17"), vendor: "ATI", date: d(9), amount: 286000, paidBy: "lab", category: "equipment", project: "pr-grasp", fund: L("研究室经费", "Lab budget", "研究室予算"), status: "submitted", submittedAt: d(6),
+      docs: [doc(L("报价单（見積書）", "Quote", "見積書"), true, [{ path: "assets/quote.pdf", name: "quote_ATI.pdf" }]), doc(L("纳品书（納品書）", "Delivery note", "納品書"), true), doc(L("请求书（請求書）", "Invoice", "請求書"), false)] }),
+    exp("e-3", { title: L("3D 打印耗材 PLA ×4", "PLA filament ×4", "PLA フィラメント ×4"), vendor: "Amazon.co.jp", date: d(14), amount: 9960, project: "pr-grasp", fund: L("科研费（基盘 C）", "Grant (Kiban C)", "科研費（基盤C）"), status: "approved", submittedAt: d(10), approvedAt: d(3), claim: "2026-10-03",
+      items: [{ name: "PLA 1.75mm 1kg", qty: 4, price: 2490 }], docs: [doc(L("领收书（領収書）", "Receipt", "領収書"), true), doc(L("纳品书（納品書）", "Delivery note", "納品書"), true), doc(L("付款凭证（信用卡明细等）", "Proof of payment", "支払いの証明"), true)] }),
+    exp("e-4", { title: L("IROS 2027 注册费", "IROS 2027 registration", "IROS 2027 参加費"), vendor: "IROS 2027", date: d(30), amount: 98000, category: "conference", fund: L("科研费（基盘 C）", "Grant (Kiban C)", "科研費（基盤C）"), status: "paid", submittedAt: d(27), paidAt: d(12), received: 98000, claim: "2026-09-12",
+      docs: [doc(L("领收书（領収書）", "Receipt", "領収書"), true), doc(L("付款凭证（信用卡明细等）", "Proof of payment", "支払いの証明"), true)] }),
+    exp("e-5", { title: L("实验用手套 M ×10 盒", "Nitrile gloves M ×10", "ニトリル手袋 M ×10"), vendor: "ASONE", date: d(40), amount: 6500, status: "rejected", submittedAt: d(35), notes: "",
+      docs: [doc(L("领收书（領収書）", "Receipt", "領収書"), false), doc(L("纳品书（納品書）", "Delivery note", "納品書"), true)] }, L("财务处：领收书抬头要写大学全称，重新开。", "Office: the receipt must be addressed to the university's full name.", "事務：領収書の宛名を大学の正式名称で再発行してください。")),
+    exp("e-6", { title: L("参考书《Probabilistic Robotics》", "Probabilistic Robotics (book)", "書籍『Probabilistic Robotics』"), vendor: "Amazon.co.jp", date: d(50), amount: 7800, category: "books", status: "self",
+      docs: [doc(L("领收书（領収書）", "Receipt", "領収書"), false)] }),
+  ]);
+}
+
 let projects: Project[] = [
   { id: "pr-grasp", name: L("抓取稳定性研究", "Stable grasping", "把持安定性の研究"), color: "#2a9d6a", description: L("IROS 2027 投稿", "IROS 2027 submission", "IROS 2027 投稿"), createdAt: "2026-09-01",
     columns: [{ id: "todo", name: L("待办", "To do", "未着手") }, { id: "doing", name: L("进行中", "Doing", "進行中") }, { id: "done", name: L("完成", "Done", "完了") }] },
@@ -415,6 +441,7 @@ export const mockApi: Api = {
   gmailTrash: async (_a, id) => void (threads = threads.filter((t) => t.id !== id)),
   gmailSend: async () => delay(undefined, 300),
   gmailSaveAttachment: async () => {},
+  gmailAttachmentToAsset: async (_a, _m, _id, _dir, filename) => delay(`assets/${filename}`, 200),
 
   recordsList: async (dir) => delay([...(records.get(dir) ?? [])]),
   recordSave: async (dir, record) => {

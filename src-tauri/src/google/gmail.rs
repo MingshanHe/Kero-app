@@ -651,6 +651,44 @@ pub async fn gmail_save_attachment(
     std::fs::write(&path, bytes).map_err(|e| format!("保存失败：{e}"))
 }
 
+/// Save an attachment into an attachment folder of the data folder (e.g. the
+/// receipt of a reimbursement); returns "assets/<file>".
+#[tauri::command]
+pub async fn gmail_attachment_to_asset(
+    state: State<'_, AppState>,
+    account: String,
+    message_id: String,
+    attachment_id: String,
+    dir: String,
+    filename: String,
+) -> CmdResult<String> {
+    let root = state.require_root().map_err(to_err)?;
+    let folder = crate::workbench::asset_dir(&root, &dir).map_err(to_err)?;
+    let v = get_json(
+        &state,
+        &account,
+        &format!("{GMAIL}/messages/{message_id}/attachments/{attachment_id}"),
+        &[],
+    )
+    .await
+    .map_err(to_err)?;
+    let data = v
+        .get("data")
+        .and_then(|d| d.as_str())
+        .ok_or_else(|| "附件为空".to_string())?;
+    let bytes = B64URL.decode(data).map_err(|e| format!("附件解码失败：{e}"))?;
+    if bytes.len() as u64 > crate::workbench::MAX_ATTACHMENT {
+        return Err(format!("「{filename}」太大（超过 50 MB）"));
+    }
+    std::fs::create_dir_all(&folder).map_err(|e| format!("无法创建文件夹：{e}"))?;
+    let file = crate::workbench::new_asset_path(&folder, &filename, "bin");
+    std::fs::write(&file, bytes).map_err(|e| format!("保存失败：{e}"))?;
+    Ok(format!(
+        "assets/{}",
+        file.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

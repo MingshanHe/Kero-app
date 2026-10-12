@@ -110,6 +110,8 @@ fn record_dir(root: &Path, dir: &str) -> Result<PathBuf> {
         [PROJECTS_DIR, pid, "pages"] if is_paper_id(pid) => Ok(root.join(PROJECTS_DIR).join(pid).join("pages")),
         ["ideas"] => Ok(root.join("ideas")),
         ["reviews"] => Ok(root.join("reviews")),
+        // Reimbursements (attachments in expenses/<id>/assets/).
+        ["expenses"] => Ok(root.join("expenses")),
         _ => bail!("不允许的目录：{dir}"),
     }
 }
@@ -446,5 +448,7 @@ mod tests {
         assert!(record_dir(root, "projects/pr-1/cards").is_ok());
         assert!(record_dir(root, "projects/../cards").is_err());
         assert!(record_dir(root, "journal").is_err());
+        assert!(record_dir(root, "expenses").is_ok());
+        assert!(record_dir(root, "expenses/x").is_err());
     }
 }

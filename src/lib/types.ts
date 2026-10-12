@@ -287,10 +287,10 @@ export interface DayDoc {
   content: string;
 }
 
-export type ViewId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "submissions" | "ideas" | "settings";
+export type ViewId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "submissions" | "ideas" | "expenses" | "settings";
 
 export interface JumpTarget {
-  kind: "journal" | "weekly" | "paper" | "project" | "card" | "submission" | "page" | "idea" | "review" | "feeds" | "graph";
+  kind: "journal" | "weekly" | "paper" | "project" | "card" | "submission" | "page" | "idea" | "review" | "feeds" | "graph" | "expense";
   key: string;
   nonce: number;
 }

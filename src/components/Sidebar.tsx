@@ -1,4 +1,4 @@
-import { ArrowDownCircle, Lightbulb, BookOpen, CalendarDays, Cloud, CloudOff, KanbanSquare, KeyRound, Loader2, Mail, MessageSquarePlus, NotebookPen, Search, Send, Settings, Sparkles, Sun } from "lucide-react";
+import { ArrowDownCircle, Lightbulb, BookOpen, Receipt, CalendarDays, Cloud, CloudOff, KanbanSquare, KeyRound, Loader2, Mail, MessageSquarePlus, NotebookPen, Search, Send, Settings, Sparkles, Sun } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import type { LatestRelease, LicenseStatus, SyncStatus, ViewId } from "../lib/types";
 import { isMac } from "../lib/api";
@@ -31,6 +31,7 @@ const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }
   { id: "projects", label: "nav.projects", icon: KanbanSquare },
   { id: "ideas", label: "nav.ideas", icon: Lightbulb },
   { id: "submissions", label: "nav.submissions", icon: Send },
+  { id: "expenses", label: "nav.expenses", icon: Receipt },
 ];
 
 export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync, license, onLicense, update, onUpdate, onFeedback, mailBadge }: Props) {

@@ -3,9 +3,17 @@
 # Kero
 
 个人科研管理桌面应用（macOS / Windows），基于 **Tauri 2 + React + TypeScript**。
-日报 / 周报、文献库、Google 日历与 Gmail、项目看板、投稿追踪、AI 助理，数据文件夹可通过 GitHub 在多台电脑间同步。
+日报 / 周报、文献库、Google 日历与 Gmail、项目看板、投稿追踪、报销管理、AI 助理，数据文件夹可通过 GitHub 在多台电脑间同步。
 
 官网：**https://mingshanhe.github.io/Kero-app/** · 完整方案见 [docs/PLAN.md](docs/PLAN.md) · 销售方案见 [docs/SALES.md](docs/SALES.md)。
+
+## v0.11 报销管理
+
+- **报销**（侧栏「报销」）：每笔购买一条 Markdown 记录（`expenses/<id>.md`，JSON front matter），附件在 `expenses/<id>/assets/`（删除记录时一起移到 `.kero/trash/`），设置在 `expenses/settings.json`（默认币种、财年开始月份、默认材料清单、常用经费）。
+- 字段：物品、供应商、日期、金额 / 币种、谁付的钱（我垫付 / 公费支付）、类别、项目、经费来源、报销单号、明细（自动合计）、报销材料（勾选 + 附件）、备注；状态 未提交 → 已提交 → 已审批 → 已到账，另有被退回、自费。
+- 汇总：待报销（所有未结清的、我垫付的，不受时间筛选影响）、本期总花费 / 我垫付 / 已到账 / 自费 / 公费支付，不同币种分开合计；按类别 / 项目 / 经费的分布；批量改状态和报销单号；CSV 导出（带 BOM，Excel 直接打开）。
+- 邮件 → 报销：识别邮件里的合计金额（`guessAmount`），附件通过 `gmail_attachment_to_asset` 直接存进记录的附件文件夹。
+- 「今天」页提示待报销；项目概览的「报销 / 经费」卡片。
 
 ## v0.10 代码仓库、纪念日、邮件分组与通知
 

@@ -102,6 +102,8 @@ export interface Api {
   gmailTrash(account: string, threadId: string): Promise<void>;
   gmailSend(input: SendInput): Promise<void>;
   gmailSaveAttachment(account: string, messageId: string, attachmentId: string, path: string): Promise<void>;
+  /** Save a mail attachment into an attachment folder of the data folder; returns "assets/<file>". */
+  gmailAttachmentToAsset(account: string, messageId: string, attachmentId: string, dir: string, filename: string): Promise<string>;
 
   recordsList(dir: string): Promise<RecordFile[]>;
   recordSave(dir: string, record: RecordFile): Promise<void>;
@@ -274,6 +276,8 @@ const tauriApi: Api = {
   gmailSend: (input) => invoke("gmail_send", { input }),
   gmailSaveAttachment: (account, messageId, attachmentId, path) =>
     invoke("gmail_save_attachment", { account, messageId, attachmentId, path }),
+  gmailAttachmentToAsset: (account, messageId, attachmentId, dir, filename) =>
+    invoke("gmail_attachment_to_asset", { account, messageId, attachmentId, dir, filename }),
 
   recordsList: (dir) => invoke("records_list", { dir }),
   recordSave: (dir, record) => invoke("record_save", { dir, record }),

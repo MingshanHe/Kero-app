@@ -21,7 +21,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 // ---------------------------------------------------------------- paths
 
 /// Folders the UI may write assets into.
-fn asset_dir(root: &Path, dir: &str) -> Result<PathBuf> {
+pub(crate) fn asset_dir(root: &Path, dir: &str) -> Result<PathBuf> {
     let digits = |s: &str, n: usize| s.len() == n && s.chars().all(|c| c.is_ascii_digit());
     let parts: Vec<&str> = dir.split('/').collect();
     match parts.as_slice() {
@@ -32,17 +32,19 @@ fn asset_dir(root: &Path, dir: &str) -> Result<PathBuf> {
         // Next to the Markdown file: journal/2026/10/2026-10-13.md → journal/2026/10/assets/
         ["journal", y, m, "assets"] if digits(y, 4) && digits(m, 2) => Ok(root.join("journal").join(y).join(m).join("assets")),
         ["weekly", y, "assets"] if digits(y, 4) => Ok(root.join("weekly").join(y).join("assets")),
+        // A reimbursement's receipts and invoices (trashed together with the record).
+        ["expenses", id, "assets"] if crate::vault::is_paper_id(id) => Ok(root.join("expenses").join(id).join("assets")),
         _ => bail!("不允许的目录：{dir}"),
     }
 }
 
 /// Largest file that can be inserted into a note (GitHub sync skips > 95 MB).
-const MAX_ATTACHMENT: u64 = 50 * 1024 * 1024;
+pub(crate) const MAX_ATTACHMENT: u64 = 50 * 1024 * 1024;
 
 /// A new, unused file name in an asset folder: "<stamp>-<ascii stem>.<ext>".
 /// Non-ASCII names become "file" (the original name is kept in the link text),
 /// so links never need URL-encoding.
-fn new_asset_path(folder: &Path, name: &str, default_ext: &str) -> PathBuf {
+pub(crate) fn new_asset_path(folder: &Path, name: &str, default_ext: &str) -> PathBuf {
     let (stem, ext) = match name.rsplit_once('.') {
         Some((s, e)) if !e.is_empty() && e.len() <= 8 && e.chars().all(|c| c.is_ascii_alphanumeric()) => (s, e.to_lowercase()),
         _ => (name, default_ext.to_string()),
@@ -69,7 +71,7 @@ fn new_asset_path(folder: &Path, name: &str, default_ext: &str) -> PathBuf {
 
 /// Small data files the UI may read / write directly.
 fn data_file(root: &Path, rel: &str) -> Result<PathBuf> {
-    let ok_prefix = ["focus/", "feeds/", "mail/"].iter().any(|p| rel.starts_with(p)) || rel == "journal/marks.json";
+    let ok_prefix = ["focus/", "feeds/", "mail/"].iter().any(|p| rel.starts_with(p)) || rel == "journal/marks.json" || rel == "expenses/settings.json";
     let safe = rel
         .split('/')
         .all(|seg| !seg.is_empty() && seg != ".." && !seg.starts_with('.') && seg.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)));
@@ -447,4 +449,20 @@ pub fn init_shortcut(app: &AppHandle) {
 pub fn quick_capture(app: &AppHandle) {
     crate::widget::show_main(app);
     let _ = app.emit_to("main", "quick-capture", ());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn asset_dirs_are_restricted() {
+        let root = Path::new("/data");
+        assert!(asset_dir(root, "expenses/e-abc123/assets").is_ok());
+        assert!(asset_dir(root, "expenses/../assets").is_err());
+        assert!(asset_dir(root, "expenses/e-1").is_err());
+        assert!(asset_dir(root, "journal/2026/10/assets").is_ok());
+        assert!(data_file(root, "expenses/settings.json").is_ok());
+        assert!(data_file(root, "expenses/e-1.md").is_err());
+    }
 }

@@ -138,14 +138,14 @@ export const cardLink = (pid: string, cid: string) => `kero://card/${pid}/${cid}
 export const ideaLink = (id: string) => `kero://idea/${id}`;
 
 export interface KeroLink {
-  kind: "paper" | "page" | "journal" | "weekly" | "card" | "idea" | "project" | "review" | "submission" | "graph";
+  kind: "paper" | "page" | "journal" | "weekly" | "card" | "idea" | "project" | "review" | "submission" | "graph" | "expense";
   key: string;
   page?: number;
   highlight?: string;
 }
 
 export function parseKeroLink(href: string): KeroLink | null {
-  const m = href.match(/^kero:\/\/(paper|page|journal|weekly|card|idea|project|review|submission|graph)\/([^#?]+)(?:#(.*))?$/);
+  const m = href.match(/^kero:\/\/(paper|page|journal|weekly|card|idea|project|review|submission|graph|expense)\/([^#?]+)(?:#(.*))?$/);
   if (!m) return null;
   const link: KeroLink = { kind: m[1] as KeroLink["kind"], key: decodeURIComponent(m[2]) };
   if (m[3]) {

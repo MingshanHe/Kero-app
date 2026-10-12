@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { BookOpen, CalendarClock, Code2, ExternalLink, FlaskConical, Github, History, Lightbulb, Link2, Loader2, NotebookText, Target, Trash2 } from "lucide-react";
+import { BookOpen, CalendarClock, Code2, ExternalLink, FlaskConical, Github, History, Lightbulb, Link2, Loader2, NotebookText, Receipt, Target, Trash2 } from "lucide-react";
 import { commits as repoCommits, repoMeta, type Commit, type RepoMeta } from "../../lib/repo";
 import { api } from "../../lib/api";
 import { daysUntil } from "../../lib/records";
+import { openKeroHref } from "../../lib/notebook";
+import { EXPENSES_DIR, isPending, moneyList, toExpense, totals as expenseTotals, type Expense } from "../../lib/expenses";
 import type { Card, NotePage, PaperMeta, Project, SearchHit } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
 import { TagInput } from "../../components/TagInput";
@@ -197,6 +199,7 @@ export function ProjectOverview({
           )}
         </section>
         <RepoCard project={project} onTab={onTab} />
+        <ExpenseCard project={project} />
       </div>
 
       <section className="card">
@@ -401,6 +404,38 @@ function RepoCard({ project, onTab }: { project: Project; onTab: (t: ProjectTab)
           </button>
         </>
       )}
+    </section>
+  );
+}
+
+/** What the project has spent and what is still to be reimbursed (Reimbursements). */
+function ExpenseCard({ project }: { project: Project }) {
+  const { t, lang } = useI18n();
+  const [list, setList] = useState<Expense[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    api
+      .recordsList(EXPENSES_DIR)
+      .then((rs) => alive && setList(rs.map(toExpense).filter((e) => e.project === project.id)))
+      .catch(() => alive && setList([]));
+    return () => {
+      alive = false;
+    };
+  }, [project.id]);
+  if (!list || !list.length) return null;
+  const all = expenseTotals(list);
+  const owed = expenseTotals(list.filter(isPending));
+  const first = list[0].currency;
+  return (
+    <section className="card">
+      <h3>
+        <Receipt size={15} /> {t("exp.projCard")}
+      </h3>
+      <div className="big-num small-big">{moneyList(all, "total", lang, first)}</div>
+      <p className="muted small">{t("exp.projCardFacts", { n: list.length, owed: moneyList(owed, "pending", lang, first) })}</p>
+      <button className="link small" onClick={() => openKeroHref(`kero://expense/project:${project.id}`)}>
+        {t("exp.projCardOpen")}
+      </button>
     </section>
   );
 }

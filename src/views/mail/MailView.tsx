@@ -13,6 +13,7 @@ import {
   MailOpen,
   Paperclip,
   PenSquare,
+  Receipt,
   RefreshCw,
   Reply,
   Search,
@@ -34,6 +35,7 @@ import { useI18n, type TKey } from "../../i18n";
 import { countRemoteImages, MailHtml } from "./MailHtml";
 import { ComposeModal } from "./ComposeModal";
 import { ToTaskModal } from "./ToTaskModal";
+import { ToExpenseModal } from "./ToExpenseModal";
 import { cachedList, cachedThread, dropCached, initMailCache, keepAccounts, listKey, patchCached, prefetchThreads, storeList, storeThread } from "../../lib/mailCache";
 import { assignedKey, classify, domainOf, isPublicDomain, senderKey, useMailGroups, type GroupMode, type MailGroup, type MailGroupsConfig } from "../../lib/mailGroups";
 import { groupLabel, MailGroupsModal } from "./MailGroupsModal";
@@ -79,6 +81,7 @@ export function MailView({ info, onInfo, onOpenSettings }: Props) {
   const reqId = useRef(0);
   const [aiReply, setAiReply] = useState<{ thread: ThreadSummary; messages: MailMessage[] } | null>(null);
   const [extract, setExtract] = useState<{ thread: ThreadSummary; messages: MailMessage[] } | null>(null);
+  const [toExpense, setToExpense] = useState<{ thread: ThreadSummary; messages: MailMessage[] } | null>(null);
   const { cfg: groups, save: saveGroups } = useMailGroups();
   const [groupFilter, setGroupFilter] = useState<string | null>(null);
   /** Sections opened / closed by hand (against their mode) in this session. */
@@ -614,6 +617,7 @@ export function MailView({ info, onInfo, onOpenSettings }: Props) {
               setSelected(null);
             }}
             onToTask={() => setToTask(selected)}
+            onToExpense={(msgs) => setToExpense({ thread: selected, messages: msgs })}
           />
         ) : (
           <div className="empty-state muted">
@@ -674,6 +678,7 @@ export function MailView({ info, onInfo, onOpenSettings }: Props) {
           }}
         />
       )}
+      {toExpense && <ToExpenseModal thread={toExpense.thread} messages={toExpense.messages} onClose={() => setToExpense(null)} />}
       {groupsOpen && <MailGroupsModal cfg={groups} info={info} onInfo={onInfo} onSave={saveGroups} onClose={() => setGroupsOpen(false)} />}
       {toast && <div className="toast">{toast}</div>}
     </div>
@@ -762,6 +767,7 @@ function ThreadReader({
   onToggleStar,
   onMarkUnread,
   onToTask,
+  onToExpense,
   aiReady,
   onAiReply,
   onExtract,
@@ -779,6 +785,7 @@ function ThreadReader({
   onToggleStar: () => void;
   onMarkUnread: () => void;
   onToTask: () => void;
+  onToExpense: (msgs: MailMessage[]) => void;
 }) {
   const { t, fmt } = useI18n();
   const [messages, setMessages] = useState<MailMessage[] | null>(null);
@@ -861,6 +868,9 @@ function ThreadReader({
           </button>
           <button className="icon-btn" title={t("mail.toTask")} onClick={onToTask}>
             <KanbanSquare size={16} />
+          </button>
+          <button className="icon-btn" title={t("exp.fromMailTitle")} onClick={() => messages && onToExpense(messages)} disabled={!messages}>
+            <Receipt size={16} />
           </button>
           <button className="icon-btn danger" title={t("mail.trash")} onClick={onTrash}>
             <Trash2 size={16} />

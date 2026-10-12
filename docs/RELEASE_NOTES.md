@@ -1,3 +1,24 @@
+## Kero 0.11.0 — 报销管理
+
+**中文**
+- **报销**（侧栏新增）：记录买的实验耗材、试剂、设备、书籍、会议注册费等——花了多少、谁付的钱（我垫付 / 公费支付）、关联项目和经费来源，可以分项填写明细自动合计。
+- **报销材料清单**：每笔记录自带需要准备的材料（例如 领收书、纳品书、付款凭证；公费支付时是 报价单、纳品书、请求书），可在设置里修改默认清单。收据、发票的 PDF 或照片可以直接拖到对应的材料上，附件保存在数据文件夹（`expenses/`），随同步，删除记录时一起移到回收站。
+- **进度**：未提交 → 已提交 → 已审批 → 已到账，另有「被退回」和「自费（不报销）」；切换状态时自动填日期，到账时可以填实际到账金额。缺材料的记录会标出来。
+- **汇总**：顶部显示待报销（所有还没拿回来的钱，分未提交 / 审批中）、本期总花费、我垫付的、已到账、自费和公费支付金额，以及我垫付的钱的进度条；按本月 / 上月 / 本财年（日本默认 4 月开始）/ 全部筛选，也可以按项目、经费筛选和搜索。右侧显示按类别、项目、经费来源的支出分布。
+- **批量处理**：勾选几笔一起标记为已提交并填写报销单号，或导出 CSV（Excel 可直接打开）给财务。
+- **从邮件创建**：在订单确认邮件里点 🧾，自动填好物品、店铺、日期和金额，邮件里的 PDF / 图片附件直接保存为报销材料。
+- 「今天」页提示待报销金额和被退回的记录；项目概览显示项目的支出和待报销。
+
+**English**
+- **Reimbursements** (new in the sidebar): track lab purchases — amount, who paid (you or the lab), project, budget, optional line items.
+- **Documents checklist** per purchase (receipt, delivery note, proof of payment… configurable), with PDFs and photos dragged onto each document; attachments live in the data folder and sync.
+- **Progress**: not submitted → submitted → approved → reimbursed, plus returned and self-paid; dates fill in automatically; missing documents are flagged.
+- **Totals**: owed to you (not submitted / in process), total spent, paid by you, reimbursed, self-paid and lab-paid for the month, fiscal year or all time, a progress bar, and breakdowns by category, project and budget.
+- Bulk status and claim numbers, CSV export for the accounting office, and 🧾 in Mail turns an order confirmation into a record with its attachments.
+- Today shows what is still owed; the project overview shows the project's spending.
+
+**日本語**：立替精算を追加しました。購入した消耗品などの金額・支払い（立替／公費）・プロジェクト・予算・明細、必要書類のチェックリストと添付（ドラッグで追加）、提出〜入金までの進行状況、未精算額・支出合計・入金済み・自己負担の集計（年度は 4 月始まり）、まとめて提出済みにする、CSV 書き出し、メールの注文確認から作成。
+
 ## Kero 0.10.0
 
 **中文**
