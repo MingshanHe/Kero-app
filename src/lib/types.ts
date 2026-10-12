@@ -41,46 +41,6 @@ export interface AppInfo {
   /** "macos" | "windows" | "linux" */
   platform: string;
   version: string;
-  account: AccountInfo;
-}
-
-/** Kero account (Google sign-in) as stored on this computer. */
-export interface AccountInfo {
-  /** Google sign-in is available in this build. */
-  configured: boolean;
-  signedIn: boolean;
-  email: string;
-  name: string;
-  picture: string;
-  /** Beta access (invited, or a redeemed license key). */
-  access: boolean;
-  accessVia: string;
-  /** This computer is one of the account's devices. */
-  deviceOk: boolean;
-  /** "revoked" | "signed_out" | "" */
-  notice: string;
-}
-
-export interface AccountDevice {
-  id: string;
-  name: string;
-  os: string;
-  kind: "desktop" | "mobile" | string;
-  added: string;
-  lastSeen: string;
-  current: boolean;
-}
-
-/** The account as the server reports it (with its devices). */
-export interface AccountView {
-  email: string;
-  name: string;
-  picture: string;
-  access: boolean;
-  accessVia: string;
-  deviceOk: boolean;
-  limits: { desktop: number; mobile: number };
-  devices: AccountDevice[];
 }
 
 export interface CrashReport {
@@ -163,8 +123,6 @@ export interface LicenseStatus {
   deviceName: string;
   lastValidated?: string | null;
   buyUrl: string;
-  /** What unlocks Kero: "license" | "account" | "" */
-  via?: string;
 }
 
 export interface WidgetConfig {

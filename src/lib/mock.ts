@@ -46,22 +46,7 @@ let info: AppInfo = {
   update: { autoCheck: true, skipVersion: "" },
   feedback: { direct: true, issuesUrl: "https://github.com/MingshanHe/kero-feedback/issues" },
   version: "0.7.0",
-  account: { configured: true, signedIn: false, email: "", name: "", picture: "", access: false, accessVia: "", deviceOk: false, notice: "" },
 };
-const mockDevices = () => [
-  { id: "this", name: "MacBook-Pro", os: "macos", kind: "desktop", added: "2026-10-12T09:00:00Z", lastSeen: new Date().toISOString(), current: true },
-  { id: "lab", name: "LAB-PC", os: "windows", kind: "desktop", added: "2026-10-01T09:00:00Z", lastSeen: "2026-10-11T18:00:00Z", current: false },
-];
-const accountView = () => ({
-  email: info.account.email,
-  name: info.account.name,
-  picture: "",
-  access: info.account.access,
-  accessVia: info.account.accessVia,
-  deviceOk: info.account.deviceOk,
-  limits: { desktop: 2, mobile: 1 },
-  devices: info.account.signedIn ? mockDevices() : [],
-});
 
 // Preview the beta lock screen: ?beta=1 (add &notice=revoked for a revoked key).
 if (typeof location !== "undefined" && /[?&]beta=1/.test(location.search)) {
@@ -579,25 +564,6 @@ export const mockApi: Api = {
     info = { ...info, license: { ...info.license, state: "active", pro: true, email: "mingshan.demo@gmail.com", name: "Mingshan He", product: "Kero · 3 devices",
       keyHint: `${key.slice(0, 4)}…${key.slice(-4)}`, activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString() } };
     return delay({ ...info }, 600);
-  },
-  accountSignIn: async () => {
-    info = { ...info, account: { ...info.account, signedIn: true, email: "mingshan.demo@gmail.com", name: "Mingshan", access: true, accessVia: "invite", deviceOk: true, notice: "" } };
-    if (info.license.beta) info = { ...info, license: { ...info.license, locked: false, state: "active", pro: true, via: "account" } };
-    return delay(info, 600);
-  },
-  accountStatus: async () => delay(accountView()),
-  accountRedeem: async () => {
-    info = { ...info, account: { ...info.account, access: true, accessVia: "license" } };
-    return delay(accountView());
-  },
-  accountRemoveDevice: async () => delay(accountView()),
-  accountSignOut: async () => {
-    info = { ...info, account: { ...info.account, signedIn: false, email: "", name: "", access: false, deviceOk: false } };
-    return delay(info);
-  },
-  accountDelete: async () => {
-    info = { ...info, account: { ...info.account, signedIn: false, email: "", name: "", access: false, deviceOk: false } };
-    return delay(info);
   },
   licenseRefresh: async () => delay({ ...info, license: { ...info.license, lastValidated: new Date().toISOString() } }, 400),
   onLicenseChanged: async () => () => {},

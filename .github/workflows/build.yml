@@ -178,9 +178,6 @@ jobs:
           KERO_FEEDBACK_URL: ${{ vars.KERO_FEEDBACK_URL }}
           KERO_FEEDBACK_KEY: ${{ secrets.KERO_FEEDBACK_KEY }}
           KERO_FEEDBACK_REPO: ${{ vars.KERO_FEEDBACK_REPO }}
-          # Kero account: "Sign in with Google" (OAuth client of type Desktop app). See docs/ACCOUNTS.md.
-          KERO_SIGNIN_CLIENT_ID: ${{ vars.KERO_SIGNIN_CLIENT_ID }}
-          KERO_SIGNIN_CLIENT_SECRET: ${{ secrets.KERO_SIGNIN_CLIENT_SECRET }}
         run: |
           set -o pipefail
           if [ -n "${{ matrix.target }}" ]; then

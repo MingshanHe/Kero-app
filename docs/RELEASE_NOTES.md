@@ -3,16 +3,14 @@
 **中文**
 - **知识图谱**（文献库 → 图谱）：像 Obsidian 一样把文献、笔记页、灵感、日报、周报、项目和卡片画成一张图，连线来自 @ 引用、[[ 链接、关联的文献和文献之间的引用。支持搜索过滤（`tag:` `type:` `year:`）、按类型 / 项目 / 收藏夹 / 状态上色、显示标签和共同作者、调节节点大小和各种力、局部图谱（1～3 层），还能按创建时间**回放**研究是怎么长出来的。文献详情、笔记页和灵感里也有局部图谱。
 - **未链接提及**：笔记里提到了某篇文献或页面的标题但没加链接时，会列出来，一键加上链接。
-- **Kero 账号**：可以用 Google 账号登录。被邀请的账号可以在 2 台电脑和 1 部手机上使用，不需要许可证码；旧设备可以自己移除；也可以把许可证码兑换到账号上。（需要开发者先完成设置后才会出现登录按钮。）
 - 搜索现在也能找到笔记页、灵感和研究回顾。
 
 **English**
 - **Knowledge graph** (Library → Graph): an Obsidian-style map of papers, notebook pages, ideas, journal days, projects and cards, linked by citations, links and project papers. Search filters, colour groups, tag and author nodes, adjustable forces, local graphs, and a timelapse replay. Local graphs also appear in paper details, notebook pages and ideas.
 - **Unlinked mentions**: notes that mention a paper or page without linking it, with one-click linking.
-- **Kero account**: sign in with Google; invited accounts work on 2 computers and 1 phone without a license key, and you can remove old devices yourself.
 - Search now also finds notebook pages, ideas and reviews.
 
-**日本語**：Obsidian 風のナレッジグラフ（文献・ページ・アイデア・日報・プロジェクトのつながり、フィルター、色分け、ローカルグラフ、タイムラプス）、リンクされていない言及、Google アカウントでのログイン（招待されたアカウントはライセンスキーなしで利用可能）を追加しました。検索でページ・アイデア・振り返りも見つかるようになりました。
+**日本語**：Obsidian 風のナレッジグラフ（文献・ページ・アイデア・日報・プロジェクトのつながり、フィルター、色分け、ローカルグラフ、タイムラプス）、リンクされていない言及を追加しました。検索でページ・アイデア・振り返りも見つかるようになりました。
 
 ## Kero 0.8.1
 

@@ -2,7 +2,7 @@
 //! Google Calendar access. Refresh tokens are kept in the OS keychain.
 
 pub mod gmail;
-pub(crate) mod oauth;
+mod oauth;
 
 use crate::commands::{to_err, AppInfo, CmdResult};
 use crate::config::GoogleAccount;

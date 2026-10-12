@@ -117,14 +117,6 @@ jobs:
           json.dump(feed, open("site/downloads/latest.json", "w"), ensure_ascii=False, indent=2)
           print(json.dumps({k: v for k, v in feed.items() if k != "notes"}, indent=2))
           PY
-      - name: Site config (Google sign-in)
-        env:
-          WEB_CLIENT_ID: ${{ vars.KERO_SIGNIN_WEB_CLIENT_ID }}
-        run: |
-          if [ -n "$WEB_CLIENT_ID" ] && printf '%s' "$WEB_CLIENT_ID" | grep -Eq '^[0-9A-Za-z.-]+$'; then
-            sed -i "s|googleClientId: \"\"|googleClientId: \"$WEB_CLIENT_ID\"|" site/index.html
-            echo "::notice title=Website::Google sign-in is on in the download box"
-          fi
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

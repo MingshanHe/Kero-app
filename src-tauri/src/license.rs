@@ -13,7 +13,7 @@
 //! key the developer revokes stops working at the next check.
 
 use crate::commands::{to_err, AppInfo, CmdResult};
-use crate::config::{AccountConfig, Config, LicenseConfig};
+use crate::config::{Config, LicenseConfig};
 use crate::state::AppState;
 use anyhow::{anyhow, bail, Context, Result};
 use chrono::{DateTime, Duration, Utc};
@@ -167,8 +167,6 @@ pub struct LicenseStatus {
     pub locked: bool,
     /// Why the last key stopped working ("revoked" | "other_device" | "invalid" | "").
     pub notice: String,
-    /// What unlocks Kero right now: "license" | "account" | "".
-    pub via: String,
 }
 
 fn parse_time(s: &Option<String>) -> Option<DateTime<Utc>> {
@@ -195,7 +193,6 @@ pub fn compute(lic: &LicenseConfig, enabled: bool, now: DateTime<Utc>) -> Licens
         beta: false,
         locked: false,
         notice: lic.notice.clone(),
-        via: String::new(),
     };
     if !enabled {
         return st;
@@ -224,30 +221,22 @@ pub fn compute(lic: &LicenseConfig, enabled: bool, now: DateTime<Utc>) -> Licens
     st
 }
 
-/// Beta builds: no trial — a bound, recently checked key, or a signed-in
-/// account with beta access on this computer.
-pub fn compute_beta(lic: &LicenseConfig, acct: &AccountConfig, now: DateTime<Utc>) -> LicenseStatus {
+/// Beta builds: no trial — a bound, recently checked key or nothing.
+pub fn compute_beta(lic: &LicenseConfig, now: DateTime<Utc>) -> LicenseStatus {
     let mut st = compute(lic, false, now);
     st.beta = true;
     st.buy_url = String::new();
-    let fresh = |t: &Option<String>| now - parse_time(t).unwrap_or(now) <= Duration::hours(BETA_OFFLINE_GRACE_HOURS);
-    if lic.activated && fresh(&lic.last_validated) {
-        st.state = "active".into();
-        st.pro = true;
-        st.via = "license".into();
-        return st;
-    }
-    if acct.signed_in && acct.access && acct.device_ok && fresh(&acct.last_validated) {
-        st.state = "active".into();
-        st.pro = true;
-        st.via = "account".into();
-        if st.email.is_empty() {
-            st.email = acct.email.clone();
-            st.name = acct.name.clone();
+    if lic.activated {
+        let last = parse_time(&lic.last_validated).unwrap_or(now);
+        if now - last <= Duration::hours(BETA_OFFLINE_GRACE_HOURS) {
+            st.state = "active".into();
+            st.pro = true;
+            return st;
         }
-        return st;
+        st.state = "offline".into();
+    } else {
+        st.state = "beta".into();
     }
-    st.state = if lic.activated || (acct.signed_in && acct.access && acct.device_ok) { "offline" } else { "beta" }.into();
     st.pro = false;
     st.locked = true;
     st
@@ -255,7 +244,7 @@ pub fn compute_beta(lic: &LicenseConfig, acct: &AccountConfig, now: DateTime<Utc
 
 pub fn status_of(c: &Config) -> LicenseStatus {
     if beta_mode() {
-        compute_beta(&c.license, &c.account, Utc::now())
+        compute_beta(&c.license, Utc::now())
     } else {
         compute(&c.license, licensing_enabled(), Utc::now())
     }
@@ -380,7 +369,7 @@ fn hint(key: &str) -> String {
     format!("{}…{}", k[..4].iter().collect::<String>(), k[k.len() - 4..].iter().collect::<String>())
 }
 
-pub(crate) fn device_label() -> String {
+fn device_label() -> String {
     format!("Kero · {}", crate::github::default_device_name())
 }
 
@@ -569,11 +558,6 @@ fn connect_error(e: &reqwest::Error) -> String {
 /// POST to the license server, trying each address (main + mirrors) and
 /// retrying once when the network is flaky.
 async fn beta_post(path: &str, body: Value) -> Result<Value> {
-    beta_request(path, body, None).await
-}
-
-/// POST to the license server, optionally with an account session.
-pub(crate) async fn beta_request(path: &str, body: Value, bearer: Option<&str>) -> Result<Value> {
     use std::sync::atomic::Ordering;
     let bases = beta_bases();
     if bases.is_empty() {
@@ -586,11 +570,7 @@ pub(crate) async fn beta_request(path: &str, body: Value, bearer: Option<&str>) 
         for k in 0..bases.len() {
             let i = (start + k) % bases.len();
             let base = &bases[i];
-            let mut req = client.post(format!("{base}/api/{path}")).json(&body);
-            if let Some(token) = bearer {
-                req = req.bearer_auth(token);
-            }
-            match req.send().await {
+            match client.post(format!("{base}/api/{path}")).json(&body).send().await {
                 Ok(resp) => {
                     let status = resp.status();
                     let v: Value = resp.json().await.unwrap_or(Value::Null);
@@ -697,7 +677,7 @@ async fn beta_validate(app: &AppHandle) -> Result<()> {
 
 /// Tell the windows about a changed license state; hide the overview when
 /// the app gets locked.
-pub(crate) fn broadcast(app: &AppHandle) {
+fn broadcast(app: &AppHandle) {
     use tauri::Emitter;
     let cfg = app.state::<AppState>().config_snapshot();
     let info = AppInfo::from_config(&cfg);
@@ -712,15 +692,10 @@ pub(crate) fn broadcast(app: &AppHandle) {
 /// Beta: check at start-up, then every few hours.
 fn beta_start(app: AppHandle) {
     std::thread::spawn(move || loop {
-        let cfg = app.state::<AppState>().config_snapshot();
-        if cfg.license.activated || cfg.account.signed_in {
-            let before = status_of(&cfg);
-            if cfg.license.activated {
-                let _ = tauri::async_runtime::block_on(validate(&app));
-            }
-            if cfg.account.signed_in {
-                let _ = tauri::async_runtime::block_on(crate::account::validate(&app));
-            }
+        let activated = app.state::<AppState>().config_snapshot().license.activated;
+        if activated {
+            let before = status_of(&app.state::<AppState>().config_snapshot());
+            let _ = tauri::async_runtime::block_on(validate(&app));
             let after = status_of(&app.state::<AppState>().config_snapshot());
             if before != after {
                 broadcast(&app);
@@ -801,8 +776,7 @@ mod tests {
 
     #[test]
     fn beta_needs_a_key_and_locks_when_offline_too_long() {
-        let none = AccountConfig::default();
-        let st = compute_beta(&LicenseConfig::default(), &none, t("2026-10-01T00:00:00Z"));
+        let st = compute_beta(&LicenseConfig::default(), t("2026-10-01T00:00:00Z"));
         assert_eq!(st.state, "beta");
         assert!(st.locked && !st.pro && st.beta);
         let lic = LicenseConfig {
@@ -810,31 +784,12 @@ mod tests {
             last_validated: Some("2026-10-01T00:00:00Z".into()),
             ..Default::default()
         };
-        let st = compute_beta(&lic, &none, t("2026-10-03T00:00:00Z"));
+        let st = compute_beta(&lic, t("2026-10-03T00:00:00Z"));
         assert_eq!(st.state, "active");
         assert!(!st.locked && st.pro);
-        let st = compute_beta(&lic, &none, t("2026-10-05T00:00:00Z"));
+        let st = compute_beta(&lic, t("2026-10-05T00:00:00Z"));
         assert_eq!(st.state, "offline");
         assert!(st.locked);
-    }
-
-    #[test]
-    fn beta_account_unlocks_with_access_on_this_device() {
-        let acct = AccountConfig {
-            signed_in: true,
-            email: "a@b.c".into(),
-            access: true,
-            device_ok: true,
-            last_validated: Some("2026-10-01T00:00:00Z".into()),
-            ..Default::default()
-        };
-        let st = compute_beta(&LicenseConfig::default(), &acct, t("2026-10-02T00:00:00Z"));
-        assert!(!st.locked && st.via == "account" && st.email == "a@b.c");
-        let over = AccountConfig { device_ok: false, ..acct.clone() };
-        assert!(compute_beta(&LicenseConfig::default(), &over, t("2026-10-02T00:00:00Z")).locked);
-        let invited_not = AccountConfig { access: false, ..acct.clone() };
-        assert!(compute_beta(&LicenseConfig::default(), &invited_not, t("2026-10-02T00:00:00Z")).locked);
-        assert!(compute_beta(&LicenseConfig::default(), &acct, t("2026-10-06T00:00:00Z")).locked);
     }
 
     #[test]

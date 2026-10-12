@@ -35,26 +35,6 @@ pub struct Config {
     pub widget: WidgetConfig,
     pub license: LicenseConfig,
     pub update: UpdateConfig,
-    pub account: AccountConfig,
-}
-
-/// Kero account (Google sign-in) on this computer; the session token is in the keychain.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct AccountConfig {
-    pub signed_in: bool,
-    pub email: String,
-    pub name: String,
-    pub picture: String,
-    /// Beta access (invited, or redeemed a license key).
-    pub access: bool,
-    /// "invite" | "license" | ""
-    pub access_via: String,
-    /// This computer is one of the account's devices (not over the limit).
-    pub device_ok: bool,
-    pub last_validated: Option<String>,
-    /// Why the account stopped working ("revoked" | "signed_out" | "").
-    pub notice: String,
 }
 
 /// Free in-app updates.
