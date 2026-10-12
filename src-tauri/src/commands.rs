@@ -32,6 +32,7 @@ pub struct AppInfo {
     pub feedback: crate::feedback::FeedbackInfo,
     pub platform: String,
     pub version: String,
+    pub account: crate::account::AccountInfo,
 }
 
 impl AppInfo {
@@ -51,6 +52,7 @@ impl AppInfo {
             feedback: crate::feedback::info(),
             platform: std::env::consts::OS.to_string(),
             version: crate::update::current_version().to_string(),
+            account: crate::account::info(&c.account),
         }
     }
 }

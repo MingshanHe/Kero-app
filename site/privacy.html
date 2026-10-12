@@ -87,7 +87,7 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
 <!-- ================================================================ English -->
 <article lang="en" data-lang="en">
   <h1>Privacy Policy</h1>
-  <p class="date">Effective October 12, 2026</p>
+  <p class="date">Effective October 13, 2026</p>
 
   <div class="summary">
     <strong>In short</strong>
@@ -133,6 +133,9 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
   <h3>License checks</h3>
   <p>When you activate a license, and about once a week after that, Kero contacts Lemon Squeezy's license service with your license key and an instance name (“Kero · ” followed by your computer's name). As with any internet request, your IP address is visible to Lemon Squeezy. The response — license status and the name and email on the order — is shown in Settings → License. Deactivating removes the computer from your license.</p>
 
+  <h3>Kero account (Sign in with Google)</h3>
+  <p>If you sign in with Google, Kero asks Google only for your basic profile (email address, name, profile picture) — no access to your calendar, mail or files is requested for this. The sign-in result is checked by Kero's beta server (Cloudflare Workers), which keeps your email address, name, profile picture link, Google account ID, whether you have beta access (invited or redeemed a license key), and your devices (an anonymous device ID, the device name, operating system, Kero version, when it was added and last used). A random session token is stored in your computer's keychain. On the website, the Google sign-in button loads Google's sign-in script only when you open the download box. Your notes, papers and other data are never sent to the server. You can sign out, remove devices or delete the account in Settings → License; deleting the account removes this record.</p>
+
   <h3>Beta licenses</h3>
   <p>Beta builds check their beta license with Kero's beta license server (hosted on Cloudflare Workers) when you activate it, at start-up and every six hours. The request contains the license key, an anonymous computer ID (a one-way hash of your computer's hardware ID), your computer's name, the operating system and the Kero version. The server keeps the license's name and email as entered by the developer, the computer it is tied to, when it was last used and how often the installer was downloaded, so the developer can manage the beta. Cloudflare processes IP addresses to deliver the service. Beta records are deleted when the beta ends or on request.</p>
 
@@ -172,7 +175,7 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
 <!-- ================================================================ 中文 -->
 <article lang="zh-CN" data-lang="zh" hidden>
   <h1>隐私政策</h1>
-  <p class="date">生效日期：2026 年 10 月 12 日</p>
+  <p class="date">生效日期：2026 年 10 月 13 日</p>
 
   <div class="summary">
     <strong>简要说明</strong>
@@ -218,6 +221,9 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
   <h3>许可证验证</h3>
   <p>激活许可证时，以及之后大约每周一次，Kero 会把许可证和一个实例名称（“Kero · ”加上你的电脑名称）发送给 Lemon Squeezy 的许可证服务。和所有网络请求一样，Lemon Squeezy 能看到你的 IP 地址。返回的许可证状态以及订单上的姓名和邮箱会显示在「设置 → 许可证」中。停用后，这台电脑会从你的许可证中移除。</p>
 
+  <h3>Kero 账号（使用 Google 登录）</h3>
+  <p>如果你使用 Google 登录，Kero 只向 Google 请求基本资料（邮箱地址、名字、头像），不会因此获得你的日历、邮件或文件的权限。登录结果由 Kero 的内测服务器（Cloudflare Workers）验证，服务器保存：邮箱地址、名字、头像链接、Google 账号 ID、是否有内测资格（受邀或兑换了许可证），以及你的设备（匿名设备 ID、设备名称、操作系统、Kero 版本、添加和最近使用的时间）。一个随机的登录凭证保存在你电脑的系统钥匙串中。网站的下载框只在你打开时才加载 Google 的登录脚本。你的笔记、文献等数据永远不会发送到服务器。你可以在「设置 → 许可证」中退出登录、移除设备或删除账号；删除账号会删除这条记录。</p>
+
   <h3>内测许可证</h3>
   <p>内测版会在激活时、每次启动时以及之后每 6 小时，向 Kero 的内测许可证服务器（托管在 Cloudflare Workers 上）验证许可证。请求内容包括：许可证、匿名的电脑标识（电脑硬件 ID 的单向哈希）、电脑名称、操作系统和 Kero 版本。服务器会保存开发者录入的姓名和邮箱、许可证绑定的电脑、最近使用时间和安装包下载次数，用于管理内测。Cloudflare 为提供服务会处理 IP 地址。内测结束或应你的要求时，这些记录会被删除。</p>
 
@@ -257,7 +263,7 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
 <!-- ================================================================ 日本語 -->
 <article lang="ja" data-lang="ja" hidden>
   <h1>プライバシーポリシー</h1>
-  <p class="date">施行日：2026 年 10 月 12 日</p>
+  <p class="date">施行日：2026 年 10 月 13 日</p>
 
   <div class="summary">
     <strong>概要</strong>
@@ -302,6 +308,9 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
 
   <h3>ライセンスの確認</h3>
   <p>ライセンスの有効化時と、その後およそ週 1 回、Kero はライセンスキーとインスタンス名（「Kero · 」とコンピューター名）を Lemon Squeezy のライセンスサービスに送信します。通常のインターネット通信と同様に、Lemon Squeezy にはあなたの IP アドレスが見えます。返されたライセンスの状態と、注文時の氏名・メールアドレスは「設定 → ライセンス」に表示されます。無効化すると、そのコンピューターはライセンスから外れます。</p>
+
+  <h3>Kero アカウント（Google でログイン）</h3>
+  <p>Google でログインすると、Kero は Google に基本的なプロフィール（メールアドレス、名前、プロフィール画像）だけを求めます。これによってカレンダー・メール・ファイルへのアクセスを得ることはありません。ログイン結果は Kero のベータサーバー（Cloudflare Workers）で確認され、サーバーはメールアドレス、名前、プロフィール画像のリンク、Google アカウント ID、ベータ版の利用資格（招待またはライセンスの引き換え）、デバイス（匿名のデバイス ID、デバイス名、OS、Kero のバージョン、追加日と最終使用日）を保存します。ランダムなセッショントークンはコンピューターのキーチェーンに保存されます。Web サイトのダウンロード画面は、開いたときにだけ Google のログインスクリプトを読み込みます。ノートや文献などのデータがサーバーに送られることはありません。「設定 → ライセンス」でログアウト、デバイスの削除、アカウントの削除ができます。アカウントを削除するとこの記録も削除されます。</p>
 
   <h3>ベータライセンス</h3>
   <p>ベータ版は、有効化時、起動時、その後 6 時間ごとに、Kero のベータライセンスサーバー（Cloudflare Workers 上）でライセンスを確認します。送信される内容は、ライセンスキー、匿名のコンピューター ID（ハードウェア ID の一方向ハッシュ）、コンピューター名、OS、Kero のバージョンです。サーバーには、開発者が入力した氏名とメールアドレス、紐付けられたコンピューター、最終利用日時、インストーラーのダウンロード回数が保存され、ベータの管理に使われます。Cloudflare はサービス提供のために IP アドレスを処理します。これらの記録はベータ終了時またはご依頼に応じて削除します。</p>

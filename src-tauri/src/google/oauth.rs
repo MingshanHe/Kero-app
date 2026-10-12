@@ -35,6 +35,9 @@ pub struct TokenResponse {
     /// Space-separated scopes actually granted.
     #[serde(default)]
     pub scope: Option<String>,
+    /// OpenID Connect ID token (signed JWT with the account's email).
+    #[serde(default)]
+    pub id_token: Option<String>,
 }
 
 fn default_expiry() -> u64 {
@@ -68,6 +71,25 @@ pub async fn authorize(
     client_secret: &str,
     login_hint: Option<&str>,
 ) -> Result<TokenResponse> {
+    run_flow(app, http, client_id, client_secret, SCOPES, true, login_hint).await
+}
+
+/// "Sign in with Google" for a Kero account: only the basic profile, no
+/// offline access. Returns the OpenID ID token for the license server.
+pub async fn sign_in(app: &AppHandle, http: &reqwest::Client, client_id: &str, client_secret: &str) -> Result<String> {
+    let t = run_flow(app, http, client_id, client_secret, "openid email profile", false, None).await?;
+    t.id_token.ok_or_else(|| anyhow!("Google 没有返回登录凭证（id_token）"))
+}
+
+async fn run_flow(
+    app: &AppHandle,
+    http: &reqwest::Client,
+    client_id: &str,
+    client_secret: &str,
+    scopes: &str,
+    offline: bool,
+    login_hint: Option<&str>,
+) -> Result<TokenResponse> {
     let listener = TcpListener::bind("127.0.0.1:0").context("无法启动本地登录回调")?;
     let port = listener.local_addr()?.port();
     let redirect_uri = format!("http://127.0.0.1:{port}");
@@ -75,17 +97,21 @@ pub async fn authorize(
     let state = random_token(16);
 
     let mut params: Vec<(&str, &str)> = vec![
-            ("client_id", client_id),
-            ("redirect_uri", redirect_uri.as_str()),
-            ("response_type", "code"),
-            ("scope", SCOPES),
-            ("code_challenge", challenge.as_str()),
-            ("code_challenge_method", "S256"),
-            ("state", state.as_str()),
-            ("access_type", "offline"),
-            ("include_granted_scopes", "true"),
-            ("prompt", "consent select_account"),
+        ("client_id", client_id),
+        ("redirect_uri", redirect_uri.as_str()),
+        ("response_type", "code"),
+        ("scope", scopes),
+        ("code_challenge", challenge.as_str()),
+        ("code_challenge_method", "S256"),
+        ("state", state.as_str()),
     ];
+    if offline {
+        params.push(("access_type", "offline"));
+        params.push(("include_granted_scopes", "true"));
+        params.push(("prompt", "consent select_account"));
+    } else {
+        params.push(("prompt", "select_account"));
+    }
     if let Some(h) = login_hint.filter(|h| !h.is_empty()) {
         params.push(("login_hint", h));
     }

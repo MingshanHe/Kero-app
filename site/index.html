@@ -267,6 +267,9 @@ kbd { font: 500 0.85em/1 var(--mono); border: 1px solid var(--line); border-bott
 .dl-card input { width: 100%; font: 500 15px/1.4 var(--mono); letter-spacing: 0.02em; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
 .dl-card input:focus { outline: 2px solid var(--frog); outline-offset: 1px; }
 .dl-os { display: flex; gap: 6px; margin-top: 10px; }
+#gsi-btn { margin-top: 12px; min-height: 44px; display: flex; justify-content: center; }
+.dl-or { display: flex; align-items: center; gap: 10px; color: var(--muted, #6b7076); font-size: 13px; margin: 12px 0 2px; }
+.dl-or::before, .dl-or::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .25; }
 .dl-os button { flex: 1; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 9px 10px; font: 700 14px/1 var(--body); cursor: pointer; }
 .dl-os button[aria-pressed="true"] { background: var(--frog-soft); border-color: var(--frog); color: var(--frog-ink); }
 .dl-card .btn { width: 100%; justify-content: center; margin-top: 14px; }
@@ -626,6 +629,14 @@ footer .brand { font-size: 16px; }
     <button type="button" class="dl-close" id="dl-close" aria-label="Close">×</button>
     <h3 id="dl-title" data-i18n="dlm.title">Download the Kero beta</h3>
     <p data-i18n="dlm.lede">Enter your beta license to download. You'll enter it once more the first time you open Kero.</p>
+    <div id="dl-google" hidden>
+      <div class="dl-os" role="group" id="dl-os-g">
+        <button type="button" data-os="mac" aria-pressed="true">macOS</button>
+        <button type="button" data-os="win" aria-pressed="false">Windows</button>
+      </div>
+      <div id="gsi-btn"></div>
+      <div class="dl-or"><span data-i18n="dlm.or">or use a license key</span></div>
+    </div>
     <form id="dl-form" autocomplete="off">
       <input id="dl-key" spellcheck="false" placeholder="KERO-XXXX-XXXX-XXXX-XXXX" aria-label="License">
       <div class="dl-os" role="group">
@@ -638,7 +649,7 @@ footer .brand { font-size: 16px; }
     <p class="dl-fine" data-i18n="dlm.ask">No license yet? Ask the developer for a beta invitation.</p>
   </div>
 </div>
-<form id="dl-post" method="post" target="dl-frame" hidden><input name="key"><input name="os"></form>
+<form id="dl-post" method="post" target="dl-frame" hidden><input name="key"><input name="idToken"><input name="os"></form>
 <iframe name="dl-frame" title="download" hidden></iframe>
 
 <footer>
@@ -816,7 +827,11 @@ footer .brand { font-size: 16px; }
   "dlm.invalid": "许可证无效，请检查是否完整。",
   "dlm.revoked": "这个许可证已被收回。",
   "dlm.net": "无法连接许可证服务器，请稍后再试。",
-  "dlm.nobuild": "许可证有效，但内测安装包还没有上传。"
+  "dlm.nobuild": "许可证有效，但内测安装包还没有上传。",
+  "dlm.or": "或者使用许可证",
+  "dlm.notInvited": "{e} 还没有获得内测邀请。请联系开发者，或者使用收到的许可证。",
+  "dlm.googleFail": "Google 登录验证失败，请重试或使用许可证。",
+  "dlm.okGoogle": "你好 {n}！正在下载 {v}…打开 Kero 后用同一个 Google 账号登录即可。"
  },
  "ja": {
   "nav.features": "機能",
@@ -980,7 +995,11 @@ footer .brand { font-size: 16px; }
   "dlm.invalid": "ライセンスが無効です。全体が入力されているか確認してください。",
   "dlm.revoked": "このライセンスは取り消されています。",
   "dlm.net": "ライセンスサーバーに接続できません。しばらくしてからお試しください。",
-  "dlm.nobuild": "ライセンスは有効ですが、ベータ版はまだアップロードされていません。"
+  "dlm.nobuild": "ライセンスは有効ですが、ベータ版はまだアップロードされていません。",
+  "dlm.or": "またはライセンスを使う",
+  "dlm.notInvited": "{e} はまだベータ版に招待されていません。開発者に連絡するか、受け取ったライセンスを使ってください。",
+  "dlm.googleFail": "Google ログインの確認に失敗しました。もう一度試すか、ライセンスを使ってください。",
+  "dlm.okGoogle": "{n} さん、{v} をダウンロードしています…Kero を開いたら同じ Google アカウントでログインしてください。"
  },
  "en": {
   "dlm.checking": "Checking…",
@@ -988,7 +1007,11 @@ footer .brand { font-size: 16px; }
   "dlm.invalid": "This license isn't valid. Check that it's complete.",
   "dlm.revoked": "This license has been revoked.",
   "dlm.net": "Couldn't reach the license server. Try again later.",
-  "dlm.nobuild": "Your license is valid, but no beta build has been uploaded yet."
+  "dlm.nobuild": "Your license is valid, but no beta build has been uploaded yet.",
+  "dlm.or": "or use a license key",
+  "dlm.notInvited": "{e} hasn't been invited to the beta yet. Ask the developer, or use the license you received.",
+  "dlm.googleFail": "Google sign-in couldn't be verified. Try again or use a license key.",
+  "dlm.okGoogle": "Hi {n}! Downloading {v}… Open Kero and sign in with the same Google account."
  }
 }
 </script>
@@ -997,7 +1020,9 @@ footer .brand { font-size: 16px; }
   // Where the download buttons point.
   var CONFIG = {
     // Kero's license server: checks the license and hands out the installer.
-    licenseServer: "https://kero-beta.hemingshan1999.workers.dev"
+    licenseServer: "https://kero-beta.hemingshan1999.workers.dev",
+    // OAuth web client for "Sign in with Google" (filled in when the site is published).
+    googleClientId: ""
   };
   var ua = navigator.userAgent || "";
   var os = /Mac|iPhone|iPad/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : "";
@@ -1042,7 +1067,53 @@ footer .brand { font-size: 16px; }
     pickOs(o || chosen);
     msg.textContent = ""; msg.className = "dl-msg";
     modal.hidden = false;
+    initGoogle();
     setTimeout(function () { keyInput.focus(); }, 30);
+  }
+  // Invited testers can sign in with Google instead of typing a license.
+  var gsiReady = false;
+  function startDownload(fields) {
+    var f = document.getElementById("dl-post");
+    f.action = CONFIG.licenseServer + "/download";
+    f.elements.key.value = fields.key || "";
+    f.elements.idToken.value = fields.idToken || "";
+    f.elements.os.value = chosen;
+    f.submit();
+  }
+  function onGoogle(resp) {
+    var token = resp && resp.credential;
+    if (!token) return;
+    msg.className = "dl-msg"; msg.textContent = tr("dlm.checking");
+    fetch(CONFIG.licenseServer + "/api/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken: token }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok) { msg.className = "dl-msg err"; msg.textContent = tr(r.error === "not_invited" ? "dlm.notInvited" : "dlm.googleFail", { e: r.email || "" }); return; }
+        var rel = r.release || {};
+        var has = chosen === "mac" ? rel.mac : rel.win;
+        if (!rel.version || !has) { msg.className = "dl-msg err"; msg.textContent = tr("dlm.nobuild"); return; }
+        msg.className = "dl-msg ok"; msg.textContent = tr("dlm.okGoogle", { v: rel.version, n: r.name || "" });
+        startDownload({ idToken: token });
+      })
+      .catch(function () { msg.className = "dl-msg err"; msg.textContent = tr("dlm.net"); });
+  }
+  function initGoogle() {
+    if (!CONFIG.googleClientId || gsiReady) return;
+    var box = document.getElementById("dl-google");
+    var render = function () {
+      if (!window.google || !google.accounts || !google.accounts.id) return;
+      gsiReady = true;
+      google.accounts.id.initialize({ client_id: CONFIG.googleClientId, callback: onGoogle, ux_mode: "popup" });
+      google.accounts.id.renderButton(document.getElementById("gsi-btn"), { theme: "outline", size: "large", text: "signin_with", shape: "pill", width: 300 });
+      box.hidden = false;
+      var formOs = document.querySelector("#dl-form .dl-os");
+      if (formOs) formOs.hidden = true;
+    };
+    if (window.google && window.google.accounts) { render(); return; }
+    var sc = document.createElement("script");
+    sc.src = "https://accounts.google.com/gsi/client";
+    sc.async = true;
+    sc.onload = render;
+    document.head.appendChild(sc);
   }
   function closeModal() { modal.hidden = true; }
   modal.querySelectorAll(".dl-os button").forEach(function (b) { b.addEventListener("click", function () { pickOs(b.getAttribute("data-os")); }); });
@@ -1071,11 +1142,7 @@ footer .brand { font-size: 16px; }
         var has = chosen === "mac" ? rel.mac : rel.win;
         if (!rel.version || !has) { msg.className = "dl-msg err"; msg.textContent = tr("dlm.nobuild"); return; }
         msg.className = "dl-msg ok"; msg.textContent = tr("dlm.ok", { v: rel.version });
-        var f = document.getElementById("dl-post");
-        f.action = CONFIG.licenseServer + "/download";
-        f.elements.key.value = key;
-        f.elements.os.value = chosen;
-        f.submit();
+        startDownload({ key: key });
       })
       .catch(function () { msg.className = "dl-msg err"; msg.textContent = tr("dlm.net"); })
       .then(function () { go.disabled = false; });

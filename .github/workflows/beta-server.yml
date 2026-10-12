@@ -18,6 +18,8 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || vars.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
       KERO_BETA_ADMIN_TOKEN: ${{ secrets.KERO_BETA_ADMIN_TOKEN || vars.KERO_BETA_ADMIN_TOKEN }}
+      # Google sign-in (optional): comma-separated OAuth client ids (desktop, web, iOS). Public values.
+      KERO_SIGNIN_CLIENT_IDS: ${{ vars.KERO_SIGNIN_CLIENT_IDS }}
       IN_VARS: ${{ (vars.CLOUDFLARE_API_TOKEN || vars.KERO_BETA_ADMIN_TOKEN) && 'yes' || '' }}
     steps:
       - uses: actions/checkout@v4

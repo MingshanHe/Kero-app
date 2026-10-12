@@ -1,3 +1,4 @@
+mod account;
 mod ai;
 mod commands;
 mod config;
@@ -108,6 +109,12 @@ pub fn run() {
             records::project_delete,
             records::project_notes_read,
             records::project_notes_write,
+            account::account_sign_in,
+            account::account_status,
+            account::account_redeem,
+            account::account_remove_device,
+            account::account_sign_out,
+            account::account_delete,
             kgraph::graph_data,
             kgraph::graph_mentions,
             kgraph::graph_link_mention,

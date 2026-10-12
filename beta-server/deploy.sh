@@ -20,7 +20,15 @@ run_wrangler() {
   fi
   cat "$log"
 }
-run_wrangler npx --yes wrangler@4 deploy
+# Google sign-in: OAuth client ids whose ID tokens are accepted (desktop, web, iOS).
+vars=()
+if [ -n "${KERO_SIGNIN_CLIENT_IDS:-}" ]; then
+  vars+=(--var "GOOGLE_CLIENT_IDS:$(printf '%s' "$KERO_SIGNIN_CLIENT_IDS" | tr -d ' \n\r')")
+  echo "Google sign-in: enabled"
+else
+  echo "Google sign-in: not configured (set the KERO_SIGNIN_CLIENT_IDS repository variable)"
+fi
+run_wrangler npx --yes wrangler@4 deploy "${vars[@]}"
 printf '%s' "$KERO_BETA_ADMIN_TOKEN" | run_wrangler npx --yes wrangler@4 secret put ADMIN_TOKEN
 sub=$(workers_subdomain)
 url="https://kero-beta.${sub}.workers.dev"

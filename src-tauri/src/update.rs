@@ -238,12 +238,16 @@ async fn download(app: &AppHandle, asset: &Asset, dest: &Path) -> Result<()> {
     // Beta builds download from the license server (which wants the key);
     // try its other addresses when one can't be reached.
     let auth = crate::license::beta_download_auth();
+    // Signed in with an account instead of a key: the session is the pass.
+    let bearer = if auth.is_none() { crate::account::session_token() } else { None };
     let mut resp = None;
     let mut last_err = anyhow::anyhow!("下载更新失败");
     for url in crate::license::beta_url_candidates(&absolute(&asset.url)) {
         let mut req = http().get(&url);
         if let Some((key, device)) = &auth {
             req = req.header("X-Kero-Key", key.as_str()).header("X-Kero-Device", device.as_str());
+        } else if let Some(token) = &bearer {
+            req = req.bearer_auth(token);
         }
         match req.send().await {
             Ok(r) if r.status().is_success() => {

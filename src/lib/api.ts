@@ -6,6 +6,7 @@ import type {
   BulkPatch,
   Backlink,
   KGraph,
+  AccountView,
   Mention,
   CrashReport,
   AccountStatus,
@@ -173,6 +174,12 @@ export interface Api {
   licenseActivate(key: string): Promise<AppInfo>;
   licenseRefresh(): Promise<AppInfo>;
   licenseDeactivate(): Promise<AppInfo>;
+  accountSignIn(): Promise<AppInfo>;
+  accountStatus(): Promise<AccountView>;
+  accountRedeem(key: string): Promise<AccountView>;
+  accountRemoveDevice(deviceId: string): Promise<AccountView>;
+  accountSignOut(): Promise<AppInfo>;
+  accountDelete(): Promise<AppInfo>;
   onLicenseChanged(cb: (info: AppInfo) => void): Promise<Unlisten>;
   updateCheck(): Promise<UpdateStatus>;
   updateStatus(): Promise<UpdateStatus>;
@@ -355,6 +362,12 @@ const tauriApi: Api = {
   licenseActivate: (key) => invoke("license_activate", { key }),
   licenseRefresh: () => invoke("license_refresh"),
   licenseDeactivate: () => invoke("license_deactivate"),
+  accountSignIn: () => invoke("account_sign_in"),
+  accountStatus: () => invoke("account_status"),
+  accountRedeem: (key) => invoke("account_redeem", { key }),
+  accountRemoveDevice: (deviceId) => invoke("account_remove_device", { deviceId }),
+  accountSignOut: () => invoke("account_sign_out"),
+  accountDelete: () => invoke("account_delete"),
   onLicenseChanged: (cb) => listen<AppInfo>("license-changed", (e) => cb(e.payload)),
   updateCheck: () => invoke("update_check"),
   updateStatus: () => invoke("update_status"),

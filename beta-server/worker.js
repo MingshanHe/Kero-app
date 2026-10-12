@@ -8,11 +8,24 @@
 //   POST /download       form {key, os}            → installer
 //   GET  /api/file/:os   headers X-Kero-Key/Device → installer (in-app update)
 //   /api/admin/...       license management (Authorization: Bearer ADMIN_TOKEN)
+//   POST /api/auth/google        {idToken, deviceId, deviceName, os, kind, version} → session
+//   POST /api/auth/session       Authorization: Bearer <session>  → account status
+//   POST /api/auth/logout        end this session
+//   POST /api/account/redeem     {key} → beta access through a license key
+//   POST /api/account/devices/remove {deviceId}
+//   POST /api/account/delete     delete the account
+//
+// Accounts (Google sign-in, v0.9): beta access is given per account — the
+// developer invites an email (or the user redeems a license key) — and each
+// account can be used on a few devices (MAX_DESKTOPS / MAX_MOBILES).
 //
 // KV layout (binding DB):
 //   lic:<KEY>   license record (JSON value, same JSON as metadata for listing)
 //   file:mac / file:win   installers (binary), metadata {name, size, sha256}
 //   meta:release          {version, date, notes, mac, win}
+//   acct:<email>          account {email, name, access, accessVia, licenseKey, devices[], revoked}
+//   invite:<email>        invited before the first sign-in {email, note, created}
+//   sess:<token>          session {email, deviceId, created} (expires)
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
 const FILES = { mac: "file:mac", win: "file:win" };
@@ -93,6 +106,267 @@ async function body(req) {
   } catch {
     return {};
   }
+}
+
+// ------------------------------------------------------------------ accounts
+
+const SESSION_TTL = 180 * 86400; // seconds
+let JWKS_CACHE = null;
+
+function b64urlBytes(s) {
+  const b = atob(String(s).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4));
+  const out = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+  return out;
+}
+
+function randomToken(n = 32) {
+  const bytes = new Uint8Array(n);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function googleKeys(env, refresh) {
+  if (env.__JWKS) return env.__JWKS; // tests
+  if (!refresh && JWKS_CACHE && Date.now() - JWKS_CACHE.at < 3600_000) return JWKS_CACHE.keys;
+  const r = await fetch("https://www.googleapis.com/oauth2/v3/certs");
+  if (!r.ok) throw new Error("google_keys");
+  const j = await r.json();
+  JWKS_CACHE = { at: Date.now(), keys: j.keys || [] };
+  return JWKS_CACHE.keys;
+}
+
+export function clientIds(env) {
+  return String(env.GOOGLE_CLIENT_IDS || "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+/** Verify a Google ID token (RS256, issuer, audience, expiry, verified email). */
+export async function verifyGoogle(env, token) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 3) throw new Error("bad_token");
+  const dec = new TextDecoder();
+  const header = JSON.parse(dec.decode(b64urlBytes(parts[0])));
+  const p = JSON.parse(dec.decode(b64urlBytes(parts[1])));
+  if (header.alg !== "RS256") throw new Error("bad_token");
+  let jwk = (await googleKeys(env, false)).find((k) => k.kid === header.kid);
+  if (!jwk) jwk = (await googleKeys(env, true)).find((k) => k.kid === header.kid);
+  if (!jwk) throw new Error("bad_token");
+  const key = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64urlBytes(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
+  if (!ok) throw new Error("bad_token");
+  if (!["accounts.google.com", "https://accounts.google.com"].includes(p.iss)) throw new Error("bad_token");
+  const ids = clientIds(env);
+  if (!ids.length || !ids.includes(p.aud)) throw new Error("bad_audience");
+  if (!p.exp || p.exp * 1000 < Date.now() - 60_000) throw new Error("expired");
+  if (!p.email || p.email_verified === false || p.email_verified === "false") throw new Error("no_email");
+  return { email: String(p.email).toLowerCase(), name: String(p.name || "").slice(0, 80), picture: String(p.picture || "").slice(0, 300), sub: String(p.sub || "") };
+}
+
+const normEmail = (e) => String(e || "").trim().toLowerCase();
+
+function acctSummary(a) {
+  return {
+    email: a.email,
+    name: (a.name || "").slice(0, 80),
+    access: !!a.access && !a.revoked,
+    accessVia: a.accessVia || "",
+    revoked: !!a.revoked,
+    created: a.created,
+    lastSeen: a.lastSeen || null,
+    devices: (a.devices || []).length,
+    note: (a.note || "").slice(0, 120),
+  };
+}
+
+async function getAccount(env, email) {
+  if (!email) return null;
+  return env.DB.get(`acct:${normEmail(email)}`, "json");
+}
+
+async function putAccount(env, a) {
+  await env.DB.put(`acct:${a.email}`, JSON.stringify(a), { metadata: acctSummary(a) });
+}
+
+function limits(env) {
+  return { desktop: parseInt(env.MAX_DESKTOPS || "2", 10) || 2, mobile: parseInt(env.MAX_MOBILES || "1", 10) || 1 };
+}
+
+/** Does this account currently have beta access? (A license it redeemed may have been revoked since.) */
+async function hasAccess(env, a) {
+  if (!a || a.revoked || !a.access) return false;
+  if (a.accessVia === "license" && a.licenseKey) {
+    const lic = await getLicense(env, a.licenseKey);
+    if (!lic || lic.revoked) return false;
+  }
+  return true;
+}
+
+function deviceInfo(b) {
+  return {
+    id: String(b.deviceId || "").slice(0, 64),
+    name: String(b.deviceName || "").slice(0, 60),
+    os: String(b.os || "").slice(0, 16),
+    kind: b.kind === "mobile" ? "mobile" : "desktop",
+    version: String(b.version || "").slice(0, 32),
+  };
+}
+
+/** Register the device if there's room; returns true when it's on the account. */
+function attachDevice(env, a, d) {
+  a.devices = a.devices || [];
+  const known = a.devices.find((x) => x.id === d.id);
+  const now = nowIso();
+  if (known) {
+    known.lastSeen = now;
+    known.name = d.name || known.name;
+    known.version = d.version || known.version;
+    return true;
+  }
+  if (!d.id) return false;
+  const lim = limits(env)[d.kind];
+  if (a.devices.filter((x) => x.kind === d.kind).length >= lim) return false;
+  a.devices.push({ ...d, added: now, lastSeen: now });
+  return true;
+}
+
+async function accountView(env, a, deviceId) {
+  return {
+    email: a.email,
+    name: a.name || "",
+    picture: a.picture || "",
+    access: await hasAccess(env, a),
+    accessVia: a.accessVia || "",
+    deviceOk: (a.devices || []).some((x) => x.id === deviceId),
+    limits: limits(env),
+    devices: (a.devices || []).map((x) => ({ id: x.id, name: x.name, os: x.os, kind: x.kind, added: x.added, lastSeen: x.lastSeen, current: x.id === deviceId })),
+  };
+}
+
+async function sessionOf(req, env) {
+  const h = req.headers.get("authorization") || "";
+  const token = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
+  if (!token || token.length < 20) return null;
+  const sess = await env.DB.get(`sess:${token}`, "json");
+  if (!sess) return null;
+  return { token, ...sess };
+}
+
+async function signInGoogle(env, b) {
+  if (!clientIds(env).length) return { ok: false, error: "not_configured" };
+  let who;
+  try {
+    who = await verifyGoogle(env, b.idToken);
+  } catch (e) {
+    return { ok: false, error: String(e.message || "bad_token") };
+  }
+  let a = await getAccount(env, who.email);
+  const isNew = !a;
+  if (!a) a = { email: who.email, created: nowIso(), access: false, accessVia: "", devices: [], revoked: false };
+  a.name = who.name || a.name || "";
+  a.picture = who.picture || a.picture || "";
+  a.sub = who.sub || a.sub || "";
+  a.lastSeen = nowIso();
+  if (!a.access) {
+    const inv = await env.DB.get(`invite:${who.email}`, "json");
+    if (inv) {
+      a.access = true;
+      a.accessVia = "invite";
+      a.note = inv.note || a.note || "";
+      await env.DB.delete(`invite:${who.email}`);
+    }
+  }
+  if (a.revoked) return { ok: false, error: "revoked" };
+  const d = deviceInfo(b);
+  attachDevice(env, a, d);
+  await putAccount(env, a);
+  const token = randomToken();
+  await env.DB.put(`sess:${token}`, JSON.stringify({ email: a.email, deviceId: d.id, created: nowIso() }), { expirationTtl: SESSION_TTL });
+  return { ok: true, token, isNew, account: await accountView(env, a, d.id) };
+}
+
+async function sessionStatus(req, env, b) {
+  const sess = await sessionOf(req, env);
+  if (!sess) return { ok: false, error: "signed_out" };
+  const a = await getAccount(env, sess.email);
+  if (!a) return { ok: false, error: "signed_out" };
+  if (a.revoked) return { ok: false, error: "revoked" };
+  const d = deviceInfo({ ...b, deviceId: sess.deviceId });
+  const before = JSON.stringify(a.devices || []);
+  const last = a.lastSeen ? Date.parse(a.lastSeen) : 0;
+  attachDevice(env, a, d);
+  if (JSON.stringify(a.devices) !== before || Date.now() - last > 3600_000) {
+    a.lastSeen = nowIso();
+    await putAccount(env, a);
+  }
+  // Keep active sessions alive.
+  if (sess.created && Date.now() - Date.parse(sess.created) > 30 * 86400_000) {
+    await env.DB.put(`sess:${sess.token}`, JSON.stringify({ email: a.email, deviceId: sess.deviceId, created: nowIso() }), { expirationTtl: SESSION_TTL });
+  }
+  return { ok: true, account: await accountView(env, a, sess.deviceId) };
+}
+
+async function accountAction(req, env, action) {
+  const sess = await sessionOf(req, env);
+  if (!sess) return { ok: false, error: "signed_out" };
+  const a = await getAccount(env, sess.email);
+  if (!a) return { ok: false, error: "signed_out" };
+  const b = await body(req);
+  if (action === "logout") {
+    await env.DB.delete(`sess:${sess.token}`);
+    return { ok: true };
+  }
+  if (action === "delete") {
+    await env.DB.delete(`acct:${a.email}`);
+    await env.DB.delete(`sess:${sess.token}`);
+    return { ok: true };
+  }
+  if (a.revoked) return { ok: false, error: "revoked" };
+  if (action === "redeem") {
+    const key = normKey(b.key);
+    const lic = await getLicense(env, key);
+    if (!lic) return { ok: false, error: "invalid" };
+    if (lic.revoked) return { ok: false, error: "revoked_key" };
+    if (lic.redeemedBy && lic.redeemedBy !== a.email) return { ok: false, error: "redeemed" };
+    lic.redeemedBy = a.email;
+    if (!lic.email) lic.email = a.email;
+    if (!lic.name) lic.name = a.name || "";
+    await putLicense(env, lic);
+    a.access = true;
+    a.accessVia = "license";
+    a.licenseKey = key;
+  } else if (action === "remove-device") {
+    const id = String(b.deviceId || "");
+    a.devices = (a.devices || []).filter((x) => x.id !== id);
+  } else {
+    return { ok: false, error: "unknown" };
+  }
+  await putAccount(env, a);
+  return { ok: true, account: await accountView(env, a, sess.deviceId) };
+}
+
+/** Website / in-app download by account: an ID token (website) or a session (app). */
+async function accountForDownload(req, env, idToken) {
+  if (idToken) {
+    try {
+      const who = await verifyGoogle(env, idToken);
+      let a = await getAccount(env, who.email);
+      if (!a) {
+        const inv = await env.DB.get(`invite:${who.email}`, "json");
+        if (inv) return { email: who.email, name: who.name, access: true };
+      }
+      return a && (await hasAccess(env, a)) ? a : { email: who.email, name: who.name, access: false };
+    } catch {
+      return null;
+    }
+  }
+  const sess = await sessionOf(req, env);
+  if (!sess) return null;
+  const a = await getAccount(env, sess.email);
+  if (!a || !(await hasAccess(env, a)) || !(a.devices || []).some((x) => x.id === sess.deviceId)) return null;
+  return a;
 }
 
 // ------------------------------------------------------------------ app API
@@ -218,7 +492,101 @@ async function admin(req, env, path) {
     await putLicense(env, rec);
     return json({ license: summary(rec) });
   }
+  if (path === "/api/admin/accounts" && req.method === "GET") {
+    return json({ accounts: await listAccounts(env), invites: await listInvites(env), configured: clientIds(env).length > 0 });
+  }
+  if (path === "/api/admin/invites" && req.method === "POST") {
+    const b = await body(req);
+    const emails = String(b.emails || "")
+      .split(/[\s,;，；]+/)
+      .map(normEmail)
+      .filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))
+      .slice(0, 100);
+    const added = [];
+    for (const email of emails) {
+      const a = await getAccount(env, email);
+      if (a) {
+        a.access = true;
+        a.revoked = false;
+        if (!a.accessVia || a.accessVia === "license") a.accessVia = a.accessVia || "invite";
+        if (b.note) a.note = String(b.note).slice(0, 120);
+        await putAccount(env, a);
+      } else {
+        await env.DB.put(`invite:${email}`, JSON.stringify({ email, note: String(b.note || "").slice(0, 120), created: nowIso() }), {
+          metadata: { email, note: String(b.note || "").slice(0, 120), created: nowIso() },
+        });
+      }
+      added.push(email);
+    }
+    return json({ added });
+  }
+  const inv = path.match(/^\/api\/admin\/invites\/(.+)$/);
+  if (inv && req.method === "DELETE") {
+    await env.DB.delete(`invite:${normEmail(decodeURIComponent(inv[1]))}`);
+    return json({ ok: true });
+  }
+  const am = path.match(/^\/api\/admin\/accounts\/([^/]+)(?:\/(allow|revoke|restore|remove-device))?$/);
+  if (am) {
+    const email = normEmail(decodeURIComponent(am[1]));
+    const action = am[2];
+    if (req.method === "DELETE" && !action) {
+      await env.DB.delete(`acct:${email}`);
+      return json({ ok: true });
+    }
+    if (req.method === "GET" && !action) {
+      const a = await getAccount(env, email);
+      return a ? json({ account: { ...acctSummary(a), devices: a.devices || [], licenseKey: a.licenseKey || "" } }) : json({ error: "not_found" }, 404);
+    }
+    if (req.method !== "POST") return json({ error: "method" }, 405);
+    const a = await getAccount(env, email);
+    if (!a) return json({ error: "not_found" }, 404);
+    const b = await body(req);
+    if (action === "allow") {
+      a.access = true;
+      a.accessVia = a.accessVia === "license" ? "license" : "invite";
+      a.revoked = false;
+    } else if (action === "revoke") {
+      a.revoked = true;
+      a.access = false;
+    } else if (action === "restore") {
+      a.revoked = false;
+      a.access = true;
+    } else if (action === "remove-device") {
+      a.devices = (a.devices || []).filter((x) => x.id !== String(b.deviceId || ""));
+    }
+    await putAccount(env, a);
+    return json({ account: { ...acctSummary(a), devices: a.devices || [] } });
+  }
   return json({ error: "not_found" }, 404);
+}
+
+async function listByPrefix(env, prefix, fallback) {
+  const out = [];
+  let cursor;
+  do {
+    const page = await env.DB.list({ prefix, cursor });
+    for (const k of page.keys) {
+      if (k.metadata) out.push(k.metadata);
+      else {
+        const rec = await env.DB.get(k.name, "json");
+        if (rec) out.push(fallback(rec));
+      }
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return out;
+}
+
+async function listAccounts(env) {
+  const out = await listByPrefix(env, "acct:", acctSummary);
+  out.sort((a, b) => String(b.lastSeen || b.created).localeCompare(String(a.lastSeen || a.created)));
+  return out;
+}
+
+async function listInvites(env) {
+  const out = await listByPrefix(env, "invite:", (r) => ({ email: r.email, note: r.note || "", created: r.created }));
+  out.sort((a, b) => String(b.created).localeCompare(String(a.created)));
+  return out;
 }
 
 // ------------------------------------------------------------------ router
@@ -231,7 +599,7 @@ function cors(req, res) {
   if (!SITE_ORIGINS.includes(origin)) return res;
   const h = new Headers(res.headers);
   h.set("access-control-allow-origin", origin);
-  h.set("access-control-allow-methods", "POST, OPTIONS");
+  h.set("access-control-allow-methods", "GET, POST, OPTIONS");
   h.set("access-control-allow-headers", "content-type");
   h.set("access-control-max-age", "86400");
   h.set("vary", "origin");
@@ -242,17 +610,33 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
-    if (req.method === "OPTIONS" && path === "/api/check") return cors(req, new Response(null, { status: 204 }));
+    if (req.method === "OPTIONS" && (path === "/api/check" || path === "/api/config")) return cors(req, new Response(null, { status: 204 }));
     try {
       if (path === "/" && req.method === "GET") return html(DOWNLOAD_PAGE);
       if (path === "/admin" && req.method === "GET") return html(ADMIN_PAGE);
+
+      if (path === "/api/auth/google" && req.method === "POST") return json(await signInGoogle(env, await body(req)));
+      if (path === "/api/auth/session" && req.method === "POST") return json(await sessionStatus(req, env, await body(req)));
+      if (path === "/api/auth/logout" && req.method === "POST") return json(await accountAction(req, env, "logout"));
+      if (path === "/api/account/redeem" && req.method === "POST") return json(await accountAction(req, env, "redeem"));
+      if (path === "/api/account/devices/remove" && req.method === "POST") return json(await accountAction(req, env, "remove-device"));
+      if (path === "/api/account/delete" && req.method === "POST") return json(await accountAction(req, env, "delete"));
+      if (path === "/api/config" && req.method === "GET") return cors(req, json({ google: clientIds(env).length > 0 }));
 
       if (path === "/api/activate" && req.method === "POST") return json(await check(env, await body(req), true));
       if (path === "/api/validate" && req.method === "POST") return json(await check(env, await body(req), false));
 
       // Download page: check a key before showing the buttons.
       if (path === "/api/check" && req.method === "POST") {
-        const rec = await getLicense(env, normKey((await body(req)).key));
+        const cb = await body(req);
+        if (cb.idToken) {
+          const a = await accountForDownload(req, env, cb.idToken);
+          if (!a) return cors(req, json({ ok: false, error: "bad_token" }));
+          if (!a.access) return cors(req, json({ ok: false, error: "not_invited", email: a.email }));
+          const release = await env.DB.get("meta:release", "json");
+          return cors(req, json({ ok: true, name: a.name || a.email, release }));
+        }
+        const rec = await getLicense(env, normKey(cb.key));
         if (!rec) return cors(req, json({ ok: false, error: "invalid" }));
         if (rec.revoked) return cors(req, json({ ok: false, error: "revoked" }));
         const release = await env.DB.get("meta:release", "json");
@@ -262,6 +646,11 @@ export default {
       // Browser download (form POST keeps the key out of URLs and logs).
       if (path === "/download" && req.method === "POST") {
         const form = await req.formData();
+        if (form.get("idToken")) {
+          const a = await accountForDownload(req, env, String(form.get("idToken")));
+          if (!a || !a.access) return new Response("This account has no beta access.", { status: 403 });
+          return serveFile(env, String(form.get("os") || ""), null);
+        }
         const rec = await getLicense(env, normKey(form.get("key")));
         if (!rec || rec.revoked) return new Response("This beta license is not valid.", { status: 403 });
         return serveFile(env, String(form.get("os") || ""), rec);
@@ -270,6 +659,11 @@ export default {
       // In-app update download.
       const f = path.match(/^\/api\/file\/(mac|win)$/);
       if (f && req.method === "GET") {
+        if ((req.headers.get("authorization") || "").startsWith("Bearer ")) {
+          const a = await accountForDownload(req, env, null);
+          if (!a) return json({ ok: false, error: "signed_out" }, 403);
+          return serveFile(env, f[1], null);
+        }
         const r = await check(env, { key: req.headers.get("x-kero-key"), deviceId: req.headers.get("x-kero-device") }, false);
         if (!r.ok) return json(r, 403);
         return serveFile(env, f[1], null);
@@ -395,6 +789,17 @@ tr{border-bottom:1px solid var(--line);padding:12px 0}td{border:0;padding:3px 0}
 <input id="q" placeholder="搜索名字 / 邮箱 / 许可证" style="max-width:260px"><button class="ghost" id="reload">刷新</button></div>
 <div class="tablewrap"><table><thead><tr><th>许可证</th><th>用户</th><th>状态</th><th>绑定电脑</th><th>最近使用</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p class="muted small" id="rel" style="margin-top:12px"></p></div>
+
+<div class="card" style="margin-top:16px"><div class="row" style="margin-bottom:6px"><h1 style="font-size:18px;margin:0">账号（Google 登录）</h1><span style="flex:1"></span><button class="ghost" id="reloadA">刷新</button></div>
+<p class="muted small" id="aconf"></p>
+<form id="inv" class="grid" style="margin-top:10px">
+<textarea name="emails" class="full" rows="2" placeholder="邀请的 Google 邮箱，可以一次填多个（逗号或换行分隔）"></textarea>
+<input name="note" class="full" placeholder="备注（可选）">
+<div class="row full"><button>邀请</button><span class="muted small">被邀请的人用这个邮箱的 Google 账号登录 Kero 或网站即可使用和下载，不需要许可证码。</span></div>
+</form><div id="imsg"></div>
+<div id="invites" style="margin-top:10px"></div>
+<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>账号</th><th>状态</th><th>设备</th><th>最近使用</th><th>操作</th></tr></thead><tbody id="arows"></tbody></table></div>
+</div>
 </div></div>
 <script>
 var TOKEN="";try{TOKEN=localStorage.getItem("kero-admin")||""}catch(e){}
@@ -430,6 +835,27 @@ document.getElementById("lf").onsubmit=function(e){e.preventDefault();TOKEN=docu
 document.getElementById("cf").onsubmit=function(e){e.preventDefault();var f=new FormData(e.target);var b={};f.forEach(function(v,k){b[k]=v});
 api("/api/admin/licenses",{method:"POST",body:JSON.stringify(b)}).then(function(r){var m=document.getElementById("cmsg");m.innerHTML="";var keys=(r.created||[]).map(function(x){return x.key}).join("\\n");
 var box=el("div",{class:"ok"},[el("div",{text:"已生成 "+(r.created||[]).length+" 个许可证："}),el("pre",{class:"mono small",style:"white-space:pre-wrap;margin:6px 0",text:keys})]);var c=el("button",{class:"ghost",text:"复制"});c.onclick=function(){copy(keys,c)};box.appendChild(c);m.appendChild(box);e.target.reset();load()})};
+var ACC=[],INV=[];
+function loadA(){return api("/api/admin/accounts").then(function(r){ACC=r.accounts||[];INV=r.invites||[];
+document.getElementById("aconf").textContent=r.configured?"已启用 Google 登录。":"还没有启用 Google 登录：在 GitHub 仓库变量里设置 KERO_SIGNIN_CLIENT_IDS 后重新部署（见 docs/ACCOUNTS.md）。邀请仍然可以先添加。";renderA()})}
+function actA(email,a,confirmText,b){if(confirmText&&!confirm(confirmText))return;var o={method:a==="delete"?"DELETE":"POST",body:JSON.stringify(b||{})};api("/api/admin/accounts/"+encodeURIComponent(email)+(a==="delete"?"":"/"+a),o).then(loadA)}
+function renderA(){var box=document.getElementById("invites");box.innerHTML="";
+if(INV.length){box.appendChild(el("div",{class:"muted small",text:"已邀请、还没登录过："}));INV.forEach(function(i){var x=el("button",{class:"ghost copy",text:"取消"});x.onclick=function(){api("/api/admin/invites/"+encodeURIComponent(i.email),{method:"DELETE"}).then(loadA)};box.appendChild(el("div",{class:"row small"},[el("span",{class:"mono",text:i.email}),el("span",{class:"muted",text:i.note||""}),x]))})}
+var rows=document.getElementById("arows");rows.innerHTML="";
+ACC.forEach(function(a){var pill=a.revoked?el("span",{class:"pill p-rev",text:"已收回"}):a.access?el("span",{class:"pill p-ok",text:a.accessVia==="license"?"可用 · 许可证":"可用"}):el("span",{class:"pill p-new",text:"未获邀请"});
+var acts=el("div",{class:"acts"});
+if(a.revoked){var b0=el("button",{class:"ghost",text:"恢复"});b0.onclick=function(){actA(a.email,"restore")};acts.appendChild(b0)}
+else if(!a.access){var b1=el("button",{text:"允许使用"});b1.onclick=function(){actA(a.email,"allow")};acts.appendChild(b1)}
+else{var b2=el("button",{class:"danger",text:"收回"});b2.onclick=function(){actA(a.email,"revoke","收回后，这个账号的所有设备在下次检查时（最多约 6 小时）停止使用。确定？")};acts.appendChild(b2)}
+var b3=el("button",{class:"ghost",text:"设备"});b3.onclick=function(){api("/api/admin/accounts/"+encodeURIComponent(a.email),{method:"GET"}).then(function(r){var d=(r.account&&r.account.devices)||[];
+var cell=b3.parentNode;var list=el("div",{class:"small",style:"margin-top:6px"});d.forEach(function(dv){var rm=el("button",{class:"ghost copy",text:"移除"});rm.onclick=function(){actA(a.email,"remove-device",null,{deviceId:dv.id})};
+list.appendChild(el("div",{class:"row"},[el("span",{text:(dv.kind==="mobile"?"📱 ":"💻 ")+(dv.name||dv.id)+" · "+(dv.os||"")+" · "+when(dv.lastSeen)}),rm]))});if(!d.length)list.appendChild(el("span",{class:"muted",text:"没有设备"}));cell.appendChild(list)})};acts.appendChild(b3);
+var b4=el("button",{class:"ghost",text:"删除"});b4.onclick=function(){actA(a.email,"delete","删除这个账号？用户下次登录会重新创建（没有邀请就不能使用）。")};acts.appendChild(b4);
+rows.appendChild(el("tr",{},[el("td",{},[el("div",{text:a.name||"—"}),el("div",{class:"muted small mono",text:a.email}),el("div",{class:"muted small",text:a.note||""})]),el("td",{},[pill]),el("td",{text:String(a.devices||0)}),el("td",{text:when(a.lastSeen||a.created)}),el("td",{},[acts])]))});
+if(!rows.children.length)rows.appendChild(el("tr",{},[el("td",{colspan:"5",class:"muted",text:"还没有人用 Google 登录。"})]))}
+document.getElementById("inv").onsubmit=function(e){e.preventDefault();var f=new FormData(e.target);api("/api/admin/invites",{method:"POST",body:JSON.stringify({emails:f.get("emails"),note:f.get("note")})}).then(function(r){var m=document.getElementById("imsg");m.innerHTML="";m.appendChild(el("div",{class:"ok",text:"已邀请："+((r.added||[]).join("、")||"（没有有效邮箱）")}));e.target.reset();loadA()})};
+document.getElementById("reloadA").onclick=loadA;
+var load0=load;load=function(){return load0().then(loadA)};
 document.getElementById("q").oninput=render;document.getElementById("reload").onclick=load;document.getElementById("logout").onclick=logout;
 if(TOKEN)load().catch(function(){});
 </script></body></html>`;

@@ -1,3 +1,4 @@
+import { AccountCard } from "../components/AccountCard";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -1344,6 +1345,7 @@ function LicenseSection({ info, onInfo }: Props) {
   return (
     <>
       <h2 className="section-title">{t("settings.nav.license")}</h2>
+      <AccountCard info={info} onInfo={onInfo} />
       <section className={`card license-card ${lic.state}`}>
         <div className="license-head">
           <KeyRound size={20} />
