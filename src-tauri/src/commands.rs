@@ -438,3 +438,10 @@ pub fn resolve_conflict(state: State<'_, AppState>, rel: String, action: String)
     })()
     .map_err(to_err)
 }
+
+/// Open the system print dialog for this window. Needed on macOS, where WKWebView ignores
+/// `window.print()`; the dialog's "Save as PDF" writes the exported report.
+#[tauri::command]
+pub fn print_page(window: tauri::WebviewWindow) -> CmdResult<()> {
+    window.print().map_err(|e| e.to_string())
+}

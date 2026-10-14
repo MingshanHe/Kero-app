@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { addDays, startOfDay, startOfMonth } from "date-fns";
-import { AlertTriangle, CalendarClock, CopyCheck, ListPlus, RefreshCw, Sparkles } from "lucide-react";
+import { AlertTriangle, CalendarClock, CopyCheck, FileDown, ListPlus, RefreshCw, Sparkles } from "lucide-react";
 import { AiDraftModal } from "../components/AiDraftModal";
 import { briefContext } from "./TodayView";
 import { MarkdownEditor } from "../components/MarkdownEditor";
@@ -16,6 +16,7 @@ import { useMarks, type DayMark } from "../lib/marks";
 import { DayMarkButton } from "../components/DayMarkButton";
 import { openKeroHref } from "../lib/notebook";
 import { PaneResizer } from "../components/PaneResizer";
+import { ReportExport } from "../components/ReportExport";
 
 interface Props {
   info: AppInfo;
@@ -158,6 +159,7 @@ function DailyPane({
 }) {
   const { t, fmt, lang } = useI18n();
   const [drafting, setDrafting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [conflicts, setConflicts] = useState<ConflictFile[]>([]);
   const [openConflict, setOpenConflict] = useState<ConflictFile | null>(null);
   const dateRef = useRef(date);
@@ -198,12 +200,22 @@ function DailyPane({
           <span className={`save-status ${vd.status}`}>{statusLabel(vd.status, vd.doc?.exists ?? false, t)}</span>
           {vd.error && <span className="save-error">{vd.error}</span>}
         </div>
-        {aiReady && (
-          <button className="btn" onClick={() => setDrafting(true)} title={t("ai.draftJournalHint")}>
-            <Sparkles size={15} /> {t("ai.draftJournal")}
+        <div className="head-actions">
+          {aiReady && (
+            <button className="btn" onClick={() => setDrafting(true)} title={t("ai.draftJournalHint")}>
+              <Sparkles size={15} /> {t("ai.draftJournal")}
+            </button>
+          )}
+          <button
+            className="btn ghost"
+            onClick={() => void vd.flush().then(() => setExporting(true))}
+            title={t("export.hint")}
+          >
+            <FileDown size={15} /> {t("export.button")}
           </button>
-        )}
+        </div>
       </header>
+      {exporting && <ReportExport kind="daily" date={date} dataDir={dataDir} onClose={() => setExporting(false)} />}
 
       {drafting && (
         <AiDraftModal
@@ -376,6 +388,7 @@ function WeeklyPane({
 }) {
   const { t, fmt, lang } = useI18n();
   const [drafting, setDrafting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const days = weekDays(anchor);
   const start = ymd(days[0]);
   const end = ymd(days[6]);
@@ -432,8 +445,16 @@ function WeeklyPane({
             <button className="btn ghost" onClick={compile} disabled={!dayDocs.length} title={t("weekly.rollupHint")}>
               <ListPlus size={15} /> {t("weekly.rollup")}
             </button>
+            <button
+              className="btn ghost"
+              onClick={() => void vd.flush().then(() => setExporting(true))}
+              title={t("export.hint")}
+            >
+              <FileDown size={15} /> {t("export.button")}
+            </button>
           </div>
         </header>
+        {exporting && <ReportExport kind="weekly" date={ymd(days[0])} dataDir={dataDir} onClose={() => setExporting(false)} />}
         {drafting && (
           <AiDraftModal
             title={t("ai.draftWeekly")}

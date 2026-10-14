@@ -768,6 +768,7 @@ export const mockApi: Api = {
   confirm: async (message) => window.confirm(message),
   revealInFolder: async () => {},
   openUrl: async (url) => void window.open(url, "_blank"),
+  printPage: async () => window.print(),
   onVaultChanged: async () => () => {},
   onVaultReady: async () => () => {},
 };

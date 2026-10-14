@@ -212,6 +212,8 @@ export interface Api {
   confirm(message: string): Promise<boolean>;
   revealInFolder(path: string): Promise<void>;
   openUrl(url: string): Promise<void>;
+  /** The system print dialog for this window (its "Save as PDF" makes the PDF). */
+  printPage(): Promise<void>;
   onVaultChanged(cb: (paths: string[]) => void): Promise<Unlisten>;
   onVaultReady(cb: () => void): Promise<Unlisten>;
   /** Files dropped onto the window. `over` is true while dragging over it. */
@@ -431,6 +433,8 @@ const tauriApi: Api = {
     const { openUrl } = await import("@tauri-apps/plugin-opener");
     await openUrl(url);
   },
+  // WKWebView ignores window.print(); macOS prints through the native web view instead.
+  printPage: async () => (isMac ? invoke("print_page") : window.print()),
   onVaultChanged: (cb) => listen<string[]>("vault-changed", (e) => cb(e.payload)),
   onVaultReady: (cb) => listen("vault-ready", () => cb()),
   onFileDrop: async (cb) => {

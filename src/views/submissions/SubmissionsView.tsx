@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CheckSquare, ExternalLink, FileText, FolderOpen, Paperclip, Plus, Square, Trash2, X } from "lucide-react";
+import { BookOpen, CheckSquare, ExternalLink, FileText, FolderOpen, Paperclip, Plus, Square, Trash2, Trophy, X } from "lucide-react";
 import { api, errorText, isMac } from "../../lib/api";
 import { daysUntil, fromSubmission, newId, STATUSES, SUBMISSIONS_DIR, today, toSubmission } from "../../lib/records";
 import type { AppInfo, FileEntry, HistoryEntry, JumpTarget, PaperMeta, Project, ReviewItem, Submission, SubmissionStatus } from "../../lib/types";
@@ -9,6 +9,7 @@ import { TagInput } from "../../components/TagInput";
 import { AddToCalendar } from "../../components/AddToCalendar";
 import { PaperPicker } from "../../components/PaperPicker";
 import { PaneResizer } from "../../components/PaneResizer";
+import { Leaderboards } from "./Leaderboards";
 
 export const STATUS_KEY: Record<SubmissionStatus, TKey> = {
   drafting: "sub.status.drafting",
@@ -49,6 +50,21 @@ export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarge
   const [error, setError] = useState<string | null>(null);
   const [papers, setPapers] = useState<PaperMeta[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [mode, setModeState] = useState<"list" | "board">(() => {
+    try {
+      return localStorage.getItem("kero.subs.mode") === "board" ? "board" : "list";
+    } catch {
+      return "list";
+    }
+  });
+  const setMode = (m: "list" | "board") => {
+    setModeState(m);
+    try {
+      localStorage.setItem("kero.subs.mode", m);
+    } catch {
+      /* storage unavailable */
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -66,6 +82,7 @@ export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarge
 
   useEffect(() => {
     if (jump?.kind === "submission") {
+      setModeState("list");
       setFilter("all");
       setSelectedId(jump.key);
     }
@@ -163,6 +180,15 @@ export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarge
     <div className="subs">
       <section className="subs-main">
         <header className="lib-toolbar" data-tauri-drag-region>
+          <div className="segmented small-seg">
+            <button className={mode === "list" ? "on" : ""} onClick={() => setMode("list")}>
+              {t("lb.tabSubs")}
+            </button>
+            <button className={mode === "board" ? "on" : ""} onClick={() => setMode("board")}>
+              <Trophy size={12} /> {t("lb.tab")}
+            </button>
+          </div>
+          {mode === "list" && (
           <div className="status-filters">
             <button className={`chip ${filter === "active" ? "on" : ""}`} onClick={() => setFilter("active")}>
               {t("sub.filter.active")} <em>{subs.filter((s) => ACTIVE.includes(s.status)).length}</em>
@@ -176,11 +202,15 @@ export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarge
               {t("sub.filter.all")} <em>{subs.length}</em>
             </button>
           </div>
+          )}
           <span className="spacer" />
-          <button className="btn primary" onClick={create}>
-            <Plus size={15} /> {t("sub.new")}
-          </button>
+          {mode === "list" && (
+            <button className="btn primary" onClick={create}>
+              <Plus size={15} /> {t("sub.new")}
+            </button>
+          )}
         </header>
+        {mode === "board" && <Leaderboards />}
         {error && (
           <div className="banner error board-banner">
             <span>{error}</span>
@@ -189,7 +219,7 @@ export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarge
             </button>
           </div>
         )}
-        <div className="lib-content">
+        <div className="lib-content" hidden={mode !== "list"}>
           <div className="lib-table-wrap">
             {subs.length === 0 ? (
               <div className="empty-state">

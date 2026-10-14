@@ -55,6 +55,7 @@ pub fn run() {
             commands::set_google_client,
             commands::set_calendar_hidden,
             commands::set_ui_prefs,
+            commands::print_page,
             commands::template_read,
             commands::template_write,
             commands::template_default,

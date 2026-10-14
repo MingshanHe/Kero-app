@@ -13,6 +13,10 @@
   --font: var(--font-latin), var(--font-zh), var(--font-ja), sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, var(--font-zh), monospace;
 }
+/* The hidden attribute always wins over component display rules. */
+[hidden] {
+  display: none !important;
+}
 :root:lang(ja) {
   --font: var(--font-latin), var(--font-ja), var(--font-zh), sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, var(--font-ja), monospace;
@@ -9118,4 +9122,301 @@ body.pane-dragging * {
 .kg-neighbors li em {
   margin-left: 4px;
   font-style: normal;
+}
+
+/* leaderboards (v0.12) */
+.lb {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.lb-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+.lb-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.lb-tabs .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.lb-tab,
+.lb-x {
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.lb-x {
+  display: inline-flex;
+  opacity: 0.6;
+  margin-left: 2px;
+}
+.lb-x:hover {
+  opacity: 1;
+}
+.lb-desc {
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lb-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.lb-add input {
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 5px 8px;
+  background: var(--panel);
+  color: var(--text);
+  width: 160px;
+}
+.lb-add input.grow {
+  flex: 1;
+  min-width: 220px;
+}
+.lb-frame {
+  flex: 1;
+  position: relative;
+  display: flex;
+  min-height: 0;
+  background: #fff;
+}
+.lb-frame iframe {
+  flex: 1;
+  border: none;
+  width: 100%;
+  height: 100%;
+}
+.lb-frame > .empty-state {
+  margin: auto;
+}
+.lb-loading {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 13px;
+  box-shadow: var(--shadow);
+}
+.lb-slow {
+  color: var(--muted);
+}
+
+/* report export (v0.12) */
+.modal.export-modal {
+  width: min(1120px, 94vw);
+  max-width: none;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+}
+.overlay:has(.export-modal) {
+  padding-top: 5vh;
+}
+.export-body {
+  display: flex;
+  gap: 16px;
+  min-height: 0;
+  flex: 1;
+}
+.export-options {
+  width: 270px;
+  flex: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.export-radios {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text);
+}
+.export-dates {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+.export-dates input {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px !important;
+  padding: 4px 6px !important;
+}
+.export-preview {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  background: var(--side);
+  border-radius: 8px;
+  padding: 18px;
+  height: 64vh;
+}
+.export-page {
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.16);
+  padding: 16mm;
+  zoom: 0.72;
+  min-height: 297mm;
+}
+.export-page.A4 {
+  width: 210mm;
+}
+.export-page.Letter {
+  width: 8.5in;
+  min-height: 11in;
+}
+
+/* The printed document: always dark text on white, whatever the app theme. */
+.print-doc {
+  --text: #1f2328;
+  --muted: #5f6672;
+  --panel: #ffffff;
+  --bg: #ffffff;
+  --side: #f5f5f3;
+  --hover: #f0f0ee;
+  --border: #e3e3df;
+  --border-strong: #c9c9c4;
+  color: var(--text);
+  background: #fff;
+  font-family: var(--font);
+  font-size: 10.5pt;
+}
+.print-doc .md-editor,
+.print-doc .md-content {
+  background: transparent;
+}
+.print-doc .ProseMirror {
+  max-width: none;
+  font-size: 10.5pt;
+  line-height: 1.65;
+}
+.print-doc .ProseMirror img,
+.print-doc .ProseMirror video,
+.print-doc .ProseMirror pre,
+.print-doc .ProseMirror tr,
+.print-doc .ProseMirror .math-block,
+.print-doc .ProseMirror blockquote {
+  break-inside: avoid;
+}
+.print-doc .ProseMirror h1,
+.print-doc .ProseMirror h2,
+.print-doc .ProseMirror h3 {
+  break-after: avoid;
+}
+.print-running {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 8.5pt;
+  color: #888;
+  border-bottom: 0.5pt solid #ddd;
+  padding-bottom: 4px;
+  margin-bottom: 14px;
+}
+.print-head {
+  margin-bottom: 14px;
+}
+.print-head h1 {
+  font-size: 18pt;
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+.print-doc.formal .print-head {
+  text-align: center;
+  border-bottom: 1.2pt solid #333;
+  padding-bottom: 10px;
+  margin-bottom: 18px;
+}
+.print-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10pt;
+  color: #444;
+}
+.print-period {
+  font-size: 10pt;
+  color: #555;
+}
+.print-section + .print-section {
+  margin-top: 16px;
+}
+.print-section-title {
+  font-size: 13pt;
+  margin: 0 0 6px;
+  padding-bottom: 3px;
+  border-bottom: 0.6pt solid #ccc;
+  break-after: avoid;
+}
+.print-appendix {
+  font-size: 15pt;
+  margin: 0 0 12px;
+}
+.print-section.appendix {
+  break-before: page;
+}
+.export-page .print-section.appendix {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 2px dashed #ccc;
+}
+.print-empty {
+  color: #999;
+  font-style: italic;
+}
+#kero-print {
+  display: none;
+}
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body > *:not(#kero-print) {
+    display: none !important;
+  }
+  #kero-print {
+    display: block !important;
+  }
+  .print-running {
+    display: none;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
