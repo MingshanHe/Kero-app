@@ -319,6 +319,10 @@ pub struct CalEvent {
     pub description: Option<String>,
     pub html_link: Option<String>,
     pub color: String,
+    /// "Name <email>" (or the email) of each attendee.
+    pub attendees: Vec<String>,
+    /// Google Meet / video call link.
+    pub meet_link: Option<String>,
 }
 
 async fn calendars_for(state: &AppState, email: &str, hidden: &[String]) -> Result<Vec<CalendarInfo>> {
@@ -424,6 +428,33 @@ fn parse_event(v: &Value, cal: &CalendarInfo) -> Option<CalEvent> {
         description: s("description"),
         html_link: s("htmlLink"),
         color: cal.color.clone(),
+        attendees: v
+            .get("attendees")
+            .and_then(|a| a.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter(|x| !x.get("resource").and_then(|r| r.as_bool()).unwrap_or(false))
+                    .filter_map(|x| {
+                        let email = x.get("email").and_then(|e| e.as_str()).unwrap_or("");
+                        let name = x.get("displayName").and_then(|e| e.as_str()).unwrap_or("");
+                        match (name.is_empty(), email.is_empty()) {
+                            (false, false) => Some(format!("{name} <{email}>")),
+                            (false, true) => Some(name.to_string()),
+                            (true, false) => Some(email.to_string()),
+                            _ => None,
+                        }
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
+        meet_link: s("hangoutLink").or_else(|| {
+            v.pointer("/conferenceData/entryPoints")
+                .and_then(|e| e.as_array())
+                .and_then(|e| e.iter().find(|x| x.get("entryPointType").and_then(|t| t.as_str()) == Some("video")))
+                .and_then(|x| x.get("uri"))
+                .and_then(|u| u.as_str())
+                .map(|u| u.to_string())
+        }),
     })
 }
 

@@ -255,6 +255,8 @@ export interface CalEvent {
   description?: string | null;
   htmlLink?: string | null;
   color: string;
+  attendees?: string[];
+  meetLink?: string | null;
 }
 
 export interface NewEvent {
@@ -311,6 +313,36 @@ export interface Experiment {
   conclusion: string;
 }
 
+/** A to-do that came out of a meeting. */
+export interface ActionItem {
+  id: string;
+  text: string;
+  owner: string;
+  due: string;
+  done: boolean;
+  /** Board card it was turned into ("" = none). */
+  card: string;
+}
+
+/** Structured part of a meeting page (the discussion notes are the page body). */
+export interface Meeting {
+  date: string;
+  start: string;
+  end: string;
+  /** "group" | "advisor" | "collab" | "other" or a custom name. */
+  kind: string;
+  attendees: string[];
+  /** Room or video-call link. */
+  place: string;
+  agenda: string;
+  decisions: string;
+  actions: ActionItem[];
+  /** Next meeting date. */
+  next: string;
+  /** Calendar event this meeting was created from ("account|calendarId|eventId"). */
+  event: string;
+}
+
 /** A notebook page (projects/<pid>/pages/<id>.md). */
 export interface NotePage {
   id: string;
@@ -319,8 +351,9 @@ export interface NotePage {
   order: number;
   icon: string;
   status: PageStatus;
-  type: "page" | "experiment";
+  type: "page" | "experiment" | "meeting";
   exp?: Experiment;
+  meet?: Meeting;
   createdAt: string;
   updatedAt: string;
   body: string;

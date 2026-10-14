@@ -82,7 +82,8 @@ function at(offset: number, h: number, m = 0) {
 }
 
 let events: CalEvent[] = [
-  { id: "1", account: calendars[2].account, calendarId: "primary-b", title: L("组会", "Lab meeting", "ゼミ"), start: at(0, 10), end: at(0, 11, 30), allDay: false, color: "#2fa36b", location: "S2-301" },
+  { id: "1", account: calendars[2].account, calendarId: "primary-b", title: L("组会", "Lab meeting", "ゼミ"), start: at(0, 10), end: at(0, 11, 30), allDay: false, color: "#2fa36b", location: "S2-301",
+    attendees: [L("田中 先生", "Prof. Tanaka", "田中 先生"), "Mingshan He", L("佐藤", "Sato", "佐藤")], meetLink: "https://meet.google.com/abc-defg-hij" },
   { id: "2", account: calendars[0].account, calendarId: "primary-a", title: L("和导师 1on1", "1:1 with advisor", "指導教員と面談"), start: at(0, 14), end: at(0, 14, 45), allDay: false, color: "#4f7cff" },
   { id: "3", account: calendars[3].account, calendarId: "seminar", title: "RL Reading Group", start: at(1, 16), end: at(1, 17, 30), allDay: false, color: "#f2a33a" },
   { id: "4", account: calendars[0].account, calendarId: "primary-a", title: L("IROS 截稿", "IROS deadline", "IROS 締切"), start: d(4), end: d(5), allDay: true, color: "#4f7cff" },
@@ -236,6 +237,28 @@ const records = new Map<string, RecordFile[]>([
         { id: "r2", reviewer: "R2", comment: "Please compare with recent tactile methods.", response: "", done: false }], createdAt: new Date().toISOString() }, body: "" },
   ]],
 ]);
+
+// Project notebook: a page, an experiment and two meetings with action items.
+{
+  const d = (days: number) => new Date(now - days * 86400e3).toISOString().slice(0, 10);
+  const ts = new Date(now).toISOString();
+  const page = (id: string, meta: Record<string, unknown>, body = ""): RecordFile => ({ id, body, meta: { parent: "", order: 0, icon: "", status: "", type: "page", createdAt: ts, updatedAt: ts, ...meta } });
+  const act = (id: string, text: string, owner: string, due: string, done = false, card = "") => ({ id, text, owner, due, done, card });
+  records.set("projects/pr-grasp/pages", [
+    page("pg-plan", { title: L("研究计划", "Research plan", "研究計画"), order: 0, status: "active" }, L("## 目标\n\n在 IROS 2027 前完成抓取稳定性实验。\n\n稳定性指标定义为 $s = \\frac{F_n}{\\mu F_t}$。", "## Goal\n\nFinish the grasp-stability experiments before IROS 2027.\n\nThe stability score is $s = \\frac{F_n}{\\mu F_t}$.", "## 目標\n\nIROS 2027 までに把持安定性の実験を終える。\n\n安定性指標は $s = \\frac{F_n}{\\mu F_t}$ とする。")),
+    page("ex-3", { title: L("Baseline 第 3 组", "Baseline run #3", "Baseline 第 3 組"), order: 10, type: "experiment", icon: "🧪",
+      exp: { status: "done", date: d(3), goal: L("复现 baseline", "Reproduce the baseline", "baseline の再現"), params: { lr: "3e-4", seed: "3" }, data: "~/runs/b3", commit: "", result: "success 71%", conclusion: "" } }),
+    page("mt-1", { title: L("组会：baseline 汇报", "Lab meeting: baseline results", "ゼミ：baseline の報告"), order: 20, type: "meeting", icon: "📅",
+      meet: { date: d(7), start: "10:00", end: "11:30", kind: "group", attendees: [L("田中 先生", "Prof. Tanaka", "田中 先生"), "Mingshan He", L("佐藤", "Sato", "佐藤")], place: "S2-301",
+        agenda: L("baseline 结果\n下一步实验", "Baseline results\nNext experiments", "baseline の結果\n次の実験"), decisions: L("先固定归一化方式，再做消融。", "Fix the normalization first, then run the ablations.", "正規化を先に固定し、その後アブレーションを行う。"),
+        actions: [act("a1", L("整理第 3 组数据", "Clean up run #3 data", "第 3 組のデータ整理"), "Mingshan He", d(4), true, "c-1"), act("a2", L("调研最新的触觉方法", "Survey recent tactile methods", "最新の触覚手法を調査"), L("佐藤", "Sato", "佐藤"), d(1))], next: d(0), event: "" } },
+      L("## 上周进展\n\n- 完成 3 组 baseline\n\n## 问题与讨论\n\n- reward 曲线震荡\n", "## Progress since last week\n\n- Finished 3 baseline runs\n\n## Questions and discussion\n\n- The reward curve oscillates\n", "## 先週の進捗\n\n- baseline を 3 組完了\n\n## 課題・議論\n\n- 報酬曲線が振動する\n")),
+    page("mt-2", { title: L("导师面谈：实验设计", "Advisor: experiment design", "面談：実験設計"), order: 30, type: "meeting", icon: "📅",
+      meet: { date: d(2), start: "14:00", end: "14:45", kind: "advisor", attendees: [L("田中 先生", "Prof. Tanaka", "田中 先生")], place: "https://meet.google.com/abc-defg-hij",
+        agenda: "", decisions: L("消融实验加入摩擦系数。", "Add the friction coefficient to the ablations.", "アブレーションに摩擦係数を加える。"),
+        actions: [act("a3", L("写 Related Work 初稿", "Draft Related Work", "Related Work の初稿"), "Mingshan He", d(-4)), act("a4", L("准备下次组会的幻灯片", "Slides for the next lab meeting", "次回ゼミのスライド"), "Mingshan He", d(-1))], next: "", event: "" } }, ""),
+  ]);
+}
 
 // Reimbursements (expenses/): a few purchases in different states.
 {

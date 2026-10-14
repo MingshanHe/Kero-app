@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorText } from "../../lib/api";
-import { descendants, emptyExperiment, fromPage, pagesDir, toPage } from "../../lib/notebook";
+import { descendants, emptyExperiment, emptyMeeting, fromPage, pagesDir, toPage } from "../../lib/notebook";
 import { newId, today } from "../../lib/records";
 import type { NotePage } from "../../lib/types";
 
@@ -116,11 +116,11 @@ export function usePages(pid: string | null, firstPageTitle: string): PagesApi {
       const now = new Date().toISOString();
       const siblings = pages.filter((p) => p.parent === (init.parent ?? ""));
       const page: NotePage = {
-        id: newId(init.type === "experiment" ? "ex" : "pg"),
+        id: newId(init.type === "experiment" ? "ex" : init.type === "meeting" ? "mt" : "pg"),
         title: "",
         parent: "",
         order: siblings.length ? Math.max(...siblings.map((s) => s.order)) + 10 : 0,
-        icon: init.type === "experiment" ? "🧪" : "",
+        icon: init.type === "experiment" ? "🧪" : init.type === "meeting" ? "📅" : "",
         status: "",
         type: "page",
         createdAt: now,
@@ -129,6 +129,7 @@ export function usePages(pid: string | null, firstPageTitle: string): PagesApi {
         ...(Object.fromEntries(Object.entries(init).filter(([, v]) => v !== undefined)) as Partial<NotePage>),
       };
       if (page.type === "experiment" && !page.exp) page.exp = emptyExperiment(today());
+      if (page.type === "meeting" && !page.meet) page.meet = emptyMeeting(today());
       await save(page);
       return page;
     },

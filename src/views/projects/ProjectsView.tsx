@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { BookOpen, CalendarClock, Mail, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
 import { api, errorText } from "../../lib/api";
-import { cardsDir, daysUntil, fromCard, newId, toCard } from "../../lib/records";
+import { cardsDir, daysUntil, fromCard, newId, toCard, today } from "../../lib/records";
 import type { AppInfo, Card, JumpTarget, PaperMeta, Project, SearchHit } from "../../lib/types";
 import { useI18n } from "../../i18n";
 import { CardModal } from "./CardModal";
 import { ProjectOverview, ProjectPapers, ProjectTabsBar, projectPaperIds, type ProjectTab } from "./ProjectTabs";
 import { ProjectNotebook } from "./ProjectNotebook";
 import { ProjectExperiments } from "./ProjectExperiments";
+import { ProjectMeetings } from "./ProjectMeetings";
+import { MeetingKindsModal } from "./MeetingForm";
+import { newMeeting, useMeetingKinds } from "../../lib/meetings";
 import { ProjectCode } from "./ProjectCode";
 import { usePages } from "./usePages";
 import type { KeroLink } from "../../lib/notebook";
@@ -46,6 +49,8 @@ export function ProjectsView({
 }) {
   const { t } = useI18n();
   const [tab, setTab] = useState<ProjectTab>("overview");
+  const [kinds, saveKinds] = useMeetingKinds();
+  const [kindsOpen, setKindsOpen] = useState(false);
   const [pageId, setPageId] = useState<string | null>(null);
   const [papers, setPapers] = useState<PaperMeta[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -478,6 +483,7 @@ export function ProjectsView({
                 papers: projectPaperIds(project, cards).length,
                 notebook: nb.pages.filter((p) => p.type === "page").length,
                 experiments: nb.pages.filter((p) => p.type === "experiment").length,
+                meetings: nb.pages.filter((p) => p.type === "meeting").length,
               }}
             />
             {tab === "overview" && (
@@ -515,6 +521,20 @@ export function ProjectsView({
                 }}
               />
             )}
+            {tab === "meetings" && (
+              <ProjectMeetings
+                pages={nb.pages}
+                kinds={kinds}
+                onOpen={openPage}
+                onNew={(kind) => {
+                  const d = today();
+                  void nb.create(newMeeting(kinds, kind, d, t("meet.newTitle", { date: d }))).then((p) => openPage(p.id));
+                }}
+                onEditKinds={() => setKindsOpen(true)}
+                onSave={(p) => void nb.save(p)}
+              />
+            )}
+            {kindsOpen && <MeetingKindsModal kinds={kinds} onSave={saveKinds} onClose={() => setKindsOpen(false)} />}
             {tab === "code" && <ProjectCode project={project} onSave={saveProject} />}
             {tab === "papers" && (
               <ProjectPapers

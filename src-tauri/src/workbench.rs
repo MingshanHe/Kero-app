@@ -71,7 +71,7 @@ pub(crate) fn new_asset_path(folder: &Path, name: &str, default_ext: &str) -> Pa
 
 /// Small data files the UI may read / write directly.
 fn data_file(root: &Path, rel: &str) -> Result<PathBuf> {
-    let ok_prefix = ["focus/", "feeds/", "mail/"].iter().any(|p| rel.starts_with(p)) || rel == "journal/marks.json" || rel == "expenses/settings.json";
+    let ok_prefix = ["focus/", "feeds/", "mail/"].iter().any(|p| rel.starts_with(p)) || rel == "journal/marks.json" || rel == "expenses/settings.json" || rel == "templates/meetings.json";
     let safe = rel
         .split('/')
         .all(|seg| !seg.is_empty() && seg != ".." && !seg.starts_with('.') && seg.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)));

@@ -437,6 +437,10 @@ async fn run_once(app: &AppHandle) -> Result<SyncReport> {
     }
     let token = github::token()?;
     let repo = gh.repo.clone();
+    // Never sync private notes into a public or code repository (checked every run:
+    // a repository can be made public later).
+    let info = github::get_json(&format!("/repos/{repo}"), &token).await?;
+    github::check_repo_safety(&info, &github::root_names(&repo, &token).await?)?;
     let branch = if gh.branch.is_empty() { "main".to_string() } else { gh.branch.clone() };
     let device = if gh.device_name.trim().is_empty() {
         github::default_device_name()

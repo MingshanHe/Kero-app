@@ -8718,3 +8718,303 @@ body.pane-dragging * {
 .nav-collapse {
   color: var(--muted);
 }
+
+/* ---------------------------------------------------------------- meetings (v0.12) */
+.meet-form {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.meet-form .field {
+  margin: 0;
+}
+.meet-grid {
+  display: grid;
+  grid-template-columns: 150px 190px 150px minmax(180px, 1fr);
+  gap: 10px;
+}
+@media (max-width: 1100px) {
+  .meet-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.meet-time,
+.meet-place-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.meet-time input {
+  flex: 1;
+  min-width: 0;
+}
+.meet-place-row input {
+  flex: 1;
+  min-width: 0;
+}
+.meet-row-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.meet-cal-menu {
+  left: 0;
+  right: auto;
+  max-height: 280px;
+  overflow: auto;
+}
+.meet-cal-menu button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+.meet-cal-menu .cal-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.meet-cal-menu .pad {
+  padding: 8px 10px;
+}
+.meet-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.meet-form textarea,
+.meet-kinds-edit textarea {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 7px 9px;
+  resize: vertical;
+  outline: none;
+}
+.meet-form textarea:focus,
+.meet-kinds-edit textarea:focus {
+  border-color: var(--accent);
+}
+.meet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.meet-actions-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.meet-actions-head em {
+  font-style: normal;
+}
+.meet-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.meet-action input:not([type="checkbox"]) {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 7px;
+  outline: none;
+  min-width: 0;
+}
+.meet-action input:not([type="checkbox"]):focus {
+  border-color: var(--accent);
+}
+.meet-action .grow {
+  flex: 1;
+}
+.meet-action .meet-owner {
+  width: 120px;
+}
+.meet-action .meet-due {
+  width: 136px;
+}
+.meet-action.done .grow {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.meet-carded {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: #1a7f55;
+  padding: 0 4px;
+}
+.meet-next {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+}
+.meet-next input {
+  width: 160px;
+}
+.nb-date {
+  font-style: normal;
+  font-size: 10.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin-left: 4px;
+  flex: none;
+}
+
+/* meetings tab */
+.meet-next-chip {
+  font-size: 12px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  border-radius: 999px;
+  padding: 2px 9px;
+  margin-left: 8px;
+}
+.meet-open {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  background: var(--bg);
+}
+.meet-open h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.meet-open-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 13px;
+}
+.meet-open-row + .meet-open-row {
+  border-top: 1px dashed var(--border);
+}
+.meet-due-label {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.meet-open-row.overdue .meet-due-label {
+  color: #c62a2f;
+  font-weight: 600;
+}
+.meet-table tr.clickable {
+  cursor: pointer;
+}
+.meet-table tr.clickable:hover td {
+  background: var(--hover);
+}
+.meet-people {
+  max-width: 220px;
+  color: var(--muted);
+}
+.meet-kind {
+  display: inline-block;
+  font-size: 11px;
+  border-radius: 999px;
+  padding: 1px 8px;
+  white-space: nowrap;
+  background: var(--side);
+}
+.meet-kind.k-0 {
+  background: color-mix(in srgb, #3b82f6 16%, var(--panel));
+  color: #2563eb;
+}
+.meet-kind.k-1 {
+  background: color-mix(in srgb, #a855f7 16%, var(--panel));
+  color: #8b3fd9;
+}
+.meet-kind.k-2 {
+  background: color-mix(in srgb, #22a06b 16%, var(--panel));
+  color: #1a7f55;
+}
+.meet-kind.k-4 {
+  background: color-mix(in srgb, #f59e0b 18%, var(--panel));
+  color: #b45309;
+}
+.meet-kind.k-5 {
+  background: color-mix(in srgb, #ec4899 16%, var(--panel));
+  color: #be185d;
+}
+.meet-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+/* meeting types editor */
+.modal.meet-kinds-modal {
+  width: 720px;
+}
+.meet-kinds {
+  display: flex;
+  gap: 14px;
+  min-height: 300px;
+}
+.meet-kinds-list {
+  width: 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-right: 1px solid var(--border);
+  padding-right: 10px;
+}
+.meet-kinds-list button {
+  text-align: left;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.meet-kinds-list button:hover {
+  background: var(--hover);
+}
+.meet-kinds-list button.on {
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  color: var(--accent);
+  font-weight: 600;
+}
+.meet-kinds-list button.add {
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.meet-kinds-edit {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.meet-kinds-edit .field {
+  margin: 0;
+}
+.meet-kinds-edit textarea {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  min-height: 220px;
+}

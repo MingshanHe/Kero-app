@@ -1,4 +1,4 @@
-import type { Experiment, ExperimentStatus, Idea, IdeaStatus, NotePage, PageStatus, RecordFile } from "./types";
+import type { ActionItem, Experiment, ExperimentStatus, Idea, IdeaStatus, Meeting, NotePage, PageStatus, RecordFile } from "./types";
 
 export const pagesDir = (pid: string) => `projects/${pid}/pages`;
 export const assetsDir = (pid: string) => `projects/${pid}/assets`;
@@ -38,9 +38,38 @@ function toExperiment(v: unknown): Experiment | undefined {
   };
 }
 
+export function emptyMeeting(date: string, kind = "group"): Meeting {
+  return { date, start: "", end: "", kind, attendees: [], place: "", agenda: "", decisions: "", actions: [], next: "", event: "" };
+}
+
+export const MEETING_KINDS = ["group", "advisor", "collab", "other"] as const;
+
+export const newActionId = () => `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
+function toMeeting(v: unknown): Meeting | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const o = v as Record<string, unknown>;
+  const actions: ActionItem[] = (Array.isArray(o.actions) ? o.actions : [])
+    .filter((x): x is Record<string, unknown> => !!x && typeof x === "object")
+    .map((x) => ({ id: str(x.id) || newActionId(), text: str(x.text), owner: str(x.owner), due: str(x.due), done: !!x.done, card: str(x.card) }));
+  return {
+    date: str(o.date),
+    start: str(o.start),
+    end: str(o.end),
+    kind: str(o.kind) || "group",
+    attendees: strArr(o.attendees),
+    place: str(o.place),
+    agenda: str(o.agenda),
+    decisions: str(o.decisions),
+    actions,
+    next: str(o.next),
+    event: str(o.event),
+  };
+}
+
 export function toPage(r: RecordFile): NotePage {
   const m = r.meta;
-  const type = m.type === "experiment" ? "experiment" : "page";
+  const type = m.type === "experiment" ? "experiment" : m.type === "meeting" ? "meeting" : "page";
   return {
     id: r.id,
     title: str(m.title),
@@ -50,6 +79,7 @@ export function toPage(r: RecordFile): NotePage {
     status: PAGE_STATUSES.includes(m.status as PageStatus) ? (m.status as PageStatus) : "",
     type,
     exp: type === "experiment" ? toExperiment(m.exp) ?? emptyExperiment("") : undefined,
+    meet: type === "meeting" ? toMeeting(m.meet) ?? emptyMeeting("") : undefined,
     createdAt: str(m.createdAt),
     updatedAt: str(m.updatedAt),
     body: r.body,
@@ -57,9 +87,10 @@ export function toPage(r: RecordFile): NotePage {
 }
 
 export function fromPage(p: NotePage): RecordFile {
-  const { id, body, exp, ...rest } = p;
+  const { id, body, exp, meet, ...rest } = p;
   const meta: Record<string, unknown> = { ...rest, updatedAt: new Date().toISOString() };
   if (p.type === "experiment" && exp) meta.exp = exp;
+  if (p.type === "meeting" && meet) meta.meet = meet;
   return { id, body, meta };
 }
 

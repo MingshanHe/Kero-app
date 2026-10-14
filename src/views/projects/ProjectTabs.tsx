@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BookOpen, CalendarClock, Code2, ExternalLink, FlaskConical, Github, History, Lightbulb, Link2, Loader2, NotebookText, Receipt, Target, Trash2 } from "lucide-react";
+import { BookOpen, CalendarClock, CalendarDays, Code2, ExternalLink, FlaskConical, Github, History, Lightbulb, Link2, Loader2, NotebookText, Receipt, Target, Trash2 } from "lucide-react";
 import { commits as repoCommits, repoMeta, type Commit, type RepoMeta } from "../../lib/repo";
 import { api } from "../../lib/api";
 import { daysUntil } from "../../lib/records";
@@ -10,13 +10,14 @@ import { useI18n, type TKey } from "../../i18n";
 import { TagInput } from "../../components/TagInput";
 import { PaperPicker } from "../../components/PaperPicker";
 
-export type ProjectTab = "overview" | "notebook" | "board" | "experiments" | "papers" | "code";
+export type ProjectTab = "overview" | "notebook" | "board" | "experiments" | "meetings" | "papers" | "code";
 
 const TABS: { id: ProjectTab; label: TKey; icon: typeof Target }[] = [
   { id: "overview", label: "proj.tab.overview", icon: Target },
   { id: "notebook", label: "proj.tab.notebook", icon: NotebookText },
   { id: "board", label: "proj.tab.board", icon: CalendarClock },
   { id: "experiments", label: "proj.tab.experiments", icon: FlaskConical },
+  { id: "meetings", label: "proj.tab.meetings", icon: CalendarDays },
   { id: "papers", label: "proj.tab.papers", icon: BookOpen },
   { id: "code", label: "proj.tab.code", icon: Code2 },
 ];

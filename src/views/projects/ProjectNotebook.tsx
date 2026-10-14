@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } fro
 import type { Editor } from "@tiptap/react";
 import {
   BookOpen,
+  CalendarPlus,
   ChevronDown,
   ChevronRight,
   Copy,
@@ -33,7 +34,9 @@ import {
 } from "../../lib/notebook";
 import { today } from "../../lib/records";
 import { pickAndSaveImages, saveImage } from "../../lib/images";
-import type { Card, Experiment, Highlight, Idea, NotePage, PageStatus, PaperMeta, Project } from "../../lib/types";
+import type { Card, Experiment, Highlight, Idea, Meeting, NotePage, PageStatus, PaperMeta, Project } from "../../lib/types";
+import { newMeeting, pageIcon, useMeetingKinds, type MeetingKind } from "../../lib/meetings";
+import { kindLabel, MeetingForm, MeetingKindsModal } from "./MeetingForm";
 import { useI18n, type TKey } from "../../i18n";
 import { MarkdownEditor, type TriggerContext } from "../../components/MarkdownEditor";
 import { insertMath } from "../../components/editor/math";
@@ -83,6 +86,7 @@ interface Props {
   onOpenSettings: () => void;
 }
 
+type PageType = NotePage["type"];
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
 
 export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, selected, onSelect, onOpenLink, onOpenSettings }: Props) {
@@ -100,7 +104,17 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
     if (nb.loaded && nb.forPid === project.id && !page && rows.length) onSelect(rows[0].page.id);
   }, [nb.loaded, nb.forPid, project.id, page, rows, onSelect]);
 
-  const addPage = async (parent = "", type: "page" | "experiment" = "page") => {
+  const [kinds, saveKinds] = useMeetingKinds();
+  const [kindsOpen, setKindsOpen] = useState(false);
+
+  const addPage = async (parent = "", type: PageType = "page") => {
+    if (type === "meeting") {
+      const d = today();
+      const p = await nb.create(newMeeting(kinds, kinds[0]?.id ?? "group", d, t("meet.newTitle", { date: d }), parent));
+      if (parent) setCollapsed((c) => new Set([...c].filter((x) => x !== parent)));
+      onSelect(p.id);
+      return;
+    }
     const latest = pages
       .filter((p) => p.type === "experiment" && p.exp)
       .sort((a, b) => (b.exp?.date ?? "").localeCompare(a.exp?.date ?? "") || b.createdAt.localeCompare(a.createdAt))[0];
@@ -180,6 +194,9 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
           <button className="icon-btn" title={t("exp.new")} onClick={() => void addPage(page?.type === "page" ? page.id : page?.parent ?? "", "experiment")}>
             <FlaskConical size={15} />
           </button>
+          <button className="icon-btn" title={t("meet.new")} onClick={() => void addPage(page?.type === "page" ? page.id : page?.parent ?? "", "meeting")}>
+            <CalendarPlus size={15} />
+          </button>
         </div>
         <div className="nb-tree-list" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
           {nb.loaded && rows.length === 0 && (
@@ -223,8 +240,9 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
               >
                 {collapsed.has(p.id) ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
               </button>
-              <span className="nb-icon">{p.icon || (p.type === "experiment" ? "🧪" : "📄")}</span>
+              <span className="nb-icon">{pageIcon(p)}</span>
               <span className="nb-title">{p.title || t("nb.untitled")}</span>
+              {p.type === "meeting" && p.meet?.date && <em className="nb-date">{p.meet.date.slice(5)}</em>}
               {p.type === "experiment" && p.exp && <i className={`exp-dot ${p.exp.status}`} title={t(EXP_LABEL[p.exp.status])} />}
               {p.type === "page" && p.status && <i className={`page-dot ${p.status}`} />}
               <span className="nb-row-actions">
@@ -256,6 +274,7 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
           <div className="menu nb-menu" style={{ left: menu.x, top: menu.y }} onClick={(e) => e.stopPropagation()} onMouseLeave={() => setMenu(null)}>
             <button onClick={() => (setMenu(null), void addPage(menu.id))}>{t("nb.newSubpage")}</button>
             <button onClick={() => (setMenu(null), void addPage(menu.id, "experiment"))}>{t("exp.newChild")}</button>
+            <button onClick={() => (setMenu(null), void addPage(menu.id, "meeting"))}>{t("meet.newChild")}</button>
             <button onClick={() => (setMenu(null), void duplicate(menu.id))}>{t("nb.duplicate")}</button>
             <button className="danger" onClick={() => (setMenu(null), void removePage(menu.id))}>
               {t("common.delete")}
@@ -279,6 +298,8 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
             onSelect={onSelect}
             onOpenLink={onOpenLink}
             onOpenSettings={onOpenSettings}
+            kinds={kinds}
+            onEditKinds={() => setKindsOpen(true)}
             onNewChild={(type) => void addPage(page.id, type)}
             onDelete={() => void removePage(page.id)}
             onDuplicate={() => void duplicate(page.id)}
@@ -295,11 +316,15 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
               <button className="btn" onClick={() => void addPage("", "experiment")}>
                 <FlaskConical size={15} /> {t("exp.new")}
               </button>
+              <button className="btn" onClick={() => void addPage("", "meeting")}>
+                <CalendarPlus size={15} /> {t("meet.new")}
+              </button>
             </div>
           </div>
         )}
         {nb.error && <div className="banner error board-banner">{nb.error}</div>}
       </section>
+      {kindsOpen && <MeetingKindsModal kinds={kinds} onSave={saveKinds} onClose={() => setKindsOpen(false)} />}
     </div>
   );
 }
@@ -318,6 +343,8 @@ function PageEditor({
   onSelect,
   onOpenLink,
   onOpenSettings,
+  kinds,
+  onEditKinds,
   onNewChild,
   onDelete,
   onDuplicate,
@@ -333,7 +360,9 @@ function PageEditor({
   onSelect: (id: string) => void;
   onOpenLink: (link: KeroLink) => void;
   onOpenSettings: () => void;
-  onNewChild: (type: "page" | "experiment") => void;
+  kinds: MeetingKind[];
+  onEditKinds: () => void;
+  onNewChild: (type: PageType) => void;
   onDelete: () => void;
   onDuplicate: () => void;
 }) {
@@ -386,6 +415,19 @@ function PageEditor({
     setTitle(v);
     window.clearTimeout(titleTimer.current);
     titleTimer.current = window.setTimeout(() => saveMeta({ title: v.trim() }), 500);
+  };
+
+  // Switching the meeting type swaps in that type's template while the notes are still untouched.
+  const onMeet = (meet: Meeting) => {
+    const prev = latest.current.meet;
+    if (prev && prev.kind !== meet.kind) {
+      const squash = (x: string) => x.replace(/[\s\-*]+/g, "");
+      const body = squash(pendingBody.current ?? latest.current.body);
+      const before = squash(kinds.find((k) => k.id === prev.kind)?.template ?? "");
+      const tpl = kinds.find((k) => k.id === meet.kind)?.template ?? "";
+      if (tpl && (!body || body === before)) editorRef.current?.commands.setContent(tpl, true);
+    }
+    saveMeta({ meet });
   };
 
   const assetBase = `${dataDir.replace(/[\\/]+$/, "")}${dataDir.includes("\\") ? "\\" : "/"}projects${dataDir.includes("\\") ? "\\" : "/"}${project.id}`;
@@ -542,6 +584,15 @@ function PageEditor({
       const e = p.exp;
       lines.push(`Experiment: goal=${e.goal}; status=${e.status}; date=${e.date}; params=${JSON.stringify(e.params)}; result=${e.result}; conclusion=${e.conclusion}`);
     }
+    if (p.type === "meeting" && p.meet) {
+      const m = p.meet;
+      lines.push(
+        `Meeting: ${kindLabel(m.kind, kinds, t)}; date=${m.date} ${m.start}${m.end ? `-${m.end}` : ""}; attendees=${m.attendees.join(", ")}`,
+        m.agenda ? `Agenda: ${m.agenda}` : "",
+        m.decisions ? `Decisions: ${m.decisions}` : "",
+        m.actions.length ? `Action items: ${m.actions.map((a) => `${a.done ? "[x]" : "[ ]"} ${a.text}${a.owner ? ` (${a.owner})` : ""}${a.due ? ` due ${a.due}` : ""}`).join("; ")}` : "",
+      );
+    }
     lines.push(cut(p.body, 6000));
     if (selection) lines.push("", "## Selected text", selection);
     const parent = pages.find((x) => x.id === p.parent);
@@ -577,7 +628,7 @@ function PageEditor({
       <header className="page-head">
         <div className="page-emoji-wrap">
           <button className="page-emoji" onClick={() => setEmoji((e) => !e)} title={t("nb.icon")}>
-            {page.icon || (page.type === "experiment" ? "🧪" : "📄")}
+            {pageIcon(page)}
           </button>
           {emoji && (
             <div className="emoji-grid" onMouseLeave={() => setEmoji(false)}>
@@ -644,6 +695,19 @@ function PageEditor({
       )}
 
       {page.type === "experiment" && page.exp && <ExperimentForm exp={page.exp} repo={project.repo} onChange={(exp) => saveMeta({ exp })} />}
+      {page.type === "meeting" && page.meet && (
+        <MeetingForm
+          meet={page.meet}
+          page={page}
+          project={project}
+          kinds={kinds}
+          aiReady={aiReady}
+          onChange={onMeet}
+          onTitle={onTitle}
+          onAppend={(md) => editorRef.current?.chain().focus("end").insertContent(`\n\n${md}\n`).run()}
+          onEditKinds={onEditKinds}
+        />
+      )}
 
       <div className="page-body">
         <MarkdownEditor
@@ -689,7 +753,7 @@ function PageEditor({
           <div className="page-chips">
             {children.map((c) => (
               <button key={c.id} className="page-chip" onClick={() => onSelect(c.id)}>
-                {c.icon || (c.type === "experiment" ? "🧪" : "📄")} {c.title || t("nb.untitled")}
+                {pageIcon(c)} {c.title || t("nb.untitled")}
               </button>
             ))}
             <button className="page-chip add" onClick={() => onNewChild("page")}>
@@ -697,6 +761,9 @@ function PageEditor({
             </button>
             <button className="page-chip add" onClick={() => onNewChild("experiment")}>
               <FlaskConical size={12} /> {t("exp.newChild")}
+            </button>
+            <button className="page-chip add" onClick={() => onNewChild("meeting")}>
+              <CalendarPlus size={12} /> {t("meet.newChild")}
             </button>
           </div>
         </section>
@@ -720,7 +787,7 @@ function PageEditor({
             <div className="page-chips">
               {backlinks.map((b) => (
                 <button key={b.id} className="page-chip" onClick={() => onSelect(b.id)}>
-                  {b.icon || "📄"} {b.title || t("nb.untitled")}
+                  {pageIcon(b)} {b.title || t("nb.untitled")}
                 </button>
               ))}
             </div>

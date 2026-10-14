@@ -386,6 +386,50 @@ pub async fn github_create_repo(name: String) -> CmdResult<RepoInfo> {
     .map_err(to_err)
 }
 
+/// Files that mark a source-code repository (not a Kero data folder).
+const CODE_MARKERS: [&str; 10] = [
+    "package.json",
+    "Cargo.toml",
+    "src-tauri",
+    "pyproject.toml",
+    "setup.py",
+    "go.mod",
+    "pom.xml",
+    "CMakeLists.txt",
+    "Makefile",
+    "build.gradle",
+];
+
+/// The data folder holds private notes, so it may only sync with a private
+/// repository that isn't somebody's code repository.
+pub fn check_repo_safety(info: &Value, root_names: &[String]) -> Result<()> {
+    let repo = info["full_name"].as_str().unwrap_or("");
+    if !info["private"].as_bool().unwrap_or(false) {
+        bail!(
+            "{repo} 是公开仓库，任何人都能看到里面的文件。Kero 只能和私有仓库同步，请在「设置 → GitHub 同步」里新建一个私有仓库（或把这个仓库改为私有）。"
+        );
+    }
+    if let Some(m) = root_names.iter().find(|n| CODE_MARKERS.contains(&n.as_str())) {
+        bail!(
+            "{repo} 里有代码文件（{m}），看起来是一个代码仓库。为了不把笔记和代码混在一起，请为 Kero 的数据新建一个空的私有仓库。"
+        );
+    }
+    Ok(())
+}
+
+/// Names at the top of a repository ([] for an empty repository).
+pub async fn root_names(repo: &str, token: &str) -> Result<Vec<String>> {
+    match get_json(&format!("/repos/{repo}/contents"), token).await {
+        Ok(v) => Ok(v
+            .as_array()
+            .map(|a| a.iter().filter_map(|x| x["name"].as_str().map(|s| s.to_string())).collect())
+            .unwrap_or_default()),
+        // 404: "This repository is empty".
+        Err(e) if status_of(&e) == Some(404) => Ok(vec![]),
+        Err(e) => Err(e),
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GithubSettingsInput {
@@ -412,6 +456,7 @@ pub async fn github_configure(app: AppHandle, state: State<'_, AppState>, input:
             if !info.can_push {
                 bail!("当前账号对 {repo} 没有写入权限");
             }
+            check_repo_safety(&v, &root_names(&repo, &t).await?)?;
             branch = info.default_branch;
         }
         let cfg = state.update_config(|c| {
@@ -478,4 +523,20 @@ pub async fn github_get(path: String) -> CmdResult<Value> {
 #[tauri::command]
 pub fn github_connected() -> bool {
     token().is_ok()
+}
+
+#[cfg(test)]
+mod safety_tests {
+    use super::*;
+
+    #[test]
+    fn refuses_public_and_code_repositories() {
+        let public = json!({ "full_name": "me/notes", "private": false });
+        assert!(check_repo_safety(&public, &[]).is_err());
+        let private = json!({ "full_name": "me/notes", "private": true });
+        assert!(check_repo_safety(&private, &[]).is_ok());
+        assert!(check_repo_safety(&private, &["journal".into(), ".kero".into(), "AGENTS.md".into()]).is_ok());
+        assert!(check_repo_safety(&private, &["src".into(), "package.json".into()]).is_err());
+        assert!(check_repo_safety(&private, &["src-tauri".into()]).is_err());
+    }
 }
