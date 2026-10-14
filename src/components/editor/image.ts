@@ -1,7 +1,7 @@
 // Images (and inline video / audio) in notes with an adjustable width: drag the corner handle or pick
 // 25 / 50 / 75 / 100 % or type a percentage. The width is kept in the Markdown alt text, Obsidian-style:
 // `![name|50%](assets/x.png)` (`|center` centres it); other Markdown apps just show the image.
-import Image from "@tiptap/extension-image";
+import Image, { type ImageOptions } from "@tiptap/extension-image";
 import type { Editor } from "@tiptap/react";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { assetKind } from "../../lib/attachments";
@@ -12,7 +12,7 @@ export interface ImageLabels {
   width: string;
 }
 
-export interface KeroImageOptions {
+export interface KeroImageOptions extends ImageOptions {
   /** "assets/x.png" → a URL the web view can load. */
   resolve: (src: string) => string;
   labels: () => ImageLabels;
