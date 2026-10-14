@@ -29,8 +29,8 @@
   --hero-muted: #a5b2aa;
   --hero-line: #26302b;
   --shadow: 0 20px 50px rgba(17, 30, 24, 0.12), 0 2px 6px rgba(17, 30, 24, 0.06);
-  --display: "Nunito", "Nunito Sans", "PingFang SC", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans CJK SC", "Noto Sans JP", system-ui, sans-serif;
-  --body: "Nunito Sans", -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans", "Microsoft YaHei", "Yu Gothic UI", "Noto Sans CJK SC", system-ui, sans-serif;
+  --display: "Nunito", "Nunito Sans", "PingFang SC", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans CJK SC", "Noto Sans JP", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --body: "Nunito Sans", -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans", "Microsoft YaHei", "Yu Gothic UI", "Noto Sans CJK SC", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --radius: 22px;
   --max: 1160px;
@@ -280,6 +280,8 @@ kbd { font: 500 0.85em/1 var(--mono); border: 1px solid var(--line); border-bott
 footer { border-top: 1px solid var(--line); padding-block: 32px 48px; color: var(--muted); font-size: 14px; }
 footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
 footer .brand { font-size: 16px; }
+/* Korean wraps between words, not inside them. */
+html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -299,6 +301,7 @@ footer .brand { font-size: 16px; }
       <button type="button" data-lang="en" aria-pressed="true">EN</button>
       <button type="button" data-lang="zh" aria-pressed="false">中文</button>
       <button type="button" data-lang="ja" aria-pressed="false">日本語</button>
+      <button type="button" data-lang="ko" aria-pressed="false">한국어</button>
     </div>
   </div>
 </header>
@@ -332,8 +335,10 @@ footer .brand { font-size: 16px; }
     <a href="#calendar" data-i18n="idx.calendar">Calendar</a>
     <a href="#mail" data-i18n="idx.mail">Mail</a>
     <a href="#projects" data-i18n="idx.projects">Project boards</a>
+    <a href="#courses" data-i18n="idx.courses">Courses</a>
     <a href="#submissions" data-i18n="idx.submissions">Submissions</a>
     <a href="#expenses" data-i18n="idx.expenses">Reimbursements</a>
+    <a href="#places" data-i18n="idx.places">Places</a>
     <a href="#assistant" data-i18n="idx.assistant">AI assistant</a>
     <a href="#overview" data-i18n="idx.overview">Desktop overview</a>
     <a href="#sync" data-i18n="idx.sync">GitHub sync</a>
@@ -369,6 +374,7 @@ footer .brand { font-size: 16px; }
         <li data-i18n="journal.l2">Your own templates for daily and weekly reports</li>
         <li data-i18n="journal.l3">The weekly view shows the week's seven entries; the AI can draft the summary</li>
         <li data-i18n-html="journal.l4">Full-text search across everything with <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd></li>
+        <li data-i18n="journal.l5">Export a day, a week or a date range as a formatted PDF</li>
       </ul>
     </div>
     <div class="window"><div class="bar"><i></i><i></i><i></i><code>journal/2026/10/2026-10-11.md</code></div><img data-shot="journal" src="shots/en/journal.jpg" alt="" width="1440" height="880" loading="lazy"></div>
@@ -386,6 +392,7 @@ footer .brand { font-size: 16px; }
         <li data-i18n="library.l2">Highlights and comments, quoted straight into your reading notes</li>
         <li data-i18n="library.l3">BibTeX for one paper or a whole list</li>
         <li data-i18n="library.l4">Ask the AI about the paper that's open</li>
+        <li data-i18n="library.l5">A paper graph: who cites whom, shared authors, papers grouped by collection</li>
       </ul>
     </div>
     <div class="window"><div class="bar"><i></i><i></i><i></i><code>arXiv:1707.06347</code></div><img data-shot="reader" src="shots/en/reader.jpg" alt="" width="1440" height="880" loading="lazy"></div>
@@ -436,32 +443,50 @@ footer .brand { font-size: 16px; }
         <li data-i18n="projects.l1">Drag cards between columns</li>
         <li data-i18n="projects.l2">Add a due date to Google Calendar</li>
         <li data-i18n="projects.l3">Link the papers a task depends on</li>
+        <li data-i18n="projects.l4">Experiment notebook and meeting notes — action items become cards</li>
       </ul>
     </div>
     <div class="window"><div class="bar"><i></i><i></i><i></i><code>projects/pr-grasp/cards/</code></div><img data-shot="projects" src="shots/en/projects.jpg" alt="" width="1440" height="880" loading="lazy"></div>
   </div>
 </section>
 
-<section class="feature" id="submissions">
+<section class="feature" id="courses">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>07</b><span data-i18n="idx.submissions">Submissions</span></div>
+      <div class="tag"><b>07</b><span data-i18n="idx.courses">Courses</span></div>
+      <h2 data-i18n="courses.h">Courses, lecture by lecture</h2>
+      <p data-i18n="courses.p">Add a course with its class times and Kero lists every lecture of the term, each with its own notes page — images, tables and formulas included. Textbooks and slides live in the course folder with highlights and bookmarks.</p>
+      <ul>
+        <li data-i18n="courses.l1">A weekly timetable of all your courses</li>
+        <li data-i18n="courses.l2">Assignments and exams with due dates, status and scores</li>
+        <li data-i18n="courses.l3">Class times to Google Calendar, review outlines and practice questions from your notes</li>
+      </ul>
+    </div>
+    <div class="window"><div class="bar"><i></i><i></i><i></i><code>courses/</code></div><img data-shot="courses" src="shots/en/courses.jpg" alt="" width="1440" height="880" loading="lazy"></div>
+  </div>
+</section>
+
+<section class="feature flip" id="submissions">
+  <div class="wrap">
+    <div class="text">
+      <div class="tag"><b>08</b><span data-i18n="idx.submissions">Submissions</span></div>
       <h2 data-i18n="submissions.h">Follow every submission to the decision</h2>
       <p data-i18n="submissions.p">Drafting, submitted, under review, major or minor revision, accepted: the timeline records each step. Log reviewer comments with your responses, keep every manuscript version and watch the deadline count down.</p>
       <ul>
         <li data-i18n="submissions.l1">Response progress per reviewer comment</li>
         <li data-i18n="submissions.l2">Manuscript ID, co-authors, linked papers and project</li>
         <li data-i18n="submissions.l3">Each version of the manuscript attached in one place</li>
+        <li data-i18n="submissions.l4">Field rankings (RoboAtlas) one tab away</li>
       </ul>
     </div>
     <div class="window"><div class="bar"><i></i><i></i><i></i><code>IEEE RA-L · major revision</code></div><img data-shot="submissions" src="shots/en/submissions.jpg" alt="" width="1440" height="880" loading="lazy"></div>
   </div>
 </section>
 
-<section class="feature flip" id="expenses">
+<section class="feature" id="expenses">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>08</b><span data-i18n="idx.expenses">Reimbursements</span></div>
+      <div class="tag"><b>09</b><span data-i18n="idx.expenses">Reimbursements</span></div>
       <h2 data-i18n="expenses.h">Know what you're still owed</h2>
       <p data-i18n="expenses.p">Record the consumables, reagents and fees you pay for. Each purchase carries the documents the office needs and moves from not submitted to submitted, approved and reimbursed — with totals for the fiscal year and money still owed to you.</p>
       <ul>
@@ -474,10 +499,26 @@ footer .brand { font-size: 16px; }
   </div>
 </section>
 
+<section class="feature flip" id="places">
+  <div class="wrap">
+    <div class="text">
+      <div class="tag"><b>10</b><span data-i18n="idx.places">Places</span></div>
+      <h2 data-i18n="places.h">A map of your places</h2>
+      <p data-i18n="places.p">Keep the restaurants, cafés, bookshops and venues you want to remember on an OpenStreetMap map — tagged, rated and marked as want-to-go or been, with notes and photos.</p>
+      <ul>
+        <li data-i18n="places.l1">Search by name or paste a Google Maps link</li>
+        <li data-i18n="places.l2">Tags with emoji pins, filters by tag and status</li>
+        <li data-i18n="places.l3">Visits link to that day's journal; open in Google Maps for directions</li>
+      </ul>
+    </div>
+    <div class="window"><div class="bar"><i></i><i></i><i></i><code>places/</code></div><img data-shot="places" src="shots/en/places.jpg" alt="" width="1440" height="880" loading="lazy"></div>
+  </div>
+</section>
+
 <section class="feature" id="assistant">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>09</b><span data-i18n="idx.assistant">AI assistant</span></div>
+      <div class="tag"><b>11</b><span data-i18n="idx.assistant">AI assistant</span></div>
       <h2 data-i18n="assistant.h">An assistant that knows your notes</h2>
       <p data-i18n-html="assistant.p">Add an OpenAI-compatible API key and press <kbd>⌘J</kbd>. The assistant searches your journal, papers, tasks and submissions, reads your calendar and unread mail if you allow it, and adds tasks or notes when you ask.</p>
       <ul>
@@ -494,7 +535,7 @@ footer .brand { font-size: 16px; }
 <section class="feature flip" id="overview">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>10</b><span data-i18n="idx.overview">Desktop overview</span></div>
+      <div class="tag"><b>12</b><span data-i18n="idx.overview">Desktop overview</span></div>
       <h2 data-i18n="overview.h">Your day, on the desktop</h2>
       <p data-i18n="overview.p">Turn on the desktop overview and a translucent board sits on your desktop, under every window: today's events with a countdown, tasks you can tick off, deadlines, a quick-note box that adds to today's report, unread mail and papers in progress.</p>
       <ul>
@@ -511,7 +552,7 @@ footer .brand { font-size: 16px; }
 <section class="feature" id="sync">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>11</b><span data-i18n="idx.sync">GitHub sync</span></div>
+      <div class="tag"><b>13</b><span data-i18n="idx.sync">GitHub sync</span></div>
       <h2 data-i18n="sync.h">Two computers, one folder, full history</h2>
       <p data-i18n="sync.p">Point Kero at a private GitHub repository and the data folder syncs both ways: automatic backups with a commit for every change, and no cloud drive needed. If both computers change the same file, Kero keeps both copies, and journal conflicts merge right in the app.</p>
       <ul>
@@ -527,14 +568,14 @@ footer .brand { font-size: 16px; }
 <section class="feature local" id="local">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>12</b><span data-i18n="idx.local">Local-first</span></div>
+      <div class="tag"><b>14</b><span data-i18n="idx.local">Local-first</span></div>
       <h2 data-i18n="local.h">Local-first by design</h2>
       <p data-i18n="local.p">Everything Kero knows lives in a folder you choose, as plain Markdown and JSON. Back it up, search it, open it in another editor — it stays readable with or without Kero.</p>
       <ul>
         <li data-i18n="local.l1">The search index is kept on each computer, never in the cloud</li>
         <li data-i18n="local.l2">Passwords and tokens go into the macOS Keychain or Windows Credential Manager</li>
         <li data-i18n="local.l3">No Kero account and no telemetry</li>
-        <li data-i18n="local.l4">English, 简体中文 and 日本語, five themes and your choice of accent colour</li>
+        <li data-i18n="local.l4">English, 简体中文, 日本語 and 한국어, five themes and your choice of accent colour</li>
       </ul>
     </div>
     <pre class="tree" aria-label="Data folder"><span class="f">Kero-Data/</span>
@@ -763,7 +804,7 @@ footer .brand { font-size: 16px; }
   "local.l1": "搜索索引保存在每台电脑上，不会上传到云端",
   "local.l2": "密码和令牌保存在 macOS 钥匙串或 Windows 凭据管理器中",
   "local.l3": "不需要 Kero 账号，没有任何统计上报",
-  "local.l4": "English、简体中文、日本語，五种主题，强调色随你选",
+  "local.l4": "English、简体中文、日本語、한국어，五种主题，强调色随你选",
   "tree.journal": "# 日报",
   "tree.weekly": "# 周报",
   "tree.meta": "# 标题、作者、DOI",
@@ -841,7 +882,23 @@ footer .brand { font-size: 16px; }
   "dlm.invalid": "许可证无效，请检查是否完整。",
   "dlm.revoked": "这个许可证已被收回。",
   "dlm.net": "无法连接许可证服务器，请稍后再试。",
-  "dlm.nobuild": "许可证有效，但内测安装包还没有上传。"
+  "dlm.nobuild": "许可证有效，但内测安装包还没有上传。",
+  "idx.courses": "课程",
+  "idx.places": "地点",
+  "courses.h": "一门课，一讲一讲记下来",
+  "courses.p": "添加课程和上课时间，Kero 会列出这学期的每一次课，每次课一个笔记页——可以插图、表格和公式。课本和课件放在课程文件夹里，可以高亮、加书签。",
+  "courses.l1": "所有课程的一周课表",
+  "courses.l2": "作业和考试：截止日期、状态和分数",
+  "courses.l3": "上课时间一键加到 Google 日历，根据笔记生成复习提纲和练习题",
+  "places.h": "你的地点地图",
+  "places.p": "把想去的餐厅、咖啡馆、书店和会场记在 OpenStreetMap 地图上——打标签、评分、标记想去或去过，还能写备注、贴照片。",
+  "places.l1": "按名称搜索，或粘贴 Google Maps 链接",
+  "places.l2": "带 emoji 图钉的标签，按标签和状态筛选",
+  "places.l3": "去过的日子关联当天的日报；在 Google Maps 中打开导航",
+  "journal.l5": "把一天、一周或任意日期范围按格式导出为 PDF",
+  "library.l5": "论文图谱：谁引用了谁、共同作者、按收藏夹分区",
+  "projects.l4": "实验记录和会议记录——会议待办一键变成看板卡片",
+  "submissions.l4": "领域排行榜（RoboAtlas）就在旁边的标签页"
  },
  "ja": {
   "nav.features": "機能",
@@ -934,7 +991,7 @@ footer .brand { font-size: 16px; }
   "local.l1": "検索インデックスは各パソコンに保存し、クラウドには置かない",
   "local.l2": "パスワードやトークンは macOS キーチェーン / Windows 資格情報マネージャーへ",
   "local.l3": "Kero アカウント不要、テレメトリなし",
-  "local.l4": "English・简体中文・日本語、5 つのテーマと好きなアクセントカラー",
+  "local.l4": "English・简体中文・日本語・한국어、5 つのテーマと好きなアクセントカラー",
   "tree.journal": "# 日報",
   "tree.weekly": "# 週報",
   "tree.meta": "# タイトル・著者・DOI",
@@ -1012,7 +1069,23 @@ footer .brand { font-size: 16px; }
   "dlm.invalid": "ライセンスが無効です。全体が入力されているか確認してください。",
   "dlm.revoked": "このライセンスは取り消されています。",
   "dlm.net": "ライセンスサーバーに接続できません。しばらくしてからお試しください。",
-  "dlm.nobuild": "ライセンスは有効ですが、ベータ版はまだアップロードされていません。"
+  "dlm.nobuild": "ライセンスは有効ですが、ベータ版はまだアップロードされていません。",
+  "idx.courses": "授業",
+  "idx.places": "スポット",
+  "courses.h": "授業を、1 回ずつ",
+  "courses.p": "授業と時間割を登録すると、学期中の毎回の授業が一覧になり、それぞれにノートのページができます（画像・表・数式もOK）。教科書やスライドは授業フォルダに置いて、ハイライトやしおりを付けられます。",
+  "courses.l1": "すべての授業の一週間の時間割",
+  "courses.l2": "課題と試験：締切・状態・点数",
+  "courses.l3": "授業時間を Google カレンダーへ。ノートから復習の要点や練習問題を作成",
+  "places.h": "自分だけのスポット地図",
+  "places.p": "行きたいレストラン、カフェ、書店、学会会場を OpenStreetMap の地図に記録。タグ・評価・「行きたい／行った」、メモや写真も。",
+  "places.l1": "名前で検索、または Google マップのリンクを貼り付け",
+  "places.l2": "絵文字ピンのタグ、タグと状態で絞り込み",
+  "places.l3": "行った日はその日の日報にリンク。Google マップで経路を表示",
+  "journal.l5": "1 日・1 週間・任意の期間を体裁を整えて PDF に書き出し",
+  "library.l5": "論文グラフ：引用関係・共著者・コレクションごとのまとまり",
+  "projects.l4": "実験ノートと議事録。ToDo はそのままボードのカードに",
+  "submissions.l4": "分野のランキング（RoboAtlas）もタブ一つで"
  },
  "en": {
   "dlm.checking": "Checking…",
@@ -1021,6 +1094,193 @@ footer .brand { font-size: 16px; }
   "dlm.revoked": "This license has been revoked.",
   "dlm.net": "Couldn't reach the license server. Try again later.",
   "dlm.nobuild": "Your license is valid, but no beta build has been uploaded yet."
+ },
+ "ko": {
+  "assistant.h": "내 노트를 알고 있는 어시스턴트",
+  "assistant.l1": "실제로 한 일을 바탕으로 일지와 주간 보고 초안 작성",
+  "assistant.l2": "답변마다 어떤 데이터를 참고했는지 표시",
+  "assistant.l3": "OpenAI, Azure, OpenRouter 또는 로컬 모델 지원",
+  "assistant.l4": "API 키는 시스템 키체인에 안전하게 보관",
+  "assistant.p": "OpenAI 호환 API 키를 입력하고 <kbd>⌘J</kbd>를 누르세요. 어시스턴트가 일지, 논문, 작업, 투고를 검색하고, 허용하면 캘린더와 읽지 않은 메일도 확인하며, 요청하면 작업이나 노트를 추가합니다.",
+  "buy.devices": "라이선스당 컴퓨터 1대",
+  "buy.download": "베타 다운로드",
+  "buy.h": "Kero는 현재 비공개 베타입니다",
+  "buy.l1": "베타 기간에는 AI 어시스턴트, GitHub 동기화, 데스크톱 개요를 포함한 모든 기능 사용 가능",
+  "buy.l2": "개발자가 직접 개인 베타 라이선스 발급",
+  "buy.l3": "다운로드할 때 한 번, Kero에서 한 번 더 라이선스 입력",
+  "buy.l4": "베타 업데이트는 앱 안에서 바로 제공",
+  "buy.purchase": "베타 다운로드",
+  "buy.stores": "Mac App Store 및 Microsoft Store 버전도 준비 중입니다.",
+  "buy.tag": "Kero 시작하기",
+  "buy.tax": "초대제 · 베타 기간 무료",
+  "buy.trial": "개인 베타 라이선스",
+  "calendar.h": "모든 Google 캘린더를 나란히 한눈에",
+  "calendar.l1": "캘린더별로 표시 켜기·끄기",
+  "calendar.l2": "오늘의 일정은 일지 옆에도 표시",
+  "calendar.l3": "로그인 토큰은 시스템 키체인에 보관",
+  "calendar.p": "개인, 연구실, 학교 등 사용하는 모든 Google 계정으로 로그인하고 주간 또는 월간 보기에서 한꺼번에 확인하세요. 원하는 캘린더에 바로 일정을 만들고, 어떤 마감일이든 클릭 한 번으로 캘린더에 보낼 수 있습니다.",
+  "courses.h": "강의 회차별로 정리하는 수업",
+  "courses.l1": "모든 수업을 한데 모은 주간 시간표",
+  "courses.l2": "마감일, 상태, 점수까지 관리하는 과제와 시험",
+  "courses.l3": "수업 시간은 Google 캘린더로, 노트에서 복습 요약과 연습 문제 생성",
+  "courses.p": "수업 시간과 함께 수업을 추가하면 Kero가 학기 중 모든 강의 회차를 나열하고, 회차마다 이미지·표·수식을 담을 수 있는 노트 페이지를 만들어 줍니다. 교재와 강의 슬라이드는 수업 폴더에 보관되며, 하이라이트와 책갈피도 지원합니다.",
+  "dl.dmg": ".dmg 다운로드",
+  "dl.exe": "설치 프로그램 다운로드",
+  "dl.forMac": "macOS용 다운로드",
+  "dl.forWin": "Windows용 다운로드",
+  "dl.macReq": "Universal(Apple silicon 및 Intel) · macOS 11 이상",
+  "dl.note": "macOS: 앱 공증이 완료되기 전까지는 설치 후 <code>xattr -cr /Applications/Kero.app</code> 명령을 한 번 실행하세요. Windows: SmartScreen이 나타나면 “추가 정보 → 실행”을 선택하세요.",
+  "dl.winReq": "64비트 · Windows 10 또는 11",
+  "dlm.ask": "아직 라이선스가 없나요? 개발자에게 베타 초대를 요청하세요.",
+  "dlm.checking": "확인 중…",
+  "dlm.go": "라이선스 확인 후 다운로드",
+  "dlm.invalid": "유효하지 않은 라이선스입니다. 빠짐없이 입력했는지 확인하세요.",
+  "dlm.lede": "다운로드하려면 베타 라이선스를 입력하세요. Kero를 처음 열 때 한 번 더 입력하게 됩니다.",
+  "dlm.net": "라이선스 서버에 연결할 수 없습니다. 잠시 후 다시 시도하세요.",
+  "dlm.nobuild": "유효한 라이선스이지만 아직 업로드된 베타 빌드가 없습니다.",
+  "dlm.ok": "라이선스가 확인되었습니다 — Kero {v} 다운로드 중…",
+  "dlm.revoked": "이 라이선스는 취소되었습니다.",
+  "dlm.title": "Kero 베타 다운로드",
+  "expenses.h": "아직 돌려받지 못한 금액을 한눈에",
+  "expenses.l1": "영수증과 인보이스를 체크리스트에 바로 끌어다 놓기",
+  "expenses.l2": "청구 번호 하나로 여러 건을 한 번에 제출 처리, 행정실 제출용 CSV 내보내기",
+  "expenses.l3": "주문 확인 메일을 첨부파일까지 그대로 기록으로 전환",
+  "expenses.p": "직접 결제한 소모품, 시약, 각종 비용을 기록하세요. 구매 건마다 행정실에 필요한 서류가 함께 붙고, 미제출에서 제출, 승인, 지급 완료까지 단계별로 진행됩니다. 회계연도 합계와 아직 돌려받지 못한 금액도 함께 보여 줍니다.",
+  "faq.a1": "직접 선택한 폴더에 일반 Markdown 및 JSON 파일로 저장됩니다. 검색 색인은 각 컴퓨터에서 그 폴더 바깥에 만들어집니다. 메일과 캘린더는 Google 계정에 그대로 두고, 볼 때마다 불러옵니다.",
+  "faq.a2": "네. 데이터 폴더를 GitHub 동기화(기본 내장)나 클라우드 드라이브로 동기화하고, 두 컴퓨터에서 같은 폴더를 선택하면 됩니다. 베타 기간에는 라이선스 하나를 컴퓨터 한 대에서만 사용할 수 있으므로, 필요하면 두 번째 라이선스를 요청하세요.",
+  "faq.a3": "네. 베타 기간에는 모든 기능을 무료로 사용할 수 있습니다. 정식 출시 가격은 추후 안내할 예정입니다.",
+  "faq.a4": "개발자에게 이전 컴퓨터에서 라이선스를 해제해 달라고 요청한 뒤, 새 컴퓨터에서 라이선스를 입력하세요.",
+  "faq.a5": "Kero는 OpenAI 또는 다른 호환 제공업체에 대한 사용자의 API 키를 그대로 사용하므로, 사용한 만큼만 해당 제공업체에 직접 비용을 지불합니다. Kero 서버를 거치는 것은 없습니다.",
+  "faq.a6": "네. 노트, 논문, 보드는 로컬 파일입니다. 메일, 캘린더, AI, 동기화에는 인터넷 연결이 필요합니다. 베타 라이선스는 몇 시간마다 온라인으로 확인되며, 오프라인 상태에서도 최대 3일 동안 계속 사용할 수 있습니다.",
+  "faq.a7": "네. Kero가 새 베타 버전을 확인해 알려 주며, 클릭 한 번으로 업데이트를 내려받아 설치합니다.",
+  "faq.a8": "Kero 사이드바 하단의 <b>피드백</b>을 이용하거나, <a href=\"https://github.com/MingshanHe/kero-feedback/issues\">공개 피드백 트래커</a>에 이슈를 등록하세요.",
+  "faq.h": "자주 묻는 질문",
+  "faq.q1": "데이터는 어디에 저장되나요?",
+  "faq.q2": "Kero를 컴퓨터 두 대에서 쓸 수 있나요?",
+  "faq.q3": "베타는 무료인가요?",
+  "faq.q4": "베타 라이선스를 새 컴퓨터로 옮기려면 어떻게 하나요?",
+  "faq.q5": "AI 기능에 추가 비용이 드나요?",
+  "faq.q6": "Kero는 오프라인에서도 작동하나요?",
+  "faq.q7": "업데이트는 무료인가요?",
+  "faq.q8": "기능 요청이나 버그 신고는 어떻게 하나요?",
+  "foot.feedback": "피드백",
+  "foot.privacy": "개인정보 처리방침",
+  "foot.tag": "macOS와 Windows를 위한 연구 책상.",
+  "hero.cta": "베타 다운로드",
+  "hero.cta2": "모든 기능 보기",
+  "hero.eyebrow": "연구자를 위한 앱 · macOS & Windows",
+  "hero.f1": "비공개 베타",
+  "hero.f2": "초대제",
+  "hero.lede": "Kero는 일지, 논문, 캘린더, 메일, 프로젝트 보드, 투고를 빠른 데스크톱 앱 하나에 모아 둡니다. 모든 내용은 내가 소유한 폴더에 일반 파일로 저장됩니다.",
+  "hero.title": "한 주의 연구를 모두 <span class=\"marker\">책상 하나</span> 위에.",
+  "idx.assistant": "AI 어시스턴트",
+  "idx.calendar": "캘린더",
+  "idx.courses": "수업",
+  "idx.expenses": "경비 정산",
+  "idx.journal": "일지 및 주간 보고",
+  "idx.library": "논문 및 리더",
+  "idx.local": "로컬 우선",
+  "idx.mail": "메일",
+  "idx.overview": "데스크톱 개요",
+  "idx.places": "장소",
+  "idx.projects": "프로젝트 보드",
+  "idx.submissions": "투고",
+  "idx.sync": "GitHub 동기화",
+  "idx.today": "오늘",
+  "inst.a1": "Kero를 처음 열 때 베타 라이선스를 붙여 넣으세요. 라이선스는 해당 컴퓨터에 연결됩니다.",
+  "inst.a1h": "베타 라이선스 활성화",
+  "inst.a2": "설정에서 GitHub 동기화를 켜거나, 데이터 폴더를 클라우드 드라이브에 두고 두 컴퓨터에서 같은 폴더를 선택하세요.",
+  "inst.a2h": "컴퓨터 두 대에서 사용하기",
+  "inst.a3": "업데이트는 무료입니다. 새 버전이 나오면 Kero가 알려 주며, 클릭 한 번으로 설치할 수 있습니다(설정 → 정보). 데이터 폴더는 전혀 건드리지 않습니다.",
+  "inst.a3h": "업데이트",
+  "inst.allow": "첫 실행 허용",
+  "inst.copy": "복사",
+  "inst.dl": "다운로드",
+  "inst.h": "1분이면 바로 시작",
+  "inst.install": "설치",
+  "inst.lede": "다운로드하려면 베타 라이선스가 필요합니다. 다운로드를 클릭하고 라이선스를 입력하면 다운로드가 시작됩니다. Kero를 처음 열 때 한 번 더 입력하세요.",
+  "inst.m1": "“.dmg 다운로드”를 클릭하고 라이선스를 입력하세요. Universal 설치 파일은 Apple silicon Mac과 Intel Mac에서 모두 작동합니다.",
+  "inst.m2": ".dmg 파일을 열고 Kero를 응용 프로그램 폴더로 끌어다 놓으세요.",
+  "inst.m3": "Kero는 아직 Apple의 공증을 받지 않아 처음 실행할 때 macOS가 차단합니다. 터미널을 열고 다음 명령을 한 번 실행하세요.",
+  "inst.m3b": "또는 시스템 설정 → 개인정보 보호 및 보안에서 “그래도 열기”를 클릭하세요.",
+  "inst.m4": "응용 프로그램 폴더에서 Kero를 열고 데이터를 저장할 폴더를 선택하세요.",
+  "inst.run": "설치 프로그램 실행",
+  "inst.start": "시작",
+  "inst.tag": "설치",
+  "inst.w1": "“설치 프로그램 다운로드”를 클릭하고 라이선스를 입력하면 64비트 설치 파일(.exe)을 받을 수 있습니다.",
+  "inst.w2": "SmartScreen에 “Windows의 PC 보호” 메시지가 표시되면 “추가 정보”를 선택한 다음 “실행”을 클릭하세요.",
+  "inst.w3": "설치가 끝나면 Kero가 열리며, 이후에는 시작 메뉴에서 찾을 수 있습니다. 데이터를 저장할 폴더를 선택하세요.",
+  "journal.h": "온전히 내 것으로 남는 일지와 주간 보고",
+  "journal.l1": "기록한 날마다 점이 찍히는 캘린더",
+  "journal.l2": "일지와 주간 보고에 쓰는 나만의 템플릿",
+  "journal.l3": "주간 보기에서 그 주의 일지 7개를 한눈에, 요약 초안은 AI가 작성",
+  "journal.l4": "<kbd>⌘K</kbd> / <kbd>Ctrl K</kbd>로 모든 내용 전문 검색",
+  "journal.l5": "하루, 한 주 또는 원하는 기간을 서식이 적용된 PDF로 내보내기",
+  "journal.p": "제목, 체크리스트, 표, 코드를 지원하는 OneNote 스타일 편집기에서 작성하세요. 모든 기록은 날짜별 Markdown 파일로 저장되므로, 앞으로도 언제든 어떤 편집기에서나 열 수 있습니다.",
+  "library.h": "리더를 품은 논문 라이브러리",
+  "library.l1": "컬렉션, 태그, 읽기 상태, 즐겨찾기 — 여러 논문을 선택해 컬렉션으로 끌어다 놓기",
+  "library.l2": "하이라이트와 코멘트를 읽기 노트에 바로 인용",
+  "library.l3": "논문 한 편 또는 목록 전체의 BibTeX",
+  "library.l4": "열어 둔 논문에 대해 AI에게 질문",
+  "library.l5": "논문 그래프: 인용 관계, 공동 저자, 컬렉션별 논문 묶음",
+  "library.p": "PDF를 끌어다 놓으면 Kero가 DOI나 arXiv ID를 찾아 제목, 저자, 게재처를 채워 줍니다. 앱 안에서 읽고, 다섯 가지 색으로 하이라이트하고, 본문 옆에 노트를 남기세요.",
+  "local.h": "설계부터 로컬 우선",
+  "local.l1": "검색 색인은 클라우드가 아닌 각 컴퓨터에 보관",
+  "local.l2": "비밀번호와 토큰은 macOS 키체인 또는 Windows 자격 증명 관리자에 저장",
+  "local.l3": "Kero 계정도, 텔레메트리도 없음",
+  "local.l4": "English, 简体中文, 日本語, 한국어 · 5가지 테마와 원하는 강조 색상",
+  "local.p": "Kero가 다루는 모든 데이터는 직접 선택한 폴더에 일반 Markdown과 JSON으로 저장됩니다. 백업하고, 검색하고, 다른 편집기로 열어 보세요. Kero가 있든 없든 언제나 읽을 수 있습니다.",
+  "mail.h": "모든 Gmail 계정을 하나의 받은편지함으로",
+  "mail.l1": "메일을 프로젝트 보드의 작업으로 전환",
+  "mail.l2": "대화의 언어와 어조에 맞춘 답장 초안을 AI가 작성",
+  "mail.l3": "긴 대화에서 할 일을 빠짐없이 추출",
+  "mail.l4": "접거나 숨길 수 있는 그룹(학술, 업데이트, 프로모션…)",
+  "mail.l5": "새 메일 데스크톱 알림, 즉시 열리는 받은편지함",
+  "mail.p": "여러 계정의 메일을 한곳에서 읽고, 답장하고, 보관하고, 별표를 표시하세요. 메일은 원격 이미지가 차단된 샌드박스에서 열리며, 일본어를 비롯한 다양한 인코딩도 올바르게 표시됩니다.",
+  "nav.download": "다운로드",
+  "nav.faq": "FAQ",
+  "nav.features": "기능",
+  "nav.install": "설치",
+  "nav.pricing": "베타",
+  "overview.h": "나의 하루를 바탕 화면에",
+  "overview.l1": "패널을 끌어서 옮기고, 크기를 조절하고, 접기",
+  "overview.l2": "바탕 화면 고정, 일반 창, 항상 위에 중 선택",
+  "overview.l3": "불투명도를 조절할 수 있는 반투명 유리 배경",
+  "overview.l4": "메뉴 막대나 트레이에서 계속 실행",
+  "overview.p": "데스크톱 개요를 켜면 모든 창 아래, 바탕 화면 위에 반투명 보드가 자리 잡습니다. 카운트다운이 붙은 오늘의 일정, 체크할 수 있는 작업, 마감일, 오늘 일지에 바로 더해지는 빠른 메모 상자, 읽지 않은 메일, 읽고 있는 논문을 보여 줍니다.",
+  "places.h": "나만의 장소 지도",
+  "places.l1": "이름으로 검색하거나 Google 지도 링크 붙여 넣기",
+  "places.l2": "이모지 핀이 달린 태그, 태그 및 상태별 필터",
+  "places.l3": "방문 기록은 그날의 일지와 연결, 길 찾기는 Google 지도에서",
+  "places.p": "기억해 두고 싶은 식당, 카페, 서점, 행사장을 OpenStreetMap 지도에 담아 두세요. 태그와 평점을 붙이고 ‘가 보고 싶은 곳’ 또는 ‘가 본 곳’으로 표시하며, 메모와 사진도 남길 수 있습니다.",
+  "projects.h": "프로젝트와 실험을 위한 보드",
+  "projects.l1": "열 사이로 카드 끌어다 놓기",
+  "projects.l2": "마감일을 Google 캘린더에 추가",
+  "projects.l3": "작업에 필요한 논문 연결",
+  "projects.l4": "실험 노트와 회의록 — 할 일은 카드로 전환",
+  "projects.p": "프로젝트마다 열을 자유롭게 구성하는 칸반 보드가 주어집니다. 카드에는 마감일, 라벨, 연결된 논문, Markdown 노트가 담기며, 카드 하나하나가 폴더 속 파일입니다.",
+  "submissions.h": "모든 투고를 최종 결정까지 추적",
+  "submissions.l1": "심사 의견별 답변 진행 상황",
+  "submissions.l2": "원고 번호, 공저자, 연결된 논문과 프로젝트",
+  "submissions.l3": "모든 원고 버전을 한곳에 첨부",
+  "submissions.l4": "분야별 순위(RoboAtlas)를 탭 하나로 바로 확인",
+  "submissions.p": "작성 중, 투고 완료, 심사 중, 대폭 수정, 소폭 수정, 게재 승인까지 타임라인이 모든 단계를 기록합니다. 심사 의견과 답변을 함께 기록하고, 모든 원고 버전을 보관하며, 다가오는 마감일을 카운트다운으로 확인하세요.",
+  "sync.h": "컴퓨터 두 대, 폴더 하나, 모든 변경 이력",
+  "sync.l1": "시작할 때, 편집 직후, 그리고 정해진 주기마다 동기화",
+  "sync.l2": "삭제한 파일은 바로 지우지 않고 휴지통 폴더로 이동",
+  "sync.l3": "git 설치 불필요",
+  "sync.p": "비공개 GitHub 저장소를 지정하면 데이터 폴더가 양방향으로 동기화됩니다. 변경할 때마다 커밋이 남는 자동 백업이며, 클라우드 드라이브도 필요 없습니다. 두 컴퓨터에서 같은 파일을 수정하면 Kero는 두 사본을 모두 보관하고, 일지 충돌은 앱 안에서 바로 병합할 수 있습니다.",
+  "today.h": "하루를 한 페이지에서 시작하세요",
+  "today.l1": "모든 Google 계정의 일정",
+  "today.l2": "기한이 지난 작업, 오늘 마감인 작업, 진행 중인 작업",
+  "today.l3": "21일 이내의 투고 마감일",
+  "today.l4": "어제 세운 ‘내일 계획’을 바로 체크",
+  "today.p": "오늘 페이지는 아침에 챙겨야 할 것을 한데 모아 줍니다. 모든 Google 캘린더의 일정, 읽지 않은 메일, 기한이 지난 작업, 앞으로 3주 안의 마감일, 읽고 있는 논문, 어제 세운 계획까지. 클릭 한 번이면 짧은 AI 브리핑으로 정리됩니다.",
+  "tree.agents": "# AI 에이전트용 안내",
+  "tree.ann": "# 하이라이트",
+  "tree.journal": "# 일지",
+  "tree.meta": "# 제목, 저자, DOI",
+  "tree.weekly": "# 주간 보고"
  }
 }
 </script>
