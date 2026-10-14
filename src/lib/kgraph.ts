@@ -307,6 +307,9 @@ export class Simulation {
   links: SimLink[];
   forces: Forces;
   alpha = 1;
+  /** Optional point each node is pulled towards (collections in the paper graph). */
+  anchors: ({ x: number; y: number } | null)[] | null = null;
+  anchorStrength = 0;
   private deg: number[];
 
   constructor(nodes: SimNode[], links: SimLink[], forces: Forces) {
@@ -425,10 +428,19 @@ export class Simulation {
       a.vx += dx * wa;
       a.vy += dy * wa;
     }
-    // Gravity + integration.
-    for (const p of ns) {
-      p.vx -= p.x * center * this.alpha * 0.1;
-      p.vy -= p.y * center * this.alpha * 0.1;
+    // Gravity (towards the middle, or towards the node's anchor) + integration.
+    const anchors = this.anchors;
+    const ka = this.anchorStrength * this.alpha * 0.1;
+    for (let i = 0; i < n; i++) {
+      const p = ns[i];
+      const a = anchors?.[i];
+      if (a && ka) {
+        p.vx += (a.x - p.x) * ka;
+        p.vy += (a.y - p.y) * ka;
+      } else {
+        p.vx -= p.x * center * this.alpha * 0.1;
+        p.vy -= p.y * center * this.alpha * 0.1;
+      }
       if (p.fixed) {
         p.vx = 0;
         p.vy = 0;

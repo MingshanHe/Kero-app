@@ -11,6 +11,8 @@ export interface ViewNode {
   ring?: boolean;
   /** Time (ms) the node appeared, for the timelapse. */
   created?: number;
+  /** Several colours (a paper in several collections): drawn as slices. */
+  colors?: string[];
 }
 
 export interface ViewLink {
@@ -18,6 +20,40 @@ export interface ViewLink {
   t: number;
   /** Drawn dashed (structural links such as "belongs to project"). */
   dashed?: boolean;
+  /** Arrow at the target end (citations). */
+  arrow?: boolean;
+  /** Width multiplier. */
+  width?: number;
+  color?: string;
+}
+
+/** A shaded area behind a group of nodes (collections), labelled. */
+export interface ViewRegion {
+  id: string;
+  label: string;
+  color: string;
+  members: number[];
+}
+
+type Pt = { x: number; y: number };
+
+/** Convex hull (monotone chain). */
+function hull(points: Pt[]): Pt[] {
+  const pts = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+  if (pts.length < 3) return pts;
+  const cross = (o: Pt, a: Pt, b: Pt) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lower: Pt[] = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper: Pt[] = [];
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const p = pts[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)];
 }
 
 export interface GraphCanvasHandle {
@@ -41,6 +77,10 @@ interface Props {
   onOpen?: (id: string) => void;
   onReady?: (h: GraphCanvasHandle) => void;
   className?: string;
+  regions?: ViewRegion[];
+  /** Point each node is pulled towards (null: the middle). */
+  anchors?: (Pt | null)[] | null;
+  anchorStrength?: number;
 }
 
 function cssVar(name: string, fallback: string) {
@@ -62,6 +102,9 @@ export function GraphCanvas({
   onOpen,
   onReady,
   className,
+  regions,
+  anchors = null,
+  anchorStrength = 0,
 }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -73,8 +116,9 @@ export function GraphCanvas({
   const drag = useRef<{ node: number; sx: number; sy: number; vx: number; vy: number; moved: boolean } | null>(null);
   const raf = useRef<number | null>(null);
   const adjacency = useRef<Set<number>[]>([]);
-  const props = useRef({ nodes, links, selected, marked, revealUntil, labelZoom, linkWidth });
-  props.current = { nodes, links, selected, marked, revealUntil, labelZoom, linkWidth };
+  const props = useRef({ nodes, links, selected, marked, revealUntil, labelZoom, linkWidth, regions, anchors, anchorStrength });
+  props.current = { nodes, links, selected, marked, revealUntil, labelZoom, linkWidth, regions, anchors, anchorStrength };
+  const offscreen = useRef<HTMLCanvasElement | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number; label: string } | null>(null);
   const fitted = useRef(false);
   const prevIds = useRef<string[]>([]);
@@ -85,7 +129,7 @@ export function GraphCanvas({
     if (!c || !s) return;
     const ctx = c.getContext("2d");
     if (!ctx) return;
-    const { nodes: vn, links: vl, selected: sel, marked: mk, revealUntil: until, labelZoom: lz, linkWidth: lw } = props.current;
+    const { nodes: vn, links: vl, selected: sel, marked: mk, revealUntil: until, labelZoom: lz, linkWidth: lw, regions: rg } = props.current;
     const dpr = window.devicePixelRatio || 1;
     const { w, h } = size.current;
     const v = view.current;
@@ -102,21 +146,92 @@ export function GraphCanvas({
     const near = focus >= 0 ? adjacency.current[focus] : null;
     const visible = (i: number) => until == null || !vn[i].created || vn[i].created! <= until;
 
+    // Regions: a padded hull per group, drawn opaque off-screen and laid down translucent
+    // (so overlapping fill and outline don't darken).
+    if (rg?.length) {
+      const off = (offscreen.current ??= document.createElement("canvas"));
+      if (off.width !== c.width || off.height !== c.height) {
+        off.width = c.width;
+        off.height = c.height;
+      }
+      const o = off.getContext("2d");
+      if (o) {
+        for (const r of rg) {
+          const pts = r.members.filter((i) => visible(i) && s.nodes[i]).map((i) => ({ x: s.nodes[i].x, y: s.nodes[i].y }));
+          if (!pts.length) continue;
+          const pad = 26;
+          const hp = hull(pts);
+          o.setTransform(1, 0, 0, 1, 0, 0);
+          o.clearRect(0, 0, off.width, off.height);
+          o.setTransform(dpr * v.k, 0, 0, dpr * v.k, dpr * (w / 2 + v.x), dpr * (h / 2 + v.y));
+          o.fillStyle = r.color;
+          o.strokeStyle = r.color;
+          o.lineJoin = "round";
+          o.lineCap = "round";
+          o.lineWidth = pad * 2;
+          o.beginPath();
+          if (hp.length === 1) {
+            o.arc(hp[0].x, hp[0].y, pad, 0, Math.PI * 2);
+            o.fill();
+          } else {
+            o.moveTo(hp[0].x, hp[0].y);
+            for (const q of hp.slice(1)) o.lineTo(q.x, q.y);
+            o.closePath();
+            o.fill();
+            o.stroke();
+          }
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.globalAlpha = focus >= 0 ? 0.06 : 0.11;
+          ctx.drawImage(off, 0, 0);
+          ctx.restore();
+          // Label above the area.
+          const top = pts.reduce((m, p) => (p.y < m.y ? p : m), pts[0]);
+          const cx = pts.reduce((sum, p) => sum + p.x, 0) / pts.length;
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = r.color;
+          ctx.font = `600 ${13 / v.k}px ${cssVar("--font", "sans-serif")}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "bottom";
+          ctx.fillText(r.label, cx, top.y - pad - 2 / v.k);
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
     // Links
-    ctx.lineWidth = (lw * 0.8) / v.k;
     for (const l of vl) {
       if (!visible(l.s) || !visible(l.t)) continue;
       const a = s.nodes[l.s];
       const b = s.nodes[l.t];
       const lit = focus >= 0 && (l.s === focus || l.t === focus);
-      ctx.globalAlpha = focus >= 0 ? (lit ? 0.95 : 0.08) : 0.45;
-      ctx.strokeStyle = lit ? accent : border;
+      ctx.globalAlpha = focus >= 0 ? (lit ? 0.95 : 0.08) : 0.5;
+      ctx.strokeStyle = lit ? accent : l.color ?? border;
+      ctx.lineWidth = (lw * 0.8 * (l.width ?? 1)) / v.k;
       if (l.dashed) ctx.setLineDash([4 / v.k, 3 / v.k]);
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
       ctx.stroke();
       if (l.dashed) ctx.setLineDash([]);
+      if (l.arrow) {
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const ux = dx / d;
+        const uy = dy / d;
+        const rb = vn[l.t].r + 1.5 / v.k;
+        const tx = b.x - ux * rb;
+        const ty = b.y - uy * rb;
+        const al = (6 + 1.5 * lw) / v.k;
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(tx - ux * al - uy * al * 0.5, ty - uy * al + ux * al * 0.5);
+        ctx.lineTo(tx - ux * al + uy * al * 0.5, ty - uy * al - ux * al * 0.5);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
     // Nodes
     for (let i = 0; i < vn.length; i++) {
@@ -125,9 +240,28 @@ export function GraphCanvas({
       const p = s.nodes[i];
       const dim = focus >= 0 && i !== focus && !near?.has(i);
       ctx.globalAlpha = dim ? 0.18 : 1;
+      if (n.colors && n.colors.length > 1) {
+        // Slices, one per colour, with a thin outline.
+        const step = (Math.PI * 2) / n.colors.length;
+        n.colors.forEach((col, k) => {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.arc(p.x, p.y, n.r, -Math.PI / 2 + k * step, -Math.PI / 2 + (k + 1) * step);
+          ctx.closePath();
+          ctx.fillStyle = col;
+          ctx.fill();
+        });
+        ctx.lineWidth = 1 / v.k;
+        ctx.strokeStyle = panel;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, n.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.beginPath();
       ctx.arc(p.x, p.y, n.r, 0, Math.PI * 2);
-      if (n.ring) {
+      if (n.colors && n.colors.length > 1) {
+        /* drawn above */
+      } else if (n.ring) {
         ctx.fillStyle = panel;
         ctx.fill();
         ctx.lineWidth = 1.6 / v.k;
@@ -230,6 +364,8 @@ export function GraphCanvas({
     adjacency.current = adj;
     prevIds.current = nodes.map((n) => n.id);
     const s = new Simulation(simNodes, links.map((l) => ({ s: l.s, t: l.t })), forces);
+    s.anchors = props.current.anchors ?? null;
+    s.anchorStrength = props.current.anchorStrength ?? 0;
     const reused = nodes.filter((n) => positions.current.has(n.id)).length;
     s.alpha = reused > nodes.length * 0.8 ? 0.3 : 1;
     // Warm up so the first frame is already readable.
@@ -256,8 +392,16 @@ export function GraphCanvas({
   }, [forces, kick]);
 
   useEffect(() => {
+    const sm = sim.current;
+    if (!sm || (sm.anchors === anchors && sm.anchorStrength === anchorStrength)) return;
+    sm.anchors = anchors;
+    sm.anchorStrength = anchorStrength;
+    kick(0.6);
+  }, [anchors, anchorStrength, kick]);
+
+  useEffect(() => {
     draw();
-  }, [draw, selected, marked, revealUntil, labelZoom, linkWidth]);
+  }, [draw, selected, marked, revealUntil, labelZoom, linkWidth, regions]);
 
   useEffect(() => {
     onReady?.({ fit, reheat: () => kick(0.8) });

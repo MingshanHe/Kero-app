@@ -138,14 +138,44 @@ let papers: PaperMeta[] = [
   }),
   blankPaper({
     id: "p-20260928-b4c5d6e7", title: "Learning Dexterous In-Hand Manipulation", authors: ["OpenAI", "Marcin Andrychowicz", "Bowen Baker"],
-    year: 2020, venue: "IJRR", tags: [L("抓取", "grasping", "把持"), L("强化学习", "reinforcement learning", "強化学習")], pdf: "paper.pdf", addedAt: at(-13, 9),
+    year: 2020, venue: "IJRR", tags: [L("抓取", "grasping", "把持"), L("强化学习", "reinforcement learning", "強化学習")], collections: ["c-grasp", "c-rl"], pdf: "paper.pdf", addedAt: at(-13, 9),
   }),
   blankPaper({
     id: "p-20260920-f8a9b0c1", title: "Dex-Net 2.0: Deep Learning to Plan Robust Grasps with Synthetic Point Clouds", authors: ["Jeffrey Mahler", "Jacky Liang", "Sherdil Niyaz", "Ken Goldberg"],
-    year: 2017, venue: "RSS", entryType: "inproceedings", tags: [L("抓取", "grasping", "把持")], pdf: "paper.pdf", addedAt: at(-21, 9),
+    year: 2017, venue: "RSS", entryType: "inproceedings", tags: [L("抓取", "grasping", "把持")], collections: ["c-grasp", "c-thesis"], pdf: "paper.pdf", addedAt: at(-21, 9),
+  }),
+  blankPaper({
+    id: "p-20260915-trpo", title: "Trust Region Policy Optimization", authors: ["John Schulman", "Sergey Levine", "Philipp Moritz", "Michael Jordan", "Pieter Abbeel"],
+    year: 2015, venue: "ICML", entryType: "inproceedings", collections: ["c-rl"], status: "read", addedAt: at(-26, 9),
+  }),
+  blankPaper({
+    id: "p-20260912-visuo", title: "End-to-End Training of Deep Visuomotor Policies", authors: ["Sergey Levine", "Chelsea Finn", "Trevor Darrell", "Pieter Abbeel"],
+    year: 2016, venue: "JMLR", collections: ["c-rl", "c-thesis"], addedAt: at(-29, 9),
+  }),
+  blankPaper({
+    id: "p-20260910-handeye", title: "Learning Hand-Eye Coordination for Robotic Grasping with Deep Learning and Large-Scale Data Collection", authors: ["Sergey Levine", "Peter Pastor", "Alex Krizhevsky", "Deirdre Quillen"],
+    year: 2018, venue: "IJRR", collections: ["c-grasp", "c-thesis"], status: "reading", addedAt: at(-31, 9),
+  }),
+  blankPaper({
+    id: "p-20260908-qtopt", title: "QT-Opt: Scalable Deep Reinforcement Learning for Vision-Based Robotic Manipulation", authors: ["Dmitry Kalashnikov", "Alex Irpan", "Peter Pastor", "Deirdre Quillen", "Sergey Levine"],
+    year: 2018, venue: "CoRL", entryType: "inproceedings", collections: ["c-grasp", "c-rl"], addedAt: at(-33, 9),
   }),
 ];
-let collections = JSON.stringify([{ id: "c-rl", name: L("强化学习", "Reinforcement learning", "強化学習") }, { id: "c-thesis", name: L("毕业论文", "Thesis", "博士論文") }]);
+// Reference lists for the paper graph (as fetched from Semantic Scholar).
+{
+  const ref = (title: string) => ({ key: "", title, year: null, authors: [], arxiv: "", doi: "", url: "", venue: "" });
+  const refs: Record<string, string[]> = {
+    "p-20261011-a1b2c3d4": ["Trust Region Policy Optimization"],
+    "p-20261005-c9d0e1f2": ["Proximal Policy Optimization Algorithms", "Trust Region Policy Optimization", "End-to-End Training of Deep Visuomotor Policies"],
+    "p-20260928-b4c5d6e7": ["Proximal Policy Optimization Algorithms", "Learning Hand-Eye Coordination for Robotic Grasping with Deep Learning and Large-Scale Data Collection"],
+    "p-20260920-f8a9b0c1": ["Learning Hand-Eye Coordination for Robotic Grasping with Deep Learning and Large-Scale Data Collection"],
+    "p-20260912-visuo": ["Trust Region Policy Optimization"],
+    "p-20260910-handeye": ["End-to-End Training of Deep Visuomotor Policies"],
+    "p-20260908-qtopt": ["Learning Hand-Eye Coordination for Robotic Grasping with Deep Learning and Large-Scale Data Collection", "Dex-Net 2.0: Deep Learning to Plan Robust Grasps with Synthetic Point Clouds", "Soft Actor-Critic: Off-Policy Maximum Entropy Deep Reinforcement Learning with a Stochastic Actor"],
+  };
+  dataFiles["cache:graph.json"] = JSON.stringify({ v: 1, refs: Object.fromEntries(Object.entries(refs).map(([id, list]) => [id, { at: new Date().toISOString(), refs: list.map(ref) }])) });
+}
+let collections = JSON.stringify([{ id: "c-rl", name: L("强化学习", "Reinforcement learning", "強化学習") }, { id: "c-grasp", name: L("抓取", "Grasping", "把持") }, { id: "c-thesis", name: L("毕业论文", "Thesis", "博士論文") }]);
 const annotations = new Map<string, string>([
   [
     "p-20261011-a1b2c3d4",

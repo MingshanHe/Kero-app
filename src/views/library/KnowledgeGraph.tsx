@@ -93,7 +93,7 @@ const STATUS_COLOR: Record<string, string> = {
 };
 
 /** Obsidian-style graph of papers, notes, ideas, journal days and projects. */
-export function KnowledgeGraph({ papers, focus, switcher }: { papers: PaperMeta[]; focus?: string | null; switcher?: ReactNode }) {
+export function KnowledgeGraph({ papers, focus, switcher, notesToggle }: { papers: PaperMeta[]; focus?: string | null; switcher?: ReactNode; notesToggle?: ReactNode }) {
   const { t, fmt } = useI18n();
   const [data, setData] = useState<KGraph | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -285,6 +285,7 @@ export function KnowledgeGraph({ papers, focus, switcher }: { papers: PaperMeta[
         {switcher}
         <span className="muted small">{filtered ? t("kg.stats", { nodes: filtered.nodes.length, edges: filtered.edges.length }) : ""}</span>
         <span className="spacer" />
+        {notesToggle}
         <div className="kg-search">
           <Search size={14} />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("kg.searchPh")} />

@@ -38,6 +38,7 @@ import { FeedsPane } from "./FeedsPane";
 import { overDropTarget } from "../../lib/fileDrop";
 import { GraphPane } from "./GraphPane";
 import { KnowledgeGraph } from "./KnowledgeGraph";
+import { PaperGraph } from "./PaperGraph";
 import { loadState, newCount } from "../../lib/feeds";
 import { PaneResizer } from "../../components/PaneResizer";
 
@@ -105,7 +106,22 @@ export function LibraryView({
   const [readerId, setReaderId] = useState<string | null>(null);
   const [readerAt, setReaderAt] = useState<{ page?: number; highlight?: string; nonce: number } | null>(null);
   const [pane, setPane] = useState<"papers" | "feeds" | "graph">("papers");
-  const [graphMode, setGraphMode] = useState<"knowledge" | "citations">("knowledge");
+  const [graphMode, setGraphModeState] = useState<GraphMode>(() => {
+    try {
+      const v = localStorage.getItem("kero.graphMode");
+      return v === "knowledge" || v === "citations" ? v : "papers";
+    } catch {
+      return "papers";
+    }
+  });
+  const setGraphMode = useCallback((m: GraphMode) => {
+    setGraphModeState(m);
+    try {
+      localStorage.setItem("kero.graphMode", m);
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
   const [graphFocus, setGraphFocus] = useState<string | null>(null);
   const [feedNew, setFeedNew] = useState(0);
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
@@ -180,11 +196,11 @@ export function LibraryView({
       setReaderId(null);
       setPane(jump.kind);
       if (jump.kind === "graph" && jump.key) {
-        setGraphMode("knowledge");
+        setGraphMode(jump.key.startsWith("paper:") ? "papers" : "knowledge");
         setGraphFocus(jump.key);
       }
     }
-  }, [jump, setSelectedId]);
+  }, [jump, setSelectedId, setGraphMode]);
 
   const openFromPane = useCallback(
     (id: string) => {
@@ -716,11 +732,21 @@ export function LibraryView({
       )}
       {pane === "graph" && (
         <section className="lib-main">
-          {graphMode === "knowledge" ? (
+          {graphMode === "papers" ? (
+            <PaperGraph
+              papers={papers}
+              collections={collections}
+              focus={graphFocus}
+              onOpenPaper={openFromPane}
+              switcher={<GraphSwitch mode={graphMode} onMode={setGraphMode} />}
+              notesToggle={<NotesToggle on={false} onChange={() => setGraphMode("knowledge")} />}
+            />
+          ) : graphMode === "knowledge" ? (
             <KnowledgeGraph
               papers={papers}
               focus={graphFocus}
               switcher={<GraphSwitch mode={graphMode} onMode={setGraphMode} />}
+              notesToggle={<NotesToggle on onChange={() => setGraphMode("papers")} />}
             />
           ) : (
             <GraphPane
@@ -1147,12 +1173,24 @@ function AddByIdModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
   );
 }
 
-function GraphSwitch({ mode, onMode }: { mode: "knowledge" | "citations"; onMode: (m: "knowledge" | "citations") => void }) {
+type GraphMode = "papers" | "knowledge" | "citations";
+
+/** "Show notes": the paper graph ⇄ the full knowledge graph (notes, journal, projects…). */
+function NotesToggle({ on, onChange }: { on: boolean; onChange: () => void }) {
+  const { t } = useI18n();
+  return (
+    <label className="check small kg-notes-toggle" title={t("pg.showNotesHint")}>
+      <input type="checkbox" checked={on} onChange={onChange} /> {t("pg.showNotes")}
+    </label>
+  );
+}
+
+function GraphSwitch({ mode, onMode }: { mode: GraphMode; onMode: (m: GraphMode) => void }) {
   const { t } = useI18n();
   return (
     <div className="segmented small-seg">
-      <button className={mode === "knowledge" ? "on" : ""} onClick={() => onMode("knowledge")}>
-        {t("kg.modeKnowledge")}
+      <button className={mode !== "citations" ? "on" : ""} onClick={() => onMode(mode === "knowledge" ? "knowledge" : "papers")}>
+        {t("pg.modeGraph")}
       </button>
       <button className={mode === "citations" ? "on" : ""} onClick={() => onMode("citations")}>
         {t("kg.modeCitations")}
