@@ -10067,6 +10067,20 @@ body.focus-mode .doc-head {
 }
 
 /* ---------------------------------------------------------------- project overview cards (v0.13) */
+.ov-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px;
+}
+.ov-pair .card {
+  margin: 0;
+}
+.proj-stats {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+.ov-counts .meet-next-chip {
+  margin-left: 0;
+}
 .ov-card .subsection-head {
   justify-content: flex-start;
   gap: 8px;

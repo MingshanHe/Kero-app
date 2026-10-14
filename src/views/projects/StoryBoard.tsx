@@ -221,7 +221,8 @@ export function StoryBoard({
   // ------------------------------------------------------------ pointer handling
 
   const onBgDown = (e: RPointerEvent) => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest(".story-node, .story-tools, .story-inspector, .story-edge-label")) return;
+    // Buttons and fields inside the canvas (empty state, toolbar, inspector) keep their clicks.
+    if (e.button !== 0 || (e.target as HTMLElement).closest(".story-node, .story-tools, .story-inspector, .story-edge-label, .story-empty button, button, input, select, textarea")) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drag.current = { kind: "pan", sx: e.clientX, sy: e.clientY, ox: view.x, oy: view.y, moved: false };
   };

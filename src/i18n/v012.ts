@@ -349,6 +349,7 @@ export const zh012 = {
   "nb.sec.pages": "页面",
   "nb.sec.experiments": "实验",
   "nb.sec.meetings": "会议",
+  "nb.sec.newExperiment": "新建实验",
   "nb.sec.dragHint": "拖动分区标题可调整顺序；页面可在分区内拖动排序或嵌套",
 };
 
@@ -703,6 +704,7 @@ export const en012: Keys = {
   "nb.sec.pages": "Pages",
   "nb.sec.experiments": "Experiments",
   "nb.sec.meetings": "Meetings",
+  "nb.sec.newExperiment": "New experiment",
   "nb.sec.dragHint": "Drag a section header to reorder sections; drag items to reorder or nest them within a section",
 };
 
@@ -1055,6 +1057,7 @@ export const ja012: Keys = {
   "nb.sec.pages": "ページ",
   "nb.sec.experiments": "実験",
   "nb.sec.meetings": "会議",
+  "nb.sec.newExperiment": "実験を追加",
   "nb.sec.dragHint": "セクション見出しをドラッグで並べ替え。項目はセクション内でドラッグして並べ替え・入れ子にできます",
 };
 
@@ -1407,5 +1410,6 @@ export const ko012: Keys = {
   "nb.sec.pages": "페이지",
   "nb.sec.experiments": "실험",
   "nb.sec.meetings": "회의",
+  "nb.sec.newExperiment": "새 실험",
   "nb.sec.dragHint": "섹션 제목을 드래그해 순서를 바꾸고, 항목은 섹션 안에서 드래그해 정렬하거나 하위로 넣을 수 있습니다",
 };

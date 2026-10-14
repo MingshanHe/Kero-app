@@ -96,7 +96,7 @@ type PageType = NotePage["type"];
 const SECTIONS: NbSection[] = ["pages", "experiments", "meetings"];
 const SECTION_TYPE: Record<NbSection, PageType> = { pages: "page", experiments: "experiment", meetings: "meeting" };
 const SECTION_ICON: Record<NbSection, typeof FileText> = { pages: FileText, experiments: FlaskConical, meetings: CalendarDays };
-const SECTION_NEW: Record<NbSection, TKey> = { pages: "nb.newPage", experiments: "exp.new", meetings: "meet.new" };
+const SECTION_NEW: Record<NbSection, TKey> = { pages: "nb.newPage", experiments: "nb.sec.newExperiment", meetings: "meet.new" };
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
 
 export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, selected, onSelect, onOpenLink, onOpenSettings, onPatchProject }: Props) {
@@ -333,11 +333,6 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
           </span>
         </div>
         <div className="nb-tree-list">
-          {nb.loaded && pages.length === 0 && (
-            <div className="nb-empty-tree">
-              <p className="muted small">{t("nb.emptyTree")}</p>
-            </div>
-          )}
           {sections.map((sec) => {
             const Icon = SECTION_ICON[sec];
             const list = sectionRows[sec];

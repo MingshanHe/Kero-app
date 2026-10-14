@@ -169,6 +169,11 @@ export function ProjectOverview({
 
       <StoryBoard project={project} pages={pages} aiReady={aiReady} onSave={(story) => onPatch({ story })} onOpenPage={onOpenPage} />
 
+      <div className="ov-pair">
+        <ExperimentsCard pages={pages} onTab={onTab} onOpenPage={onOpenPage} />
+        <MeetingsCard pages={pages} onTab={onTab} onOpenPage={onOpenPage} />
+      </div>
+
       <div className="proj-stats">
         <section className="card">
           <h3>{t("proj.progress")}</h3>
@@ -211,8 +216,6 @@ export function ProjectOverview({
             </ul>
           )}
         </section>
-        <ExperimentsCard pages={pages} onTab={onTab} onOpenPage={onOpenPage} />
-        <MeetingsCard pages={pages} onTab={onTab} onOpenPage={onOpenPage} />
         <RepoCard project={project} onTab={onTab} />
         <ExpenseCard project={project} />
       </div>
