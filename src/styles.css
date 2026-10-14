@@ -10,8 +10,14 @@
   --font-latin: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI";
   --font-zh: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC";
   --font-ja: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo UI", "Meiryo", "Noto Sans CJK JP", "Source Han Sans JP";
+  --font-ko: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Source Han Sans K";
   --font: var(--font-latin), var(--font-zh), var(--font-ja), sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, var(--font-zh), monospace;
+}
+/* Korean: Apple SD Gothic Neo (macOS) / Malgun Gothic (Windows) first. */
+:root:lang(ko) {
+  --font: var(--font-latin), var(--font-ko), var(--font-ja), var(--font-zh), sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, var(--font-ko), monospace;
 }
 /* The hidden attribute always wins over component display rules. */
 [hidden] {
@@ -9505,7 +9511,7 @@ body.pane-dragging * {
   font-size: 11px;
   color: var(--muted);
 }
-.course-item.timetable {
+.course-item.tt-link {
   color: var(--muted);
   margin-bottom: 4px;
 }
@@ -9681,7 +9687,13 @@ body.pane-dragging * {
 }
 .course-tasks input.grow {
   width: 100%;
-  min-width: 160px;
+  min-width: 120px;
+}
+.course-tasks input[type="date"] {
+  width: 132px;
+}
+.course-tasks input[type="time"] {
+  width: 92px;
 }
 .course-tasks input.short {
   width: 64px;
@@ -10244,6 +10256,7 @@ body.pane-dragging * {
   gap: 8px;
   z-index: 6;
 }
+.place-panel,
 .place-panel.add {
   bottom: auto;
   max-height: calc(100% - 24px);

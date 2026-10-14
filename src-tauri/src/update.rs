@@ -176,6 +176,7 @@ fn notify(app: &AppHandle, latest: &Latest) {
     let (title, body) = match lang.as_str() {
         "en" => (format!("Kero {} is available", latest.version), "Open Kero to see what's new and update for free.".to_string()),
         "ja" => (format!("Kero {} が利用できます", latest.version), "Kero を開いて更新内容を確認し、無料でアップデートできます。".to_string()),
+        "ko" => (format!("Kero {} 출시", latest.version), "Kero를 열어 새 기능을 확인하고 무료로 업데이트하세요.".to_string()),
         _ => (format!("Kero {} 已发布", latest.version), "打开 Kero 查看更新内容，免费一键更新。".to_string()),
     };
     use tauri_plugin_notification::NotificationExt;

@@ -261,6 +261,7 @@ pub fn require_pro(state: &AppState) -> Result<()> {
         bail!("{}", match cfg.lang().as_str() {
             "en" => "This beta build needs a valid beta license.",
             "ja" => "このベータ版には有効なベータライセンスが必要です。",
+            "ko" => "이 베타 버전을 사용하려면 유효한 베타 라이선스가 필요합니다.",
             _ => "内测版需要有效的内测许可证。",
         });
     }
@@ -269,6 +270,8 @@ pub fn require_pro(state: &AppState) -> Result<()> {
         ("en", _) => "Your 3-day trial has ended. This is a Kero Pro feature — enter your license key in Settings → License.",
         ("ja", "offline") => "しばらくライセンスを確認できていません。インターネットに接続して「設定 → ライセンス」を開いてください。",
         ("ja", _) => "3 日間の試用期間が終了しました。この機能は Kero Pro です。「設定 → ライセンス」でライセンスキーを入力してください。",
+        ("ko", "offline") => "한동안 라이선스를 확인하지 못했습니다. 인터넷에 연결한 뒤 「설정 → 라이선스」를 여세요.",
+        ("ko", _) => "3일 체험 기간이 끝났습니다. 이 기능은 Kero Pro 기능입니다. 「설정 → 라이선스」에서 라이선스 키를 입력하세요.",
         (_, "offline") => "已经很久没有验证许可证了，请连接网络后打开「设置 → 许可证」。",
         _ => "3 天试用已结束，这是 Kero Pro 功能。请在「设置 → 许可证」中输入许可证。",
     };

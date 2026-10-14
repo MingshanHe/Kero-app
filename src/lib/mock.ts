@@ -10,9 +10,10 @@ import { SAMPLE_PDF_BASE64 } from "./samplePdf";
 const MOCK_LANG = (() => {
   const q = typeof location !== "undefined" ? new URLSearchParams(location.search).get("lang") : null;
   const n = (q || (typeof navigator !== "undefined" ? navigator.language : "zh")).toLowerCase();
-  return n.startsWith("ja") ? "ja" : n.startsWith("en") ? "en" : "zh";
+  return n.startsWith("ja") ? "ja" : n.startsWith("en") ? "en" : n.startsWith("ko") ? "ko" : "zh";
 })();
-const L = (zh: string, en: string, ja: string) => (MOCK_LANG === "en" ? en : MOCK_LANG === "ja" ? ja : zh);
+// Korean previews use the English sample content unless a Korean one is given.
+const L = (zh: string, en: string, ja: string, ko?: string) => (MOCK_LANG === "en" ? en : MOCK_LANG === "ja" ? ja : MOCK_LANG === "ko" ? ko ?? en : zh);
 
 const today = startOfDay(new Date());
 const d = (offset: number) => format(addDays(today, offset), "yyyy-MM-dd");
@@ -304,9 +305,13 @@ const records = new Map<string, RecordFile[]>([
       meta: { name: L("机器学习研讨", "Machine Learning Seminar", "機械学習ゼミ"), code: "", teacher: "", term: L("2026 秋", "Fall 2026", "2026 年度後期"), color: "#22a06b",
         slots: [{ day: 5, start: "16:00", end: "17:30", room: "S2-301" }], startDate: d(30), endDate: d(-60), credits: "1", url: "", papers: [], books: [], archived: false, createdAt: ts, updatedAt: ts } },
   ]);
+  // The first class: the first Tuesday on or after the start date.
+  let first = new Date(now - 30 * 86400e3);
+  while (first.getDay() !== 2) first = new Date(first.getTime() + 86400e3);
+  const firstDay = `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, "0")}-${String(first.getDate()).padStart(2, "0")}`;
   records.set("courses/co-robot/pages", [
     { id: "cp-1", body: L("## 齐次变换\n\n$$T = \\begin{bmatrix} R & p \\\\ 0 & 1 \\end{bmatrix}$$\n\n- 旋转矩阵满足 $R^\\top R = I$\n", "## Homogeneous transforms\n\n$$T = \\begin{bmatrix} R & p \\\\ 0 & 1 \\end{bmatrix}$$\n\n- Rotation matrices satisfy $R^\\top R = I$\n", "## 同次変換\n\n$$T = \\begin{bmatrix} R & p \\\\ 0 & 1 \\end{bmatrix}$$\n\n- 回転行列は $R^\\top R = I$ を満たす\n"),
-      meta: { title: L("第 1 讲", "Lecture 1", "第 1 回"), date: "", order: 0, createdAt: ts, updatedAt: ts } },
+      meta: { title: L("第 1 讲", "Lecture 1", "第 1 回"), date: firstDay, order: 0, createdAt: ts, updatedAt: ts } },
   ]);
   records.set("courses/co-robot/tasks", [
     { id: "ct-1", body: "", meta: { title: L("作业 3：逆运动学", "HW 3: inverse kinematics", "課題 3：逆運動学"), kind: "assignment", due: d(-3), time: "23:59", status: "doing", score: "", weight: "10%", createdAt: ts, updatedAt: ts } },

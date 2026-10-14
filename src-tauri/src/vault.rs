@@ -11,11 +11,12 @@ pub const TEMPLATES_DIR: &str = "templates";
 pub const META_DIR: &str = ".kero";
 pub const LIBRARY_DIR: &str = "library";
 
-/// Supported UI languages: "zh", "en", "ja".
+/// Supported UI languages: "zh", "en", "ja", "ko".
 pub fn norm_lang(lang: &str) -> &'static str {
     match lang {
         "en" => "en",
         "ja" => "ja",
+        "ko" => "ko",
         _ => "zh",
     }
 }
@@ -24,9 +25,11 @@ pub fn default_template(kind: &str, lang: &str) -> &'static str {
     match (kind, norm_lang(lang)) {
         ("weekly", "en") => "# Weekly report {{week}} ({{start}} – {{end}})\n\n## Progress\n- \n\n## Problems & thoughts\n- \n\n## Plan for next week\n- [ ] \n",
         ("weekly", "ja") => "# {{week}} 週報（{{start}} 〜 {{end}}）\n\n## 今週の進捗\n- \n\n## 課題・考察\n- \n\n## 来週の予定\n- [ ] \n",
+        ("weekly", "ko") => "# {{week}} 주간 보고 ({{start}} ~ {{end}})\n\n## 이번 주 진행 상황\n- \n\n## 문제와 생각\n- \n\n## 다음 주 계획\n- [ ] \n",
         ("weekly", _) => "# {{week}} 周报（{{start}} ~ {{end}}）\n\n## 本周进展\n- \n\n## 问题与思考\n- \n\n## 下周计划\n- [ ] \n",
         (_, "en") => "# {{date}} {{weekday}}\n\n## Done today\n- \n\n## Problems\n- \n\n## Plan for tomorrow\n- [ ] \n\n## Notes\n",
         (_, "ja") => "# {{date}} {{weekday}}\n\n## 今日やったこと\n- \n\n## 課題\n- \n\n## 明日の予定\n- [ ] \n\n## メモ\n",
+        (_, "ko") => "# {{date}} {{weekday}}\n\n## 오늘 한 일\n- \n\n## 문제\n- \n\n## 내일 계획\n- [ ] \n\n## 메모\n",
         _ => "# {{date}} {{weekday}}\n\n## 今日完成\n- \n\n## 遇到的问题\n- \n\n## 明日计划\n- [ ] \n\n## 备注\n",
     }
 }
@@ -125,6 +128,7 @@ pub fn weekday_name(d: NaiveDate, lang: &str) -> &'static str {
             "Sunday",
         ][i],
         "ja" => ["月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日", "日曜日"][i],
+        "ko" => ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"][i],
         _ => ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"][i],
     }
 }

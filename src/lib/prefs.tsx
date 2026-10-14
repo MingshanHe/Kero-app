@@ -37,6 +37,7 @@ export const FONT_SIZES = [13, 14, 15, 16, 18];
 function guessLang(): Lang {
   const n = (typeof navigator !== "undefined" ? navigator.language : "zh").toLowerCase();
   if (n.startsWith("ja")) return "ja";
+  if (n.startsWith("ko")) return "ko";
   if (n.startsWith("en")) return "en";
   return "zh";
 }

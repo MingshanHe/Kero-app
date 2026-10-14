@@ -294,6 +294,7 @@ fn notification_texts(mails: &[&NewMail], lang: &str, several_accounts: bool) ->
     let no_subject = match lang {
         "en" => "(no subject)",
         "ja" => "（件名なし）",
+        "ko" => "(제목 없음)",
         _ => "（无主题）",
     };
     let subject = |m: &NewMail| if m.facts.subject.trim().is_empty() { no_subject.to_string() } else { clip(&m.facts.subject, 80) };
@@ -318,6 +319,7 @@ fn notification_texts(mails: &[&NewMail], lang: &str, several_accounts: bool) ->
     let title = match lang {
         "en" => format!("✉️ {} new emails", mails.len()),
         "ja" => format!("✉️ 新着メール {} 件", mails.len()),
+        "ko" => format!("✉️ 새 메일 {}통", mails.len()),
         _ => format!("✉️ {} 封新邮件", mails.len()),
     };
     let mut lines: Vec<String> = mails.iter().take(3).map(|&m| format!("{}: {}", sender(m), subject(m))).collect();

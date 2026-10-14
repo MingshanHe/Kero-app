@@ -177,6 +177,7 @@ fn tray_text(lang: &str) -> [&'static str; 6] {
     match lang {
         "en" => ["Open Kero", "Show / hide overview", "Edit overview layout", "Sync now", "Quit Kero", "Kero"],
         "ja" => ["Kero を開く", "デスクトップ概要を表示 / 非表示", "概要のレイアウトを編集", "今すぐ同期", "Kero を終了", "Kero"],
+        "ko" => ["Kero 열기", "데스크톱 개요 표시 / 숨기기", "개요 레이아웃 편집", "지금 동기화", "Kero 종료", "Kero"],
         _ => ["打开 Kero", "显示 / 隐藏桌面总览", "编辑总览布局", "立即同步", "退出 Kero", "Kero"],
     }
 }
@@ -199,6 +200,7 @@ pub fn setup_tray(app: &AppHandle) -> Result<()> {
                 match cfg.lang().as_str() {
                     "en" => "Capture an idea…",
                     "ja" => "アイデアをメモ…",
+                    "ko" => "아이디어 메모…",
                     _ => "记录灵感…",
                 },
                 true,

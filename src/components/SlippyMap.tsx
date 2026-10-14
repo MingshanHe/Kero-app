@@ -171,7 +171,15 @@ export const SlippyMap = forwardRef<SlippyMapHandle, Props>(function SlippyMap({
     <div className={`slippy ${crosshair ? "picking" : ""}`} ref={wrap} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}>
       <div className="slippy-tiles">
         {tiles.map((t) => (
-          <img key={t.key} src={t.src} alt="" draggable={false} style={{ left: t.x, top: t.y }} />
+          <img
+            key={t.key}
+            src={t.src}
+            alt=""
+            draggable={false}
+            style={{ left: t.x, top: t.y }}
+            onError={(e) => (e.currentTarget.style.visibility = "hidden")}
+            onLoad={(e) => (e.currentTarget.style.visibility = "")}
+          />
         ))}
       </div>
       {pins.map((p) => {

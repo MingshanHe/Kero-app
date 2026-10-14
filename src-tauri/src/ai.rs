@@ -148,6 +148,7 @@ fn lang_name(lang: &str) -> &'static str {
     match vault::norm_lang(lang) {
         "en" => "English",
         "ja" => "Japanese",
+        "ko" => "Korean",
         _ => "Simplified Chinese",
     }
 }

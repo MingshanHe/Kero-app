@@ -101,7 +101,7 @@ export function localCurrency(lang: Lang): string {
   if (tz.startsWith("Australia/")) return "AUD";
   if (/^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|Montreal)$/.test(tz)) return "CAD";
   if (tz.startsWith("America/")) return "USD";
-  return lang === "ja" ? "JPY" : lang === "zh" ? "CNY" : "USD";
+  return lang === "ja" ? "JPY" : lang === "zh" ? "CNY" : lang === "ko" ? "KRW" : "USD";
 }
 
 export function defaultSettings(lang: Lang): ExpenseSettings {
@@ -125,6 +125,15 @@ export function defaultSettings(lang: Lang): ExpenseSettings {
       ["領収書", "納品書", "支払いの証明（カード明細など）"],
       ["見積書", "納品書", "請求書"],
     ],
+    ko: japan
+      ? [
+          ["영수증（領収書）", "납품서（納品書）", "결제 증빙（카드 명세 등）"],
+          ["견적서（見積書）", "납품서（納品書）", "청구서（請求書）"],
+        ]
+      : [
+          ["영수증", "주문 내역", "결제 증빙"],
+          ["견적서", "거래명세서", "세금계산서"],
+        ],
   };
   return { currency, fyStart: japan ? 4 : 1, docsMe: docs[lang][0], docsLab: docs[lang][1], funds: [] };
 }
@@ -378,7 +387,7 @@ export function fyLabel(fyStart: number, now = new Date()): string {
 
 // ---------------------------------------------------------------- formatting
 
-const LOCALES: Record<Lang, string> = { zh: "zh-CN", en: "en-US", ja: "ja-JP" };
+const LOCALES: Record<Lang, string> = { zh: "zh-CN", en: "en-US", ja: "ja-JP", ko: "ko-KR" };
 
 export function money(amount: number, currency: string, lang: Lang): string {
   try {

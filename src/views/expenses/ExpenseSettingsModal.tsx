@@ -13,7 +13,7 @@ const lines = (s: string) =>
 /** Default currency, fiscal year, the documents a purchase needs, budgets. */
 export function ExpenseSettingsModal({ settings, onSave, onClose }: { settings: ExpenseSettings; onSave: (s: ExpenseSettings) => Promise<void>; onClose: () => void }) {
   const { t, lang } = useI18n();
-  const monthName = (i: number) => new Intl.DateTimeFormat(lang === "zh" ? "zh-CN" : lang === "ja" ? "ja-JP" : "en-US", { month: "long" }).format(new Date(2026, i, 1));
+  const monthName = (i: number) => new Intl.DateTimeFormat(lang === "zh" ? "zh-CN" : lang === "ja" ? "ja-JP" : lang === "ko" ? "ko-KR" : "en-US", { month: "long" }).format(new Date(2026, i, 1));
   const [currency, setCurrency] = useState(settings.currency);
   const [fyStart, setFyStart] = useState(settings.fyStart);
   const [docsMe, setDocsMe] = useState(settings.docsMe.join("\n"));

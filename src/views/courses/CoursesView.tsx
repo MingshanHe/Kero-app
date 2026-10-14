@@ -190,7 +190,7 @@ export function CoursesView({ info, jump }: { info: AppInfo; jump: JumpTarget | 
             <Plus size={16} />
           </button>
         </div>
-        <button className={`course-item timetable ${selectedId === TIMETABLE ? "on" : ""}`} onClick={() => setSelectedId(TIMETABLE)}>
+        <button className={`course-item tt-link ${selectedId === TIMETABLE ? "on" : ""}`} onClick={() => setSelectedId(TIMETABLE)}>
           <LayoutGrid size={14} /> {t("course.timetable")}
         </button>
         <div className="courses-list">

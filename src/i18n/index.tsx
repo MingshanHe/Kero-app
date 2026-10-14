@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { addDays, format, startOfISOWeek, type Locale } from "date-fns";
-import { enUS, ja as jaLocale, zhCN } from "date-fns/locale";
+import { enUS, ja as jaLocale, ko as koLocale, zhCN } from "date-fns/locale";
 import { zh, type Dict } from "./zh";
 import { en } from "./en";
 import { ja } from "./ja";
+import { ko } from "./ko";
 
-export type Lang = "zh" | "en" | "ja";
+export type Lang = "zh" | "en" | "ja" | "ko";
 export type TKey = keyof Dict;
 export type TVars = Record<string, string | number>;
 export type TFn = (key: TKey, vars?: TVars) => string;
@@ -14,13 +15,14 @@ export const LANGS: { id: Lang; label: string }[] = [
   { id: "zh", label: "简体中文" },
   { id: "en", label: "English" },
   { id: "ja", label: "日本語" },
+  { id: "ko", label: "한국어" },
 ];
 
-const DICTS: Record<Lang, Dict> = { zh, en, ja };
-const LOCALES: Record<Lang, Locale> = { zh: zhCN, en: enUS, ja: jaLocale };
+const DICTS: Record<Lang, Dict> = { zh, en, ja, ko };
+const LOCALES: Record<Lang, Locale> = { zh: zhCN, en: enUS, ja: jaLocale, ko: koLocale };
 
 export function normLang(v: unknown): Lang {
-  return v === "en" || v === "ja" ? v : "zh";
+  return v === "en" || v === "ja" || v === "ko" ? v : "zh";
 }
 
 export function translate(lang: Lang, key: TKey, vars?: TVars): string {

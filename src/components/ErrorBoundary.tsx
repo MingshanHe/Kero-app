@@ -44,7 +44,9 @@ function DefaultFallback({ error, reset }: { error: Error; reset: () => void }) 
       ? { title: "Something went wrong in this view", retry: "Try again", reload: "Reload Kero" }
       : lang === "ja"
         ? { title: "この画面でエラーが発生しました", retry: "再試行", reload: "Kero を再読み込み" }
-        : { title: "这个页面出错了", retry: "重试", reload: "重新加载 Kero" };
+        : lang === "ko"
+          ? { title: "이 화면에서 오류가 발생했습니다", retry: "다시 시도", reload: "Kero 새로 고침" }
+          : { title: "这个页面出错了", retry: "重试", reload: "重新加载 Kero" };
   return (
     <div className="error-fallback">
       <h3>{text.title}</h3>
