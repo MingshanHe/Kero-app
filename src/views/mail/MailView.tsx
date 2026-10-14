@@ -39,6 +39,7 @@ import { ToExpenseModal } from "./ToExpenseModal";
 import { cachedList, cachedThread, dropCached, initMailCache, keepAccounts, listKey, patchCached, prefetchThreads, storeList, storeThread } from "../../lib/mailCache";
 import { assignedKey, classify, domainOf, isPublicDomain, senderKey, useMailGroups, type GroupMode, type MailGroup, type MailGroupsConfig } from "../../lib/mailGroups";
 import { groupLabel, MailGroupsModal } from "./MailGroupsModal";
+import { PaneResizer } from "../../components/PaneResizer";
 
 type Folder = "INBOX" | "UNREAD" | "STARRED" | "SENT" | "ALL";
 const FOLDERS: { id: Folder; label: TKey; icon: typeof Inbox }[] = [
@@ -485,6 +486,7 @@ export function MailView({ info, onInfo, onOpenSettings }: Props) {
           ))}
         </div>
       </aside>
+      <PaneResizer id="mail-side" />
 
       <section className="mail-list">
         <header className="mail-list-head" data-tauri-drag-region>
@@ -595,6 +597,7 @@ export function MailView({ info, onInfo, onOpenSettings }: Props) {
         </div>
       </section>
 
+      <PaneResizer id="mail-list" min={260} max={720} collapsible={false} />
       <section className="mail-reader">
         {selected ? (
           <ThreadReader

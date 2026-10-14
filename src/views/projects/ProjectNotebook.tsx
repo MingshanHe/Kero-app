@@ -36,12 +36,14 @@ import { pickAndSaveImages, saveImage } from "../../lib/images";
 import type { Card, Experiment, Highlight, Idea, NotePage, PageStatus, PaperMeta, Project } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
 import { MarkdownEditor, type TriggerContext } from "../../components/MarkdownEditor";
+import { insertMath } from "../../components/editor/math";
 import { commits as repoCommits, repoUrl, type Commit as RepoCommit } from "../../lib/repo";
 import { LocalGraph } from "../../components/LocalGraph";
 import { Mentions } from "../library/KnowledgeGraph";
 import { InsertPicker, type LinkChoice, type SlashCommand } from "../../components/InsertPicker";
 import { AiDraftModal } from "../../components/AiDraftModal";
 import type { PagesApi } from "./usePages";
+import { PaneResizer } from "../../components/PaneResizer";
 
 const EMOJI = ["📄", "💡", "🧪", "📚", "🗓", "🎯", "🔬", "📈", "🧠", "✏️", "⚠️", "✅", "❓", "🚀", "🔧", "📊", "🗂", "🧩", "🌱", "⭐", "🔥", "🐞", "📝", "🤝"];
 const STATUS: { id: PageStatus; label: TKey }[] = [
@@ -261,6 +263,7 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
           </div>
         )}
       </aside>
+      <PaneResizer id="notebook-tree" />
       <section className="nb-main">
         {page ? (
           <PageEditor
@@ -499,7 +502,8 @@ function PageEditor({
         c.toggleCodeBlock().run();
         break;
       case "math":
-        c.setCodeBlock({ language: "latex" }).run();
+        c.run();
+        insertMath(ctx.editor, true);
         break;
       case "image":
         c.run();

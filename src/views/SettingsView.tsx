@@ -202,6 +202,19 @@ function AppearanceSection() {
           {t("settings.appearance.fontSample")}
         </p>
       </section>
+      <section className="card">
+        <h3>{t("math.macros")}</h3>
+        <p className="muted small">{t("math.help")}</p>
+        <textarea
+          className="macro-input"
+          rows={4}
+          defaultValue={prefs.mathMacros}
+          placeholder={"\\R = \\mathbb{R}\n\\E = \\mathbb{E}"}
+          spellCheck={false}
+          onBlur={(e) => e.target.value !== prefs.mathMacros && setPrefs({ mathMacros: e.target.value })}
+        />
+        <p className="muted small">{t("math.macrosHint")}</p>
+      </section>
     </>
   );
 }
@@ -389,6 +402,60 @@ function DataFolderSection({ info, onInfo }: Props) {
 
 // ---------------------------------------------------------------- accounts
 
+const GCP = {
+  project: "https://console.cloud.google.com/projectcreate",
+  calendarApi: "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com",
+  gmailApi: "https://console.cloud.google.com/apis/library/gmail.googleapis.com",
+  branding: "https://console.cloud.google.com/auth/branding",
+  audience: "https://console.cloud.google.com/auth/audience",
+  clients: "https://console.cloud.google.com/auth/clients",
+};
+
+/** How to make a Google OAuth client, with links straight to each Google Cloud page. */
+function GoogleSetupSteps() {
+  const { t } = useI18n();
+  const open = (url: string) => void api.openUrl(url);
+  const link = (url: string, label = t("gset.open")) => (
+    <button className="btn tiny ghost gset-open" onClick={() => open(url)}>
+      {label} <ExternalLink size={11} />
+    </button>
+  );
+  return (
+    <>
+    <ol className="help gset">
+      <li>
+        <span>{t("gset.s1")}</span>
+        {link(GCP.project)}
+      </li>
+      <li>
+        <span>{t("gset.s2")}</span>
+        {link(GCP.calendarApi, "Calendar API")}
+        {link(GCP.gmailApi, t("gset.s2b"))}
+      </li>
+      <li>
+        <span>{t("gset.s3")}</span>
+        {link(GCP.branding)}
+      </li>
+      <li className="gset-important">
+        <span>
+          <b>{t("gset.s4")}</b>
+          <span className="gset-warn">{t("gset.s4warn")}</span>
+        </span>
+        {link(GCP.audience)}
+      </li>
+      <li>
+        <span>{t("gset.s5")}</span>
+        {link(GCP.clients)}
+      </li>
+      <li>
+        <span>{t("gset.s6")}</span>
+      </li>
+    </ol>
+    <p className="muted small gset-modes">{t("gset.modes")}</p>
+    </>
+  );
+}
+
 function GoogleSection({ info, onInfo }: Props) {
   const { t } = useI18n();
   const [clientId, setClientId] = useState(info.googleClientId);
@@ -555,7 +622,16 @@ function GoogleSection({ info, onInfo }: Props) {
             </div>
           )}
         </div>
-        {error && <div className="banner error pre">{error}</div>}
+        {error && (
+          <div className="banner error pre">
+            <span className="grow">{error}</span>
+            {error.includes("access_denied") && (
+              <button className="btn small" onClick={() => void api.openUrl(GCP.audience)}>
+                {t("gset.openTestUsers")}
+              </button>
+            )}
+          </div>
+        )}
         <p className="muted small">{t("google.multiNote")}</p>
       </section>
 
@@ -573,18 +649,7 @@ function GoogleSection({ info, onInfo }: Props) {
             {showHelp ? t("google.hideHelp") : t("google.howTo")}
           </button>
         </div>
-        {showHelp && (
-          <ol className="help">
-            <li>
-              <a onClick={() => api.openUrl("https://console.cloud.google.com/")}>Google Cloud Console</a> — {t("google.step1")}
-            </li>
-            <li>{t("google.step2")}</li>
-            <li>{t("google.step3")}</li>
-            <li>{t("google.step4")}</li>
-            <li>{t("google.step5")}</li>
-            <li>{t("google.step6")}</li>
-          </ol>
-        )}
+        {showHelp && <GoogleSetupSteps />}
         <div className="field-row">
           <label className="field grow">
             <span>{t("google.clientId")}</span>

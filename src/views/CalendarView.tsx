@@ -17,6 +17,7 @@ import { api, errorText } from "../lib/api";
 import { hm, parseEventTime, ymd } from "../lib/dates";
 import { useI18n } from "../i18n";
 import type { AppInfo, CalEvent, CalendarInfo } from "../lib/types";
+import { PaneResizer } from "../components/PaneResizer";
 
 interface Props {
   info: AppInfo;
@@ -119,6 +120,7 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
           </div>
         ))}
       </aside>
+      <PaneResizer id="calendar-side" />
 
       <section className="cal-main">
         <header className="cal-toolbar" data-tauri-drag-region>

@@ -34,6 +34,7 @@ import type { AppInfo, JumpTarget, Project } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
 import { ExpenseEditor } from "./ExpenseEditor";
 import { ExpenseSettingsModal } from "./ExpenseSettingsModal";
+import { PaneResizer } from "../../components/PaneResizer";
 
 const PERIOD_KEY = "kero.expenses.period";
 /** Not finished yet: always listed, whatever the period. */
@@ -508,6 +509,7 @@ export function ExpensesView({ info, jump }: { info: AppInfo; jump: JumpTarget |
           )}
         </section>
 
+        <PaneResizer id="expenses-list" min={320} max={900} collapsible={false} />
         <section className="exp-side">
           {sel ? (
             <ExpenseEditor

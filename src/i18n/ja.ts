@@ -2,11 +2,13 @@ import type { Dict } from "./zh";
 import { ja08 } from "./v08";
 import { ja010 } from "./v010";
 import { ja011 } from "./v011";
+import { ja012 } from "./v012";
 
 export const ja: Dict = {
   ...ja08,
   ...ja010,
   ...ja011,
+  ...ja012,
   "fmt.longDate": "yyyy年M月d日（EEEE）",
   "fmt.month": "yyyy年M月",
   "fmt.monthDay": "M月d日",
@@ -715,7 +717,7 @@ export const ja: Dict = {
   "google.addOwn": "別の OAuth クライアントで追加…",
   "google.addWithOwn": "このクライアントでログイン",
   "google.ownHint": "通常は不要です。組織が外部アプリをブロックしている学校・職場のアカウント向けです。組織の Google Cloud で「内部」タイプの OAuth クライアント（デスクトップ アプリ）を作成し、このアカウント専用に使います。",
-  "google.multiNote": "1 つの OAuth クライアントで複数の Google アカウントに同時にログインできます。ログインできない、またはしばらくすると使えなくなる場合は、同意画面が「テスト」のままであることが多いです（テストユーザーへの追加が必要で、7 日で失効）。Google Cloud で「アプリを公開」してください。",
+  "google.multiNote": "1 つの OAuth クライアントで複数の Google アカウントにログインできます。ログインに失敗する（403 access_denied）場合は、アプリが「テスト中」でそのアカウントがテストユーザーに入っていないことがほとんどです。Google Cloud の「対象 → テストユーザー」で追加してください。テスト中はログインが 7 日で切れます（「アプリを公開」で回避できます）。",
   "google.clientChangeNote": "クライアントを変更しても、ログイン済みのアカウントは元のクライアントを使い続け、新しく追加したアカウントは新しいクライアントを使います。",
   "crash.title": "前回 Kero が予期せず終了しました",
   "crash.panic": "Kero で内部エラーが発生しました。詳細は記録されています。",

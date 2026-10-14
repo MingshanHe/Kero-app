@@ -5,9 +5,11 @@ import Placeholder from "@tiptap/extension-placeholder";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import Link from "@tiptap/extension-link";
-import Image from "@tiptap/extension-image";
 import { api, errorText } from "../lib/api";
-import { assetKind, importBlob, importPath, isLocalHref, linkLabel, resolveLocal, type SavedAsset } from "../lib/attachments";
+import { importBlob, importPath, isLocalHref, linkLabel, resolveLocal, type SavedAsset } from "../lib/attachments";
+import { KeroImage } from "./editor/image";
+import { BlockMath, InlineMath, insertMath } from "./editor/math";
+import { TableActions, TableInsertButton, TableMenuItems } from "./editor/TableTools";
 import { registerDropTarget } from "../lib/fileDrop";
 import Table from "@tiptap/extension-table";
 import TableRow from "@tiptap/extension-table-row";
@@ -29,7 +31,7 @@ import {
   Minus,
   Quote,
   Strikethrough,
-  Table as TableIcon,
+  Sigma,
   SquareCode,
 } from "lucide-react";
 import { useI18n } from "../i18n";
@@ -143,6 +145,17 @@ export function MarkdownEditor({
   const triggerRef = useRef(onTrigger);
   triggerRef.current = onTrigger;
   const editorRef = useRef<Editor | null>(null);
+  const [tableMenu, setTableMenu] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!tableMenu) return;
+    const close = () => setTableMenu(null);
+    window.addEventListener("mousedown", close);
+    window.addEventListener("blur", close);
+    return () => {
+      window.removeEventListener("mousedown", close);
+      window.removeEventListener("blur", close);
+    };
+  }, [tableMenu]);
 
   const insertImages = (files: File[]) => {
     const save = imageRef.current;
@@ -218,40 +231,15 @@ export function MarkdownEditor({
       TaskList,
       TaskItem.configure({ nested: true }),
       Link.configure({ openOnClick: false, autolink: true, protocols: ["kero"] }),
-      Image.extend({
-        // The document keeps the relative path ("assets/x.png"); the view shows it through the
-        // asset protocol. Video and audio use the same Markdown (![name](assets/x.mp4)) and play inline.
-        addNodeView() {
-          return ({ node }) => {
-            const src = String(node.attrs.src ?? "");
-            const alt = String(node.attrs.alt ?? "");
-            const kind = assetKind(src);
-            const url = resolveAsset(src, baseRef.current);
-            if (kind === "video" || kind === "audio") {
-              const wrap = document.createElement("div");
-              wrap.className = `md-media ${kind}`;
-              wrap.contentEditable = "false";
-              const media = document.createElement(kind);
-              media.controls = true;
-              media.preload = "metadata";
-              media.src = url;
-              wrap.appendChild(media);
-              if (alt) {
-                const cap = document.createElement("div");
-                cap.className = "md-media-cap";
-                cap.textContent = alt;
-                wrap.appendChild(cap);
-              }
-              return { dom: wrap, stopEvent: (e: Event) => media.contains(e.target as Node), ignoreMutation: () => true };
-            }
-            const img = document.createElement("img");
-            img.src = url;
-            if (alt) img.alt = alt;
-            if (node.attrs.title) img.title = String(node.attrs.title);
-            return { dom: img };
-          };
-        },
-      }).configure({ inline: false, allowBase64: false }),
+      KeroImage.configure({
+        inline: false,
+        allowBase64: false,
+        // The document keeps the relative path ("assets/x.png"); the view shows it through the asset protocol.
+        resolve: (src: string) => resolveAsset(src, baseRef.current),
+        labels: () => ({ original: t("img.original"), center: t("img.center"), width: t("img.width") }),
+      }),
+      InlineMath,
+      BlockMath,
       Table.configure({ resizable: false }),
       TableRow,
       TableHeader,
@@ -394,7 +382,19 @@ export function MarkdownEditor({
     ) : null;
 
   return (
-    <div ref={wrapRef} className={`md-editor ${readOnly ? "readonly" : ""} ${className ?? ""}`}>
+    <div
+      ref={wrapRef}
+      className={`md-editor ${readOnly ? "readonly" : ""} ${className ?? ""}`}
+      onContextMenu={(e) => {
+        // Right-click in a table: row / column actions.
+        const cell = (e.target as HTMLElement).closest?.("td, th");
+        if (!cell || readOnly || !editor) return;
+        e.preventDefault();
+        const pos = editor.view.posAtCoords({ left: e.clientX, top: e.clientY })?.pos;
+        if (pos !== undefined) editor.chain().focus().setTextSelection(pos).run();
+        setTableMenu({ x: e.clientX, y: e.clientY });
+      }}
+    >
       {toolbar && !readOnly && editor && (
         <Toolbar
           editor={editor}
@@ -410,6 +410,11 @@ export function MarkdownEditor({
       )}
       <EditorContent editor={editor} className="md-content" />
       {canAttach && <div className="md-drop-hint">{t("editor.dropHint")}</div>}
+      {tableMenu && editor && (
+        <div className="popover ctx-menu md-table-menu" style={{ left: tableMenu.x, top: tableMenu.y }} onMouseDown={(e) => e.stopPropagation()}>
+          <TableMenuItems editor={editor} onDone={() => setTableMenu(null)} />
+        </div>
+      )}
       {notice && (
         <div className="md-notice pre" onClick={() => setNotice(null)}>
           {notice}
@@ -453,11 +458,14 @@ function Toolbar({ editor, extra }: { editor: Editor; extra?: ReactNode }) {
       {btn(t("editor.quote"), editor.isActive("blockquote"), () => c().toggleBlockquote().run(), <Quote size={s} />)}
       {btn(t("editor.codeBlock"), editor.isActive("codeBlock"), () => c().toggleCodeBlock().run(), <SquareCode size={s} />)}
       {btn(t("editor.hr"), false, () => c().setHorizontalRule().run(), <Minus size={s} />)}
-      {btn(
-        t("editor.table"),
-        editor.isActive("table"),
-        () => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
-        <TableIcon size={s} />,
+      <TableInsertButton editor={editor} title={t("editor.table")} />
+      {btn(t("math.inline"), editor.isActive("inlineMath"), () => insertMath(editor, false), <Sigma size={s} />)}
+      {btn(t("math.block"), editor.isActive("blockMath"), () => insertMath(editor, true), <span className="tb-tex">$$</span>)}
+      {editor.isActive("table") && (
+        <>
+          <span className="tb-sep" />
+          <TableActions editor={editor} />
+        </>
       )}
       {extra && <span className="tb-sep" />}
       {extra}

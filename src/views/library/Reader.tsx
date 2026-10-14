@@ -11,6 +11,7 @@ import { openKeroHref } from "../../lib/notebook";
 import { statusLabel, useVaultDoc } from "../../lib/useVaultDoc";
 import { HIGHLIGHT_COLORS, PdfViewer, type ScrollTarget, type ZoomMode } from "./PdfViewer";
 import { PaperDetails } from "./PaperDetails";
+import { PaneResizer } from "../../components/PaneResizer";
 
 interface Props {
   paper: PaperMeta;
@@ -225,6 +226,7 @@ export function Reader({ paper, collections, onBack, onChange, onDeleted, aiRead
           )}
           {!data && !error && <div className="pdf-loading muted">{t("common.loading")}</div>}
         </div>
+        <PaneResizer id="reader-side" target="next" min={240} max={720} />
         <aside className="reader-side">
           <div className="seg small tabs">
             <button className={tab === "highlights" ? "on" : ""} onClick={() => setTab("highlights")}>

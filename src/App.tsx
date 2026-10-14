@@ -3,7 +3,7 @@ import { Sidebar } from "./components/Sidebar";
 import { SearchPalette } from "./components/SearchPalette";
 import { api, errorText, isMac, isTauri } from "./lib/api";
 import type { AppInfo, CrashReport, JumpTarget, LatestRelease, SearchHit, SyncStatus, ViewId } from "./lib/types";
-import { PrefsProvider } from "./lib/prefs";
+import { PrefsProvider, usePrefs } from "./lib/prefs";
 import { I18nProvider, useI18n } from "./i18n";
 import { JournalView } from "./views/JournalView";
 import { CalendarView } from "./views/CalendarView";
@@ -23,6 +23,7 @@ import { BetaGate } from "./components/BetaGate";
 import { IdeasView } from "./views/ideas/IdeasView";
 import { ExpensesView } from "./views/expenses/ExpensesView";
 import { QuickCapture } from "./components/QuickCapture";
+import { PaneResizer } from "./components/PaneResizer";
 import { parseKeroLink, type KeroLink } from "./lib/notebook";
 
 export default function App() {
@@ -76,6 +77,10 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
   const [capture, setCapture] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [mailNew, setMailNew] = useState(0);
+  const { prefs, setPrefs } = usePrefs();
+  const navCollapsedRef = useRef(prefs.navCollapsed);
+  navCollapsedRef.current = prefs.navCollapsed;
+  const toggleNav = useCallback(() => setPrefs({ navCollapsed: !navCollapsedRef.current }), [setPrefs]);
   const viewRef = useRef(view);
   viewRef.current = view;
 
@@ -224,11 +229,14 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
         e.preventDefault();
         setAssistant((a) => !a);
+      } else if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+        e.preventDefault();
+        toggleNav();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [toggleNav]);
 
   const openSettings = useCallback(() => setView("settings"), []);
   const onSyncClick = useCallback(() => {
@@ -288,6 +296,8 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         onUpdate={() => update && showUpdate(update)}
         onFeedback={openFeedback}
         mailBadge={mailNew}
+        collapsed={prefs.navCollapsed}
+        onToggleCollapsed={toggleNav}
         onLicense={() => {
           setSettingsJump({ section: "license", n: Date.now() });
           setView("settings");
@@ -309,6 +319,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         {view === "expenses" && <ExpensesView info={info} jump={jump} />}
         </ErrorBoundary>
       </main>
+      {assistant && <PaneResizer id="assistant" target="next" min={300} max={900} />}
       {assistant && (
         <ErrorBoundary name="assistant">
           <AssistantPanel info={info} onClose={() => setAssistant(false)} onOpenSettings={openSettings} />

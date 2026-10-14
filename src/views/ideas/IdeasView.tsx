@@ -12,6 +12,7 @@ import { InsertPicker } from "../../components/InsertPicker";
 import { LocalGraph } from "../../components/LocalGraph";
 import { TagInput } from "../../components/TagInput";
 import { AiDraftModal } from "../../components/AiDraftModal";
+import { PaneResizer } from "../../components/PaneResizer";
 
 export const IDEA_LABEL: Record<IdeaStatus, TKey> = {
   spark: "idea.status.spark",
@@ -205,6 +206,7 @@ export function IdeasView({
           })}
         </div>
       </section>
+      {current && <PaneResizer id="idea-panel" target="next" min={320} max={900} />}
       {current && (
         <IdeaPanel
           key={current.id}

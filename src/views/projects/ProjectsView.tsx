@@ -11,6 +11,7 @@ import { ProjectExperiments } from "./ProjectExperiments";
 import { ProjectCode } from "./ProjectCode";
 import { usePages } from "./usePages";
 import type { KeroLink } from "../../lib/notebook";
+import { PaneResizer } from "../../components/PaneResizer";
 
 const PROJECT_COLORS = ["#2a9d6a", "#3b6fe0", "#7c5ce0", "#e07a2e", "#d6458f", "#1597a5", "#5f6b7a"];
 
@@ -400,6 +401,7 @@ export function ProjectsView({
           </>
         )}
       </aside>
+      <PaneResizer id="projects-side" />
 
       <section className="board-main">
         {!project ? (

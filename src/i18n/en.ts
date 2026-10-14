@@ -2,11 +2,13 @@ import type { Dict } from "./zh";
 import { en08 } from "./v08";
 import { en010 } from "./v010";
 import { en011 } from "./v011";
+import { en012 } from "./v012";
 
 export const en: Dict = {
   ...en08,
   ...en010,
   ...en011,
+  ...en012,
   "fmt.longDate": "EEEE, MMMM d, yyyy",
   "fmt.month": "MMMM yyyy",
   "fmt.monthDay": "MMM d",
@@ -715,7 +717,7 @@ export const en: Dict = {
   "google.addOwn": "Add with a different OAuth client…",
   "google.addWithOwn": "Sign in with this client",
   "google.ownHint": "Usually not needed. For school or work accounts whose organization blocks outside apps: create an “Internal” OAuth client (Desktop app) in the organization's own Google Cloud and use it just for this account.",
-  "google.multiNote": "One OAuth client can sign in several Google accounts at once. If an account can't sign in or stops working after a while, the consent screen is usually still in “Testing” (each account must be a test user and sign-ins expire after 7 days) — click “Publish app” in Google Cloud.",
+  "google.multiNote": "One OAuth client can sign in several Google accounts. A failed sign-in (403 access_denied) usually means the app is still in “Testing” and the account isn't a test user — add it under “Audience → Test users” in Google Cloud. In testing, sign-in expires after 7 days; “Publish app” avoids that.",
   "google.clientChangeNote": "After changing the client, accounts already signed in keep using their original client; new accounts use the new one.",
   "crash.title": "Kero quit unexpectedly last time",
   "crash.panic": "Kero hit an internal error. The details were recorded.",

@@ -15,6 +15,7 @@ import { dataPath } from "../lib/attachments";
 import { useMarks, type DayMark } from "../lib/marks";
 import { DayMarkButton } from "../components/DayMarkButton";
 import { openKeroHref } from "../lib/notebook";
+import { PaneResizer } from "../components/PaneResizer";
 
 interface Props {
   info: AppInfo;
@@ -108,6 +109,7 @@ export function JournalView({ info, jump, onOpenSettings }: Props) {
         </div>
         <DayEvents date={selected} info={info} onOpenSettings={onOpenSettings} />
       </aside>
+      <PaneResizer id="journal-side" />
       <section className="journal-main">
         {mode === "review" ? (
           <ReviewPane anchor={month} aiReady={info.ai.hasKey} dataDir={info.dataDir ?? ""} />
@@ -487,6 +489,7 @@ function WeeklyPane({
           />
         )}
       </div>
+      <PaneResizer id="week-days" target="next" />
       <aside className="week-days">
         <div className="week-days-title">{t("weekly.thisWeek")}</div>
         {days.map((d) => {

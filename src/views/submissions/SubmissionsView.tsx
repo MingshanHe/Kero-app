@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, CheckSquare, ExternalLink, FileText, FolderOpen, Paperclip, Plus, Square, Trash2, X } from "lucide-react";
 import { api, errorText, isMac } from "../../lib/api";
 import { daysUntil, fromSubmission, newId, STATUSES, SUBMISSIONS_DIR, today, toSubmission } from "../../lib/records";
-import type { AppInfo, FileEntry, JumpTarget, PaperMeta, Project, ReviewItem, Submission, SubmissionStatus } from "../../lib/types";
+import type { AppInfo, FileEntry, HistoryEntry, JumpTarget, PaperMeta, Project, ReviewItem, Submission, SubmissionStatus } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
 import { MarkdownEditor } from "../../components/MarkdownEditor";
 import { TagInput } from "../../components/TagInput";
 import { AddToCalendar } from "../../components/AddToCalendar";
 import { PaperPicker } from "../../components/PaperPicker";
+import { PaneResizer } from "../../components/PaneResizer";
 
 export const STATUS_KEY: Record<SubmissionStatus, TKey> = {
   drafting: "sub.status.drafting",
@@ -21,6 +22,23 @@ export const STATUS_KEY: Record<SubmissionStatus, TKey> = {
 };
 
 const ACTIVE: SubmissionStatus[] = ["drafting", "submitted", "under_review", "major_revision", "minor_revision"];
+const DECISIONS: SubmissionStatus[] = ["accepted", "rejected", "major_revision", "minor_revision"];
+
+/** The timeline in date order, the current status (newest entry) and the dates that follow from it. */
+export function fromHistory(history: HistoryEntry[]): Partial<Submission> {
+  const sorted = history
+    .map((h, i) => ({ h, i }))
+    .sort((a, b) => (a.h.date || "").localeCompare(b.h.date || "") || a.i - b.i)
+    .map((x) => x.h);
+  const patch: Partial<Submission> = { history: sorted };
+  const latest = sorted[sorted.length - 1];
+  if (latest) patch.status = latest.status;
+  const submitted = sorted.find((h) => h.status === "submitted" && h.date);
+  if (submitted) patch.submittedAt = submitted.date;
+  const decision = [...sorted].reverse().find((h) => DECISIONS.includes(h.status) && h.date);
+  if (decision) patch.decisionAt = decision.date;
+  return patch;
+}
 type Filter = "active" | "all" | SubmissionStatus;
 
 export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarget | null }) {
@@ -229,6 +247,7 @@ export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarge
               </table>
             )}
           </div>
+          {selected && <PaneResizer id="sub-detail" target="next" min={340} max={900} />}
           {selected && (
             <SubmissionDetail
               key={selected.id}
@@ -305,11 +324,20 @@ function SubmissionDetail({
 
   const setStatus = (status: SubmissionStatus) => {
     if (status === draft.status) return;
-    const patch: Partial<Submission> = { status, history: [...draft.history, { date: today(), status, note: "" }] };
-    if (status === "submitted" && !draft.submittedAt) patch.submittedAt = today();
-    if (["accepted", "rejected", "major_revision", "minor_revision"].includes(status)) patch.decisionAt = today();
-    update(patch, true);
+    const hist = fromHistory(draft.history).history ?? [];
+    const last = hist[hist.length - 1];
+    let next: HistoryEntry[];
+    if (last && last.date === today() && !last.note.trim()) {
+      // Changed again the same day without a note: most likely a mis-click, so fix that entry.
+      next = [...hist.slice(0, -1), { ...last, status }];
+      const prev = next[next.length - 2];
+      if (prev && prev.status === status) next = next.slice(0, -1);
+    } else next = [...hist, { date: today(), status, note: "" }];
+    update({ ...fromHistory(next), status }, true);
   };
+
+  const setHistory = (history: HistoryEntry[], immediate = false) => update(fromHistory(history), immediate);
+  const sortedHistory = fromHistory(draft.history).history ?? [];
 
   const setReview = (id: string, patch: Partial<ReviewItem>, immediate = false) =>
     update({ reviews: draft.reviews.map((r) => (r.id === id ? { ...r, ...patch } : r)) }, immediate);
@@ -425,23 +453,48 @@ function SubmissionDetail({
         </div>
       </div>
 
-      <h3 className="sub-section">{t("sub.timeline")}</h3>
-      <ol className="timeline">
-        {[...draft.history]
+      <h3 className="sub-section">
+        {t("sub.timeline")}
+        <button className="btn tiny ghost" onClick={() => setHistory([...sortedHistory, { date: today(), status: draft.status, note: "" }], true)}>
+          <Plus size={12} /> {t("sub.addEntry")}
+        </button>
+      </h3>
+      <ol className="timeline editable">
+        {sortedHistory
           .map((h, i) => ({ h, i }))
           .reverse()
           .map(({ h, i }) => (
-            <li key={i}>
-              <span className={`sub-pill ${h.status}`}>{t(STATUS_KEY[h.status] ?? "sub.status.drafting")}</span>
-              <span className="muted small">{h.date ? fmt.date(new Date(`${h.date}T00:00`)) : ""}</span>
+            <li key={`${i}-${h.date}-${h.status}`}>
+              <select
+                className={`sub-pill timeline-status ${h.status}`}
+                value={h.status}
+                onChange={(e) => setHistory(sortedHistory.map((x, j) => (j === i ? { ...x, status: e.target.value as SubmissionStatus } : x)), true)}
+              >
+                {STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {t(STATUS_KEY[st])}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="date"
+                className="timeline-date"
+                value={h.date}
+                title={h.date ? fmt.date(new Date(`${h.date}T00:00`)) : ""}
+                onChange={(e) => e.target.value && setHistory(sortedHistory.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)), true)}
+              />
               <input
                 className="timeline-note"
                 value={h.note}
                 placeholder={t("sub.addNote")}
-                onChange={(e) => update({ history: draft.history.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)) })}
+                onChange={(e) => setHistory(sortedHistory.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))}
               />
+              <button className="icon-btn tiny timeline-del" title={t("sub.deleteEntry")} onClick={() => setHistory(sortedHistory.filter((_, j) => j !== i), true)}>
+                <X size={12} />
+              </button>
             </li>
           ))}
+        {sortedHistory.length === 0 && <li className="muted small">{t("sub.noEntries")}</li>}
       </ol>
 
       <h3 className="sub-section">

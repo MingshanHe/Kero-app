@@ -1,11 +1,13 @@
 import { zh08 } from "./v08";
 import { zh010 } from "./v010";
 import { zh011 } from "./v011";
+import { zh012 } from "./v012";
 
 const zhBase = {
   ...zh08,
   ...zh010,
   ...zh011,
+  ...zh012,
   // date-fns patterns
   "fmt.longDate": "yyyy年M月d日 EEEE",
   "fmt.month": "yyyy年M月",
@@ -715,7 +717,7 @@ const zhBase = {
   "google.addOwn": "用另一个 OAuth 客户端添加…",
   "google.addWithOwn": "用这个客户端登录",
   "google.ownHint": "一般不需要。适用于学校 / 公司账号：如果组织禁止外部应用，可以在组织自己的 Google Cloud 里创建「内部」类型的 OAuth 客户端（桌面应用），只给这个账号使用。",
-  "google.multiNote": "同一个 OAuth 客户端可以同时登录多个 Google 账号。如果某个账号登录失败或不久后失效，通常是因为同意屏幕还在「测试」状态（账号必须加入测试用户，且 7 天后失效）——在 Google Cloud 里点「发布应用」即可。",
+  "google.multiNote": "同一个 OAuth 客户端可以同时登录多个 Google 账号。登录失败（403 access_denied）多半是因为应用还在「测试中」而这个账号不在「测试用户」里——在 Google Cloud 的「目标对象 → 测试用户」中添加它；测试状态下登录 7 天后会失效，点「发布应用」可以避免。",
   "google.clientChangeNote": "更换客户端后，已经登录的账号会继续使用原来的客户端；新添加的账号使用新客户端。",
   "crash.title": "Kero 上次意外退出",
   "crash.panic": "Kero 遇到了内部错误。错误信息已经记录下来。",

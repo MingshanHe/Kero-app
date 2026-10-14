@@ -39,6 +39,7 @@ import { overDropTarget } from "../../lib/fileDrop";
 import { GraphPane } from "./GraphPane";
 import { KnowledgeGraph } from "./KnowledgeGraph";
 import { loadState, newCount } from "../../lib/feeds";
+import { PaneResizer } from "../../components/PaneResizer";
 
 type Menu =
   | { kind: "paper"; x: number; y: number }
@@ -706,6 +707,7 @@ export function LibraryView({
           </>
         )}
       </aside>
+      <PaneResizer id="library-side" />
 
       {pane === "feeds" && (
         <section className="lib-main">
@@ -885,6 +887,7 @@ export function LibraryView({
               </table>
             )}
           </div>
+          {selected && <PaneResizer id="library-detail" target="next" />}
           {selected && (
             <aside className="lib-detail">
               <button className="icon-btn close" onClick={() => setSelectedId(null)}>

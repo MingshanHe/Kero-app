@@ -164,7 +164,7 @@ fn wait_for_code(listener: TcpListener, expected_state: &str) -> Result<String> 
                 if let Some(err) = params.get("error") {
                     respond(&mut stream, false, "登录已取消，可以关闭此页面。");
                     if err == "access_denied" {
-                        bail!("Google 拒绝了登录（access_denied）。常见原因：1）OAuth 同意屏幕处于「测试」状态，而这个账号不在「测试用户」列表里——在 Google Cloud Console → OAuth 同意屏幕 → 测试用户 中添加它，或直接「发布应用」；2）账号所属的组织（如学校）禁止未验证的应用；3）在授权页点了「取消」。");
+                        bail!("Google 拒绝了登录（access_denied）。常见原因：1）应用还在「测试中」，而这个账号不在测试用户里——在 Google Cloud → Google Auth Platform → 目标对象（Audience）→ 测试用户 中点「+ Add users」添加这个账号，或者点「发布应用」；2）账号所属的组织（如学校）禁止未验证的应用；3）在授权页点了「取消」。");
                     }
                     bail!("Google 登录被取消或拒绝：{err}");
                 }

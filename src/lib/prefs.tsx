@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { api } from "./api";
 import type { AppInfo, ViewId } from "./types";
 import { normLang, type Lang } from "../i18n";
+import { setMathMacros } from "../components/editor/math";
 
 export type ThemeId = "system" | "light" | "bright" | "dark" | "midnight";
 
@@ -11,6 +12,13 @@ export interface UiPrefs {
   accent: string;
   editorFontSize: number;
   startView: ViewId;
+  /** KaTeX macros, one "\\R = \\mathbb{R}" per line. */
+  mathMacros: string;
+  /** Main navigation shown as icons only. */
+  navCollapsed: boolean;
+  /** Name / affiliation printed on exported reports. */
+  reportName: string;
+  reportAffiliation: string;
 }
 
 export const ACCENTS: { id: string; color: string }[] = [
@@ -41,6 +49,10 @@ export function readPrefs(info: AppInfo | null): UiPrefs {
     accent: typeof u.accent === "string" && /^#[0-9a-f]{6}$/i.test(u.accent) ? u.accent : ACCENTS[0].color,
     editorFontSize: FONT_SIZES.includes(Number(u.editorFontSize)) ? Number(u.editorFontSize) : 15,
     startView: (["today", "journal", "calendar", "library", "mail"] as ViewId[]).includes(u.startView as ViewId) ? (u.startView as ViewId) : "today",
+    mathMacros: typeof u.mathMacros === "string" ? u.mathMacros : "",
+    navCollapsed: u.navCollapsed === true,
+    reportName: typeof u.reportName === "string" ? u.reportName : "",
+    reportAffiliation: typeof u.reportAffiliation === "string" ? u.reportAffiliation : "",
   };
 }
 
@@ -65,6 +77,7 @@ export function useApplyAppearance(prefs: UiPrefs) {
     root.style.setProperty("--accent", prefs.accent);
     root.style.setProperty("--editor-font-size", `${prefs.editorFontSize}px`);
     root.lang = prefs.lang === "zh" ? "zh-CN" : prefs.lang;
+    setMathMacros(prefs.mathMacros);
   }, [prefs, sysDark]);
 }
 
