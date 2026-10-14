@@ -3,9 +3,21 @@
 # Kero
 
 个人科研管理桌面应用（macOS / Windows），基于 **Tauri 2 + React + TypeScript**。
-日报 / 周报、文献库、Google 日历与 Gmail、项目看板、投稿追踪、报销管理、AI 助理，数据文件夹可通过 GitHub 在多台电脑间同步。
+日报 / 周报、文献库、Google 日历与 Gmail、项目看板与会议记录、课程、投稿追踪、报销管理、地点地图、AI 助理，数据文件夹可通过 GitHub 在多台电脑间同步。
 
 官网：**https://mingshanhe.github.io/Kero-app/** · 完整方案见 [docs/PLAN.md](docs/PLAN.md) · 销售方案见 [docs/SALES.md](docs/SALES.md)。
+
+## v0.12 会议、课程、地点、论文图谱、韩语
+
+- **会议记录**：笔记本页面类型 `meeting`（`meta.meet`：日期、时间、类型、参会人、地点、议程、决定、待办、下次会议），会议类型和模板在 `templates/meetings.json`；项目 → 会议 标签页汇总未完成待办；待办一键转看板卡片；日历日程带回参会人和会议链接。
+- **课程**：`courses/<id>.md`（课程信息、上课时间、课本列表），`courses/<id>/pages`（每讲笔记）、`courses/<id>/tasks`（作业考试）、`courses/<id>/files`（课本 PDF，高亮在 `<文件>.ann.json`，「同步 PDF」关闭时不同步）、`courses/<id>/assets`；课表、上课时间写入 Google 日历（RRULE 每周重复）。
+- **地点**：`places/<id>.md`；地图图块经 `kerotile://` 协议从 tile.openstreetmap.org 获取并缓存在应用缓存目录，地名搜索 / 反查用 Nominatim（每秒最多一次），Google Maps 短链接由后端解析；日报页显示当天去过的地点。
+- **论文图谱**（`src/views/library/PaperGraph.tsx`）：只含论文，引用（Semantic Scholar 缓存）、共同作者（姓名规范化）、收藏夹分区（凸包区域 + 锚点力）；「显示笔记」切换到原知识图谱。
+- **投稿排行榜**：iframe 内嵌 RoboAtlas，自定义网址存 `submissions/leaderboards.json`。
+- **PDF 导出**：日报 / 周报 / 附录 / 日期范围，打印样式 + 系统打印对话框（macOS 用 `print_page` 命令调用原生打印）。
+- **编辑器**：表格行列工具与右键菜单、图片宽度（`![名|50%|center](…)`）、KaTeX 公式（`$…$` / `$$…$$`，`src/vendor/katex`）。
+- **界面**：`PaneResizer` 可拖动 / 收起的第二栏，主导航收起（⌘\）；韩语（`src/i18n/ko.ts`）。
+- **同步安全**：`check_repo_safety` 拒绝公开仓库和代码仓库（连接时和每次同步）。
 
 ## v0.11 报销管理
 

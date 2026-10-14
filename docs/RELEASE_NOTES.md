@@ -1,3 +1,39 @@
+## Kero 0.12.0 — 会议、课程、地点、论文图谱、韩语
+
+**中文**
+- **修复：投稿时间线**：切换状态不再重复追加；时间线每一条都能改日期、状态、备注，也能删除或补记以前的节点；当前状态、投稿日期和决定日期按时间线自动得出。
+- **Google 账号设置说明**：步骤改成 Google Auth Platform 的新界面，重点说明「目标对象 → 测试用户」要把每个登录的账号加进去；出现 access_denied 时有直接打开设置的按钮。
+- **项目会议记录**：笔记本里新增会议页面（📅）——日期时间、类型（组会 / 导师面谈 / 合作讨论，可自定义模板）、参会人、地点或会议链接、议程、决定、待办（负责人、截止日期，一键变成看板卡片）、下次会议；可以从当天的日历日程自动填写，AI 整理纪要。项目新增「会议」标签页，汇总所有未完成的待办。
+- **课程**（侧栏新增）：课程信息和上课时间，自动列出每一讲并各有笔记页；课本、讲义放在课程文件夹里阅读，可高亮、加书签、复制某一页的链接贴进笔记；作业和考试（截止、状态、分数）；一周课表；上课时间一键加到 Google 日历（每周重复）；AI 根据笔记整理复习提纲、出练习题。
+- **地点**（侧栏新增）：OpenStreetMap 地图上记录美食、咖啡、书店、会场……可打标签（emoji 图钉）、标记想去 / 去过、评分、价位、备注和照片；按名称搜索、粘贴 Google Maps 链接或在地图上点选；去过的日子关联当天的日报。
+- **论文图谱**：文献库的图谱只显示论文——引用画成箭头，有共同作者的论文用虚线相连，按收藏夹分区（一篇论文属于多个收藏夹时画成多色并放在它们之间）；可按收藏夹、状态、年份筛选。保留「显示笔记」开关切换到完整的知识图谱。
+- **投稿 → 排行榜**：内嵌 RoboAtlas（T-RO、IJRR、Science Robotics 的机构、国家、作者排名），也可以添加其他排行榜网址。
+- **日报 / 周报导出 PDF**：一天、周报、周报 + 本周日报（附录）、一周或任意日期范围的日报；正式（姓名、单位、页眉、页码）或简洁版式，A4 / Letter，先预览再用系统打印对话框「存储为 PDF」。
+- **编辑器**：表格可以增删行列（工具栏、右键菜单、插入时选行列数）；图片拖动调整大小或选 25% / 50% / 75% / 100%、居中；**LaTeX 公式**：`$…$` 行内、`$$…$$` 独立公式（KaTeX，离线），可在设置里定义宏。
+- **侧栏可拖动、可收起**：各页面的第二栏拖动调宽度、双击恢复、可收起；主导航栏可以收成图标（⌘\ / Ctrl+\）。
+- **한국어**：界面全部文字、日期格式、日报 / 周报 / 会议模板加入韩语，设置 → 语言里可选。
+- **同步更安全**：GitHub 同步只允许私有、且不是代码仓库的仓库，连接时和每次同步前都会检查。
+- 「今天」页显示今天的课、近期作业考试和快到期的会议待办。
+
+**English**
+- **Fixed: submission timeline** — changing the status no longer stacks duplicate entries; every entry's date, status and note can be edited or deleted, past steps can be added, and the status and dates follow the timeline.
+- **Google setup**: steps updated for Google Auth Platform, highlighting Audience → Test users; a button opens it when sign-in fails with access_denied.
+- **Meeting notes in projects**: meeting pages with date, type (with templates), attendees, place or link, agenda, decisions, action items (owner, due date, one click to a board card) and the next meeting; fill from a calendar event; AI minutes. A Meetings tab gathers open action items.
+- **Courses** (new): class times and a notes page per lecture, textbooks and slides with highlights, bookmarks and page links, assignments and exams, a weekly timetable, class times to Google Calendar, AI review outlines and practice questions.
+- **Places** (new): an OpenStreetMap map of restaurants, cafés, bookshops and venues with emoji tags, want / been, rating, price, notes and photos; search, paste a Google Maps link or pick on the map; visits link to the journal.
+- **Paper graph**: Library → Graph shows papers only — citation arrows, dashed links for shared authors, collections as coloured areas (papers in several collections sit between them); "Show notes" switches to the full knowledge graph.
+- **Submissions → Rankings**: RoboAtlas inside Kero, plus any ranking sites you add.
+- **PDF export** of a day, the weekly report (optionally with the week's journal as an appendix) or a date range; formal or simple layout, A4 / Letter, preview, saved through the system print dialog.
+- **Editor**: add / remove table rows and columns, resize images by dragging or by percentage, LaTeX math with `$…$` and `$$…$$` (KaTeX, offline) and your own macros.
+- **Resizable, collapsible side panels**; the main sidebar can shrink to icons (⌘\ / Ctrl+\).
+- **Korean** interface, date formats and templates.
+- **Safer sync**: GitHub sync refuses public repositories and code repositories.
+- Today shows today's classes, coursework due soon and meeting action items.
+
+**日本語**：投稿タイムラインの修正（重複しない・日付の編集・削除・追加）、Google 設定手順の更新（対象 → テストユーザー）、プロジェクトの議事録（ToDo をボードのカードに、カレンダーから入力、AI で整理）、授業（毎回のノート・教科書・課題と試験・時間割）、スポット（OpenStreetMap の地図、タグ・評価・訪問日）、論文グラフ（引用・共著・コレクション）、投稿のランキング（RoboAtlas）、日報・週報の PDF 出力、表の行列編集・画像サイズ変更・LaTeX 数式、サイドバーの幅変更と折りたたみ、韓国語、非公開リポジトリだけに同期する安全対策を追加しました。
+
+**한국어**: 투고 타임라인 수정(중복 없음, 날짜 편집·삭제·추가), Google 설정 안내 업데이트(대상 → 테스트 사용자), 프로젝트 회의록(할 일을 보드 카드로, 캘린더에서 입력, AI 정리), 수업(회차별 노트, 교재, 과제·시험, 시간표), 장소(OpenStreetMap 지도, 태그·평점·방문일), 논문 그래프(인용·공동 저자·컬렉션), 투고 랭킹(RoboAtlas), 일지·주간 보고 PDF 내보내기, 표 행·열 편집, 이미지 크기 조절, LaTeX 수식, 사이드바 너비 조절·접기, 한국어 지원, 비공개 저장소에만 동기화하는 안전장치를 추가했습니다.
+
 ## Kero 0.11.0 — 报销管理
 
 **中文**
