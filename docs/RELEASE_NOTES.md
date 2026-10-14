@@ -1,3 +1,25 @@
+## Kero 0.13.0 — 专注写作、研究故事线、答辩准备
+
+**中文**
+- **专注写作**：日报、周报、项目笔记、实验、会议和课堂笔记的标题栏有「专注」按钮（或侧栏底部，⌘\ / Ctrl+\），一键隐藏导航栏和所有侧栏，只留正在写的内容；右上角可以切换全屏，Esc 退出。取代了原来的「收起导航栏」。
+- **项目概览更丰富**：新增「实验」卡片（计划中 / 进行中 / 完成 / 失败 的数量和最近的实验）和「会议」卡片（下次会议、未完成的待办、最近的会议），点一下直接打开。
+- **研究故事线（流程图）**：在概览里用方框和箭头讲清楚这项研究——背景 → 空白 → 研究问题 → 假设 → 方法 → 实验 → 结果 → 意义。方框可拖动、连线可加说明（「因此」「验证」），可以关联到笔记本里的页面或实验；可以从模板开始，也可以放大全屏编辑；AI 帮你检查逻辑链哪里薄弱。
+- **研究问题 & 答辩准备**：单独的一栏记录自己、审稿人或答辩委员可能会问的问题和你的回答，标记 待回答 / 草稿 / 已准备，拖动排序、按状态筛选，看准备进度；AI 扮演答辩委员出题（一键全部加入），也可以点评你的回答或帮你起草。
+- **笔记本分区**：页面、实验、会议分成三个分区，各自可以新建、折叠；条目在分区内拖动排序或嵌套，分区本身也能拖动调整上下顺序。新会议排在最上面。
+- **去掉了「地点」地图功能**（不再访问 OpenStreetMap）。
+
+**English**
+- **Focus mode** for writing: a button on the journal, weekly report, notebook pages, experiments, meetings and lecture notes (and at the bottom of the sidebar, ⌘\ / Ctrl+\) hides the sidebar and every side panel; go full screen from the corner, Esc to leave. Replaces "collapse sidebar".
+- **Richer project overview**: an Experiments card (planned / running / done / failed and the latest runs) and a Meetings card (next meeting, open action items, recent meetings).
+- **Research story flowchart**: tell the story of the work with boxes and arrows — background → gap → question → hypothesis → method → experiment → result → impact. Drag boxes, label links, link boxes to notebook pages or experiments, start from a template, edit full size, and let AI check the logic for weak links.
+- **Questions & defense prep**: the questions you, a reviewer or the committee might ask, with your answers, marked open / draft / ready, drag to reorder, filter, track progress; AI plays the committee and asks questions, reviews your answers or drafts one.
+- **Notebook sections**: pages, experiments and meetings each get a section; drag items within a section to reorder or nest them, and drag the sections themselves to reorder. New meetings go on top.
+- **Places (maps) removed** — Kero no longer contacts OpenStreetMap.
+
+**日本語**：集中モード（サイドバーをすべて隠して書くことに集中、全画面にも。⌘\ / Ctrl+\、Esc で終了）、プロジェクト概要に実験・会議のカード、研究ストーリーの流れ図（背景 → 課題 → 問い → 仮説 → 手法 → 実験 → 結果 → 意義、ページへのリンク、テンプレート、AI で論理チェック）、想定問答・審査準備（状態・並べ替え・進捗、AI が審査員として質問・講評・下書き）、ノートのページ／実験／会議のセクション分け（項目もセクションもドラッグで並べ替え）を追加し、スポット（地図）機能を廃止しました。
+
+**한국어**: 집중 모드(사이드바를 모두 숨기고 글쓰기에 집중, 전체 화면 가능, ⌘\ / Ctrl+\, Esc로 종료), 프로젝트 개요의 실험·회의 카드, 연구 스토리 흐름도(배경 → 공백 → 질문 → 가설 → 방법 → 실험 → 결과 → 의의, 페이지 연결, 템플릿, AI 논리 점검), 예상 질문 & 디펜스 준비(상태·순서 변경·진행률, AI가 심사위원으로 질문·검토·초안 작성), 노트의 페이지/실험/회의 섹션 분리(항목과 섹션 모두 드래그로 정렬)를 추가하고 장소(지도) 기능을 없앴습니다.
+
 ## Kero 0.12.0 — 会议、课程、地点、论文图谱、韩语
 
 **中文**

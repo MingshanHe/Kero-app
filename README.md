@@ -3,9 +3,18 @@
 # Kero
 
 个人科研管理桌面应用（macOS / Windows），基于 **Tauri 2 + React + TypeScript**。
-日报 / 周报、文献库、Google 日历与 Gmail、项目看板与会议记录、课程、投稿追踪、报销管理、地点地图、AI 助理，数据文件夹可通过 GitHub 在多台电脑间同步。
+日报 / 周报、文献库、Google 日历与 Gmail、项目看板、研究故事线与答辩准备、会议记录、课程、投稿追踪、报销管理、AI 助理，数据文件夹可通过 GitHub 在多台电脑间同步。
 
 官网：**https://mingshanhe.github.io/Kero-app/** · 完整方案见 [docs/PLAN.md](docs/PLAN.md) · 销售方案见 [docs/SALES.md](docs/SALES.md)。
+
+## v0.13 专注写作、研究故事线、答辩准备
+
+- **专注写作**（`src/components/FocusMode.tsx`）：`body.focus-mode` 隐藏侧栏、各页面的第二栏和标签栏，只留编辑区；Tauri 窗口全屏（`core:window:allow-set-fullscreen`），⌘\ / Ctrl+\ 或 ⌘⇧F 切换，Esc 退出。取代 v0.12 的主导航收起。
+- **项目概览**：实验卡片（按状态计数、最近实验）、会议卡片（下次会议、未完成待办、最近会议）。
+- **研究故事线**（`src/views/projects/StoryBoard.tsx`）：`project.json` 的 `story: { nodes, edges }`，节点类型 背景 / 空白 / 问题 / 假设 / 方法 / 实验 / 结果 / 意义 / 备注，可关联笔记页（`page`），连线可加标签；拖动、平移、缩放（⌘ / Ctrl + 滚轮）、模板、放大编辑，AI 检查逻辑。
+- **答辩准备**（`src/views/projects/DefenseQA.tsx`）：`project.json` 的 `defense: [{ q, a, kind, status }]`，类型 核心 / 审稿人 / 答辩委员 / 自问，状态 待回答 → 草稿 → 已准备；AI 出题（解析以问号结尾的行）、点评、起草，上下文包括研究问题、故事线和实验。
+- **笔记本分区**：页面 / 实验 / 会议各自成树（子页面类型不同时显示在对应分区的顶层），分区顺序存 `project.json` 的 `nbSections`，折叠状态存在本机；条目只能在同一分区内拖动；新会议排在最上面。
+- **移除地点**：删除 `places/` 视图、`kerotile://` 协议和 Nominatim 调用；旧的 `places/` 文件夹留在数据文件夹里不再读取。
 
 ## v0.12 会议、课程、地点、论文图谱、韩语
 
