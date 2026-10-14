@@ -80,13 +80,22 @@ export function BookViewer({
     timer.current = window.setTimeout(() => void flush(), 600);
   };
 
-  // Open where reading stopped (or at a linked page).
+  // Open where reading stopped, or at a linked page (each link once).
+  const appliedNonce = useRef<number | null>(null);
   useEffect(() => {
     if (!data) return;
-    if (initialPage) setTarget({ page: initialPage.page, nonce: initialPage.nonce });
-    else if (!opened.current && book.page > 1) setTarget({ page: book.page, nonce: Date.now() });
-    opened.current = true;
-  }, [data, initialPage, book.page]);
+    if (initialPage && appliedNonce.current !== initialPage.nonce) {
+      appliedNonce.current = initialPage.nonce;
+      opened.current = true;
+      setTarget({ page: initialPage.page, nonce: initialPage.nonce });
+      return;
+    }
+    if (!opened.current) {
+      opened.current = true;
+      if (book.page > 1) setTarget({ page: book.page, nonce: Date.now() });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, initialPage?.nonce]);
 
   const onInfo = useCallback(
     (i: { page: number; pages: number; scale: number }) => {

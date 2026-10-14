@@ -10416,3 +10416,15 @@ body.pane-dragging * {
   flex-wrap: wrap;
   margin: -4px 0 6px;
 }
+/* Long labels (Japanese / Korean) stay on one line in the sidebar. */
+.sidebar .nav-item {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+/* Korean wraps between words. */
+:root:lang(ko) body {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
