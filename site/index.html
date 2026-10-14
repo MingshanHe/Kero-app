@@ -334,7 +334,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     <a href="#library" data-i18n="idx.library">Papers &amp; reader</a>
     <a href="#calendar" data-i18n="idx.calendar">Calendar</a>
     <a href="#mail" data-i18n="idx.mail">Mail</a>
-    <a href="#projects" data-i18n="idx.projects">Project boards</a>
+    <a href="#projects" data-i18n="idx.projects">Projects</a>
     <a href="#courses" data-i18n="idx.courses">Courses</a>
     <a href="#submissions" data-i18n="idx.submissions">Submissions</a>
     <a href="#expenses" data-i18n="idx.expenses">Reimbursements</a>
@@ -374,6 +374,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
         <li data-i18n="journal.l3">The weekly view shows the week's seven entries; the AI can draft the summary</li>
         <li data-i18n-html="journal.l4">Full-text search across everything with <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd></li>
         <li data-i18n="journal.l5">Export a day, a week or a date range as a formatted PDF</li>
+        <li data-i18n-html="journal.l6">Focus mode hides everything but the page — full screen with <kbd>⌘\</kbd> / <kbd>Ctrl \</kbd></li>
       </ul>
     </div>
     <div class="window"><div class="bar"><i></i><i></i><i></i><code>journal/2026/10/2026-10-11.md</code></div><img data-shot="journal" src="shots/en/journal.jpg" alt="" width="1440" height="880" loading="lazy"></div>
@@ -435,17 +436,17 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <section class="feature flip" id="projects">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>06</b><span data-i18n="idx.projects">Project boards</span></div>
-      <h2 data-i18n="projects.h">Boards for projects and experiments</h2>
-      <p data-i18n="projects.p">Each project gets a kanban board with your own columns. Cards carry due dates, labels, linked papers and Markdown notes — and each card is a file in your folder.</p>
+      <div class="tag"><b>06</b><span data-i18n="idx.projects">Projects</span></div>
+      <h2 data-i18n="projects.h">The story of your research, and everything behind it</h2>
+      <p data-i18n="projects.p">Every project opens on an overview: the research question, a flowchart that tells why the work matters — from background and gap to method, results and impact — and cards for experiments, meetings, papers and deadlines. Then prepare the questions your committee will ask.</p>
       <ul>
-        <li data-i18n="projects.l1">Drag cards between columns</li>
-        <li data-i18n="projects.l2">Add a due date to Google Calendar</li>
-        <li data-i18n="projects.l3">Link the papers a task depends on</li>
-        <li data-i18n="projects.l4">Experiment notebook and meeting notes — action items become cards</li>
+        <li data-i18n="projects.l1">Research story as a flowchart, linked to notebook pages and experiments</li>
+        <li data-i18n="projects.l2">Questions &amp; defense prep — your answers, how ready they are, and an AI committee</li>
+        <li data-i18n="projects.l3">Kanban board with due dates in Google Calendar and linked papers</li>
+        <li data-i18n="projects.l4">Notebook with sections for pages, experiments and meetings — drag to reorder</li>
       </ul>
     </div>
-    <div class="window"><div class="bar"><i></i><i></i><i></i><code>projects/pr-grasp/cards/</code></div><img data-shot="projects" src="shots/en/projects.jpg" alt="" width="1440" height="880" loading="lazy"></div>
+    <div class="window"><div class="bar"><i></i><i></i><i></i><code>projects/pr-grasp/project.json</code></div><img data-shot="projects" src="shots/en/projects.jpg" alt="" width="1440" height="880" loading="lazy"></div>
   </div>
 </section>
 
@@ -713,7 +714,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "idx.library": "文献与阅读器",
   "idx.calendar": "日历",
   "idx.mail": "邮件",
-  "idx.projects": "项目看板",
+  "idx.projects": "项目",
   "idx.submissions": "投稿追踪",
   "idx.assistant": "AI 助理",
   "idx.overview": "桌面总览",
@@ -749,11 +750,11 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "mail.l3": "从长邮件串里提取所有待办事项",
   "mail.l4": "学术、通知、推广等分组，可折叠或隐藏",
   "mail.l5": "新邮件桌面通知，打开收件箱不用等",
-  "projects.h": "项目与实验看板",
-  "projects.p": "每个项目一块看板，列可以自定义。卡片带截止日期、标签、关联文献和 Markdown 笔记——每张卡片都是你文件夹里的一个文件。",
-  "projects.l1": "在列之间拖动卡片",
-  "projects.l2": "截止日期一键加到 Google 日历",
-  "projects.l3": "关联任务所需要的论文",
+  "projects.h": "讲清楚你的研究故事，以及背后的一切",
+  "projects.p": "每个项目先看到概览：研究问题、一张讲清楚意义的流程图——从背景、空白到方法、结果和意义——还有实验、会议、文献和截止日期的卡片。再把答辩委员会问的问题提前准备好。",
+  "projects.l1": "用流程图讲研究故事，节点可关联笔记页和实验",
+  "projects.l2": "研究问题与答辩准备——你的回答、准备进度，AI 扮演答辩委员",
+  "projects.l3": "看板：截止日期进 Google 日历，关联所需文献",
   "submissions.h": "每一次投稿，跟踪到最终结果",
   "submissions.p": "写作中、已投稿、审稿中、大修小修、接收：时间线记录每一步。逐条记录审稿意见和你的回复，保存每一版稿件，截止日期倒计时一目了然。",
   "submissions.l1": "每条审稿意见的回复进度",
@@ -873,8 +874,9 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "courses.l2": "作业和考试：截止日期、状态和分数",
   "courses.l3": "上课时间一键加到 Google 日历，根据笔记生成复习提纲和练习题",
   "journal.l5": "把一天、一周或任意日期范围按格式导出为 PDF",
+  "journal.l6": "专注写作：只留正在写的页面，可全屏（<kbd>⌘\\</kbd> / <kbd>Ctrl \\</kbd>）",
   "library.l5": "论文图谱：谁引用了谁、共同作者、按收藏夹分区",
-  "projects.l4": "实验记录和会议记录——会议待办一键变成看板卡片",
+  "projects.l4": "笔记本按页面、实验、会议分区，拖动调整顺序",
   "submissions.l4": "领域排行榜（RoboAtlas）就在旁边的标签页"
  },
  "ja": {
@@ -894,7 +896,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "idx.library": "文献とリーダー",
   "idx.calendar": "カレンダー",
   "idx.mail": "メール",
-  "idx.projects": "プロジェクトボード",
+  "idx.projects": "プロジェクト",
   "idx.submissions": "論文投稿",
   "idx.assistant": "AI アシスタント",
   "idx.overview": "デスクトップ概要",
@@ -930,11 +932,11 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "mail.l3": "長いスレッドから対応事項をすべて抽出",
   "mail.l4": "学術・通知・プロモーションなどのグループを折りたたみ・非表示に",
   "mail.l5": "新着メールのデスクトップ通知と、すぐ開く受信トレイ",
-  "projects.h": "プロジェクトと実験のボード",
-  "projects.p": "プロジェクトごとに列を自由に決められるカンバンボード。カードには期限、ラベル、関連論文、Markdown のノートを付けられ、1 枚 1 枚がフォルダ内のファイルです。",
-  "projects.l1": "カードを列の間でドラッグ",
-  "projects.l2": "期限を Google カレンダーに追加",
-  "projects.l3": "タスクに必要な論文をリンク",
+  "projects.h": "研究のストーリーと、その裏側のすべて",
+  "projects.p": "プロジェクトを開くとまず概要：研究課題、なぜ重要かを語る流れ図（背景・課題から手法・結果・意義まで）、そして実験・会議・論文・締め切りのカード。審査で聞かれる質問への準備もここで。",
+  "projects.l1": "研究ストーリーを流れ図に。ノートのページや実験にリンク",
+  "projects.l2": "想定問答・審査準備：自分の答え、準備の進み具合、AI の審査員",
+  "projects.l3": "期限を Google カレンダーに入れ、論文をリンクできるカンバンボード",
   "submissions.h": "投稿を判定まで追いかける",
   "submissions.p": "執筆中、投稿済み、査読中、大修正・小修正、採録まで、タイムラインが各段階を記録します。査読コメントと回答を記録し、原稿の各版を保存し、締切までのカウントダウンを確認できます。",
   "submissions.l1": "査読コメントごとの回答の進み具合",
@@ -1054,8 +1056,9 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "courses.l2": "課題と試験：締切・状態・点数",
   "courses.l3": "授業時間を Google カレンダーへ。ノートから復習の要点や練習問題を作成",
   "journal.l5": "1 日・1 週間・任意の期間を体裁を整えて PDF に書き出し",
+  "journal.l6": "集中モードで書いているページ以外を隠す。全画面も（<kbd>⌘\\</kbd> / <kbd>Ctrl \\</kbd>）",
   "library.l5": "論文グラフ：引用関係・共著者・コレクションごとのまとまり",
-  "projects.l4": "実験ノートと議事録。ToDo はそのままボードのカードに",
+  "projects.l4": "ノートはページ・実験・会議のセクションに分かれ、ドラッグで並べ替え",
   "submissions.l4": "分野のランキング（RoboAtlas）もタブ一つで"
  },
  "en": {
@@ -1153,7 +1156,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "idx.local": "로컬 우선",
   "idx.mail": "메일",
   "idx.overview": "데스크톱 개요",
-  "idx.projects": "프로젝트 보드",
+  "idx.projects": "프로젝트",
   "idx.submissions": "투고",
   "idx.sync": "GitHub 동기화",
   "idx.today": "오늘",
@@ -1186,6 +1189,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "journal.l3": "주간 보기에서 그 주의 일지 7개를 한눈에, 요약 초안은 AI가 작성",
   "journal.l4": "<kbd>⌘K</kbd> / <kbd>Ctrl K</kbd>로 모든 내용 전문 검색",
   "journal.l5": "하루, 한 주 또는 원하는 기간을 서식이 적용된 PDF로 내보내기",
+  "journal.l6": "집중 모드로 작성 중인 페이지만 남기기, 전체 화면 가능 (<kbd>⌘\\</kbd> / <kbd>Ctrl \\</kbd>)",
   "journal.p": "제목, 체크리스트, 표, 코드를 지원하는 OneNote 스타일 편집기에서 작성하세요. 모든 기록은 날짜별 Markdown 파일로 저장되므로, 앞으로도 언제든 어떤 편집기에서나 열 수 있습니다.",
   "library.h": "리더를 품은 논문 라이브러리",
   "library.l1": "컬렉션, 태그, 읽기 상태, 즐겨찾기 — 여러 논문을 선택해 컬렉션으로 끌어다 놓기",
@@ -1218,12 +1222,12 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "overview.l3": "불투명도를 조절할 수 있는 반투명 유리 배경",
   "overview.l4": "메뉴 막대나 트레이에서 계속 실행",
   "overview.p": "데스크톱 개요를 켜면 모든 창 아래, 바탕 화면 위에 반투명 보드가 자리 잡습니다. 카운트다운이 붙은 오늘의 일정, 체크할 수 있는 작업, 마감일, 오늘 일지에 바로 더해지는 빠른 메모 상자, 읽지 않은 메일, 읽고 있는 논문을 보여 줍니다.",
-  "projects.h": "프로젝트와 실험을 위한 보드",
-  "projects.l1": "열 사이로 카드 끌어다 놓기",
-  "projects.l2": "마감일을 Google 캘린더에 추가",
-  "projects.l3": "작업에 필요한 논문 연결",
-  "projects.l4": "실험 노트와 회의록 — 할 일은 카드로 전환",
-  "projects.p": "프로젝트마다 열을 자유롭게 구성하는 칸반 보드가 주어집니다. 카드에는 마감일, 라벨, 연결된 논문, Markdown 노트가 담기며, 카드 하나하나가 폴더 속 파일입니다.",
+  "projects.h": "연구의 스토리, 그리고 그 뒤의 모든 것",
+  "projects.l1": "연구 스토리를 흐름도로, 노트 페이지와 실험에 연결",
+  "projects.l2": "예상 질문 & 디펜스 준비 — 나의 답, 준비 정도, AI 심사위원",
+  "projects.l3": "마감일을 Google 캘린더에 넣고 논문을 연결하는 칸반 보드",
+  "projects.l4": "페이지·실험·회의 섹션으로 나뉜 노트, 드래그로 정렬",
+  "projects.p": "프로젝트를 열면 먼저 개요가 보입니다. 연구 질문, 왜 중요한지 보여 주는 흐름도(배경과 공백에서 방법, 결과, 의의까지), 그리고 실험·회의·논문·마감일 카드. 심사위원이 물어볼 질문도 여기서 미리 준비하세요.",
   "submissions.h": "모든 투고를 최종 결정까지 추적",
   "submissions.l1": "심사 의견별 답변 진행 상황",
   "submissions.l2": "원고 번호, 공저자, 연결된 논문과 프로젝트",

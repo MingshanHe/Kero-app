@@ -9,7 +9,7 @@
 - **去掉了「地点」地图功能**（不再访问 OpenStreetMap）。
 
 **English**
-- **Focus mode** for writing: a button on the journal, weekly report, notebook pages, experiments, meetings and lecture notes (and at the bottom of the sidebar, ⌘\ / Ctrl+\) hides the sidebar and every side panel; go full screen from the corner, Esc to leave. Replaces "collapse sidebar".
+- **Focus mode** for writing: a button on the journal, weekly report, notebook pages, experiments, meetings and lecture notes (and "Distraction-free" at the bottom of the sidebar, ⌘\ / Ctrl+\) hides the sidebar and every side panel; go full screen from the corner, Esc to leave. Replaces "collapse sidebar".
 - **Richer project overview**: an Experiments card (planned / running / done / failed and the latest runs) and a Meetings card (next meeting, open action items, recent meetings).
 - **Research story flowchart**: tell the story of the work with boxes and arrows — background → gap → question → hypothesis → method → experiment → result → impact. Drag boxes, label links, link boxes to notebook pages or experiments, start from a template, edit full size, and let AI check the logic for weak links.
 - **Questions & defense prep**: the questions you, a reviewer or the committee might ask, with your answers, marked open / draft / ready, drag to reorder, filter, track progress; AI plays the committee and asks questions, reviews your answers or drafts one.
