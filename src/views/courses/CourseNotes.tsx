@@ -9,6 +9,7 @@ import { fromYmd } from "../../lib/dates";
 import { useI18n } from "../../i18n";
 import { MarkdownEditor } from "../../components/MarkdownEditor";
 import { PaneResizer } from "../../components/PaneResizer";
+import { FocusButton } from "../../components/FocusMode";
 import type { Editor } from "@tiptap/react";
 
 export function CourseNotes({
@@ -167,6 +168,7 @@ export function CourseNotes({
                   )}
                 </div>
               )}
+              <FocusButton />
               <button className="icon-btn" title={t("common.delete")} onClick={() => void remove(page)}>
                 <Trash2 size={15} />
               </button>

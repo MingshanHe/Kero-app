@@ -14,8 +14,6 @@ export interface UiPrefs {
   startView: ViewId;
   /** KaTeX macros, one "\\R = \\mathbb{R}" per line. */
   mathMacros: string;
-  /** Main navigation shown as icons only. */
-  navCollapsed: boolean;
   /** Name / affiliation printed on exported reports. */
   reportName: string;
   reportAffiliation: string;
@@ -51,7 +49,6 @@ export function readPrefs(info: AppInfo | null): UiPrefs {
     editorFontSize: FONT_SIZES.includes(Number(u.editorFontSize)) ? Number(u.editorFontSize) : 15,
     startView: (["today", "journal", "calendar", "library", "mail"] as ViewId[]).includes(u.startView as ViewId) ? (u.startView as ViewId) : "today",
     mathMacros: typeof u.mathMacros === "string" ? u.mathMacros : "",
-    navCollapsed: u.navCollapsed === true,
     reportName: typeof u.reportName === "string" ? u.reportName : "",
     reportAffiliation: typeof u.reportAffiliation === "string" ? u.reportAffiliation : "",
   };

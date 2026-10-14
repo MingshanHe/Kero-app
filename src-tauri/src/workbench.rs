@@ -29,7 +29,6 @@ pub(crate) fn asset_dir(root: &Path, dir: &str) -> Result<PathBuf> {
         ["library", id, "assets"] if crate::vault::is_paper_id(id) => Ok(root.join("library").join(id).join("assets")),
         ["ideas", "assets"] => Ok(root.join("ideas").join("assets")),
         ["reviews", "assets"] => Ok(root.join("reviews").join("assets")),
-        ["places", "assets"] => Ok(root.join("places").join("assets")),
         // Next to the Markdown file: journal/2026/10/2026-10-13.md → journal/2026/10/assets/
         ["journal", y, m, "assets"] if digits(y, 4) && digits(m, 2) => Ok(root.join("journal").join(y).join(m).join("assets")),
         ["weekly", y, "assets"] if digits(y, 4) => Ok(root.join("weekly").join(y).join("assets")),

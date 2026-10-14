@@ -293,10 +293,10 @@ export interface DayDoc {
   content: string;
 }
 
-export type ViewId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "courses" | "submissions" | "ideas" | "expenses" | "places" | "settings";
+export type ViewId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "courses" | "submissions" | "ideas" | "expenses" | "settings";
 
 export interface JumpTarget {
-  kind: "journal" | "weekly" | "paper" | "project" | "card" | "submission" | "page" | "idea" | "review" | "feeds" | "graph" | "expense" | "course" | "place";
+  kind: "journal" | "weekly" | "paper" | "project" | "card" | "submission" | "page" | "idea" | "review" | "feeds" | "graph" | "expense" | "course";
   key: string;
   nonce: number;
 }
@@ -604,6 +604,50 @@ export interface Project {
   papers?: string[];
   /** GitHub repository with the project's code ("owner/name"). */
   repo?: string;
+  /** Order of the notebook sections. */
+  nbSections?: NbSection[];
+  /** The research story as a flowchart. */
+  story?: StoryGraph;
+  /** Questions about the research, answered for yourself / a defense. */
+  defense?: DefenseItem[];
+}
+
+export type NbSection = "pages" | "experiments" | "meetings";
+
+export type StoryKind = "background" | "gap" | "question" | "hypothesis" | "method" | "experiment" | "result" | "impact" | "note";
+
+export interface StoryNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: StoryKind;
+  text: string;
+  /** A notebook page this step points to. */
+  page?: string;
+}
+
+export interface StoryEdge {
+  id: string;
+  from: string;
+  to: string;
+  label?: string;
+}
+
+export interface StoryGraph {
+  nodes: StoryNode[];
+  edges: StoryEdge[];
+}
+
+export type DefenseKind = "core" | "reviewer" | "committee" | "self";
+export type DefenseStatus = "open" | "draft" | "ready";
+
+export interface DefenseItem {
+  id: string;
+  q: string;
+  a: string;
+  kind: DefenseKind;
+  status: DefenseStatus;
+  updatedAt: string;
 }
 
 export interface CardSource {
@@ -725,14 +769,4 @@ export interface BriefData {
   reading: PaperMeta[];
   yesterdayPlan: string;
   journalToday: boolean;
-}
-
-// ---------------------------------------------------------------- v0.12 places
-
-export interface GeoHit {
-  name: string;
-  address: string;
-  lat: number;
-  lng: number;
-  kind: string;
 }

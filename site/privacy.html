@@ -140,9 +140,6 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   <h3>Beta licenses</h3>
   <p>Beta builds check their beta license with Kero's beta license server (hosted on Cloudflare Workers) when you activate it, at start-up and every six hours. The request contains the license key, an anonymous computer ID (a one-way hash of your computer's hardware ID), your computer's name, the operating system and the Kero version. The server keeps the license's name and email as entered by the developer, the computer it is tied to, when it was last used and how often the installer was downloaded, so the developer can manage the beta. Cloudflare processes IP addresses to deliver the service. Beta records are deleted when the beta ends or on request.</p>
 
-  <h3>Maps (Places)</h3>
-  <p>The Places map shows OpenStreetMap tiles. Kero downloads them from tile.openstreetmap.org for the area you are looking at and keeps them in a cache on your computer. When you search for a place or pick a point on the map, the search text or the coordinates are sent to OpenStreetMap's Nominatim service (nominatim.openstreetmap.org) to find names and addresses. When you paste a Google Maps share link, Kero opens that link once to read the coordinates. No account or personal information is sent; as with any web request, these services can see your IP address. Your places are saved in your data folder (places/).</p>
-
   <h3>Rankings</h3>
   <p>The Rankings tab in Submissions shows the RoboAtlas website (researchastro.github.io), or other ranking sites you add, inside Kero — the same as opening them in a browser.</p>
 
@@ -231,9 +228,6 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 
   <h3>内测许可证</h3>
   <p>内测版会在激活时、每次启动时以及之后每 6 小时，向 Kero 的内测许可证服务器（托管在 Cloudflare Workers 上）验证许可证。请求内容包括：许可证、匿名的电脑标识（电脑硬件 ID 的单向哈希）、电脑名称、操作系统和 Kero 版本。服务器会保存开发者录入的姓名和邮箱、许可证绑定的电脑、最近使用时间和安装包下载次数，用于管理内测。Cloudflare 为提供服务会处理 IP 地址。内测结束或应你的要求时，这些记录会被删除。</p>
-
-  <h3>地图（地点）</h3>
-  <p>「地点」的地图使用 OpenStreetMap 的地图图块：Kero 从 tile.openstreetmap.org 下载你正在看的区域，并缓存在你的电脑上。搜索地点或在地图上选点时，搜索的文字或坐标会发送给 OpenStreetMap 的 Nominatim 服务（nominatim.openstreetmap.org）来查询名称和地址。粘贴 Google Maps 分享链接时，Kero 会打开一次该链接来读取坐标。不会发送账号或个人信息；和所有网络请求一样，这些服务能看到你的 IP 地址。你的地点保存在数据文件夹（places/）中。</p>
 
   <h3>排行榜</h3>
   <p>投稿页的「排行榜」会在 Kero 里显示 RoboAtlas 网站（researchastro.github.io）或你添加的其他排行榜网站，和在浏览器中打开一样。</p>
@@ -324,9 +318,6 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   <h3>ベータライセンス</h3>
   <p>ベータ版は、有効化時、起動時、その後 6 時間ごとに、Kero のベータライセンスサーバー（Cloudflare Workers 上）でライセンスを確認します。送信される内容は、ライセンスキー、匿名のコンピューター ID（ハードウェア ID の一方向ハッシュ）、コンピューター名、OS、Kero のバージョンです。サーバーには、開発者が入力した氏名とメールアドレス、紐付けられたコンピューター、最終利用日時、インストーラーのダウンロード回数が保存され、ベータの管理に使われます。Cloudflare はサービス提供のために IP アドレスを処理します。これらの記録はベータ終了時またはご依頼に応じて削除します。</p>
 
-  <h3>地図（スポット）</h3>
-  <p>「スポット」の地図には OpenStreetMap の地図タイルを使います。Kero は表示している範囲のタイルを tile.openstreetmap.org からダウンロードし、お使いのコンピューターにキャッシュします。スポットを検索したり地図上で地点を選んだりすると、検索語や座標が OpenStreetMap の Nominatim サービス（nominatim.openstreetmap.org）に送られ、名前や住所を調べます。Google マップの共有リンクを貼り付けた場合は、座標を読み取るためにそのリンクを一度開きます。アカウントや個人情報は送信されませんが、通常のウェブリクエストと同様に、これらのサービスには IP アドレスが見えます。スポットはデータフォルダー（places/）に保存されます。</p>
-
   <h3>ランキング</h3>
   <p>投稿の「ランキング」タブでは、RoboAtlas のウェブサイト（researchastro.github.io）や追加した他のランキングサイトを Kero の中で表示します。ブラウザーで開くのと同じです。</p>
 
@@ -415,9 +406,6 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 
   <h3>베타 라이선스</h3>
   <p>베타 빌드는 라이선스를 활성화할 때, 앱을 시작할 때, 그리고 6시간마다 Kero의 베타 라이선스 서버(Cloudflare Workers에서 호스팅)를 통해 베타 라이선스를 확인합니다. 이 요청에는 라이선스 키, 익명 컴퓨터 ID(컴퓨터 하드웨어 ID의 단방향 해시), 컴퓨터 이름, 운영 체제, Kero 버전이 포함됩니다. 서버에는 개발자가 베타를 관리할 수 있도록 개발자가 입력한 라이선스의 이름과 이메일, 라이선스가 연결된 컴퓨터, 마지막 사용 시각, 설치 프로그램 다운로드 횟수가 보관됩니다. Cloudflare는 서비스 제공을 위해 IP 주소를 처리합니다. 베타 기록은 베타가 종료되거나 이용자가 요청하면 삭제됩니다.</p>
-
-  <h3>지도(장소)</h3>
-  <p>장소 지도에는 OpenStreetMap 타일이 표시됩니다. Kero는 이용자가 보고 있는 지역의 타일을 tile.openstreetmap.org에서 내려받아 이용자 컴퓨터의 캐시에 보관합니다. 이용자가 장소를 검색하거나 지도에서 지점을 선택하면, 이름과 주소를 찾기 위해 검색어 또는 좌표가 OpenStreetMap의 Nominatim 서비스(nominatim.openstreetmap.org)로 전송됩니다. Google 지도 공유 링크를 붙여 넣으면 Kero는 좌표를 읽기 위해 해당 링크를 한 번 엽니다. 계정 정보나 개인정보는 전송되지 않으나, 일반적인 웹 요청과 마찬가지로 이들 서비스는 이용자의 IP 주소를 확인할 수 있습니다. 이용자의 장소 정보는 데이터 폴더(places/)에 저장됩니다.</p>
 
   <h3>순위</h3>
   <p>투고의 순위 탭은 RoboAtlas 웹사이트(researchastro.github.io) 또는 이용자가 추가한 다른 순위 사이트를 Kero 안에서 표시합니다. 이는 브라우저에서 해당 사이트를 여는 것과 같습니다.</p>

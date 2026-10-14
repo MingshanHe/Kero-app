@@ -146,12 +146,20 @@ export function ProjectsView({
   }, [projectId, loadProjects, loadCards, loadPapers]);
 
   const saveProject = async (p: Project) => {
+    projectsRef.current = projectsRef.current.map((x) => (x.id === p.id ? p : x));
     setProjects((ps) => ps.map((x) => (x.id === p.id ? p : x)));
     try {
       await api.projectSave(p);
     } catch (e) {
       setError(errorText(e));
     }
+  };
+  const projectsRef = useRef(projects);
+  projectsRef.current = projects;
+  /** Merge a change into the latest version of a project (quick successive edits don't overwrite each other). */
+  const patchProject = (id: string, patch: Partial<Project>) => {
+    const cur = projectsRef.current.find((x) => x.id === id);
+    if (cur) void saveProject({ ...cur, ...patch });
   };
 
   const createProject = async (name: string) => {
@@ -492,7 +500,9 @@ export function ProjectsView({
                 cards={cards}
                 papers={papers}
                 pages={nb.pages}
+                aiReady={info.ai.hasKey}
                 onSave={saveProject}
+                onPatch={(patch) => patchProject(project.id, patch)}
                 onOpenHit={onOpenHit}
                 onTab={setTab}
                 onOpenPage={openPage}
@@ -510,6 +520,7 @@ export function ProjectsView({
                 onSelect={setPageId}
                 onOpenLink={onOpenLink}
                 onOpenSettings={onOpenSettings}
+                onPatchProject={(patch) => patchProject(project.id, patch)}
               />
             )}
             {tab === "experiments" && (

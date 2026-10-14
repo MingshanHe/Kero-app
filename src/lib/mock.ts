@@ -279,12 +279,16 @@ const records = new Map<string, RecordFile[]>([
     page("pg-plan", { title: L("研究计划", "Research plan", "研究計画"), order: 0, status: "active" }, L("## 目标\n\n在 IROS 2027 前完成抓取稳定性实验。\n\n稳定性指标定义为 $s = \\frac{F_n}{\\mu F_t}$。", "## Goal\n\nFinish the grasp-stability experiments before IROS 2027.\n\nThe stability score is $s = \\frac{F_n}{\\mu F_t}$.", "## 目標\n\nIROS 2027 までに把持安定性の実験を終える。\n\n安定性指標は $s = \\frac{F_n}{\\mu F_t}$ とする。")),
     page("ex-3", { title: L("Baseline 第 3 组", "Baseline run #3", "Baseline 第 3 組"), order: 10, type: "experiment", icon: "🧪",
       exp: { status: "done", date: d(3), goal: L("复现 baseline", "Reproduce the baseline", "baseline の再現"), params: { lr: "3e-4", seed: "3" }, data: "~/runs/b3", commit: "", result: "success 71%", conclusion: "" } }),
+    page("ex-4", { title: L("加入稳定性奖励", "With the stability reward", "安定性報酬あり", "안정성 보상 추가"), order: 20, type: "experiment", icon: "🧪",
+      exp: { status: "running", date: d(1), goal: L("验证稳定性奖励能否提高新物体成功率", "Does the stability reward help on unseen objects?", "安定性報酬で未知物体の成功率が上がるか", "안정성 보상이 새 물체 성공률을 높이는지"), params: { lr: "3e-4", w_s: "0.5" }, data: "~/runs/s1", commit: "", result: L("初步：84%", "Preliminary: 84%", "暫定：84%", "잠정: 84%"), conclusion: "" } }),
+    page("ex-5", { title: L("摩擦系数消融", "Friction ablation", "摩擦係数のアブレーション", "마찰 계수 어블레이션"), order: 30, type: "experiment", icon: "🧪",
+      exp: { status: "planned", date: d(-3), goal: L("μ 估计误差 ±30% 时的鲁棒性", "Robustness when μ is off by ±30%", "μ の推定誤差 ±30% での頑健性", "μ 추정 오차 ±30%에서의 견고성"), params: {}, data: "", commit: "", result: "", conclusion: "" } }),
     page("mt-1", { title: L("组会：baseline 汇报", "Lab meeting: baseline results", "ゼミ：baseline の報告"), order: 20, type: "meeting", icon: "📅",
       meet: { date: d(7), start: "10:00", end: "11:30", kind: "group", attendees: [L("田中 先生", "Prof. Tanaka", "田中 先生"), "Mingshan He", L("佐藤", "Sato", "佐藤")], place: "S2-301",
         agenda: L("baseline 结果\n下一步实验", "Baseline results\nNext experiments", "baseline の結果\n次の実験"), decisions: L("先固定归一化方式，再做消融。", "Fix the normalization first, then run the ablations.", "正規化を先に固定し、その後アブレーションを行う。"),
         actions: [act("a1", L("整理第 3 组数据", "Clean up run #3 data", "第 3 組のデータ整理"), "Mingshan He", d(4), true, "c-1"), act("a2", L("调研最新的触觉方法", "Survey recent tactile methods", "最新の触覚手法を調査"), L("佐藤", "Sato", "佐藤"), d(1))], next: d(0), event: "" } },
       L("## 上周进展\n\n- 完成 3 组 baseline\n\n## 问题与讨论\n\n- reward 曲线震荡\n", "## Progress since last week\n\n- Finished 3 baseline runs\n\n## Questions and discussion\n\n- The reward curve oscillates\n", "## 先週の進捗\n\n- baseline を 3 組完了\n\n## 課題・議論\n\n- 報酬曲線が振動する\n")),
-    page("mt-2", { title: L("导师面谈：实验设计", "Advisor: experiment design", "面談：実験設計"), order: 30, type: "meeting", icon: "📅",
+    page("mt-2", { title: L("导师面谈：实验设计", "Advisor: experiment design", "面談：実験設計"), order: 10, type: "meeting", icon: "📅",
       meet: { date: d(2), start: "14:00", end: "14:45", kind: "advisor", attendees: [L("田中 先生", "Prof. Tanaka", "田中 先生")], place: "https://meet.google.com/abc-defg-hij",
         agenda: "", decisions: L("消融实验加入摩擦系数。", "Add the friction coefficient to the ablations.", "アブレーションに摩擦係数を加える。"),
         actions: [act("a3", L("写 Related Work 初稿", "Draft Related Work", "Related Work の初稿"), "Mingshan He", d(-4)), act("a4", L("准备下次组会的幻灯片", "Slides for the next lab meeting", "次回ゼミのスライド"), "Mingshan He", d(-1))], next: "", event: "" } }, ""),
@@ -320,19 +324,6 @@ const records = new Map<string, RecordFile[]>([
   ]);
 }
 
-// Places: a few spots around the campus.
-{
-  const d = (days: number) => new Date(now - days * 86400e3).toISOString().slice(0, 10);
-  const ts = new Date(now).toISOString();
-  const pl = (id: string, meta: Record<string, unknown>, body = ""): RecordFile => ({ id, body, meta: { address: "", tags: [], status: "want", rating: 0, price: "", visits: [], url: "", createdAt: ts, updatedAt: ts, ...meta } });
-  records.set("places", [
-    pl("pl-ramen", { name: L("拉面 太郎", "Ramen Taro", "ラーメン太郎"), address: "Ookayama 2-chome, Meguro, Tokyo", lat: 35.6071, lng: 139.6858, tags: [L("🍜 美食", "🍜 Food", "🍜 グルメ"), L("拉面", "ramen", "ラーメン")], status: "been", rating: 4, price: "¥", visits: [d(9), d(0)] }, L("豚骨很浓，下次试试味噌。", "Rich tonkotsu; try the miso next time.", "豚骨が濃厚。次は味噌を試す。")),
-    pl("pl-cafe", { name: "Onibus Coffee", address: "Nakameguro, Meguro, Tokyo", lat: 35.6443, lng: 139.6993, tags: [L("☕ 咖啡", "☕ Coffee", "☕ カフェ")], status: "been", rating: 5, price: "¥¥", visits: [d(3)] }),
-    pl("pl-book", { name: L("茑屋书店 代官山", "Daikanyama T-Site", "代官山 蔦屋書店"), address: "Sarugakucho, Shibuya, Tokyo", lat: 35.6489, lng: 139.6997, tags: [L("📚 书店", "📚 Bookshop", "📚 書店")], status: "want" }),
-    pl("pl-venue", { name: "Tokyo Big Sight", address: "Ariake, Koto, Tokyo", lat: 35.6298, lng: 139.7941, tags: [L("🎓 会场", "🎓 Venue", "🎓 会場")], status: "want", url: "https://www.bigsight.jp/" }),
-  ]);
-}
-
 // Reimbursements (expenses/): a few purchases in different states.
 {
   const d = (days: number) => new Date(now - days * 86400e3).toISOString().slice(0, 10);
@@ -359,8 +350,43 @@ const records = new Map<string, RecordFile[]>([
 }
 
 let projects: Project[] = [
-  { id: "pr-grasp", name: L("抓取稳定性研究", "Stable grasping", "把持安定性の研究"), color: "#2a9d6a", description: L("IROS 2027 投稿", "IROS 2027 submission", "IROS 2027 投稿"), createdAt: "2026-09-01",
-    columns: [{ id: "todo", name: L("待办", "To do", "未着手") }, { id: "doing", name: L("进行中", "Doing", "進行中") }, { id: "done", name: L("完成", "Done", "完了") }] },
+  { id: "pr-grasp", name: L("抓取稳定性研究", "Stable grasping", "把持安定性の研究", "파지 안정성 연구"), color: "#2a9d6a", description: L("IROS 2027 投稿", "IROS 2027 submission", "IROS 2027 投稿", "IROS 2027 투고"), createdAt: "2026-09-01",
+    columns: [{ id: "todo", name: L("待办", "To do", "未着手", "할 일") }, { id: "doing", name: L("进行中", "Doing", "進行中", "진행 중") }, { id: "done", name: L("完成", "Done", "完了", "완료") }],
+    question: L("接触力的稳定性指标能否指导抓取学习，让机器人稳稳抓住没见过的物体？", "Can a contact-force stability score guide grasp learning, so robots hold objects they have never seen?", "接触力の安定性指標で把持学習を導き、未知の物体をしっかりつかめるか？", "접촉력 안정성 지표로 파지 학습을 이끌어, 처음 보는 물체도 안정적으로 잡을 수 있을까?"),
+    keywords: ["grasping", "reinforcement learning", "contact force"],
+    story: {
+      nodes: [
+        { id: "sn1", kind: "background", x: 0, y: 0, text: L("家用和物流机器人需要稳稳抓住形状各异的日常物品", "Home and logistics robots must hold everyday objects of every shape", "家庭・物流ロボットは形の異なる日用品を確実につかむ必要がある", "가정·물류 로봇은 모양이 제각각인 일상 물건을 안정적으로 잡아야 한다") },
+        { id: "sn2", kind: "gap", x: 250, y: 0, text: L("现有规划只看几何，忽略摩擦与接触力，换个物体就滑落", "Planners look only at geometry and ignore friction and contact force, so grasps slip on new objects", "既存手法は形状だけを見て摩擦や接触力を無視し、物体が変わると滑り落ちる", "기존 방법은 형상만 보고 마찰과 접촉력을 무시해 물체가 바뀌면 미끄러진다") },
+        { id: "sn3", kind: "question", x: 500, y: 0, text: L("接触力稳定性能否指导抓取学习？", "Can contact-force stability guide grasp learning?", "接触力の安定性で把持学習を導けるか？", "접촉력 안정성으로 파지 학습을 이끌 수 있을까?") },
+        { id: "sn4", kind: "hypothesis", x: 750, y: 0, text: L("把 s = Fn/(μFt) 加入奖励，新物体成功率会提高", "Adding s = Fn/(μFt) to the reward raises success on unseen objects", "s = Fn/(μFt) を報酬に加えると未知物体での成功率が上がる", "s = Fn/(μFt)를 보상에 넣으면 새 물체 성공률이 오른다") },
+        { id: "sn5", kind: "method", x: 750, y: 190, text: L("仿真中用稳定性奖励训练 RL 策略，再到真机验证", "Train an RL policy with the stability reward in simulation, then test on the real robot", "シミュレーションで安定性報酬つき RL 方策を学習し、実機で検証", "시뮬레이션에서 안정성 보상으로 RL 정책을 학습하고 실제 로봇으로 검증") },
+        { id: "sn6", kind: "experiment", x: 500, y: 190, page: "ex-4", text: L("Baseline 第 3 组 vs. 加入稳定性奖励", "Baseline run #3 vs. the stability reward", "Baseline 第 3 組 vs. 安定性報酬あり", "Baseline 3차 vs. 안정성 보상 추가") },
+        { id: "sn7", kind: "result", x: 250, y: 190, text: L("新物体成功率 71% → 84%（初步）", "Success on unseen objects 71% → 84% (preliminary)", "未知物体の成功率 71% → 84%（暫定）", "새 물체 성공률 71% → 84% (잠정)") },
+        { id: "sn8", kind: "impact", x: 0, y: 190, text: L("机器人在家庭和仓库里更可靠，掉落和损坏更少", "More reliable robots in homes and warehouses, with fewer drops and breakages", "家庭や倉庫でより信頼でき、落下や破損が減る", "가정과 창고에서 더 믿을 수 있고 떨어뜨림과 파손이 줄어든다") },
+      ],
+      edges: [
+        { id: "se1", from: "sn1", to: "sn2" },
+        { id: "se2", from: "sn2", to: "sn3" },
+        { id: "se3", from: "sn3", to: "sn4" },
+        { id: "se4", from: "sn4", to: "sn5", label: L("验证", "tests", "検証", "검증") },
+        { id: "se5", from: "sn5", to: "sn6" },
+        { id: "se6", from: "sn6", to: "sn7" },
+        { id: "se7", from: "sn7", to: "sn8", label: L("所以", "so", "だから", "그래서") },
+      ],
+    },
+    defense: [
+      { id: "dq1", kind: "core", status: "ready", updatedAt: "2026-10-12T09:00:00Z",
+        q: L("这项研究解决的核心问题是什么？为什么重要？", "What core problem does this work solve, and why does it matter?", "この研究が解く核心的な問題は何か？なぜ重要か？", "이 연구가 해결하는 핵심 문제는 무엇이고 왜 중요한가?"),
+        a: L("机器人抓取没见过的物体时容易滑落。我们把接触力的稳定性指标放进学习目标，让策略学会“抓得稳”，而不只是“抓得到”。初步实验中新物体成功率从 71% 提高到 84%。", "Robots drop objects they have not seen before. We put a contact-force stability score into the learning objective so the policy learns to hold firmly, not just to reach. In early runs, success on unseen objects rose from 71% to 84%.", "ロボットは未知の物体を落としやすい。接触力の安定性指標を学習目標に入れ、「つかめる」だけでなく「しっかり保持できる」方策を学ばせる。初期実験で未知物体の成功率が 71% から 84% に向上した。", "로봇은 처음 보는 물체를 떨어뜨리기 쉽다. 접촉력 안정성 지표를 학습 목표에 넣어 정책이 '잡는 것'뿐 아니라 '안정적으로 쥐는 것'을 배우게 했다. 초기 실험에서 새 물체 성공률이 71%에서 84%로 올랐다.") },
+      { id: "dq2", kind: "reviewer", status: "draft", updatedAt: "2026-10-13T09:00:00Z",
+        q: L("和基于几何的抓取方法相比，你的贡献是什么？", "What is your contribution compared with geometry-based grasp planners?", "形状ベースの把持手法と比べて、あなたの貢献は何か？", "형상 기반 파지 방법과 비교해 당신의 기여는 무엇인가?"),
+        a: L("几何方法给出可行的抓取位姿，但不考虑执行时的力。我们的方法……（待补充对比实验）", "Geometry-based methods give feasible poses but ignore forces during execution. Ours… (comparison still to add)", "形状ベースの手法は実行可能な姿勢を出すが、実行時の力を考慮しない。本手法は……（比較実験を追加予定）", "형상 기반 방법은 가능한 자세를 주지만 실행 중의 힘은 고려하지 않는다. 우리 방법은… (비교 실험 추가 예정)") },
+      { id: "dq3", kind: "committee", status: "open", updatedAt: "2026-10-13T09:00:00Z", a: "",
+        q: L("真机上接触力如何测量？传感器误差会不会影响结论？", "How do you measure contact force on the real robot, and could sensor error change the conclusion?", "実機で接触力をどう測るのか？センサ誤差は結論に影響しないか？", "실제 로봇에서 접촉력을 어떻게 측정하나? 센서 오차가 결론에 영향을 주지 않나?") },
+      { id: "dq4", kind: "self", status: "open", updatedAt: "2026-10-13T09:00:00Z", a: "",
+        q: L("如果摩擦系数估计不准，方法还成立吗？", "Does the method still hold if the friction coefficient is misestimated?", "摩擦係数の推定がずれても手法は成り立つか？", "마찰 계수 추정이 틀려도 방법이 성립하나?") },
+    ] },
 ];
 
 type Listener<T> = (e: T) => void;
@@ -815,18 +841,6 @@ export const mockApi: Api = {
   revealInFolder: async () => {},
   openUrl: async (url) => void window.open(url, "_blank"),
   printPage: async () => window.print(),
-  geoSearch: async (query) =>
-    delay(
-      query.trim()
-        ? [
-            { name: `${query} (Ookayama)`, address: "2-12-1 Ookayama, Meguro, Tokyo, Japan", lat: 35.6052, lng: 139.6836, kind: "amenity/restaurant" },
-            { name: `${query} (Shibuya)`, address: "Dogenzaka, Shibuya, Tokyo, Japan", lat: 35.6581, lng: 139.6982, kind: "amenity/cafe" },
-          ]
-        : [],
-      300,
-    ),
-  geoReverse: async (lat, lng) => delay({ name: "Ookayama", address: "Ookayama, Meguro, Tokyo, Japan", lat, lng, kind: "place/quarter" }, 300),
-  resolveMapLink: async (url) => delay(url),
   onVaultChanged: async () => () => {},
   onVaultReady: async () => () => {},
 };

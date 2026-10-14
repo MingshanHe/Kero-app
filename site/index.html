@@ -338,7 +338,6 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     <a href="#courses" data-i18n="idx.courses">Courses</a>
     <a href="#submissions" data-i18n="idx.submissions">Submissions</a>
     <a href="#expenses" data-i18n="idx.expenses">Reimbursements</a>
-    <a href="#places" data-i18n="idx.places">Places</a>
     <a href="#assistant" data-i18n="idx.assistant">AI assistant</a>
     <a href="#overview" data-i18n="idx.overview">Desktop overview</a>
     <a href="#sync" data-i18n="idx.sync">GitHub sync</a>
@@ -499,26 +498,10 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   </div>
 </section>
 
-<section class="feature flip" id="places">
+<section class="feature flip" id="assistant">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>10</b><span data-i18n="idx.places">Places</span></div>
-      <h2 data-i18n="places.h">A map of your places</h2>
-      <p data-i18n="places.p">Keep the restaurants, cafés, bookshops and venues you want to remember on an OpenStreetMap map — tagged, rated and marked as want-to-go or been, with notes and photos.</p>
-      <ul>
-        <li data-i18n="places.l1">Search by name or paste a Google Maps link</li>
-        <li data-i18n="places.l2">Tags with emoji pins, filters by tag and status</li>
-        <li data-i18n="places.l3">Visits link to that day's journal; open in Google Maps for directions</li>
-      </ul>
-    </div>
-    <div class="window"><div class="bar"><i></i><i></i><i></i><code>places/</code></div><img data-shot="places" src="shots/en/places.jpg" alt="" width="1440" height="880" loading="lazy"></div>
-  </div>
-</section>
-
-<section class="feature" id="assistant">
-  <div class="wrap">
-    <div class="text">
-      <div class="tag"><b>11</b><span data-i18n="idx.assistant">AI assistant</span></div>
+      <div class="tag"><b>10</b><span data-i18n="idx.assistant">AI assistant</span></div>
       <h2 data-i18n="assistant.h">An assistant that knows your notes</h2>
       <p data-i18n-html="assistant.p">Add an OpenAI-compatible API key and press <kbd>⌘J</kbd>. The assistant searches your journal, papers, tasks and submissions, reads your calendar and unread mail if you allow it, and adds tasks or notes when you ask.</p>
       <ul>
@@ -532,10 +515,10 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   </div>
 </section>
 
-<section class="feature flip" id="overview">
+<section class="feature" id="overview">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>12</b><span data-i18n="idx.overview">Desktop overview</span></div>
+      <div class="tag"><b>11</b><span data-i18n="idx.overview">Desktop overview</span></div>
       <h2 data-i18n="overview.h">Your day, on the desktop</h2>
       <p data-i18n="overview.p">Turn on the desktop overview and a translucent board sits on your desktop, under every window: today's events with a countdown, tasks you can tick off, deadlines, a quick-note box that adds to today's report, unread mail and papers in progress.</p>
       <ul>
@@ -549,10 +532,10 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   </div>
 </section>
 
-<section class="feature" id="sync">
+<section class="feature flip" id="sync">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>13</b><span data-i18n="idx.sync">GitHub sync</span></div>
+      <div class="tag"><b>12</b><span data-i18n="idx.sync">GitHub sync</span></div>
       <h2 data-i18n="sync.h">Two computers, one folder, full history</h2>
       <p data-i18n="sync.p">Point Kero at a private GitHub repository and the data folder syncs both ways: automatic backups with a commit for every change, and no cloud drive needed. If both computers change the same file, Kero keeps both copies, and journal conflicts merge right in the app.</p>
       <ul>
@@ -568,7 +551,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <section class="feature local" id="local">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>14</b><span data-i18n="idx.local">Local-first</span></div>
+      <div class="tag"><b>13</b><span data-i18n="idx.local">Local-first</span></div>
       <h2 data-i18n="local.h">Local-first by design</h2>
       <p data-i18n="local.p">Everything Kero knows lives in a folder you choose, as plain Markdown and JSON. Back it up, search it, open it in another editor — it stays readable with or without Kero.</p>
       <ul>
@@ -884,17 +867,11 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "dlm.net": "无法连接许可证服务器，请稍后再试。",
   "dlm.nobuild": "许可证有效，但内测安装包还没有上传。",
   "idx.courses": "课程",
-  "idx.places": "地点",
   "courses.h": "一门课，一讲一讲记下来",
   "courses.p": "添加课程和上课时间，Kero 会列出这学期的每一次课，每次课一个笔记页——可以插图、表格和公式。课本和课件放在课程文件夹里，可以高亮、加书签。",
   "courses.l1": "所有课程的一周课表",
   "courses.l2": "作业和考试：截止日期、状态和分数",
   "courses.l3": "上课时间一键加到 Google 日历，根据笔记生成复习提纲和练习题",
-  "places.h": "你的地点地图",
-  "places.p": "把想去的餐厅、咖啡馆、书店和会场记在 OpenStreetMap 地图上——打标签、评分、标记想去或去过，还能写备注、贴照片。",
-  "places.l1": "按名称搜索，或粘贴 Google Maps 链接",
-  "places.l2": "带 emoji 图钉的标签，按标签和状态筛选",
-  "places.l3": "去过的日子关联当天的日报；在 Google Maps 中打开导航",
   "journal.l5": "把一天、一周或任意日期范围按格式导出为 PDF",
   "library.l5": "论文图谱：谁引用了谁、共同作者、按收藏夹分区",
   "projects.l4": "实验记录和会议记录——会议待办一键变成看板卡片",
@@ -1071,17 +1048,11 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "dlm.net": "ライセンスサーバーに接続できません。しばらくしてからお試しください。",
   "dlm.nobuild": "ライセンスは有効ですが、ベータ版はまだアップロードされていません。",
   "idx.courses": "授業",
-  "idx.places": "スポット",
   "courses.h": "授業を、1 回ずつ",
   "courses.p": "授業と時間割を登録すると、学期中の毎回の授業が一覧になり、それぞれにノートのページができます（画像・表・数式もOK）。教科書やスライドは授業フォルダに置いて、ハイライトやしおりを付けられます。",
   "courses.l1": "すべての授業の一週間の時間割",
   "courses.l2": "課題と試験：締切・状態・点数",
   "courses.l3": "授業時間を Google カレンダーへ。ノートから復習の要点や練習問題を作成",
-  "places.h": "自分だけのスポット地図",
-  "places.p": "行きたいレストラン、カフェ、書店、学会会場を OpenStreetMap の地図に記録。タグ・評価・「行きたい／行った」、メモや写真も。",
-  "places.l1": "名前で検索、または Google マップのリンクを貼り付け",
-  "places.l2": "絵文字ピンのタグ、タグと状態で絞り込み",
-  "places.l3": "行った日はその日の日報にリンク。Google マップで経路を表示",
   "journal.l5": "1 日・1 週間・任意の期間を体裁を整えて PDF に書き出し",
   "library.l5": "論文グラフ：引用関係・共著者・コレクションごとのまとまり",
   "projects.l4": "実験ノートと議事録。ToDo はそのままボードのカードに",
@@ -1182,7 +1153,6 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "idx.local": "로컬 우선",
   "idx.mail": "메일",
   "idx.overview": "데스크톱 개요",
-  "idx.places": "장소",
   "idx.projects": "프로젝트 보드",
   "idx.submissions": "투고",
   "idx.sync": "GitHub 동기화",
@@ -1248,11 +1218,6 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "overview.l3": "불투명도를 조절할 수 있는 반투명 유리 배경",
   "overview.l4": "메뉴 막대나 트레이에서 계속 실행",
   "overview.p": "데스크톱 개요를 켜면 모든 창 아래, 바탕 화면 위에 반투명 보드가 자리 잡습니다. 카운트다운이 붙은 오늘의 일정, 체크할 수 있는 작업, 마감일, 오늘 일지에 바로 더해지는 빠른 메모 상자, 읽지 않은 메일, 읽고 있는 논문을 보여 줍니다.",
-  "places.h": "나만의 장소 지도",
-  "places.l1": "이름으로 검색하거나 Google 지도 링크 붙여 넣기",
-  "places.l2": "이모지 핀이 달린 태그, 태그 및 상태별 필터",
-  "places.l3": "방문 기록은 그날의 일지와 연결, 길 찾기는 Google 지도에서",
-  "places.p": "기억해 두고 싶은 식당, 카페, 서점, 행사장을 OpenStreetMap 지도에 담아 두세요. 태그와 평점을 붙이고 ‘가 보고 싶은 곳’ 또는 ‘가 본 곳’으로 표시하며, 메모와 사진도 남길 수 있습니다.",
   "projects.h": "프로젝트와 실험을 위한 보드",
   "projects.l1": "열 사이로 카드 끌어다 놓기",
   "projects.l2": "마감일을 Google 캘린더에 추가",

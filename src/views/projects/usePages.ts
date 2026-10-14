@@ -114,13 +114,23 @@ export function usePages(pid: string | null, firstPageTitle: string): PagesApi {
   const create = useCallback(
     async (init: Partial<NotePage>) => {
       const now = new Date().toISOString();
-      const siblings = pages.filter((p) => p.parent === (init.parent ?? ""));
+      const type = init.type ?? "page";
+      // Siblings as the notebook shows them: same kind, under the same parent of that kind (or top level).
+      const shown = (parent: string) => (parent && pages.some((x) => x.id === parent && x.type === type) ? parent : "");
+      const group = shown(init.parent ?? "");
+      const siblings = pages.filter((p) => p.type === type && shown(p.parent) === group);
+      // New pages go last in their section; meetings go first, so the latest is on top.
+      const order = !siblings.length
+        ? 0
+        : type === "meeting"
+          ? Math.min(...siblings.map((s) => s.order)) - 10
+          : Math.max(...siblings.map((s) => s.order)) + 10;
       const page: NotePage = {
-        id: newId(init.type === "experiment" ? "ex" : init.type === "meeting" ? "mt" : "pg"),
+        id: newId(type === "experiment" ? "ex" : type === "meeting" ? "mt" : "pg"),
         title: "",
         parent: "",
-        order: siblings.length ? Math.max(...siblings.map((s) => s.order)) + 10 : 0,
-        icon: init.type === "experiment" ? "🧪" : init.type === "meeting" ? "📅" : "",
+        order,
+        icon: type === "experiment" ? "🧪" : type === "meeting" ? "📅" : "",
         status: "",
         type: "page",
         createdAt: now,

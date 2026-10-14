@@ -11,7 +11,6 @@ mod index;
 mod kgraph;
 mod library;
 mod license;
-mod places;
 mod records;
 mod state;
 mod sync;
@@ -30,8 +29,6 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
-        // OpenStreetMap tiles for the places map, cached on disk.
-        .register_asynchronous_uri_scheme_protocol("kerotile", places::tile_protocol)
         .setup(|app| {
             let handle = app.handle().clone();
             crashlog::init(&handle);
@@ -59,9 +56,6 @@ pub fn run() {
             commands::set_calendar_hidden,
             commands::set_ui_prefs,
             commands::print_page,
-            places::geo_search,
-            places::geo_reverse,
-            places::resolve_map_link,
             commands::template_read,
             commands::template_write,
             commands::template_default,

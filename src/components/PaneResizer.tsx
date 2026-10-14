@@ -67,6 +67,8 @@ export function PaneResizer({ id, target = "prev", min = 150, max = 640, collaps
     if (!el) return;
     if (state.current.w && el.style.width !== `${state.current.w}px`) applyWidth(el, state.current.w);
     el.classList.toggle("pane-collapsed", collapsed);
+    // Side panels disappear in focus mode.
+    el.classList.add("pane-side");
   });
 
   const toggle = () => {

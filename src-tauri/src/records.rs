@@ -114,8 +114,6 @@ fn record_dir(root: &Path, dir: &str) -> Result<PathBuf> {
         ["expenses"] => Ok(root.join("expenses")),
         // Courses: courses/<id>.md, with notes, assignments and files in courses/<id>/.
         ["courses"] => Ok(root.join("courses")),
-        // Places on the map (photos in places/assets/).
-        ["places"] => Ok(root.join("places")),
         ["courses", cid, "pages"] if is_paper_id(cid) => Ok(root.join("courses").join(cid).join("pages")),
         ["courses", cid, "tasks"] if is_paper_id(cid) => Ok(root.join("courses").join(cid).join("tasks")),
         _ => bail!("不允许的目录：{dir}"),

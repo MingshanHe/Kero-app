@@ -9,6 +9,11 @@ import type { Card, NotePage, PaperMeta, Project, SearchHit } from "../../lib/ty
 import { useI18n, type TKey } from "../../i18n";
 import { TagInput } from "../../components/TagInput";
 import { PaperPicker } from "../../components/PaperPicker";
+import { StoryBoard } from "./StoryBoard";
+import { DefenseQA } from "./DefenseQA";
+import { EXP_LABEL } from "./ProjectNotebook";
+import { kindLabel } from "./MeetingForm";
+import { meetingsOf, openActions, useMeetingKinds } from "../../lib/meetings";
 
 export type ProjectTab = "overview" | "notebook" | "board" | "experiments" | "meetings" | "papers" | "code";
 
@@ -97,7 +102,9 @@ export function ProjectOverview({
   cards,
   papers,
   pages,
+  aiReady,
   onSave,
+  onPatch,
   onOpenHit,
   onTab,
   onOpenPage,
@@ -106,7 +113,10 @@ export function ProjectOverview({
   cards: Card[];
   papers: PaperMeta[];
   pages: NotePage[];
+  aiReady: boolean;
   onSave: (p: Project) => void;
+  /** Change some fields of the latest saved project (safe for quick successive edits). */
+  onPatch: (patch: Partial<Project>) => void;
   onOpenHit: (h: SearchHit) => void;
   onTab: (t: ProjectTab) => void;
   onOpenPage: (id: string) => void;
@@ -157,6 +167,8 @@ export function ProjectOverview({
         </div>
       </section>
 
+      <StoryBoard project={project} pages={pages} aiReady={aiReady} onSave={(story) => onPatch({ story })} onOpenPage={onOpenPage} />
+
       <div className="proj-stats">
         <section className="card">
           <h3>{t("proj.progress")}</h3>
@@ -199,9 +211,13 @@ export function ProjectOverview({
             </ul>
           )}
         </section>
+        <ExperimentsCard pages={pages} onTab={onTab} onOpenPage={onOpenPage} />
+        <MeetingsCard pages={pages} onTab={onTab} onOpenPage={onOpenPage} />
         <RepoCard project={project} onTab={onTab} />
         <ExpenseCard project={project} />
       </div>
+
+      <DefenseQA project={project} pages={pages} aiReady={aiReady} onSave={(defense) => onPatch({ defense })} />
 
       <section className="card">
         <div className="subsection-head">
@@ -214,11 +230,7 @@ export function ProjectOverview({
         </div>
         {(() => {
           const ideaPages = pages.filter((p) => p.type === "page" && p.status);
-          const exps = pages
-            .filter((p) => p.type === "experiment" && p.exp)
-            .sort((a, b) => (b.exp!.date || "").localeCompare(a.exp!.date || ""))
-            .slice(0, 6);
-          if (!ideaPages.length && !exps.length) return <p className="muted small">{t("proj.ideaPagesNone")}</p>;
+          if (!ideaPages.length) return <p className="muted small">{t("proj.ideaPagesNone")}</p>;
           return (
             <div className="proj-ideas-grid">
               {(["idea", "active", "verified", "dropped"] as const).map((st) => {
@@ -235,16 +247,6 @@ export function ProjectOverview({
                   </div>
                 );
               })}
-              {exps.length > 0 && (
-                <div className="proj-idea-col">
-                  <FlaskConical size={13} /> <b className="small">{t("proj.recentExperiments")}</b>
-                  {exps.map((p) => (
-                    <button key={p.id} className="proj-idea-item" onClick={() => onOpenPage(p.id)}>
-                      <i className={`exp-dot ${p.exp!.status}`} /> {p.title || t("nb.untitled")} <span className="muted small">{p.exp!.date}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
           );
         })()}
@@ -276,6 +278,100 @@ export function ProjectOverview({
         )}
       </section>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- experiments & meetings cards
+
+function ExperimentsCard({ pages, onTab, onOpenPage }: { pages: NotePage[]; onTab: (t: ProjectTab) => void; onOpenPage: (id: string) => void }) {
+  const { t } = useI18n();
+  const exps = pages.filter((p) => p.type === "experiment" && p.exp);
+  const count = (st: string) => exps.filter((p) => p.exp!.status === st).length;
+  const recent = [...exps].sort((a, b) => (b.exp!.date || b.createdAt).localeCompare(a.exp!.date || a.createdAt)).slice(0, 5);
+  return (
+    <section className="card ov-card">
+      <div className="subsection-head">
+        <h3>
+          <FlaskConical size={15} /> {t("proj.tab.experiments")}
+        </h3>
+        <span className="spacer" />
+        <button className="link small" onClick={() => onTab("experiments")}>
+          {t("ov.all")}
+        </button>
+      </div>
+      <div className="ov-counts">
+        {(["planned", "running", "done", "failed"] as const).map((st) => (
+          <span key={st} className={`exp-pill ${st}`}>
+            {t(EXP_LABEL[st])} <b>{count(st)}</b>
+          </span>
+        ))}
+      </div>
+      {recent.length === 0 ? (
+        <p className="muted small">{t("ov.noExperiments")}</p>
+      ) : (
+        <ul className="ov-list">
+          {recent.map((p) => (
+            <li key={p.id}>
+              <button onClick={() => onOpenPage(p.id)}>
+                <i className={`exp-dot ${p.exp!.status}`} />
+                <span className="grow">
+                  <b>{p.title || t("nb.untitled")}</b>
+                  {(p.exp!.conclusion || p.exp!.result) && <em>{(p.exp!.conclusion || p.exp!.result).slice(0, 80)}</em>}
+                </span>
+                <span className="muted small">{p.exp!.date.slice(5)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function MeetingsCard({ pages, onTab, onOpenPage }: { pages: NotePage[]; onTab: (t: ProjectTab) => void; onOpenPage: (id: string) => void }) {
+  const { t, fmt } = useI18n();
+  const [kinds] = useMeetingKinds();
+  const meetings = meetingsOf(pages);
+  const actions = openActions(pages);
+  const today = new Date().toISOString().slice(0, 10);
+  const next = meetings
+    .map((p) => p.meet!.next)
+    .filter((d) => d && d >= today)
+    .sort()[0];
+  return (
+    <section className="card ov-card">
+      <div className="subsection-head">
+        <h3>
+          <CalendarDays size={15} /> {t("proj.tab.meetings")}
+        </h3>
+        <span className="spacer" />
+        <button className="link small" onClick={() => onTab("meetings")}>
+          {t("ov.all")}
+        </button>
+      </div>
+      <div className="ov-counts">
+        {next && <span className="meet-next-chip">{t("meet.nextOn", { date: fmt.monthDay(new Date(`${next}T00:00`)) })}</span>}
+        <span className={`chip ${actions.length ? "warn" : ""}`}>{t("ov.openActions", { n: actions.length })}</span>
+      </div>
+      {meetings.length === 0 ? (
+        <p className="muted small">{t("ov.noMeetings")}</p>
+      ) : (
+        <ul className="ov-list">
+          {meetings.slice(0, 4).map((p) => (
+            <li key={p.id}>
+              <button onClick={() => onOpenPage(p.id)}>
+                <span className="ov-date">{p.meet!.date.slice(5)}</span>
+                <span className="grow">
+                  <b>{p.title || t("nb.untitled")}</b>
+                  <em>{[kindLabel(p.meet!.kind, kinds, t), p.meet!.decisions.replace(/\s+/g, " ").slice(0, 60)].filter(Boolean).join(" · ")}</em>
+                </span>
+                {p.meet!.actions.some((a) => !a.done) && <span className="badge">{p.meet!.actions.filter((a) => !a.done).length}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

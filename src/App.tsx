@@ -3,7 +3,8 @@ import { Sidebar } from "./components/Sidebar";
 import { SearchPalette } from "./components/SearchPalette";
 import { api, errorText, isMac, isTauri } from "./lib/api";
 import type { AppInfo, CrashReport, JumpTarget, LatestRelease, SearchHit, SyncStatus, ViewId } from "./lib/types";
-import { PrefsProvider, usePrefs } from "./lib/prefs";
+import { PrefsProvider } from "./lib/prefs";
+import { FocusModeProvider, useFocusMode } from "./components/FocusMode";
 import { I18nProvider, useI18n } from "./i18n";
 import { JournalView } from "./views/JournalView";
 import { CalendarView } from "./views/CalendarView";
@@ -23,7 +24,6 @@ import { BetaGate } from "./components/BetaGate";
 import { IdeasView } from "./views/ideas/IdeasView";
 import { ExpensesView } from "./views/expenses/ExpensesView";
 import { CoursesView } from "./views/courses/CoursesView";
-import { PlacesView } from "./views/places/PlacesView";
 import { QuickCapture } from "./components/QuickCapture";
 import { PaneResizer } from "./components/PaneResizer";
 import { parseKeroLink, type KeroLink } from "./lib/notebook";
@@ -54,7 +54,9 @@ export default function App() {
           {info.license.locked ? (
             <BetaGate info={info} onInfo={setInfo} />
           ) : (
-            <Shell info={info} onInfo={setInfo} startView={prefs.startView} />
+            <FocusModeProvider>
+              <Shell info={info} onInfo={setInfo} startView={prefs.startView} />
+            </FocusModeProvider>
           )}
         </I18nProvider>
       )}
@@ -79,10 +81,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
   const [capture, setCapture] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [mailNew, setMailNew] = useState(0);
-  const { prefs, setPrefs } = usePrefs();
-  const navCollapsedRef = useRef(prefs.navCollapsed);
-  navCollapsedRef.current = prefs.navCollapsed;
-  const toggleNav = useCallback(() => setPrefs({ navCollapsed: !navCollapsedRef.current }), [setPrefs]);
+  const { focus, toggle: toggleFocus } = useFocusMode();
   const viewRef = useRef(view);
   viewRef.current = view;
 
@@ -125,7 +124,6 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
       else if (link.kind === "submission") go("submissions", { kind: "submission", key: link.key });
       else if (link.kind === "graph") go("library", { kind: "graph", key: link.key });
       else if (link.kind === "expense") go("expenses", { kind: "expense", key: link.key });
-      else if (link.kind === "place") go("places", { kind: "place", key: link.key });
       else if (link.kind === "course") go("courses", { kind: "course", key: link.page ? `${link.key}#page=${link.page}` : link.key });
     },
     [go],
@@ -233,14 +231,11 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
         e.preventDefault();
         setAssistant((a) => !a);
-      } else if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
-        e.preventDefault();
-        toggleNav();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggleNav]);
+  }, []);
 
   const openSettings = useCallback(() => setView("settings"), []);
   const onSyncClick = useCallback(() => {
@@ -300,8 +295,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         onUpdate={() => update && showUpdate(update)}
         onFeedback={openFeedback}
         mailBadge={mailNew}
-        collapsed={prefs.navCollapsed}
-        onToggleCollapsed={toggleNav}
+        onFocusMode={toggleFocus}
         onLicense={() => {
           setSettingsJump({ section: "license", n: Date.now() });
           setView("settings");
@@ -322,11 +316,10 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         {view === "submissions" && <SubmissionsView info={info} jump={jump} />}
         {view === "expenses" && <ExpensesView info={info} jump={jump} />}
         {view === "courses" && <CoursesView info={info} jump={jump} />}
-        {view === "places" && <PlacesView info={info} jump={jump} />}
         </ErrorBoundary>
       </main>
-      {assistant && <PaneResizer id="assistant" target="next" min={300} max={900} />}
-      {assistant && (
+      {assistant && !focus && <PaneResizer id="assistant" target="next" min={300} max={900} />}
+      {assistant && !focus && (
         <ErrorBoundary name="assistant">
           <AssistantPanel info={info} onClose={() => setAssistant(false)} onOpenSettings={openSettings} />
         </ErrorBoundary>

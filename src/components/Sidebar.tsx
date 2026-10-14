@@ -1,4 +1,4 @@
-import { ArrowDownCircle, BookOpen, CalendarDays, Cloud, CloudOff, GraduationCap, KanbanSquare, KeyRound, Lightbulb, Loader2, Mail, MapPinned, MessageSquarePlus, NotebookPen, PanelLeftClose, PanelLeftOpen, Receipt, Search, Send, Settings, Sparkles, Sun } from "lucide-react";
+import { ArrowDownCircle, BookOpen, CalendarDays, Cloud, CloudOff, GraduationCap, KanbanSquare, KeyRound, Lightbulb, Loader2, Mail, Maximize, MessageSquarePlus, NotebookPen, Receipt, Search, Send, Settings, Sparkles, Sun } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import type { LatestRelease, LicenseStatus, SyncStatus, ViewId } from "../lib/types";
 import { isMac } from "../lib/api";
@@ -20,9 +20,8 @@ interface Props {
   onFeedback: () => void;
   /** New mail since you last opened 邮件. */
   mailBadge?: number;
-  /** Icons only. */
-  collapsed?: boolean;
-  onToggleCollapsed?: () => void;
+  /** Hide everything but the page being written. */
+  onFocusMode?: () => void;
 }
 
 const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }[] = [
@@ -36,10 +35,9 @@ const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }
   { id: "ideas", label: "nav.ideas", icon: Lightbulb },
   { id: "submissions", label: "nav.submissions", icon: Send },
   { id: "expenses", label: "nav.expenses", icon: Receipt },
-  { id: "places", label: "nav.places", icon: MapPinned },
 ];
 
-export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync, license, onLicense, update, onUpdate, onFeedback, mailBadge, collapsed, onToggleCollapsed }: Props) {
+export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync, license, onLicense, update, onUpdate, onFeedback, mailBadge, onFocusMode }: Props) {
   const { t, locale } = useI18n();
   const syncLabel = !sync
     ? ""
@@ -51,14 +49,14 @@ export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, 
           ? t("sync.short", { time: formatDistanceToNow(new Date(sync.lastSync), { addSuffix: true, locale }) })
           : t("sync.state.never");
   return (
-    <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
+    <aside className="sidebar">
       <div className="sidebar-drag" data-tauri-drag-region />
       <div className="brand" data-tauri-drag-region>
         <img src="/kero.svg" alt="" width={26} height={26} />
         <span>Kero</span>
         {license.beta && <em className="beta-badge">Beta</em>}
       </div>
-      <button className="search-trigger" onClick={onSearch} title={collapsed ? t("search.button") : undefined}>
+      <button className="search-trigger" onClick={onSearch}>
         <Search size={15} />
         <span>{t("search.button")}</span>
         <kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd>
@@ -67,7 +65,7 @@ export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, 
         {NAV.map(({ id, label, icon: Icon, badge }) => {
           const b = id === "mail" && mailBadge ? (mailBadge > 99 ? "99+" : String(mailBadge)) : badge;
           return (
-            <button key={id} className={`nav-item ${view === id ? "active" : ""}`} onClick={() => onChange(id)} title={collapsed ? t(label) : undefined}>
+            <button key={id} className={`nav-item ${view === id ? "active" : ""}`} onClick={() => onChange(id)}>
               <Icon size={17} />
               <span>{t(label)}</span>
               {b && <em className={`badge ${id === "mail" ? "mail-badge" : ""}`}>{b}</em>}
@@ -105,23 +103,24 @@ export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, 
             <span>{syncLabel}</span>
           </button>
         )}
-        <button className={`nav-item ${assistantOpen ? "active" : ""}`} onClick={onAssistant} title={collapsed ? t("ai.assistant") : undefined}>
+        <button className={`nav-item ${assistantOpen ? "active" : ""}`} onClick={onAssistant}>
           <Sparkles size={17} />
           <span>{t("ai.assistant")}</span>
           <kbd className="nav-kbd">{isMac ? "⌘J" : "Ctrl J"}</kbd>
         </button>
-        <button className="nav-item" onClick={onFeedback} title={collapsed ? t("fb.sidebar") : undefined}>
+        <button className="nav-item" onClick={onFeedback}>
           <MessageSquarePlus size={17} />
           <span>{t("fb.sidebar")}</span>
         </button>
-        <button className={`nav-item ${view === "settings" ? "active" : ""}`} onClick={() => onChange("settings")} title={collapsed ? t("nav.settings") : undefined}>
+        <button className={`nav-item ${view === "settings" ? "active" : ""}`} onClick={() => onChange("settings")}>
           <Settings size={17} />
           <span>{t("nav.settings")}</span>
         </button>
-        {onToggleCollapsed && (
-          <button className="nav-item nav-collapse" onClick={onToggleCollapsed} title={`${collapsed ? t("pane.expandNav") : t("pane.collapseNav")} (${isMac ? "⌘\\" : "Ctrl \\"})`}>
-            {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
-            <span>{t("pane.collapseNav")}</span>
+        {onFocusMode && (
+          <button className="nav-item nav-focus" onClick={onFocusMode} title={t("focusMode.enterHint")}>
+            <Maximize size={17} />
+            <span>{t("focusMode.enter")}</span>
+            <kbd className="nav-kbd">{isMac ? "⌘\\" : "Ctrl \\"}</kbd>
           </button>
         )}
       </div>
