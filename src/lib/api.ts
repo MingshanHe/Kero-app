@@ -24,6 +24,7 @@ import type {
   RepoInfo,
   SyncStatus,
   FileEntry,
+  GeoHit,
   ImportResult,
   MailListInput,
   MailListOutput,
@@ -40,6 +41,10 @@ import type {
 import { mockApi } from "./mock";
 
 export const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+/** An OpenStreetMap tile through Kero's cached tile protocol (straight from OSM in the browser preview). */
+export const tileUrl = (z: number, x: number, y: number) =>
+  isTauri ? convertFileSrc(`${z}/${x}/${y}`, "kerotile") : `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
 export const isMac = typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent);
 
 export type Unlisten = () => void;
@@ -115,6 +120,10 @@ export interface Api {
   assetWrite(dir: string, name: string, base64: string): Promise<string>;
   /** Copy a file from disk into an asset folder; returns "assets/<file>". */
   assetImport(dir: string, path: string): Promise<string>;
+  /** Copy a textbook / slides file into "courses/<id>/files"; returns [file name, size]. */
+  fileImport(dir: string, path: string): Promise<[string, number]>;
+  assetBytes(dir: string, name: string): Promise<ArrayBuffer>;
+  assetTrash(dir: string, name: string): Promise<void>;
   /** Open a file in the data folder with its default app (or show it in Finder / Explorer). */
   openDataFile(path: string, reveal: boolean): Promise<void>;
   fileReadBase64(path: string): Promise<string>;
@@ -214,6 +223,9 @@ export interface Api {
   openUrl(url: string): Promise<void>;
   /** The system print dialog for this window (its "Save as PDF" makes the PDF). */
   printPage(): Promise<void>;
+  geoSearch(query: string, lang: string, near?: [number, number] | null): Promise<GeoHit[]>;
+  geoReverse(lat: number, lng: number, lang: string): Promise<GeoHit | null>;
+  resolveMapLink(url: string): Promise<string>;
   onVaultChanged(cb: (paths: string[]) => void): Promise<Unlisten>;
   onVaultReady(cb: () => void): Promise<Unlisten>;
   /** Files dropped onto the window. `over` is true while dragging over it. */
@@ -290,6 +302,9 @@ const tauriApi: Api = {
   projectNotesRead: (id) => invoke("project_notes_read", { id }),
   assetWrite: (dir, name, base64) => invoke("asset_write", { dir, name, data: base64 }),
   assetImport: (dir, path) => invoke("asset_import", { dir, path }),
+  fileImport: (dir, path) => invoke("file_import", { dir, path }),
+  assetBytes: (dir, name) => invoke("asset_bytes", { dir, name }),
+  assetTrash: (dir, name) => invoke("asset_trash", { dir, name }),
   openDataFile: (path, reveal) => invoke("open_data_file", { path, reveal }),
   fileReadBase64: (path) => invoke("file_read_base64", { path }),
   paperBacklinks: (id) => invoke("paper_backlinks", { id }),
@@ -435,6 +450,9 @@ const tauriApi: Api = {
   },
   // WKWebView ignores window.print(); macOS prints through the native web view instead.
   printPage: async () => (isMac ? invoke("print_page") : window.print()),
+  geoSearch: (query, lang, near) => invoke("geo_search", { query, lang, near: near ?? null }),
+  geoReverse: (lat, lng, lang) => invoke("geo_reverse", { lat, lng, lang }),
+  resolveMapLink: (url) => invoke("resolve_map_link", { url }),
   onVaultChanged: (cb) => listen<string[]>("vault-changed", (e) => cb(e.payload)),
   onVaultReady: (cb) => listen("vault-ready", () => cb()),
   onFileDrop: async (cb) => {

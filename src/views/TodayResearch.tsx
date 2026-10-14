@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BellRing, CalendarRange, Lightbulb, Play, Receipt, Shuffle, Timer } from "lucide-react";
+import { BellRing, CalendarRange, GraduationCap, Lightbulb, Play, Receipt, Shuffle, Timer } from "lucide-react";
 import { api } from "../lib/api";
 import { checkIfDue, loadState, type FeedItem } from "../lib/feeds";
 import { minutesByDay, onSession, sessionsBetween, startFocus, useFocus, mmss, remainingMs } from "../lib/focus";
@@ -7,7 +7,11 @@ import { fromIdea, IDEAS_DIR, REVIEWS_DIR, toIdea } from "../lib/notebook";
 import { anniversaries, useMarks } from "../lib/marks";
 import { EXPENSES_DIR, isPending, moneyList, toExpense, totals as expenseTotals } from "../lib/expenses";
 import type { Idea, JumpTarget, ViewId } from "../lib/types";
-import { useI18n } from "../i18n";
+import { COURSES_DIR, courseTasksDir, sessions as courseSessions, toCourse, toTask, type Course, type CourseTask } from "../lib/courses";
+import { pagesDir, toPage } from "../lib/notebook";
+import { openActions } from "../lib/meetings";
+import { daysUntil } from "../lib/records";
+import { useI18n, type TKey } from "../i18n";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymdOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -91,6 +95,42 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
     await api.recordSave(IDEAS_DIR, fromIdea(next)).catch(() => {});
   };
 
+  // Classes today, coursework due soon, and meeting action items due soon.
+  const [classes, setClasses] = useState<{ course: Course; start: string; end: string; room: string; n: number }[]>([]);
+  const [coursework, setCoursework] = useState<{ course: Course; task: CourseTask }[]>([]);
+  const [actions, setActions] = useState<{ pid: string; page: string; title: string; text: string; due: string }[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const courses = (await api.recordsList(COURSES_DIR).catch(() => [])).map(toCourse).filter((c) => !c.archived);
+      const todays = courses.flatMap((c) => courseSessions(c).filter((x) => x.date === today).map((x) => ({ course: c, start: x.slot.start, end: x.slot.end, room: x.slot.room, n: x.n })));
+      const work = (
+        await Promise.all(
+          courses.map(async (c) => (await api.recordsList(courseTasksDir(c.id)).catch(() => [])).map(toTask).map((task) => ({ course: c, task }))),
+        )
+      )
+        .flat()
+        .filter(({ task }) => (task.status === "todo" || task.status === "doing") && task.due && (daysUntil(task.due) ?? 99) <= 7)
+        .sort((a, b) => a.task.due.localeCompare(b.task.due));
+      const projects = (await api.projectsList().catch(() => [])).filter((p) => !p.archived);
+      const acts = (
+        await Promise.all(
+          projects.map(async (p) => openActions((await api.recordsList(pagesDir(p.id)).catch(() => [])).map(toPage)).map((x) => ({ pid: p.id, page: x.page.id, title: x.page.title, text: x.action.text, due: x.action.due }))),
+        )
+      )
+        .flat()
+        .filter((x) => x.due && (daysUntil(x.due) ?? 99) <= 3)
+        .sort((a, b) => a.due.localeCompare(b.due));
+      if (!alive) return;
+      setClasses(todays.sort((a, b) => a.start.localeCompare(b.start)));
+      setCoursework(work);
+      setActions(acts);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [today]);
+
   const running = focus.phase !== "idle";
   const { marks } = useMarks();
   const annis = useMemo(() => anniversaries(marks, new Date(), 7), [marks]);
@@ -136,6 +176,51 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
             ×
           </button>
         </div>
+      )}
+      {(classes.length > 0 || coursework.length > 0 || actions.length > 0) && (
+        <section className="card today-courses">
+          <div className="card-head">
+            <h3>
+              <GraduationCap size={15} /> {t("today.classes")}
+            </h3>
+          </div>
+          {classes.map((c) => (
+            <button key={`${c.course.id}-${c.start}`} className="today-row today-class" onClick={() => go("courses", { kind: "course", key: c.course.id })}>
+              <i style={{ background: c.course.color }} />
+              <b>
+                {c.start}–{c.end}
+              </b>
+              <span className="grow ellipsis">
+                {c.course.name} · {t("course.lecture", { n: c.n })}
+              </span>
+              {c.room && <span className="muted small">{c.room}</span>}
+            </button>
+          ))}
+          {coursework.map(({ course, task }) => {
+            const n = daysUntil(task.due) ?? 0;
+            return (
+              <button key={task.id} className="today-row" onClick={() => go("courses", { kind: "course", key: course.id })}>
+                <span className={`task-kind ${task.kind}`}>{t(`course.kind.${task.kind}` as TKey)}</span>
+                <span className="grow ellipsis">
+                  {course.name}: {task.title}
+                </span>
+                <span className={`due ${n < 0 ? "overdue" : n <= 2 ? "soon" : ""}`}>{n < 0 ? t("sub.overdue", { n: -n }) : n === 0 ? t("sub.dueToday") : t("sub.dueIn", { n })}</span>
+              </button>
+            );
+          })}
+          {actions.map((a) => {
+            const n = daysUntil(a.due) ?? 0;
+            return (
+              <button key={`${a.page}-${a.text}`} className="today-row" onClick={() => go("projects", { kind: "page", key: `${a.pid}/${a.page}` })}>
+                <span className="task-kind">{t("meet.actions")}</span>
+                <span className="grow ellipsis">
+                  {a.text} <span className="muted small">· {a.title}</span>
+                </span>
+                <span className={`due ${n < 0 ? "overdue" : n <= 1 ? "soon" : ""}`}>{n < 0 ? t("sub.overdue", { n: -n }) : n === 0 ? t("sub.dueToday") : t("sub.dueIn", { n })}</span>
+              </button>
+            );
+          })}
+        </section>
       )}
       <div className="today-grid today-research">
         <section className="card">

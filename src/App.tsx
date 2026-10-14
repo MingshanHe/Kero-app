@@ -22,6 +22,8 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { BetaGate } from "./components/BetaGate";
 import { IdeasView } from "./views/ideas/IdeasView";
 import { ExpensesView } from "./views/expenses/ExpensesView";
+import { CoursesView } from "./views/courses/CoursesView";
+import { PlacesView } from "./views/places/PlacesView";
 import { QuickCapture } from "./components/QuickCapture";
 import { PaneResizer } from "./components/PaneResizer";
 import { parseKeroLink, type KeroLink } from "./lib/notebook";
@@ -123,6 +125,8 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
       else if (link.kind === "submission") go("submissions", { kind: "submission", key: link.key });
       else if (link.kind === "graph") go("library", { kind: "graph", key: link.key });
       else if (link.kind === "expense") go("expenses", { kind: "expense", key: link.key });
+      else if (link.kind === "place") go("places", { kind: "place", key: link.key });
+      else if (link.kind === "course") go("courses", { kind: "course", key: link.page ? `${link.key}#page=${link.page}` : link.key });
     },
     [go],
   );
@@ -317,6 +321,8 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         {view === "ideas" && <IdeasView info={info} jump={jump} onOpenLink={openKero} onOpenSettings={openSettings} onCapture={() => setCapture(true)} />}
         {view === "submissions" && <SubmissionsView info={info} jump={jump} />}
         {view === "expenses" && <ExpensesView info={info} jump={jump} />}
+        {view === "courses" && <CoursesView info={info} jump={jump} />}
+        {view === "places" && <PlacesView info={info} jump={jump} />}
         </ErrorBoundary>
       </main>
       {assistant && <PaneResizer id="assistant" target="next" min={300} max={900} />}

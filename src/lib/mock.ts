@@ -290,6 +290,44 @@ const records = new Map<string, RecordFile[]>([
   ]);
 }
 
+// Courses: a robotics lecture with notes, a textbook and assignments, and a seminar.
+{
+  const d = (days: number) => new Date(now - days * 86400e3).toISOString().slice(0, 10);
+  const ts = new Date(now).toISOString();
+  records.set("courses", [
+    { id: "co-robot", body: L("期末考试 50%，作业 30%，小测 20%。", "Final exam 50%, homework 30%, quizzes 20%.", "期末試験 50%、課題 30%、小テスト 20%。"),
+      meta: { name: L("机器人学", "Robotics", "ロボット工学"), code: "MEC.R401", teacher: L("田中 先生", "Prof. Tanaka", "田中 先生"), term: L("2026 秋", "Fall 2026", "2026 年度後期"), color: "#3b82f6",
+        slots: [{ day: 2, start: "10:45", end: "12:25", room: "W9-321" }, { day: 4, start: "13:30", end: "15:10", room: "W9-321" }], startDate: d(30), endDate: d(-60), credits: "2", url: "",
+        papers: ["p-20261011-a1b2c3d4"], books: [{ file: "20261001-090000-craig.pdf", title: L("机器人学导论（Craig）", "Introduction to Robotics (Craig)", "ロボティクス入門（Craig）"), size: 28_400_000, page: 87, addedAt: ts }],
+        archived: false, createdAt: ts, updatedAt: ts } },
+    { id: "co-seminar", body: "",
+      meta: { name: L("机器学习研讨", "Machine Learning Seminar", "機械学習ゼミ"), code: "", teacher: "", term: L("2026 秋", "Fall 2026", "2026 年度後期"), color: "#22a06b",
+        slots: [{ day: 5, start: "16:00", end: "17:30", room: "S2-301" }], startDate: d(30), endDate: d(-60), credits: "1", url: "", papers: [], books: [], archived: false, createdAt: ts, updatedAt: ts } },
+  ]);
+  records.set("courses/co-robot/pages", [
+    { id: "cp-1", body: L("## 齐次变换\n\n$$T = \\begin{bmatrix} R & p \\\\ 0 & 1 \\end{bmatrix}$$\n\n- 旋转矩阵满足 $R^\\top R = I$\n", "## Homogeneous transforms\n\n$$T = \\begin{bmatrix} R & p \\\\ 0 & 1 \\end{bmatrix}$$\n\n- Rotation matrices satisfy $R^\\top R = I$\n", "## 同次変換\n\n$$T = \\begin{bmatrix} R & p \\\\ 0 & 1 \\end{bmatrix}$$\n\n- 回転行列は $R^\\top R = I$ を満たす\n"),
+      meta: { title: L("第 1 讲", "Lecture 1", "第 1 回"), date: "", order: 0, createdAt: ts, updatedAt: ts } },
+  ]);
+  records.set("courses/co-robot/tasks", [
+    { id: "ct-1", body: "", meta: { title: L("作业 3：逆运动学", "HW 3: inverse kinematics", "課題 3：逆運動学"), kind: "assignment", due: d(-3), time: "23:59", status: "doing", score: "", weight: "10%", createdAt: ts, updatedAt: ts } },
+    { id: "ct-2", body: "", meta: { title: L("期中考试", "Midterm", "中間試験"), kind: "exam", due: d(-12), time: "10:45", status: "todo", score: "", weight: "20%", createdAt: ts, updatedAt: ts } },
+    { id: "ct-3", body: "", meta: { title: L("作业 2", "HW 2", "課題 2"), kind: "assignment", due: d(6), time: "", status: "graded", score: "92", weight: "10%", createdAt: ts, updatedAt: ts } },
+  ]);
+}
+
+// Places: a few spots around the campus.
+{
+  const d = (days: number) => new Date(now - days * 86400e3).toISOString().slice(0, 10);
+  const ts = new Date(now).toISOString();
+  const pl = (id: string, meta: Record<string, unknown>, body = ""): RecordFile => ({ id, body, meta: { address: "", tags: [], status: "want", rating: 0, price: "", visits: [], url: "", createdAt: ts, updatedAt: ts, ...meta } });
+  records.set("places", [
+    pl("pl-ramen", { name: L("拉面 太郎", "Ramen Taro", "ラーメン太郎"), address: "Ookayama 2-chome, Meguro, Tokyo", lat: 35.6071, lng: 139.6858, tags: [L("🍜 美食", "🍜 Food", "🍜 グルメ"), L("拉面", "ramen", "ラーメン")], status: "been", rating: 4, price: "¥", visits: [d(9), d(0)] }, L("豚骨很浓，下次试试味噌。", "Rich tonkotsu; try the miso next time.", "豚骨が濃厚。次は味噌を試す。")),
+    pl("pl-cafe", { name: "Onibus Coffee", address: "Nakameguro, Meguro, Tokyo", lat: 35.6443, lng: 139.6993, tags: [L("☕ 咖啡", "☕ Coffee", "☕ カフェ")], status: "been", rating: 5, price: "¥¥", visits: [d(3)] }),
+    pl("pl-book", { name: L("茑屋书店 代官山", "Daikanyama T-Site", "代官山 蔦屋書店"), address: "Sarugakucho, Shibuya, Tokyo", lat: 35.6489, lng: 139.6997, tags: [L("📚 书店", "📚 Bookshop", "📚 書店")], status: "want" }),
+    pl("pl-venue", { name: "Tokyo Big Sight", address: "Ariake, Koto, Tokyo", lat: 35.6298, lng: 139.7941, tags: [L("🎓 会场", "🎓 Venue", "🎓 会場")], status: "want", url: "https://www.bigsight.jp/" }),
+  ]);
+}
+
 // Reimbursements (expenses/): a few purchases in different states.
 {
   const d = (days: number) => new Date(now - days * 86400e3).toISOString().slice(0, 10);
@@ -541,6 +579,9 @@ export const mockApi: Api = {
   graphMentions: async () => delay([]),
   graphLinkMention: async () => delay(false),
   assetImport: async (_dir, path) => delay(`assets/${path.split(/[\\/]/).pop() ?? "file"}`),
+  fileImport: async (_dir, path) => delay([path.split(/[\\/]/).pop() ?? "file.pdf", 2_400_000] as [string, number]),
+  assetBytes: async () => delay(samplePdf()),
+  assetTrash: async () => {},
   openDataFile: async (path) => void console.info("[open]", path),
   dataRead: async (rel) => delay(dataFiles[rel] ?? ""),
   dataWrite: async (rel, content) => void (dataFiles[rel] = content),
@@ -769,6 +810,18 @@ export const mockApi: Api = {
   revealInFolder: async () => {},
   openUrl: async (url) => void window.open(url, "_blank"),
   printPage: async () => window.print(),
+  geoSearch: async (query) =>
+    delay(
+      query.trim()
+        ? [
+            { name: `${query} (Ookayama)`, address: "2-12-1 Ookayama, Meguro, Tokyo, Japan", lat: 35.6052, lng: 139.6836, kind: "amenity/restaurant" },
+            { name: `${query} (Shibuya)`, address: "Dogenzaka, Shibuya, Tokyo, Japan", lat: 35.6581, lng: 139.6982, kind: "amenity/cafe" },
+          ]
+        : [],
+      300,
+    ),
+  geoReverse: async (lat, lng) => delay({ name: "Ookayama", address: "Ookayama, Meguro, Tokyo, Japan", lat, lng, kind: "place/quarter" }, 300),
+  resolveMapLink: async (url) => delay(url),
   onVaultChanged: async () => () => {},
   onVaultReady: async () => () => {},
 };

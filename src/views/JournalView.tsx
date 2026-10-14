@@ -17,6 +17,7 @@ import { DayMarkButton } from "../components/DayMarkButton";
 import { openKeroHref } from "../lib/notebook";
 import { PaneResizer } from "../components/PaneResizer";
 import { ReportExport } from "../components/ReportExport";
+import { PLACES_DIR, placeEmoji, placeLink, toPlace, type Place } from "../lib/places";
 
 interface Props {
   info: AppInfo;
@@ -160,6 +161,7 @@ function DailyPane({
   const { t, fmt, lang } = useI18n();
   const [drafting, setDrafting] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [visited, setVisited] = useState<Place[]>([]);
   const [conflicts, setConflicts] = useState<ConflictFile[]>([]);
   const [openConflict, setOpenConflict] = useState<ConflictFile | null>(null);
   const dateRef = useRef(date);
@@ -189,6 +191,18 @@ function DailyPane({
 
   useEffect(refreshConflicts, [date, refreshConflicts]);
 
+  // Places visited this day (from 地点).
+  useEffect(() => {
+    let alive = true;
+    api
+      .recordsList(PLACES_DIR)
+      .then((r) => alive && setVisited(r.map(toPlace).filter((p) => p.visits.includes(date))))
+      .catch(() => alive && setVisited([]));
+    return () => {
+      alive = false;
+    };
+  }, [date]);
+
   return (
     <div className="doc-pane">
       <header className="doc-head" data-tauri-drag-region>
@@ -216,6 +230,16 @@ function DailyPane({
         </div>
       </header>
       {exporting && <ReportExport kind="daily" date={date} dataDir={dataDir} onClose={() => setExporting(false)} />}
+      {visited.length > 0 && (
+        <div className="day-places">
+          <span className="muted small">{t("place.visitedToday")}</span>
+          {visited.map((p) => (
+            <button key={p.id} className="chip" onClick={() => openKeroHref(placeLink(p.id))}>
+              {placeEmoji(p) || "📍"} {p.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {drafting && (
         <AiDraftModal

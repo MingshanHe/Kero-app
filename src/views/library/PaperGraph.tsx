@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BookOpen, Crosshair, Download, Maximize2, Pause, Play, Search, SlidersHorizontal, Square, Waypoints, X } from "lucide-react";
 import { errorText } from "../../lib/api";
 import { GraphCanvas, type GraphCanvasHandle, type ViewLink, type ViewNode, type ViewRegion } from "../../components/GraphCanvas";
-import { DEFAULT_FORCES } from "../../lib/kgraph";
+import type { Forces } from "../../lib/kgraph";
 import { fetchRefs, libraryCitations, loadGraphCache, needsFetch, type GraphCache } from "../../lib/graph";
 import { buildPaperGraph, collectionColors, groupAnchors } from "../../lib/paperGraph";
 import type { Collection, PaperMeta } from "../../lib/types";
@@ -36,6 +36,7 @@ const DEFAULTS: Settings = {
   yearTo: "",
 };
 const STATUSES = ["unread", "reading", "read"] as const;
+const FORCES: Forces = { center: 0.06, repel: 1.6, link: 0.6, distance: 70 };
 const GRAY = "#a0a4ad";
 
 function loadSettings(): Settings {
@@ -87,6 +88,13 @@ export function PaperGraph({
       /* storage unavailable */
     }
   };
+
+  // Fit the view once the citation links are in and the layout has settled.
+  useEffect(() => {
+    if (!cache) return;
+    const id = window.setTimeout(() => handle.current?.fit(), 900);
+    return () => window.clearTimeout(id);
+  }, [cache, settings.regions, settings.hidden.length]);
 
   useEffect(() => {
     void loadGraphCache().then(setCache);
@@ -276,7 +284,7 @@ export function PaperGraph({
         <span className="muted small">{t("pg.stats", { papers: view.nodes.length, cites: data.cites.length, co: data.coauthors.length })}</span>
         <span className="spacer" />
         {notesToggle}
-        <div className="kg-search">
+        <div className="kg-search pg-search">
           <Search size={14} />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("pg.searchPh")} />
           {query && (
@@ -406,8 +414,8 @@ export function PaperGraph({
               links={view.links}
               regions={view.regions}
               anchors={view.anchors}
-              anchorStrength={settings.regions ? 0.6 : 0}
-              forces={DEFAULT_FORCES}
+              anchorStrength={settings.regions ? 2 : 0}
+              forces={FORCES}
               selected={selected}
               marked={marked}
               revealUntil={until}

@@ -268,6 +268,10 @@ export interface NewEvent {
   allDay: boolean;
   location?: string;
   description?: string;
+  /** RRULE lines for a repeating event. */
+  recurrence?: string[];
+  /** IANA time zone (needed for repeating timed events). */
+  timeZone?: string;
 }
 
 export interface SearchHit {
@@ -289,10 +293,10 @@ export interface DayDoc {
   content: string;
 }
 
-export type ViewId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "submissions" | "ideas" | "expenses" | "settings";
+export type ViewId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "courses" | "submissions" | "ideas" | "expenses" | "places" | "settings";
 
 export interface JumpTarget {
-  kind: "journal" | "weekly" | "paper" | "project" | "card" | "submission" | "page" | "idea" | "review" | "feeds" | "graph" | "expense";
+  kind: "journal" | "weekly" | "paper" | "project" | "card" | "submission" | "page" | "idea" | "review" | "feeds" | "graph" | "expense" | "course" | "place";
   key: string;
   nonce: number;
 }
@@ -721,4 +725,14 @@ export interface BriefData {
   reading: PaperMeta[];
   yesterdayPlan: string;
   journalToday: boolean;
+}
+
+// ---------------------------------------------------------------- v0.12 places
+
+export interface GeoHit {
+  name: string;
+  address: string;
+  lat: number;
+  lng: number;
+  kind: string;
 }

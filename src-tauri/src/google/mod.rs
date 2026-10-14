@@ -534,6 +534,12 @@ pub struct NewEvent {
     pub all_day: bool,
     pub location: Option<String>,
     pub description: Option<String>,
+    /// RRULE lines for a repeating event (weekly classes).
+    #[serde(default)]
+    pub recurrence: Vec<String>,
+    /// IANA time zone; required by Google for repeating timed events.
+    #[serde(default)]
+    pub time_zone: Option<String>,
 }
 
 #[tauri::command]
@@ -548,6 +554,13 @@ async fn create_event(state: &AppState, input: NewEvent) -> Result<CalEvent> {
         "start": { time_key: input.start },
         "end": { time_key: input.end },
     });
+    if let Some(tz) = input.time_zone.as_ref().filter(|s| !s.trim().is_empty() && !input.all_day) {
+        body["start"]["timeZone"] = json!(tz);
+        body["end"]["timeZone"] = json!(tz);
+    }
+    if !input.recurrence.is_empty() {
+        body["recurrence"] = json!(input.recurrence);
+    }
     if let Some(l) = input.location.as_ref().filter(|s| !s.trim().is_empty()) {
         body["location"] = json!(l);
     }

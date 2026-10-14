@@ -89,6 +89,6 @@ export function collectionColors(ids: string[]): Map<string, string> {
 
 /** Where each collection's papers gather: evenly around a circle. */
 export function groupAnchors(ids: string[], total: number): Map<string, { x: number; y: number }> {
-  const r = ids.length <= 1 ? 0 : Math.max(140, 34 * Math.sqrt(total) + ids.length * 26);
+  const r = ids.length <= 1 ? 0 : Math.max(170, 55 * Math.sqrt(total) + ids.length * 30);
   return new Map(ids.map((id, i) => [id, { x: Math.cos((i / ids.length) * Math.PI * 2 - Math.PI / 2) * r, y: Math.sin((i / ids.length) * Math.PI * 2 - Math.PI / 2) * r }]));
 }

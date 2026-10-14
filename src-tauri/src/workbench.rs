@@ -29,11 +29,15 @@ pub(crate) fn asset_dir(root: &Path, dir: &str) -> Result<PathBuf> {
         ["library", id, "assets"] if crate::vault::is_paper_id(id) => Ok(root.join("library").join(id).join("assets")),
         ["ideas", "assets"] => Ok(root.join("ideas").join("assets")),
         ["reviews", "assets"] => Ok(root.join("reviews").join("assets")),
+        ["places", "assets"] => Ok(root.join("places").join("assets")),
         // Next to the Markdown file: journal/2026/10/2026-10-13.md → journal/2026/10/assets/
         ["journal", y, m, "assets"] if digits(y, 4) && digits(m, 2) => Ok(root.join("journal").join(y).join(m).join("assets")),
         ["weekly", y, "assets"] if digits(y, 4) => Ok(root.join("weekly").join(y).join("assets")),
         // A reimbursement's receipts and invoices (trashed together with the record).
         ["expenses", id, "assets"] if crate::vault::is_paper_id(id) => Ok(root.join("expenses").join(id).join("assets")),
+        // A course's note images and its textbooks / slides.
+        ["courses", id, "assets"] if crate::vault::is_paper_id(id) => Ok(root.join("courses").join(id).join("assets")),
+        ["courses", id, "files"] if crate::vault::is_paper_id(id) => Ok(root.join("courses").join(id).join("files")),
         _ => bail!("不允许的目录：{dir}"),
     }
 }
@@ -71,7 +75,15 @@ pub(crate) fn new_asset_path(folder: &Path, name: &str, default_ext: &str) -> Pa
 
 /// Small data files the UI may read / write directly.
 fn data_file(root: &Path, rel: &str) -> Result<PathBuf> {
-    let ok_prefix = ["focus/", "feeds/", "mail/"].iter().any(|p| rel.starts_with(p)) || rel == "journal/marks.json" || rel == "expenses/settings.json" || rel == "templates/meetings.json" || rel == "submissions/leaderboards.json";
+    let parts: Vec<&str> = rel.split('/').collect();
+    // Highlights of a course textbook: courses/<id>/files/<file>.ann.json
+    let course_ann = matches!(parts.as_slice(), ["courses", id, "files", f] if crate::vault::is_paper_id(id) && f.ends_with(".ann.json"));
+    let ok_prefix = ["focus/", "feeds/", "mail/"].iter().any(|p| rel.starts_with(p))
+        || rel == "journal/marks.json"
+        || rel == "expenses/settings.json"
+        || rel == "templates/meetings.json"
+        || rel == "submissions/leaderboards.json"
+        || course_ann;
     let safe = rel
         .split('/')
         .all(|seg| !seg.is_empty() && seg != ".." && !seg.starts_with('.') && seg.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)));
@@ -131,6 +143,80 @@ pub fn asset_import(state: State<'_, AppState>, dir: String, path: String) -> Cm
         let file = new_asset_path(&folder, &name, "bin");
         std::fs::copy(&src, &file).with_context(|| format!("无法复制「{name}」"))?;
         Ok(format!("assets/{}", file.file_name().unwrap().to_string_lossy()))
+    })()
+    .map_err(to_err)
+}
+
+/// Largest textbook / slides file a course can hold (sync skips files over 95 MB).
+const MAX_COURSE_FILE: u64 = 400 * 1024 * 1024;
+
+fn plain_name(name: &str) -> Result<()> {
+    if name.is_empty() || name.contains('/') || name.contains('\\') || name.starts_with('.') {
+        bail!("无效的文件名：{name}");
+    }
+    Ok(())
+}
+
+/// Copy a textbook / slides file into a course ("courses/<id>/files"); returns
+/// (stored file name, size in bytes).
+#[tauri::command(async)]
+pub fn file_import(state: State<'_, AppState>, dir: String, path: String) -> CmdResult<(String, u64)> {
+    (|| -> Result<(String, u64)> {
+        if !dir.ends_with("/files") {
+            bail!("不允许的目录：{dir}");
+        }
+        let root = state.require_root()?;
+        let folder = asset_dir(&root, &dir)?;
+        let src = PathBuf::from(&path);
+        let name = src.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "file".into());
+        let meta = std::fs::metadata(&src).with_context(|| format!("找不到文件：{name}"))?;
+        if !meta.is_file() {
+            bail!("只能导入文件：{name}");
+        }
+        if meta.len() > MAX_COURSE_FILE {
+            bail!("「{name}」太大（超过 400 MB）");
+        }
+        std::fs::create_dir_all(&folder)?;
+        let file = new_asset_path(&folder, &name, "pdf");
+        std::fs::copy(&src, &file).with_context(|| format!("无法复制「{name}」"))?;
+        Ok((file.file_name().unwrap().to_string_lossy().to_string(), meta.len()))
+    })()
+    .map_err(to_err)
+}
+
+/// The bytes of a file in an asset folder (course textbooks for the PDF viewer).
+#[tauri::command(async)]
+pub async fn asset_bytes(app: AppHandle, dir: String, name: String) -> CmdResult<tauri::ipc::Response> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<tauri::ipc::Response> {
+        plain_name(&name)?;
+        let state = app.state::<AppState>();
+        let root = state.require_root()?;
+        let file = asset_dir(&root, &dir)?.join(&name);
+        let bytes = std::fs::read(&file).with_context(|| "文件不存在（可能还没有同步到这台电脑）".to_string())?;
+        Ok(tauri::ipc::Response::new(bytes))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(to_err)
+}
+
+/// Move a file of an asset folder to `.kero/trash/`.
+#[tauri::command(async)]
+pub fn asset_trash(state: State<'_, AppState>, dir: String, name: String) -> CmdResult<()> {
+    (|| -> Result<()> {
+        plain_name(&name)?;
+        let root = state.require_root()?;
+        let file = asset_dir(&root, &dir)?.join(&name);
+        if file.exists() {
+            let t = root.join(".kero").join("trash");
+            std::fs::create_dir_all(&t)?;
+            std::fs::rename(&file, t.join(format!("{}-{name}", chrono::Local::now().format("%Y%m%d%H%M%S"))))?;
+        }
+        let ann = file.with_file_name(format!("{name}.ann.json"));
+        if ann.exists() {
+            let _ = std::fs::remove_file(ann);
+        }
+        Ok(())
     })()
     .map_err(to_err)
 }

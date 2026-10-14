@@ -72,6 +72,8 @@ pub fn ignored(rel: &str, sync_pdfs: bool) -> bool {
         match parts.as_slice() {
             ["library", _, f] if f.to_lowercase().ends_with(".pdf") => return true,
             ["submissions", _, "files", ..] => return true,
+            // Course textbooks / slides (their highlights still sync).
+            ["courses", _, "files", f] if !f.ends_with(".ann.json") => return true,
             _ => {}
         }
     }

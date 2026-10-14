@@ -118,12 +118,13 @@ export function ReportExport({ kind, date, dataDir, onClose }: { kind: "daily" |
     const style = document.createElement("style");
     style.id = "kero-page-style";
     // Running header and page numbers (page margin boxes: shown by WebView2 on Windows).
+    const box = `font-size: 8.5pt; color: #888; font-family: "Segoe UI", "Microsoft YaHei UI", "Yu Gothic UI", "Malgun Gothic", -apple-system, sans-serif;`;
     const str = (v: string) => `"${v.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
     const boxes =
       layout === "formal"
-        ? `@top-left { content: ${str([name.trim(), aff.trim()].filter(Boolean).join(" · "))}; font-size: 8.5pt; color: #888; }
-           @top-right { content: ${str(`${docTitle} · ${period}`)}; font-size: 8.5pt; color: #888; }
-           @bottom-center { content: counter(page) " / " counter(pages); font-size: 8.5pt; color: #888; }`
+        ? `@top-left { content: ${str([name.trim(), aff.trim()].filter(Boolean).join(" · "))}; ${box} }
+           @top-right { content: ${str(`${docTitle} · ${period}`)}; ${box} }
+           @bottom-center { content: counter(page) " / " counter(pages); ${box} }`
         : "";
     style.textContent = `@page { size: ${paper === "A4" ? "A4" : "letter"}; margin: 16mm 16mm 18mm; ${boxes} }`;
     document.head.appendChild(style);
