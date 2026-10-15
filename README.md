@@ -2,10 +2,24 @@
 
 # Kero
 
-个人科研管理桌面应用（macOS / Windows），基于 **Tauri 2 + React + TypeScript**。
+个人科研管理桌面应用（macOS / Windows），另有 iPhone 版；基于 **Tauri 2 + React + TypeScript**。
 日报 / 周报、文献库、Google 日历与 Gmail、项目看板、研究故事线与答辩准备、会议记录、课程、投稿追踪、报销管理、AI 助理，数据文件夹可通过 GitHub、OneDrive 或 Dropbox 在多台电脑间同步。
 
 官网：**https://mingshanhe.github.io/Kero-app/** · 完整方案见 [docs/PLAN.md](docs/PLAN.md) · 销售方案见 [docs/SALES.md](docs/SALES.md)。
+
+## iPhone 版（内测）
+
+见 [docs/IOS.md](docs/IOS.md)。今天的安排、Google 日历（含提醒）、课程和截止提醒、待办、随手记、桌面小组件，跟随系统浅色 / 深色。
+
+- **代码**：
+  - 界面在 `src/mobile/`（入口 `mobile.html`）。
+  - Rust 和桌面共用 `src-tauri/`：桌面专用部分用 `#[cfg(desktop)]` 关掉，iPhone 专用命令在 `mobile.rs`。
+  - Xcode 工程由 `src-tauri/gen/apple/project.yml` 经 XcodeGen 生成。
+  - Swift 部分：`KeroBridge.swift`（Kero 内登录窗口、小组件数据、安装到期时间）、`KeroWidget/`（WidgetKit 小组件）。
+- **安装**：
+  - 在 Mac 上：`./scripts/ios-install.sh`（免费 Apple ID 即可）。
+  - 内测用户：通过 AltStore Classic / SideStore 从网页安装。安装包放在内测许可证服务器，每个许可证有自己的源链接。
+- **许可证**：一个内测许可证可以同时用在一台电脑和一台手机上。
 
 ## v0.14 时间统计、子收藏夹、网盘同步
 
