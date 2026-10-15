@@ -10062,8 +10062,48 @@ body.focus-mode .doc-head {
 .focus-bar button:hover {
   background: var(--hover);
 }
-.nav-focus .nav-kbd {
+/* ---------------------------------------------------------------- sidebar: focus button, collapse handle (v0.14) */
+.sidebar {
+  position: relative;
+}
+.brand-focus {
   margin-left: auto;
+  color: var(--muted);
+}
+.sidebar.collapsed .brand {
+  flex-direction: column;
+  gap: 8px;
+}
+.sidebar.collapsed .brand-focus {
+  margin: 0;
+}
+.sidebar-handle {
+  position: absolute;
+  top: 50%;
+  right: -7px;
+  transform: translateY(-50%);
+  width: 13px;
+  height: 44px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--panel);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 20;
+  opacity: 0.45;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+}
+.sidebar:hover .sidebar-handle,
+.sidebar-handle:focus-visible {
+  opacity: 1;
+}
+.sidebar-handle:hover {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 /* ---------------------------------------------------------------- project overview cards (v0.13) */
@@ -10663,4 +10703,184 @@ body.focus-mode .doc-head {
 .nb-section-empty:hover {
   border-color: var(--accent);
   color: var(--accent-strong);
+}
+
+/* ---------------------------------------------------------------- submissions: status date ranges (v0.14) */
+.timeline-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.timeline-arrow {
+  color: var(--muted);
+  font-size: 11px;
+}
+.timeline-date.auto {
+  color: var(--muted);
+  font-style: italic;
+}
+.timeline-now {
+  border: 1px dashed var(--border-strong);
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.timeline-now:hover {
+  border-color: var(--accent);
+}
+.timeline-reset {
+  font-size: 12px;
+  color: var(--muted);
+}
+.timeline-days {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--side);
+  border-radius: 999px;
+  padding: 0 7px;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+.timeline-days.ongoing {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+.stage-days {
+  display: block;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.stage-bar-wrap {
+  margin: 0 0 12px;
+}
+.stage-bar {
+  display: flex;
+  gap: 2px;
+  height: 20px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.stage-bar .sub-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 6px;
+  border-radius: 0;
+  padding: 0 4px;
+  font-size: 10.5px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.stage-bar .sub-pill.ongoing {
+  background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(255, 255, 255, 0.25) 6px 12px);
+}
+.stage-bar-dates {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+}
+.stage-bar .sub-pill {
+  background: color-mix(in srgb, var(--c) 32%, var(--panel));
+}
+.timeline.editable li {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.timeline.editable .timeline-note {
+  min-width: 140px;
+}
+.timeline-range .timeline-date {
+  width: 118px;
+}
+
+/* ---------------------------------------------------------------- library: sorting, sub-collections (v0.14) */
+.lib-sort-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.lib-sort-group .lib-sort {
+  max-width: 170px;
+}
+.lib-sub-toggle {
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lib-manual-hint {
+  white-space: nowrap;
+}
+.lib-table th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+.lib-table th.sortable:hover {
+  color: var(--text);
+}
+.lib-table th.sorted {
+  color: var(--accent-strong);
+}
+.sort-arrow {
+  margin-left: 3px;
+  font-size: 11px;
+}
+.lib-table tr.row-drop-before td {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.lib-table tr.row-drop-after td {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.coll-row {
+  gap: 5px;
+  position: relative;
+}
+.coll-caret {
+  border: none;
+  background: none;
+  padding: 0;
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.coll-caret.hidden {
+  visibility: hidden;
+}
+.coll-row.coll-dragging {
+  opacity: 0.45;
+}
+.coll-row.coll-drop-inside {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.coll-row.coll-drop-before {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.coll-row.coll-drop-after {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.coll-top-drop {
+  margin: 4px 2px 0;
+  padding: 6px 8px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 7px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.coll-top-drop.on {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
 }

@@ -1,8 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import {
+  ArrowDownNarrowWide,
+  ArrowUpNarrowWide,
   BookMarked,
   BookOpen,
   ChevronDown,
+  ChevronRight,
+  FolderTree,
+  SortAsc,
   ClipboardCopy,
   Clock,
   Download,
@@ -41,6 +46,7 @@ import { KnowledgeGraph } from "./KnowledgeGraph";
 import { PaperGraph } from "./PaperGraph";
 import { loadState, newCount } from "../../lib/feeds";
 import { PaneResizer } from "../../components/PaneResizer";
+import { collectionPath, collectionTree, descendantIds, moveCollection, parseCollections, rootOf, sortCollectionsByName, visibleRows } from "../../lib/collections";
 
 type Menu =
   | { kind: "paper"; x: number; y: number }
@@ -51,7 +57,44 @@ type Menu =
 const STATUSES = ["unread", "reading", "read"] as const;
 
 type Group = "all" | "favorite" | "unread" | "reading" | "read" | "recent" | `c:${string}` | `t:${string}`;
-type Sort = "added" | "year" | "title";
+type SortKey = "added" | "updated" | "opened" | "year" | "title" | "author" | "venue" | "status" | "manual";
+type Dir = "asc" | "desc";
+interface SortPref {
+  k: SortKey;
+  d: Dir;
+}
+const SORT_KEYS: SortKey[] = ["added", "updated", "opened", "year", "title", "author", "venue", "status", "manual"];
+/** Newest / biggest first for dates and years, A→Z for text. */
+const DEFAULT_DIR: Record<SortKey, Dir> = { added: "desc", updated: "desc", opened: "desc", year: "desc", title: "asc", author: "asc", venue: "asc", status: "asc", manual: "asc" };
+const SORT_LABEL: Record<SortKey, TKey> = {
+  added: "lib.sort.added",
+  updated: "lib.sort.updated",
+  opened: "lib.sort.opened",
+  year: "lib.sort.year",
+  title: "lib.sort.title",
+  author: "lib.sort.author",
+  venue: "lib.sort.venue",
+  status: "lib.sort.status",
+  manual: "lib.sort.manual",
+};
+const STATUS_RANK: Record<string, number> = { unread: 0, reading: 1, read: 2 };
+
+/** Small per-computer settings (sort per collection, last opened, folded collections). */
+function readLocal<T>(key: string, fallback: T): T {
+  try {
+    const v = localStorage.getItem(key);
+    return v ? (JSON.parse(v) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function writeLocal(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage unavailable */
+  }
+}
 
 const SMART: { id: Group; label: TKey; icon: typeof Library }[] = [
   { id: "all", label: "lib.group.all", icon: Library },
@@ -61,15 +104,6 @@ const SMART: { id: Group; label: TKey; icon: typeof Library }[] = [
   { id: "reading", label: "lib.status.reading", icon: BookOpen },
   { id: "read", label: "lib.status.read", icon: FileText },
 ];
-
-function parseCollections(raw: string): Collection[] {
-  try {
-    const v = JSON.parse(raw);
-    return Array.isArray(v) ? v.filter((c) => c && typeof c.id === "string" && typeof c.name === "string") : [];
-  } catch {
-    return [];
-  }
-}
 
 export function LibraryView({
   jump,
@@ -87,7 +121,26 @@ export function LibraryView({
   const [collections, setCollections] = useState<Collection[]>([]);
   const [group, setGroup] = useState<Group>("all");
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<Sort>("added");
+  // Sort per group (each collection remembers its own), on this computer.
+  const [sortPrefs, setSortPrefs] = useState<Record<string, SortPref>>(() => readLocal("kero.lib.sort", {}));
+  const [opened, setOpened] = useState<Record<string, string>>(() => readLocal("kero.lib.opened", {}));
+  const [includeSub, setIncludeSubState] = useState<boolean>(() => readLocal("kero.lib.includeSub", true));
+  const setIncludeSub = (v: boolean) => {
+    setIncludeSubState(v);
+    writeLocal("kero.lib.includeSub", v);
+  };
+  const [closedColls, setClosedColls] = useState<Set<string>>(() => new Set(readLocal<string[]>("kero.lib.collClosed", [])));
+  const toggleClosed = (id: string) =>
+    setClosedColls((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      writeLocal("kero.lib.collClosed", [...n]);
+      return n;
+    });
+  const [newChildOf, setNewChildOf] = useState<{ parent: string; name: string } | null>(null);
+  const [collDrag, setCollDrag] = useState<{ id: string; x: number; y: number; over: string | null; zone: "before" | "after" | "inside" | "top"; active: boolean } | null>(null);
+  const [rowDrop, setRowDrop] = useState<{ id: string; after: boolean } | null>(null);
   // Selected papers (in click order) and the anchor for shift-click ranges.
   const [sel, setSel] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
@@ -217,6 +270,16 @@ export function LibraryView({
     groupRef.current = group;
   }, [group]);
 
+  // "Recently opened" sort: when each paper was last opened in the reader (this computer).
+  useEffect(() => {
+    if (!readerId) return;
+    setOpened((o) => {
+      const next = { ...o, [readerId]: new Date().toISOString() };
+      writeLocal("kero.lib.opened", next);
+      return next;
+    });
+  }, [readerId]);
+
   const savePaper = useCallback(async (p: PaperMeta) => {
     const saved = await api.libraryUpdate(p);
     setPapers((ps) => ps.map((x) => (x.id === saved.id ? saved : x)));
@@ -333,12 +396,14 @@ export function LibraryView({
     }
   };
 
-  /** Create a collection; returns it so callers can put papers in right away. */
-  const createCollection = (name: string): Collection | null => {
+  /** Create a collection (under `parent` for a sub-collection); returns it so callers can put papers in right away. */
+  const createCollection = (name: string, parent = ""): Collection | null => {
     const n = name.trim();
     if (!n) return null;
-    const c = { id: `c-${Date.now().toString(36)}`, name: n };
+    const c: Collection = { id: `c-${Date.now().toString(36)}`, name: n };
+    if (parent) c.parent = parent;
     void saveCollections([...collections, c]);
+    if (parent && closedColls.has(parent)) toggleClosed(parent);
     return c;
   };
 
@@ -347,15 +412,44 @@ export function LibraryView({
     createCollection(name);
   };
 
+  const addSubCollection = () => {
+    const d = newChildOf;
+    setNewChildOf(null);
+    if (d) createCollection(d.name, d.parent);
+  };
+
+  /** Delete one collection; its sub-collections move up a level. Papers are never deleted. */
   const deleteCollection = async (c: Collection) => {
-    if (!(await api.confirm(t("lib.deleteCollectionConfirm", { name: c.name })))) return;
+    const kids = collections.filter((x) => x.parent === c.id);
+    const msg = kids.length ? t("lib.deleteCollectionMoveUp", { name: c.name, n: kids.length }) : t("lib.deleteCollectionConfirm", { name: c.name });
+    if (!(await api.confirm(msg))) return;
     if (group === `c:${c.id}`) setGroup("all");
-    await saveCollections(collections.filter((x) => x.id !== c.id));
+    await saveCollections(
+      collections
+        .filter((x) => x.id !== c.id)
+        .map((x) => {
+          if (x.parent !== c.id) return x;
+          const next = { ...x };
+          if (c.parent) next.parent = c.parent;
+          else delete next.parent;
+          return next;
+        }),
+    );
     const members = papers.filter((p) => p.collections.includes(c.id)).map((p) => p.id);
     if (members.length) void bulk(members, { removeCollections: [c.id] });
   };
 
-  const collName = (id: string) => collections.find((c) => c.id === id)?.name ?? "";
+  /** Delete a collection together with everything under it. */
+  const deleteCollectionTree = async (c: Collection) => {
+    const ids = descendantIds(collections, c.id);
+    if (!(await api.confirm(t("lib.deleteCollectionTreeConfirm", { name: c.name, n: ids.length - 1 })))) return;
+    if (group.startsWith("c:") && ids.includes(group.slice(2))) setGroup("all");
+    await saveCollections(collections.filter((x) => !ids.includes(x.id)));
+    const members = papers.filter((p) => p.collections.some((x) => ids.includes(x))).map((p) => p.id);
+    if (members.length) void bulk(members, { removeCollections: ids });
+  };
+
+  const collName = (id: string) => collectionPath(collections, id);
 
   const toggleCollection = (ids: string[], cid: string, add: boolean) => {
     void bulk(ids, add ? { addCollections: [cid] } : { removeCollections: [cid] });
@@ -389,18 +483,42 @@ export function LibraryView({
     return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }, [papers]);
 
+  // Each collection with everything under it (when "include sub-collections" is on).
+  const scope = useMemo(() => {
+    const m = new Map<string, Set<string>>();
+    for (const c of collections) m.set(c.id, new Set(includeSub ? descendantIds(collections, c.id) : [c.id]));
+    return m;
+  }, [collections, includeSub]);
+
   const inGroup = useCallback(
     (p: PaperMeta, g: Group) => {
       if (g === "all") return true;
       if (g === "favorite") return p.favorite;
       if (g === "recent") return new Date(p.addedAt) >= subDays(new Date(), 30);
       if (g === "unread" || g === "reading" || g === "read") return (p.status || "unread") === g;
-      if (g.startsWith("c:")) return p.collections.includes(g.slice(2));
+      if (g.startsWith("c:")) {
+        const ids = scope.get(g.slice(2));
+        return ids ? p.collections.some((x) => ids.has(x)) : p.collections.includes(g.slice(2));
+      }
       if (g.startsWith("t:")) return p.tags.includes(g.slice(2));
       return true;
     },
-    [],
+    [scope],
   );
+
+  const currentCollection = group.startsWith("c:") ? collections.find((c) => c.id === group.slice(2)) ?? null : null;
+  const hasSub = !!currentCollection && collections.some((c) => c.parent === currentCollection.id);
+  const sortPref: SortPref = (() => {
+    const p = sortPrefs[group] ?? sortPrefs.all ?? { k: "added", d: "desc" };
+    return p.k === "manual" && !currentCollection ? { k: "added", d: "desc" } : p;
+  })();
+  const setSortPref = (k: SortKey, d?: Dir) => {
+    const next = { ...sortPrefs, [group]: { k, d: d ?? (k === sortPref.k ? sortPref.d : DEFAULT_DIR[k]) } };
+    setSortPrefs(next);
+    writeLocal("kero.lib.sort", next);
+  };
+  /** Clicking a column header: sort by it, or flip the direction when it already is. */
+  const sortBy = (k: SortKey) => setSortPref(k, k === sortPref.k ? (sortPref.d === "asc" ? "desc" : "asc") : DEFAULT_DIR[k]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -412,17 +530,48 @@ export function LibraryView({
         .toLowerCase()
         .includes(q);
     });
-    const sorted = [...list];
-    if (sort === "year") sorted.sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
-    else if (sort === "title") sorted.sort((a, b) => a.title.localeCompare(b.title));
-    else sorted.sort((a, b) => b.addedAt.localeCompare(a.addedAt));
-    return sorted;
-  }, [papers, group, query, sort, inGroup]);
+    const { k, d } = sortPref;
+    const text = (p: PaperMeta) =>
+      k === "title" ? p.title || p.originalName : k === "author" ? p.authors[0] ?? "" : k === "venue" ? p.venue : "";
+    const time = (p: PaperMeta) => (k === "added" ? p.addedAt : k === "updated" ? p.updatedAt : k === "opened" ? opened[p.id] ?? "" : "");
+    const manual = k === "manual" ? currentCollection?.paperOrder ?? [] : [];
+    const cmp = (a: PaperMeta, b: PaperMeta): number => {
+      switch (k) {
+        case "year":
+          return (a.year ?? 0) - (b.year ?? 0);
+        case "status":
+          return (STATUS_RANK[a.status || "unread"] ?? 0) - (STATUS_RANK[b.status || "unread"] ?? 0);
+        case "title":
+        case "author":
+        case "venue": {
+          // Empty values last, whichever the direction.
+          const x = text(a);
+          const y = text(b);
+          if (!x || !y) return x ? -1 : y ? 1 : 0;
+          return x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" });
+        }
+        case "manual": {
+          // Papers not placed yet come after the placed ones, newest first.
+          const x = manual.indexOf(a.id);
+          const y = manual.indexOf(b.id);
+          if (x < 0 || y < 0) return x >= 0 ? -1 : y >= 0 ? 1 : b.addedAt.localeCompare(a.addedAt);
+          return x - y;
+        }
+        default:
+          return time(a).localeCompare(time(b));
+      }
+    };
+    const flip = d === "desc" && k !== "manual" ? -1 : 1;
+    const emptyLast = k === "title" || k === "author" || k === "venue";
+    return [...list].sort((a, b) => {
+      if (emptyLast && (!text(a) || !text(b))) return cmp(a, b);
+      return cmp(a, b) * flip || b.addedAt.localeCompare(a.addedAt);
+    });
+  }, [papers, group, query, sortPref.k, sortPref.d, inGroup, opened, currentCollection]);
 
   const count = (g: Group) => papers.filter((p) => inGroup(p, g)).length;
   const selected = papers.find((p) => p.id === selectedId) ?? null;
   const selPapers = useMemo(() => papers.filter((p) => sel.includes(p.id)), [papers, sel]);
-  const currentCollection = group.startsWith("c:") ? collections.find((c) => c.id === group.slice(2)) ?? null : null;
 
   // Drop selections that are no longer visible (filter changed, paper deleted).
   useEffect(() => {
@@ -462,6 +611,82 @@ export function LibraryView({
     setMenu({ kind: "paper", x: e.clientX, y: e.clientY });
   };
 
+  // The paper graph draws one area per top-level collection (sub-collections count as their top level).
+  const rootCollections = useMemo(() => collections.filter((c) => !c.parent), [collections]);
+  const rootPapers = useMemo(
+    () => (collections.some((c) => c.parent) ? papers.map((p) => ({ ...p, collections: [...new Set(p.collections.map((id) => rootOf(collections, id)))] })) : papers),
+    [papers, collections],
+  );
+  const collRows = useMemo(() => visibleRows(collectionTree(collections), closedColls), [collections, closedColls]);
+
+  /** Drag a collection: onto another one = becomes its sub-collection; near its top / bottom edge = reorder. */
+  const onCollPointerDown = (e: ReactPointerEvent, id: string) => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button, input")) return;
+    const sx = e.clientX;
+    const sy = e.clientY;
+    let state: { over: string | null; zone: "before" | "after" | "inside" | "top" } = { over: null, zone: "inside" };
+    let active = false;
+    const where = (ev: PointerEvent) => {
+      const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest("[data-coll]") as HTMLElement | null;
+      if (!el) return { over: null, zone: "inside" as const };
+      const over = el.dataset.coll ?? null;
+      if (over === "") return { over: "", zone: "top" as const };
+      const r = el.getBoundingClientRect();
+      const y = (ev.clientY - r.top) / r.height;
+      return { over, zone: y < 0.28 ? ("before" as const) : y > 0.72 ? ("after" as const) : ("inside" as const) };
+    };
+    const move = (ev: PointerEvent) => {
+      if (!active) {
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+        active = true;
+        document.body.classList.add("dragging-papers");
+      }
+      state = where(ev);
+      if (state.over && (state.over === id || descendantIds(collections, id).includes(state.over))) state = { over: null, zone: "inside" };
+      setCollDrag({ id, x: ev.clientX, y: ev.clientY, over: state.over, zone: state.zone, active: true });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      document.body.classList.remove("dragging-papers");
+      setCollDrag(null);
+      if (!active) return;
+      suppressClick.current = true;
+      window.setTimeout(() => (suppressClick.current = false), 0);
+      const { over, zone } = state;
+      if (over === null) return;
+      let next = collections;
+      if (zone === "top") next = moveCollection(collections, id, "");
+      else if (zone === "inside") {
+        next = moveCollection(collections, id, over);
+        if (closedColls.has(over)) toggleClosed(over);
+      } else {
+        const target = collections.find((c) => c.id === over);
+        const parent = target?.parent ?? "";
+        const sibs = collections.filter((c) => (c.parent ?? "") === parent && c.id !== id);
+        const ordered = visibleRows(collectionTree(collections), new Set()).map((r) => r.c.id).filter((x) => sibs.some((c) => c.id === x));
+        const before = zone === "before" ? over : ordered[ordered.indexOf(over) + 1];
+        next = moveCollection(collections, id, parent, before);
+      }
+      if (next !== collections) void saveCollections(next);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const manualMode = sortPref.k === "manual" && !!currentCollection;
+
+  /** Manual order inside the current collection: put `ids` before / after `targetId`. */
+  const reorderManual = (ids: string[], targetId: string, after: boolean) => {
+    const coll = currentCollection;
+    if (!coll || ids.includes(targetId)) return;
+    const moving = visible.map((p) => p.id).filter((id) => ids.includes(id));
+    const order = visible.map((p) => p.id).filter((id) => !ids.includes(id));
+    order.splice(order.indexOf(targetId) + (after ? 1 : 0), 0, ...moving);
+    const rest = (coll.paperOrder ?? []).filter((id) => !order.includes(id));
+    void saveCollections(collections.map((c) => (c.id === coll.id ? { ...c, paperOrder: [...order, ...rest] } : c)));
+  };
+
   // Pointer-based drag (HTML5 drag & drop is unreliable inside the Windows webview).
   const onRowPointerDown = (e: ReactPointerEvent, id: string) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest("button, input, a")) return;
@@ -479,7 +704,17 @@ export function LibraryView({
         document.body.classList.add("dragging-papers");
       }
       setGhost({ x: ev.clientX, y: ev.clientY, n: d.ids.length });
-      setDropTarget(target(ev));
+      const tgt = target(ev);
+      setDropTarget(tgt);
+      // Manual order: dropping on another row puts the papers before / after it.
+      if (manualMode && !tgt) {
+        const tr = document.elementFromPoint(ev.clientX, ev.clientY)?.closest("tr[data-row]") as HTMLElement | null;
+        const rid = tr?.dataset.row;
+        if (tr && rid && !d.ids.includes(rid)) {
+          const r = tr.getBoundingClientRect();
+          setRowDrop({ id: rid, after: ev.clientY > r.top + r.height / 2 });
+        } else setRowDrop(null);
+      } else setRowDrop(null);
     };
     const up = (ev: PointerEvent) => {
       window.removeEventListener("pointermove", move);
@@ -489,11 +724,20 @@ export function LibraryView({
       document.body.classList.remove("dragging-papers");
       setGhost(null);
       setDropTarget(null);
+      setRowDrop(null);
       if (!d?.active) return;
       suppressClick.current = true;
       window.setTimeout(() => (suppressClick.current = false), 0);
       const to = target(ev);
       if (to) dropOn(to, d.ids);
+      else if (manualMode) {
+        const tr = document.elementFromPoint(ev.clientX, ev.clientY)?.closest("tr[data-row]") as HTMLElement | null;
+        const rid = tr?.dataset.row;
+        if (tr && rid) {
+          const r = tr.getBoundingClientRect();
+          reorderManual(d.ids, rid, ev.clientY > r.top + r.height / 2);
+        }
+      }
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -631,65 +875,121 @@ export function LibraryView({
 
         <div className="lib-side-head">
           <span>{t("lib.collections")}</span>
+          {collections.length > 1 && (
+            <button className="icon-btn" title={t("lib.sortCollectionsByName")} onClick={() => void saveCollections(sortCollectionsByName(collections))}>
+              <SortAsc size={14} />
+            </button>
+          )}
           <button className="icon-btn" title={t("lib.newCollection")} onClick={() => setNewCollection("")}>
             <FolderPlus size={15} />
           </button>
         </div>
         <div className="lib-side-section">
-          {collections.map((c) =>
-            renaming?.id === c.id ? (
-              <input
-                key={c.id}
-                className="lib-inline-input"
-                autoFocus
-                value={renaming.name}
-                onChange={(e) => setRenaming({ id: c.id, name: e.target.value })}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") e.currentTarget.blur();
-                  if (e.key === "Escape") setRenaming(null);
-                }}
-                onBlur={() => {
-                  const name = renaming.name.trim();
-                  setRenaming(null);
-                  if (name && name !== c.name) void saveCollections(collections.map((x) => (x.id === c.id ? { ...x, name } : x)));
-                }}
-              />
-            ) : (
-              <div
-                key={c.id}
-                className={`lib-group ${pane === "papers" && group === `c:${c.id}` ? "active" : ""} ${dropTarget === `c:${c.id}` ? "drop-hover" : ""}`}
-                data-drop={`c:${c.id}`}
-                onClick={() => { setPane("papers"); setGroup(`c:${c.id}`); }}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  setMenu({ kind: "collection", x: e.clientX, y: e.clientY, c });
-                }}
-              >
-                <Folder size={15} />
-                <span>{c.name}</span>
-                <em>{count(`c:${c.id}`)}</em>
-                <button
-                  className="mini"
-                  title={t("common.rename")}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setRenaming({ id: c.id, name: c.name });
+          {collRows.map(({ c, depth, children }) => (
+            <div key={c.id} className="coll-tree-item">
+              {renaming?.id === c.id ? (
+                <input
+                  className="lib-inline-input"
+                  style={{ marginLeft: depth * 14 }}
+                  autoFocus
+                  value={renaming.name}
+                  onChange={(e) => setRenaming({ id: c.id, name: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                    if (e.key === "Escape") setRenaming(null);
                   }}
-                >
-                  <Pencil size={12} />
-                </button>
-                <button
-                  className="mini"
-                  title={t("common.delete")}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void deleteCollection(c);
+                  onBlur={() => {
+                    const name = renaming.name.trim();
+                    setRenaming(null);
+                    if (name && name !== c.name) void saveCollections(collections.map((x) => (x.id === c.id ? { ...x, name } : x)));
                   }}
+                />
+              ) : (
+                <div
+                  className={`lib-group coll-row ${pane === "papers" && group === `c:${c.id}` ? "active" : ""} ${dropTarget === `c:${c.id}` ? "drop-hover" : ""} ${
+                    collDrag?.active && collDrag.over === c.id ? `coll-drop-${collDrag.zone}` : ""
+                  } ${collDrag?.active && collDrag.id === c.id ? "coll-dragging" : ""}`}
+                  style={{ paddingLeft: 4 + depth * 14 }}
+                  data-drop={`c:${c.id}`}
+                  data-coll={c.id}
+                  onPointerDown={(e) => onCollPointerDown(e, c.id)}
+                  onClick={() => {
+                    if (suppressClick.current) return;
+                    setPane("papers");
+                    setGroup(`c:${c.id}`);
+                  }}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setMenu({ kind: "collection", x: e.clientX, y: e.clientY, c });
+                  }}
+                  title={t("lib.dragCollectionHint")}
                 >
-                  <X size={12} />
-                </button>
-              </div>
-            ),
+                  <button
+                    className={`coll-caret ${children.length ? "" : "hidden"}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleClosed(c.id);
+                    }}
+                  >
+                    {closedColls.has(c.id) ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+                  </button>
+                  {closedColls.has(c.id) || !children.length ? <Folder size={15} /> : <FolderOpen size={15} />}
+                  <span>{c.name}</span>
+                  <em>{count(`c:${c.id}`)}</em>
+                  <button
+                    className="mini"
+                    title={t("lib.newSubCollection")}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setNewChildOf({ parent: c.id, name: "" });
+                      if (closedColls.has(c.id)) toggleClosed(c.id);
+                    }}
+                  >
+                    <FolderPlus size={12} />
+                  </button>
+                  <button
+                    className="mini"
+                    title={t("common.rename")}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setRenaming({ id: c.id, name: c.name });
+                    }}
+                  >
+                    <Pencil size={12} />
+                  </button>
+                  <button
+                    className="mini"
+                    title={t("common.delete")}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void deleteCollection(c);
+                    }}
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              )}
+              {newChildOf?.parent === c.id && (
+                <input
+                  className="lib-inline-input"
+                  style={{ marginLeft: (depth + 1) * 14 + 4 }}
+                  autoFocus
+                  placeholder={t("lib.subCollectionName")}
+                  value={newChildOf.name}
+                  onChange={(e) => setNewChildOf({ parent: c.id, name: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") addSubCollection();
+                    if (e.key === "Escape") setNewChildOf(null);
+                  }}
+                  onBlur={addSubCollection}
+                />
+              )}
+            </div>
+          ))}
+          {collDrag?.active && (
+            <div className={`coll-top-drop ${collDrag.over === "" ? "on" : ""}`} data-coll="">
+              {t("lib.dropTopLevel")}
+            </div>
           )}
           {newCollection !== null && (
             <input
@@ -734,8 +1034,8 @@ export function LibraryView({
         <section className="lib-main">
           {graphMode === "papers" ? (
             <PaperGraph
-              papers={papers}
-              collections={collections}
+              papers={rootPapers}
+              collections={rootCollections}
               focus={graphFocus}
               onOpenPaper={openFromPane}
               switcher={<GraphSwitch mode={graphMode} onMode={setGraphMode} />}
@@ -761,11 +1061,31 @@ export function LibraryView({
       <section className="lib-main" hidden={pane !== "papers"}>
         <header className="lib-toolbar" data-tauri-drag-region>
           <input className="lib-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("lib.searchPlaceholder")} />
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="lib-sort">
-            <option value="added">{t("lib.sort.added")}</option>
-            <option value="year">{t("lib.sort.year")}</option>
-            <option value="title">{t("lib.sort.title")}</option>
-          </select>
+          <div className="lib-sort-group">
+            <SortAsc size={14} className="muted" />
+            <select value={sortPref.k} onChange={(e) => setSortPref(e.target.value as SortKey)} className="lib-sort" title={t("lib.sort.title2")}>
+              {SORT_KEYS.filter((k) => k !== "manual" || currentCollection).map((k) => (
+                <option key={k} value={k}>
+                  {t(SORT_LABEL[k])}
+                </option>
+              ))}
+            </select>
+            {sortPref.k !== "manual" && (
+              <button
+                className="icon-btn"
+                title={sortPref.d === "asc" ? t("lib.sort.asc") : t("lib.sort.desc")}
+                onClick={() => setSortPref(sortPref.k, sortPref.d === "asc" ? "desc" : "asc")}
+              >
+                {sortPref.d === "asc" ? <ArrowUpNarrowWide size={15} /> : <ArrowDownNarrowWide size={15} />}
+              </button>
+            )}
+          </div>
+          {hasSub && (
+            <button className={`chip lib-sub-toggle ${includeSub ? "on" : ""}`} onClick={() => setIncludeSub(!includeSub)} title={t("lib.includeSubHint")}>
+              <FolderTree size={12} /> {includeSub ? t("lib.includeSub") : t("lib.onlyThis")}
+            </button>
+          )}
+          {manualMode && <span className="muted small lib-manual-hint">{t("lib.sort.manualHint")}</span>}
           <span className="spacer" />
           {currentCollection && (
             <button className="btn" onClick={() => setAddPapersOpen(true)}>
@@ -851,18 +1171,29 @@ export function LibraryView({
                       />
                     </th>
                     <th className="c-star" />
-                    <th>{t("lib.field.title")}</th>
-                    <th className="c-year">{t("lib.field.year")}</th>
-                    <th className="c-venue">{t("lib.field.venue")}</th>
-                    <th className="c-status">{t("lib.field.status")}</th>
-                    <th className="c-added">{t("lib.added")}</th>
+                    <SortTh k="title" cur={sortPref} onSort={sortBy}>
+                      {t("lib.field.title")}
+                    </SortTh>
+                    <SortTh k="year" cur={sortPref} onSort={sortBy} className="c-year">
+                      {t("lib.field.year")}
+                    </SortTh>
+                    <SortTh k="venue" cur={sortPref} onSort={sortBy} className="c-venue">
+                      {t("lib.field.venue")}
+                    </SortTh>
+                    <SortTh k="status" cur={sortPref} onSort={sortBy} className="c-status">
+                      {t("lib.field.status")}
+                    </SortTh>
+                    <SortTh k="added" cur={sortPref} onSort={sortBy} className="c-added">
+                      {t("lib.added")}
+                    </SortTh>
                   </tr>
                 </thead>
                 <tbody>
                   {visible.map((p) => (
                     <tr
                       key={p.id}
-                      className={sel.includes(p.id) ? "selected" : ""}
+                      data-row={p.id}
+                      className={`${sel.includes(p.id) ? "selected" : ""} ${rowDrop?.id === p.id ? (rowDrop.after ? "row-drop-after" : "row-drop-before") : ""}`}
                       onClick={(e) => onRowClick(e, p.id)}
                       onDoubleClick={() => p.pdf && setReaderId(p.id)}
                       onContextMenu={(e) => onRowContextMenu(e, p.id)}
@@ -887,15 +1218,25 @@ export function LibraryView({
                           {!p.pdf && <span className="no-pdf" title={t("lib.noPdf")}>∅</span>}
                           {p.title || p.originalName || p.id}
                         </div>
-                        {p.collections.length > 0 && !currentCollection && (
-                          <div className="lib-colls">
-                            {p.collections.map(collName).filter(Boolean).slice(0, 3).map((n) => (
-                              <span key={n}>
-                                <Folder size={10} /> {n}
-                              </span>
-                            ))}
-                          </div>
-                        )}
+                        {(() => {
+                          // Inside a collection: which of its sub-collections the paper is in; elsewhere: full paths.
+                          const ids = currentCollection
+                            ? p.collections.filter((id) => id !== currentCollection.id && scope.get(currentCollection.id)?.has(id))
+                            : p.collections;
+                          const names = ids
+                            .map((id) => (currentCollection ? collections.find((c) => c.id === id)?.name ?? "" : collName(id)))
+                            .filter(Boolean)
+                            .slice(0, 3);
+                          return names.length ? (
+                            <div className="lib-colls">
+                              {names.map((n) => (
+                                <span key={n}>
+                                  <Folder size={10} /> {n}
+                                </span>
+                              ))}
+                            </div>
+                          ) : null;
+                        })()}
                         <div className="lib-authors">
                           {p.authors.slice(0, 4).join(", ")}
                           {p.authors.length > 4 ? " et al." : ""}
@@ -1080,6 +1421,16 @@ export function LibraryView({
             {t("lib.addPapers")}
           </MenuItem>
           <MenuItem
+            icon={<FolderPlus size={14} />}
+            onClick={() => {
+              setMenu(null);
+              setNewChildOf({ parent: menu.c.id, name: "" });
+              if (closedColls.has(menu.c.id)) toggleClosed(menu.c.id);
+            }}
+          >
+            {t("lib.newSubCollection")}
+          </MenuItem>
+          <MenuItem
             icon={<Pencil size={14} />}
             onClick={() => {
               setMenu(null);
@@ -1088,6 +1439,18 @@ export function LibraryView({
           >
             {t("common.rename")}
           </MenuItem>
+          {menu.c.parent && (
+            <MenuItem
+              icon={<FolderInput size={14} />}
+              onClick={() => {
+                const c = menu.c;
+                setMenu(null);
+                void saveCollections(moveCollection(collections, c.id, ""));
+              }}
+            >
+              {t("lib.moveToTop")}
+            </MenuItem>
+          )}
           <MenuItem
             icon={<Trash2 size={14} />}
             danger
@@ -1099,6 +1462,19 @@ export function LibraryView({
           >
             {t("lib.deleteCollection")}
           </MenuItem>
+          {collections.some((x) => x.parent === menu.c.id) && (
+            <MenuItem
+              icon={<Trash2 size={14} />}
+              danger
+              onClick={() => {
+                const c = menu.c;
+                setMenu(null);
+                void deleteCollectionTree(c);
+              }}
+            >
+              {t("lib.deleteCollectionTree")}
+            </MenuItem>
+          )}
         </Popover>
       )}
       {addPapersOpen && currentCollection && (
@@ -1196,5 +1572,16 @@ function GraphSwitch({ mode, onMode }: { mode: GraphMode; onMode: (m: GraphMode)
         {t("kg.modeCitations")}
       </button>
     </div>
+  );
+}
+
+/** A column header that sorts the list. */
+function SortTh({ k, cur, onSort, className = "", children }: { k: SortKey; cur: SortPref; onSort: (k: SortKey) => void; className?: string; children: ReactNode }) {
+  const on = cur.k === k;
+  return (
+    <th className={`${className} sortable ${on ? "sorted" : ""}`} onClick={() => onSort(k)}>
+      {children}
+      {on && <span className="sort-arrow">{cur.d === "asc" ? "↑" : "↓"}</span>}
+    </th>
   );
 }

@@ -24,6 +24,44 @@ export const STATUS_KEY: Record<SubmissionStatus, TKey> = {
 
 const ACTIVE: SubmissionStatus[] = ["drafting", "submitted", "under_review", "major_revision", "minor_revision"];
 const DECISIONS: SubmissionStatus[] = ["accepted", "rejected", "major_revision", "minor_revision"];
+/** Statuses that end the story: no "still going" range after them. */
+const FINAL: SubmissionStatus[] = ["accepted", "rejected", "withdrawn"];
+
+const dayMs = 86400e3;
+const ymdTime = (d: string) => new Date(`${d}T00:00`).getTime();
+const daysBetween = (a: string, b: string) => Math.max(0, Math.round((ymdTime(b) - ymdTime(a)) / dayMs));
+
+export interface Stage {
+  h: HistoryEntry;
+  /** Index in the sorted timeline. */
+  i: number;
+  /** Explicit end, else the next status's start; "" while still going. */
+  end: string;
+  auto: boolean;
+  ongoing: boolean;
+  days: number;
+}
+
+/** Each status as a date range (sorted timeline in, same order out). */
+export function stages(sorted: HistoryEntry[], todayYmd = today()): Stage[] {
+  return sorted.map((h, i) => {
+    const next = sorted[i + 1];
+    const auto = !h.end;
+    const end = h.end || next?.date || "";
+    const last = i === sorted.length - 1;
+    const ongoing = !end && last && !FINAL.includes(h.status);
+    const days = h.date ? daysBetween(h.date, end || (ongoing ? todayYmd : h.date)) : 0;
+    return { h, i, end, auto, ongoing, days };
+  });
+}
+
+/** Days in the current stage ("under review · day 32"), or null for a finished story. */
+export function currentStageDays(s: Submission): number | null {
+  const sorted = fromHistory(s.history).history ?? [];
+  const st = stages(sorted);
+  const cur = st[st.length - 1];
+  return cur && cur.ongoing ? cur.days + 1 : null;
+}
 
 /** The timeline in date order, the current status (newest entry) and the dates that follow from it. */
 export function fromHistory(history: HistoryEntry[]): Partial<Submission> {
@@ -261,6 +299,10 @@ export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarge
                         <td className="c-venue">{s.venue}</td>
                         <td className="c-status2">
                           <span className={`sub-pill ${s.status}`}>{t(STATUS_KEY[s.status])}</span>
+                          {(() => {
+                            const d = currentStageDays(s);
+                            return d ? <em className="stage-days">{t("sub.dayN", { n: d })}</em> : null;
+                          })()}
                         </td>
                         <td className="c-deadline">
                           {s.deadline && (
@@ -368,6 +410,22 @@ function SubmissionDetail({
 
   const setHistory = (history: HistoryEntry[], immediate = false) => update(fromHistory(history), immediate);
   const sortedHistory = fromHistory(draft.history).history ?? [];
+  const stageList = stages(sortedHistory);
+  const patchEntry = (i: number, p: Partial<HistoryEntry>, immediate = true) =>
+    setHistory(sortedHistory.map((x, j) => (j === i ? { ...x, ...p } : x)), immediate);
+
+  // The dates above come from the timeline; changing them changes the matching status's start.
+  const submittedIdx = sortedHistory.findIndex((h) => h.status === "submitted");
+  let decisionIdx = -1;
+  sortedHistory.forEach((h, i) => DECISIONS.includes(h.status) && (decisionIdx = i));
+  const setSubmittedAt = (date: string) => {
+    if (submittedIdx >= 0) patchEntry(submittedIdx, { date });
+    else setHistory([...sortedHistory, { date, status: "submitted", note: "" }], true);
+  };
+  const setDecisionAt = (date: string) => {
+    if (decisionIdx >= 0) patchEntry(decisionIdx, { date });
+    else update({ decisionAt: date }, true);
+  };
 
   const setReview = (id: string, patch: Partial<ReviewItem>, immediate = false) =>
     update({ reviews: draft.reviews.map((r) => (r.id === id ? { ...r, ...patch } : r)) }, immediate);
@@ -432,13 +490,13 @@ function SubmissionDetail({
         </label>
       </div>
       <div className="field-row">
-        <label className="field grow">
+        <label className="field grow" title={t("sub.fromTimeline")}>
           <span>{t("sub.field.submittedAt")}</span>
-          <input type="date" value={draft.submittedAt} onChange={(e) => update({ submittedAt: e.target.value }, true)} />
+          <input type="date" value={draft.submittedAt} onChange={(e) => e.target.value && setSubmittedAt(e.target.value)} />
         </label>
-        <label className="field grow">
+        <label className="field grow" title={decisionIdx < 0 ? t("sub.decisionNone") : t("sub.fromTimeline")}>
           <span>{t("sub.field.decisionAt")}</span>
-          <input type="date" value={draft.decisionAt} onChange={(e) => update({ decisionAt: e.target.value }, true)} />
+          <input type="date" value={draft.decisionAt} disabled={decisionIdx < 0 && !draft.decisionAt} onChange={(e) => e.target.value && setDecisionAt(e.target.value)} />
         </label>
       </div>
       <div className="field">
@@ -489,16 +547,17 @@ function SubmissionDetail({
           <Plus size={12} /> {t("sub.addEntry")}
         </button>
       </h3>
+      {stageList.length > 1 && <StageBar list={stageList} />}
       <ol className="timeline editable">
-        {sortedHistory
-          .map((h, i) => ({ h, i }))
-          .reverse()
-          .map(({ h, i }) => (
+        {[...stageList].reverse().map(({ h, i, end, auto, ongoing, days }) => {
+          const next = sortedHistory[i + 1];
+          const isFinal = FINAL.includes(h.status) && !next && !h.end;
+          return (
             <li key={`${i}-${h.date}-${h.status}`}>
               <select
                 className={`sub-pill timeline-status ${h.status}`}
                 value={h.status}
-                onChange={(e) => setHistory(sortedHistory.map((x, j) => (j === i ? { ...x, status: e.target.value as SubmissionStatus } : x)), true)}
+                onChange={(e) => patchEntry(i, { status: e.target.value as SubmissionStatus })}
               >
                 {STATUSES.map((st) => (
                   <option key={st} value={st}>
@@ -506,24 +565,52 @@ function SubmissionDetail({
                   </option>
                 ))}
               </select>
-              <input
-                type="date"
-                className="timeline-date"
-                value={h.date}
-                title={h.date ? fmt.date(new Date(`${h.date}T00:00`)) : ""}
-                onChange={(e) => e.target.value && setHistory(sortedHistory.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)), true)}
-              />
+              <span className="timeline-range">
+                <input
+                  type="date"
+                  className="timeline-date"
+                  value={h.date}
+                  title={`${t("sub.start")}${h.date ? ` · ${fmt.date(new Date(`${h.date}T00:00`))}` : ""}`}
+                  onChange={(e) => e.target.value && patchEntry(i, { date: e.target.value })}
+                />
+                {!isFinal && (
+                  <>
+                    <span className="timeline-arrow">→</span>
+                    {ongoing ? (
+                      <button className="timeline-now" title={t("sub.setEnd")} onClick={() => patchEntry(i, { end: today() })}>
+                        {t("sub.toNow")}
+                      </button>
+                    ) : (
+                      <input
+                        type="date"
+                        className={`timeline-date ${auto ? "auto" : ""}`}
+                        value={end}
+                        min={h.date || undefined}
+                        title={auto ? t("sub.endAuto") : t("sub.end")}
+                        onChange={(e) => patchEntry(i, { end: e.target.value || undefined })}
+                      />
+                    )}
+                    {!auto && (
+                      <button className="icon-btn tiny timeline-reset" title={next ? t("sub.endReset") : t("sub.endClear")} onClick={() => patchEntry(i, { end: undefined })}>
+                        ↺
+                      </button>
+                    )}
+                    {h.date && <em className={`timeline-days ${ongoing ? "ongoing" : ""}`}>{ongoing ? t("sub.dayN", { n: days + 1 }) : t("sub.days", { n: days })}</em>}
+                  </>
+                )}
+              </span>
               <input
                 className="timeline-note"
                 value={h.note}
                 placeholder={t("sub.addNote")}
-                onChange={(e) => setHistory(sortedHistory.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))}
+                onChange={(e) => patchEntry(i, { note: e.target.value }, false)}
               />
               <button className="icon-btn tiny timeline-del" title={t("sub.deleteEntry")} onClick={() => setHistory(sortedHistory.filter((_, j) => j !== i), true)}>
                 <X size={12} />
               </button>
             </li>
-          ))}
+          );
+        })}
         {sortedHistory.length === 0 && <li className="muted small">{t("sub.noEntries")}</li>}
       </ol>
 
@@ -596,5 +683,37 @@ function SubmissionDetail({
         <MarkdownEditor docKey={sub.id} value={sub.body} onChange={(body) => update({ body })} placeholder={t("sub.notesPlaceholder")} className="compact" />
       </div>
     </aside>
+  );
+}
+
+/** The timeline as one bar: each status as long as it lasted. */
+function StageBar({ list }: { list: Stage[] }) {
+  const { t, fmt } = useI18n();
+  const shown = list.filter((x) => x.h.date && (x.days > 0 || x.ongoing));
+  const total = shown.reduce((n, x) => n + Math.max(1, x.days), 0);
+  if (!shown.length) return null;
+  const first = shown[0].h.date;
+  const lastStage = shown[shown.length - 1];
+  const lastDate = lastStage.ongoing ? today() : lastStage.end || lastStage.h.date;
+  return (
+    <div className="stage-bar-wrap">
+      <div className="stage-bar">
+        {shown.map((x) => (
+          <span
+            key={`${x.i}-${x.h.date}`}
+            className={`sub-pill ${x.h.status} ${x.ongoing ? "ongoing" : ""}`}
+            style={{ flexGrow: Math.max(1, x.days), flexBasis: 0 }}
+            title={`${t(STATUS_KEY[x.h.status])} · ${fmt.monthDay(new Date(`${x.h.date}T00:00`))} → ${x.ongoing ? t("sub.toNow") : fmt.monthDay(new Date(`${x.end || x.h.date}T00:00`))} · ${t("sub.days", { n: x.days })}`}
+          >
+            {x.days / total > 0.12 ? t(STATUS_KEY[x.h.status]) : ""}
+          </span>
+        ))}
+      </div>
+      <div className="stage-bar-dates muted small">
+        <span>{fmt.monthDay(new Date(`${first}T00:00`))}</span>
+        <span>{t("sub.days", { n: daysBetween(first, lastDate) })}</span>
+        <span>{lastStage.ongoing ? t("sub.toNow") : fmt.monthDay(new Date(`${lastDate}T00:00`))}</span>
+      </div>
+    </div>
   );
 }

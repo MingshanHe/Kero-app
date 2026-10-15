@@ -4,6 +4,7 @@ import { api, errorText, isMac } from "../../lib/api";
 import { toBibtex } from "../../lib/bibtex";
 import type { Backlink, Collection, PaperMeta } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
+import { collectionPath } from "../../lib/collections";
 import { CollectionMenu, Popover } from "./CollectionMenu";
 import { openKeroHref } from "../../lib/notebook";
 import { LocalGraph } from "../../components/LocalGraph";
@@ -182,7 +183,7 @@ export function PaperDetails({ paper, collections, onChange, onOpen, onDeleted, 
           .filter((c): c is Collection => !!c)
           .map((c) => (
             <span key={c.id} className="chip coll-chip">
-              <Folder size={11} /> {c.name}
+              <Folder size={11} /> {collectionPath(collections, c.id)}
               <button title={t("lib.removeFromCollection")} onClick={() => commit({ collections: draft.collections.filter((x) => x !== c.id) })}>
                 <X size={11} />
               </button>

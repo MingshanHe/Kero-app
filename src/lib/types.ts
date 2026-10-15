@@ -480,6 +480,12 @@ export interface ImportResult {
 export interface Collection {
   id: string;
   name: string;
+  /** Parent collection id (sub-collections); absent = top level. */
+  parent?: string;
+  /** Position among its siblings in the sidebar. */
+  order?: number;
+  /** Paper ids in your own order ("manual" sort inside this collection). */
+  paperOrder?: string[];
 }
 
 export interface HighlightRect {
@@ -682,9 +688,12 @@ export type SubmissionStatus =
   | "withdrawn";
 
 export interface HistoryEntry {
+  /** When this status started. */
   date: string;
   status: SubmissionStatus;
   note: string;
+  /** When it ended; empty = when the next status starts (or still going). */
+  end?: string;
 }
 
 export interface ReviewItem {

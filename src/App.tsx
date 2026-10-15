@@ -3,7 +3,7 @@ import { Sidebar } from "./components/Sidebar";
 import { SearchPalette } from "./components/SearchPalette";
 import { api, errorText, isMac, isTauri } from "./lib/api";
 import type { AppInfo, CrashReport, JumpTarget, LatestRelease, SearchHit, SyncStatus, ViewId } from "./lib/types";
-import { PrefsProvider } from "./lib/prefs";
+import { PrefsProvider, usePrefs } from "./lib/prefs";
 import { FocusModeProvider, useFocusMode } from "./components/FocusMode";
 import { I18nProvider, useI18n } from "./i18n";
 import { JournalView } from "./views/JournalView";
@@ -82,6 +82,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
   const [toast, setToast] = useState<string | null>(null);
   const [mailNew, setMailNew] = useState(0);
   const { focus, toggle: toggleFocus } = useFocusMode();
+  const { prefs, setPrefs } = usePrefs();
   const viewRef = useRef(view);
   viewRef.current = view;
 
@@ -296,6 +297,8 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         onFeedback={openFeedback}
         mailBadge={mailNew}
         onFocusMode={toggleFocus}
+        collapsed={prefs.navCollapsed}
+        onToggleCollapsed={() => setPrefs({ navCollapsed: !prefs.navCollapsed })}
         onLicense={() => {
           setSettingsJump({ section: "license", n: Date.now() });
           setView("settings");

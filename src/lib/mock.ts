@@ -143,7 +143,7 @@ let papers: PaperMeta[] = [
   }),
   blankPaper({
     id: "p-20260920-f8a9b0c1", title: "Dex-Net 2.0: Deep Learning to Plan Robust Grasps with Synthetic Point Clouds", authors: ["Jeffrey Mahler", "Jacky Liang", "Sherdil Niyaz", "Ken Goldberg"],
-    year: 2017, venue: "RSS", entryType: "inproceedings", tags: [L("抓取", "grasping", "把持")], collections: ["c-grasp", "c-thesis"], pdf: "paper.pdf", addedAt: at(-21, 9),
+    year: 2017, venue: "RSS", entryType: "inproceedings", tags: [L("抓取", "grasping", "把持")], collections: ["c-tactile", "c-thesis"], pdf: "paper.pdf", addedAt: at(-21, 9),
   }),
   blankPaper({
     id: "p-20260915-trpo", title: "Trust Region Policy Optimization", authors: ["John Schulman", "Sergey Levine", "Philipp Moritz", "Michael Jordan", "Pieter Abbeel"],
@@ -176,7 +176,13 @@ let papers: PaperMeta[] = [
   };
   dataFiles["cache:graph.json"] = JSON.stringify({ v: 1, refs: Object.fromEntries(Object.entries(refs).map(([id, list]) => [id, { at: new Date().toISOString(), refs: list.map(ref) }])) });
 }
-let collections = JSON.stringify([{ id: "c-rl", name: L("强化学习", "Reinforcement learning", "強化学習") }, { id: "c-grasp", name: L("抓取", "Grasping", "把持") }, { id: "c-thesis", name: L("毕业论文", "Thesis", "博士論文") }]);
+let collections = JSON.stringify([
+  { id: "c-robot", name: L("机器人学习", "Robot learning", "ロボット学習", "로봇 학습"), order: 0 },
+  { id: "c-rl", name: L("强化学习", "Reinforcement learning", "強化学習", "강화학습"), parent: "c-robot", order: 0 },
+  { id: "c-grasp", name: L("抓取", "Grasping", "把持", "파지"), parent: "c-robot", order: 10 },
+  { id: "c-tactile", name: L("触觉抓取", "Tactile grasping", "触覚把持", "촉각 파지"), parent: "c-grasp", order: 0 },
+  { id: "c-thesis", name: L("毕业论文", "Thesis", "博士論文", "학위논문"), order: 10 },
+]);
 const annotations = new Map<string, string>([
   [
     "p-20261011-a1b2c3d4",

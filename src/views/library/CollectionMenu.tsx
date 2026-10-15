@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { Check, Folder, FolderPlus, Minus, Search } from "lucide-react";
 import type { Collection, PaperMeta } from "../../lib/types";
 import { useI18n } from "../../i18n";
+import { collectionPath, collectionTree, visibleRows } from "../../lib/collections";
 
 /** A floating menu at a screen position, kept inside the window. */
 export function Popover({
@@ -100,9 +101,13 @@ export function CollectionMenu({
   const { t } = useI18n();
   const [name, setName] = useState<string | null>(null);
   const [q, setQ] = useState("");
+  // The tree in sidebar order; a search matches the whole path ("robotics / grasping").
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return s ? collections.filter((c) => c.name.toLowerCase().includes(s)) : collections;
+    const rows = visibleRows(collectionTree(collections), new Set());
+    return s
+      ? rows.filter((r) => collectionPath(collections, r.c.id).toLowerCase().includes(s)).map((r) => ({ c: r.c, depth: 0, label: collectionPath(collections, r.c.id) }))
+      : rows.map((r) => ({ c: r.c, depth: r.depth, label: r.c.name }));
   }, [collections, q]);
 
   const submit = () => {
@@ -121,14 +126,14 @@ export function CollectionMenu({
       )}
       <div className="coll-list">
         {collections.length === 0 && <div className="muted small pad">{t("lib.noCollections")}</div>}
-        {shown.map((c) => {
+        {shown.map(({ c, depth, label }) => {
           const n = papers.filter((p) => p.collections.includes(c.id)).length;
           const state = n === 0 ? "none" : n === papers.length ? "all" : "some";
           return (
-            <button key={c.id} className={`menu-item coll-item ${state}`} onClick={() => onToggle(c.id, state !== "all")}>
+            <button key={c.id} className={`menu-item coll-item ${state}`} style={{ paddingLeft: 8 + depth * 14 }} onClick={() => onToggle(c.id, state !== "all")}>
               <span className="coll-check">{state === "all" ? <Check size={13} /> : state === "some" ? <Minus size={13} /> : null}</span>
               <Folder size={14} />
-              <span className="menu-label">{c.name}</span>
+              <span className="menu-label">{label}</span>
             </button>
           );
         })}

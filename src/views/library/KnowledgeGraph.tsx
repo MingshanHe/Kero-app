@@ -18,8 +18,9 @@ import {
 } from "../../lib/kgraph";
 import { libraryCitations, loadGraphCache } from "../../lib/graph";
 import { openKeroHref } from "../../lib/notebook";
-import type { KGraph, KNode, KNodeKind, Mention, PaperMeta } from "../../lib/types";
+import type { Collection, KGraph, KNode, KNodeKind, Mention, PaperMeta } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
+import { parseCollections, rootOf } from "../../lib/collections";
 
 type ColorBy = "kind" | "project" | "collection" | "status";
 
@@ -104,6 +105,7 @@ export function KnowledgeGraph({ papers, focus, switcher, notesToggle }: { paper
   const [panel, setPanel] = useState(false);
   const [citations, setCitations] = useState<[string, string][]>([]);
   const [collections, setCollections] = useState<Record<string, string>>({});
+  const [collList, setCollList] = useState<Collection[]>([]);
   const [until, setUntil] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const handle = useRef<GraphCanvasHandle | null>(null);
@@ -136,8 +138,10 @@ export function KnowledgeGraph({ papers, focus, switcher, notesToggle }: { paper
     api
       .collectionsRead()
       .then((raw) => {
-        const list = JSON.parse(raw || "[]") as { id: string; name: string }[];
-        setCollections(Object.fromEntries(list.map((c) => [c.id, c.name])));
+        // Colours (and the legend) by top-level collection; sub-collections take their top level's colour.
+        const list = parseCollections(raw || "[]");
+        setCollList(list);
+        setCollections(Object.fromEntries(list.filter((c) => !c.parent).map((c) => [c.id, c.name])));
       })
       .catch(() => {});
   }, []);
@@ -176,7 +180,7 @@ export function KnowledgeGraph({ papers, focus, switcher, notesToggle }: { paper
         }
         case "collection": {
           const c = n.info.collections?.[0];
-          return c ? hashColor(c) : n.kind === "paper" ? gray : "#d4d4cf";
+          return c ? hashColor(rootOf(collList, c)) : n.kind === "paper" ? gray : "#d4d4cf";
         }
         case "status":
           return STATUS_COLOR[n.info.status ?? ""] ?? KIND_COLOR[n.kind];
@@ -184,7 +188,7 @@ export function KnowledgeGraph({ papers, focus, switcher, notesToggle }: { paper
           return KIND_COLOR[n.kind];
       }
     },
-    [settings.colorBy, projectColor],
+    [settings.colorBy, projectColor, collList],
   );
 
   const view = useMemo(() => {
