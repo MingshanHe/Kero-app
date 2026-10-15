@@ -11,6 +11,7 @@ import {
   categoryOf,
   eventKey,
   fmtMinutes,
+  fmtShort,
   plannedMinutes,
   seriesKey,
   stateOf,
@@ -203,7 +204,7 @@ export function StackColumns({ cols, settings }: { cols: StackCol[]; settings: T
                 })}
             </div>
             <div className="ts-stack-label">{col.label}</div>
-            <div className="ts-stack-total">{total ? fmtMinutes(total) : ""}</div>
+            <div className="ts-stack-total">{total ? fmtShort(total) : ""}</div>
           </div>
         );
       })}

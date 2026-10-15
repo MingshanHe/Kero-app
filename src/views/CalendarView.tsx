@@ -293,7 +293,7 @@ function MonthGrid({
                     {!e.allDay && <i />}
                     {!e.allDay && <span className="t">{hm(parseEventTime(e.start))}</span>}
                     <span className="n">
-                      {tg.state === "done" && "✓ "}
+                      {tg.state === "done" ? "✓ " : tg.state === "skipped" ? "✕ " : ""}
                       {e.title}
                     </span>
                     {tg.cat && <b className="ev-cat" style={{ background: tg.cat }} />}
@@ -412,7 +412,7 @@ function WeekGrid({
               .filter((e) => e.allDay && onDay(e, d))
               .map((e) => (
                 <button key={`${e.calendarId}:${e.id}`} className={`allday-ev ev-${tag(e).state}`} style={{ background: e.color }} onClick={() => onEvent(e)}>
-                  {tag(e).state === "done" && "✓ "}
+                  {tag(e).state === "done" ? "✓ " : tag(e).state === "skipped" ? "✕ " : ""}
                   {e.title}
                 </button>
               ))}
@@ -451,7 +451,7 @@ function WeekGrid({
                 >
                   {tg.cat && <b className="ev-cat" style={{ background: tg.cat }} />}
                   <span className="n">
-                    {tg.state === "done" && "✓ "}
+                    {tg.state === "done" ? "✓ " : tg.state === "skipped" ? "✕ " : ""}
                     {p.ev.title}
                   </span>
                   {p.height > 30 && (

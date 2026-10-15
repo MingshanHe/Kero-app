@@ -178,6 +178,9 @@ jobs:
           KERO_FEEDBACK_URL: ${{ vars.KERO_FEEDBACK_URL }}
           KERO_FEEDBACK_KEY: ${{ secrets.KERO_FEEDBACK_KEY }}
           KERO_FEEDBACK_REPO: ${{ vars.KERO_FEEDBACK_REPO }}
+          # OneDrive / Dropbox app registrations for data-folder sync (optional; users can enter their own).
+          KERO_DROPBOX_APP_KEY: ${{ vars.KERO_DROPBOX_APP_KEY }}
+          KERO_ONEDRIVE_CLIENT_ID: ${{ vars.KERO_ONEDRIVE_CLIENT_ID }}
         run: |
           set -o pipefail
           if [ -n "${{ matrix.target }}" ]; then

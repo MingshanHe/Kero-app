@@ -11252,3 +11252,42 @@ body.focus-mode .doc-head {
   margin-top: 16px;
   font-size: 13px;
 }
+body.dragging-coll,
+body.dragging-coll * {
+  cursor: grabbing !important;
+}
+.timeline.editable li::before {
+  top: 9px;
+}
+.review-time .subsection-head {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.cat-list > .btn,
+.cat-rules > .btn {
+  align-self: flex-start;
+}
+.ts-stack-total {
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- sync: OneDrive / Dropbox (v0.14) */
+.sync-provider {
+  margin-top: 4px;
+}
+.cloud-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cloud-folder {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cloud-folder input {
+  flex: 1;
+}
+.cloud-points {
+  margin: 8px 0 10px;
+}

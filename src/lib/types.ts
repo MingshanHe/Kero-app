@@ -34,6 +34,9 @@ export interface AppInfo {
   ui: Record<string, unknown> | null;
   ai: AiConfig;
   github: GithubConfig;
+  cloud: CloudConfig;
+  /** This build has its own Dropbox / OneDrive app registration. */
+  cloudBuiltin: { dropbox: boolean; onedrive: boolean };
   widget: WidgetConfig;
   license: LicenseStatus;
   update: UpdateConfig;
@@ -174,6 +177,20 @@ export interface GithubConfig {
   intervalMin: number;
   syncPdfs: boolean;
   deviceName: string;
+}
+
+export type SyncProvider = "github" | "onedrive" | "dropbox";
+
+/** Data-folder sync through OneDrive / Dropbox (options shared with GitHub live in GithubConfig). */
+export interface CloudConfig {
+  /** "" = GitHub. */
+  provider: SyncProvider | "";
+  connected: boolean;
+  accountProvider: string;
+  account: string;
+  folder: string;
+  dropboxAppKey: string;
+  onedriveClientId: string;
 }
 
 /** Changes applied to several papers at once. */

@@ -1,5 +1,6 @@
 //! Two-way sync of the data folder with a GitHub repository, done through
-//! the Git Data API (no git binary, no `.git` folder in the data folder).
+//! the Git Data API (no git binary, no `.git` folder in the data folder),
+//! or with a folder in OneDrive / Dropbox (`run_cloud`, see cloud.rs).
 //!
 //! Every run compares three versions of each file — local, remote and the
 //! version both sides had after the last sync ("base", stored per machine
@@ -199,6 +200,7 @@ fn scan_local(
     root: &Path,
     base: &BTreeMap<String, FileState>,
     sync_pdfs: bool,
+    max_file: u64,
 ) -> (BTreeMap<String, LocalFile>, Vec<String>) {
     let mut out = BTreeMap::new();
     let mut skipped = Vec::new();
@@ -221,7 +223,7 @@ fn scan_local(
         }
         let Ok(md) = e.metadata() else { continue };
         let (size, mtime) = (md.len(), mtime_ms(&md));
-        if size > MAX_FILE {
+        if size > max_file {
             skipped.push(rel);
             continue;
         }
@@ -432,6 +434,9 @@ async fn run_once(app: &AppHandle) -> Result<SyncReport> {
     let st = app.state::<AppState>();
     crate::license::require_pro(&st)?;
     let cfg = st.config_snapshot();
+    if let Some(p) = cfg.cloud.cloud_provider().and_then(crate::cloud::Provider::parse) {
+        return run_cloud(app, p).await;
+    }
     let gh = cfg.github.clone();
     let root = st.require_root()?;
     if !gh.connected || gh.repo.is_empty() {
@@ -482,7 +487,7 @@ async fn run_once(app: &AppHandle) -> Result<SyncReport> {
         let root = root.clone();
         let base = state.files.clone();
         let pdfs = gh.sync_pdfs;
-        tauri::async_runtime::spawn_blocking(move || scan_local(&root, &base, pdfs))
+        tauri::async_runtime::spawn_blocking(move || scan_local(&root, &base, pdfs, MAX_FILE))
             .await
             .map_err(|e| anyhow!("扫描数据文件夹失败：{e}"))?
     };
@@ -719,6 +724,364 @@ async fn run_once(app: &AppHandle) -> Result<SyncReport> {
     Ok(report)
 }
 
+// ---------------------------------------------------------------- OneDrive / Dropbox
+
+/// What both sides had after the last sync, per file (cloud services).
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+struct CloudFileState {
+    /// Local content (git blob id, as for GitHub).
+    sha: String,
+    size: u64,
+    mtime: i64,
+    /// Remote content version (Dropbox rev / OneDrive cTag) …
+    rev: String,
+    /// … and the version to check against when writing (Dropbox rev / OneDrive eTag).
+    etag: String,
+}
+
+#[derive(Serialize, Deserialize, Default)]
+#[serde(default)]
+struct CloudState {
+    pdfs: bool,
+    last_sync: Option<String>,
+    files: BTreeMap<String, CloudFileState>,
+}
+
+fn cloud_state_file(st: &AppState, root: &Path, provider: &str, folder: &str) -> PathBuf {
+    state_file(st, root, &format!("{provider}:{folder}"), "")
+}
+
+fn load_cloud_state(path: &Path) -> CloudState {
+    std::fs::read(path)
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default()
+}
+
+fn save_cloud_state(path: &Path, s: &CloudState) -> Result<()> {
+    write_atomic(path, &serde_json::to_vec(s)?)
+}
+
+#[derive(Default, Debug, PartialEq)]
+struct CloudPlan {
+    downloads: Vec<String>,
+    uploads: Vec<String>,
+    del_local: Vec<String>,
+    del_remote: Vec<String>,
+    conflicts: Vec<String>,
+    /// On both sides but never synced: compare contents first.
+    check: Vec<String>,
+}
+
+/// Three-way decision per file: local content vs. the last synced content, remote
+/// version vs. the last synced version.
+fn plan_cloud(
+    local: &BTreeMap<String, LocalFile>,
+    remote: &BTreeMap<String, crate::cloud::RemoteEntry>,
+    base: &BTreeMap<String, CloudFileState>,
+    exclude: &HashSet<String>,
+    sync_pdfs: bool,
+    new_base: &mut BTreeMap<String, CloudFileState>,
+) -> CloudPlan {
+    let mut p = CloudPlan::default();
+    let mut paths: BTreeSet<&String> = BTreeSet::new();
+    paths.extend(local.keys());
+    paths.extend(remote.keys());
+    paths.extend(base.keys());
+    for path in paths {
+        if ignored(path, sync_pdfs) || exclude.contains(path) {
+            continue;
+        }
+        match (local.get(path), remote.get(path), base.get(path)) {
+            (None, None, _) => {
+                new_base.remove(path);
+            }
+            (Some(_), None, None) => p.uploads.push(path.clone()),
+            (None, Some(_), None) => p.downloads.push(path.clone()),
+            (Some(_), Some(_), None) => p.check.push(path.clone()),
+            (Some(l), None, Some(b)) => {
+                // Deleted remotely: follow, unless it was edited here since.
+                if l.sha == b.sha {
+                    p.del_local.push(path.clone());
+                } else {
+                    p.uploads.push(path.clone());
+                }
+            }
+            (None, Some(r), Some(b)) => {
+                // Deleted here: follow, unless it was changed remotely since.
+                if r.rev == b.rev {
+                    p.del_remote.push(path.clone());
+                } else {
+                    p.downloads.push(path.clone());
+                }
+            }
+            (Some(l), Some(r), Some(b)) => match (l.sha != b.sha, r.rev != b.rev) {
+                (false, false) => {
+                    new_base.insert(
+                        path.clone(),
+                        CloudFileState { sha: l.sha.clone(), size: l.size, mtime: l.mtime, rev: r.rev.clone(), etag: r.etag.clone() },
+                    );
+                }
+                (true, false) => p.uploads.push(path.clone()),
+                (false, true) => p.downloads.push(path.clone()),
+                (true, true) => p.conflicts.push(path.clone()),
+            },
+        }
+    }
+    p
+}
+
+async fn run_cloud(app: &AppHandle, provider: crate::cloud::Provider) -> Result<SyncReport> {
+    use crate::cloud::{self, Expect};
+    let st = app.state::<AppState>();
+    let cfg = st.config_snapshot();
+    if !cfg.cloud.ready() {
+        bail!("尚未连接 {}", provider.name());
+    }
+    let root = st.require_root()?;
+    let folder = cloud::clean_folder(&cfg.cloud.folder);
+    let pdfs = cfg.github.sync_pdfs;
+    let device = if cfg.github.device_name.trim().is_empty() {
+        github::default_device_name()
+    } else {
+        cfg.github.device_name.clone()
+    };
+    let client = cloud::client_id(&cfg.cloud, provider)?;
+    let token = cloud::access_token(provider, &client).await?;
+    let state_path = cloud_state_file(&st, &root, provider.id(), &folder);
+    let mut state = load_cloud_state(&state_path);
+    if state.pdfs != pdfs {
+        // The set of synced files changed: re-learn which ones match.
+        state.files.retain(|p, _| !ignored(p, pdfs));
+    }
+    let mut report = SyncReport::default();
+    let max = provider.max_file();
+
+    phase(app, "checking");
+    cloud::ensure_folder(provider, &token, &folder).await?;
+    let listed = cloud::list(provider, &token, &folder).await?;
+    // Match the remote names to local ones that differ only in case (the services ignore case).
+    let local_names: std::collections::HashMap<String, String> = state.files.keys().map(|k| (k.to_lowercase(), k.clone())).collect();
+    let mut remote: BTreeMap<String, cloud::RemoteEntry> = BTreeMap::new();
+    for (rel, e) in listed {
+        let key = local_names.get(&rel.to_lowercase()).cloned().unwrap_or(rel);
+        if !ignored(&key, pdfs) && e.size <= max {
+            remote.insert(key, e);
+        }
+    }
+
+    let (local, skipped) = {
+        let root = root.clone();
+        let base: BTreeMap<String, FileState> = state
+            .files
+            .iter()
+            .map(|(p, f)| (p.clone(), FileState { sha: f.sha.clone(), size: f.size, mtime: f.mtime }))
+            .collect();
+        tauri::async_runtime::spawn_blocking(move || scan_local(&root, &base, pdfs, max))
+            .await
+            .map_err(|e| anyhow!("扫描数据文件夹失败：{e}"))?
+    };
+    // Files too big for the service go into the report instead.
+    let exclude: HashSet<String> = skipped.iter().cloned().collect();
+    report.skipped = skipped;
+
+    let mut new_base = state.files.clone();
+    let mut plan = plan_cloud(&local, &remote, &state.files, &exclude, pdfs, &mut new_base);
+    let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
+    let mut incomplete = false;
+    let mut fetched_early: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+
+    // ---- files on both sides that were never synced: same content?
+    for path in std::mem::take(&mut plan.check) {
+        let r = &remote[&path];
+        let lf = &local[&path];
+        let Ok(bytes) = std::fs::read(root.join(&path)) else { continue };
+        let same = if !r.hash.is_empty() && cloud::content_hash(provider, &bytes) == r.hash {
+            true
+        } else {
+            // No hash (or a different one): compare the actual bytes.
+            match cloud::download(provider, &token, &folder, &path).await {
+                Ok(theirs) => {
+                    let same = theirs == bytes;
+                    if !same {
+                        fetched_early.insert(path.clone(), theirs);
+                    }
+                    same
+                }
+                Err(e) => {
+                    report.warning = Some(format!("{path}: {e:#}"));
+                    incomplete = true;
+                    continue;
+                }
+            }
+        };
+        if same {
+            new_base.insert(path.clone(), CloudFileState { sha: lf.sha.clone(), size: lf.size, mtime: lf.mtime, rev: r.rev.clone(), etag: r.etag.clone() });
+        } else if prefer_remote_initially(&path) {
+            trash(&root, &path, &stamp)?;
+            plan.downloads.push(path);
+        } else {
+            plan.conflicts.push(path);
+        }
+    }
+
+    // ---- conflicts: keep our version as a copy, take theirs
+    let mut expect: BTreeMap<String, Option<(u64, i64)>> = BTreeMap::new();
+    for path in &plan.downloads {
+        expect.insert(path.clone(), local.get(path).map(|f| (f.size, f.mtime)));
+    }
+    for path in std::mem::take(&mut plan.conflicts) {
+        let lf = &local[&path];
+        if stat(&root.join(&path)) != Some((lf.size, lf.mtime)) {
+            incomplete = true;
+            continue;
+        }
+        let copy = conflict_name(&root, &path, &device);
+        std::fs::rename(root.join(&path), root.join(&copy)).with_context(|| format!("无法保存冲突副本：{copy}"))?;
+        report.conflicts.push(copy.clone());
+        plan.uploads.push(copy);
+        plan.downloads.push(path.clone());
+        expect.insert(path, None);
+    }
+    // Trashed for prefer_remote_initially: the path is gone locally now.
+    for path in &plan.downloads {
+        if !root.join(path).exists() {
+            expect.insert(path.clone(), None);
+        }
+    }
+
+    // ---- downloads
+    if !plan.downloads.is_empty() {
+        phase(app, "downloading");
+    }
+    let to_fetch: Vec<String> = plan.downloads.iter().filter(|p| !fetched_early.contains_key(*p)).cloned().collect();
+    let mut fetched: Vec<(String, Result<Vec<u8>>)> = futures::stream::iter(to_fetch)
+        .map(|path| {
+            let token = token.clone();
+            let folder = folder.clone();
+            async move {
+                let r = cloud::download(provider, &token, &folder, &path).await;
+                (path, r)
+            }
+        })
+        .buffer_unordered(4)
+        .collect()
+        .await;
+    fetched.extend(fetched_early.into_iter().filter(|(p, _)| plan.downloads.contains(p)).map(|(p, b)| (p, Ok(b))));
+    for (path, bytes) in fetched {
+        let bytes = match bytes {
+            Ok(b) => b,
+            Err(e) => {
+                report.warning = Some(format!("{path}: {e:#}"));
+                incomplete = true;
+                continue;
+            }
+        };
+        let r = &remote[&path];
+        if provider == cloud::Provider::Dropbox && !r.hash.is_empty() && cloud::dropbox_hash(&bytes) != r.hash {
+            report.warning = Some(format!("{path}: 下载内容校验失败"));
+            incomplete = true;
+            continue;
+        }
+        let full = root.join(&path);
+        if stat(&full) != expect.get(&path).cloned().flatten() {
+            incomplete = true; // changed locally meanwhile
+            continue;
+        }
+        if let Some(parent) = full.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        write_atomic(&full, &bytes)?;
+        if let Some((size, mtime)) = stat(&full) {
+            new_base.insert(path.clone(), CloudFileState { sha: blob_sha(&bytes), size, mtime, rev: r.rev.clone(), etag: r.etag.clone() });
+            report.downloaded += 1;
+        }
+    }
+    for path in &plan.del_local {
+        let lf = local.get(path);
+        if stat(&root.join(path)) != lf.map(|f| (f.size, f.mtime)) {
+            incomplete = true;
+            continue;
+        }
+        if lf.is_some() {
+            trash(&root, path, &stamp)?;
+        }
+        new_base.remove(path);
+        report.deleted_local += 1;
+    }
+    state.files = new_base.clone();
+    state.pdfs = pdfs;
+    save_cloud_state(&state_path, &state)?;
+
+    // ---- uploads and remote deletions
+    if !plan.uploads.is_empty() || !plan.del_remote.is_empty() {
+        phase(app, "uploading");
+    }
+    let mut stopped: Option<String> = None;
+    for path in &plan.uploads {
+        if stopped.is_some() {
+            report.pending += 1;
+            continue;
+        }
+        let full = root.join(path);
+        let Ok(bytes) = std::fs::read(&full) else { continue };
+        let Some((size, mtime)) = stat(&full) else { continue };
+        let sha = blob_sha(&bytes);
+        // Overwrite only the version we saw; a new file must not exist yet.
+        let how = match remote.get(path) {
+            Some(r) => Expect::Version(r.etag.clone()),
+            None => Expect::New,
+        };
+        match cloud::upload(provider, &token, &folder, path, bytes, how).await {
+            Ok(e) => {
+                new_base.insert(path.clone(), CloudFileState { sha, size, mtime, rev: e.rev, etag: e.etag });
+                report.uploaded += 1;
+            }
+            Err(e) if cloud::is_conflict(&e) => {
+                // Changed on another computer just now; the next run sorts it out.
+                incomplete = true;
+            }
+            Err(e) if e.downcast_ref::<cloud::CloudError>().map(|c| c.is_rate_limit()).unwrap_or(false) => {
+                report.pending += 1;
+                report.warning = Some(format!("{e:#}"));
+                stopped = Some(path.clone());
+            }
+            Err(e) => {
+                state.files = new_base;
+                save_cloud_state(&state_path, &state)?;
+                return Err(e.context(format!("上传失败：{path}")));
+            }
+        }
+    }
+    for path in &plan.del_remote {
+        if stopped.is_some() {
+            report.pending += 1;
+            continue;
+        }
+        let etag = remote.get(path).map(|r| r.etag.clone()).unwrap_or_default();
+        match cloud::delete(provider, &token, &folder, path, &etag).await {
+            Ok(()) => {
+                new_base.remove(path);
+                report.deleted_remote += 1;
+            }
+            Err(e) if cloud::is_conflict(&e) => incomplete = true,
+            Err(e) => {
+                state.files = new_base;
+                save_cloud_state(&state_path, &state)?;
+                return Err(e.context(format!("删除网盘上的文件失败：{path}")));
+            }
+        }
+    }
+    if incomplete && report.warning.is_none() {
+        report.warning = Some("有文件在同步过程中被改动，下次同步时会继续。".into());
+    }
+    state.files = new_base;
+    state.last_sync = Some(chrono::Local::now().to_rfc3339());
+    save_cloud_state(&state_path, &state)?;
+    report.commit = provider.id().to_string();
+    Ok(report)
+}
+
 // ---------------------------------------------------------------- runtime
 
 #[derive(Serialize, Clone, Default, Debug)]
@@ -758,7 +1121,13 @@ fn rt() -> &'static Runtime {
 }
 
 fn configured(cfg: &Config) -> bool {
-    cfg.github.connected && !cfg.github.repo.is_empty() && cfg.data_dir.is_some()
+    if cfg.data_dir.is_none() {
+        return false;
+    }
+    if cfg.cloud.cloud_provider().is_some() {
+        return cfg.cloud.ready();
+    }
+    cfg.github.connected && !cfg.github.repo.is_empty()
 }
 
 fn emit() {
@@ -779,6 +1148,9 @@ fn phase(_app: &AppHandle, name: &str) {
 
 fn last_sync_from_disk(st: &AppState, cfg: &Config) -> Option<String> {
     let root = PathBuf::from(cfg.data_dir.as_ref()?);
+    if let Some(p) = cfg.cloud.cloud_provider() {
+        return load_cloud_state(&cloud_state_file(st, &root, p, &cfg.cloud.folder)).last_sync;
+    }
     let branch = if cfg.github.branch.is_empty() { "main" } else { &cfg.github.branch };
     load_state(&state_file(st, &root, &cfg.github.repo, branch)).last_sync
 }
@@ -839,6 +1211,7 @@ async fn run_guarded(app: &AppHandle) -> Result<SyncReport> {
             let wait = e
                 .downcast_ref::<ApiError>()
                 .and_then(|a| a.retry_after)
+                .or_else(|| e.downcast_ref::<crate::cloud::CloudError>().and_then(|c| c.retry_after))
                 .map(|s| Duration::from_secs(s.max(60)))
                 .unwrap_or(Duration::from_secs(300));
             wait.min(interval.max(Duration::from_secs(300)))
@@ -1038,6 +1411,40 @@ mod tests {
     }
 
     #[test]
+    fn cloud_three_way_plan() {
+        use crate::cloud::RemoteEntry;
+        let l = |sha: &str| LocalFile { sha: sha.into(), size: 1, mtime: 1 };
+        let r = |rev: &str| RemoteEntry { rev: rev.into(), etag: rev.into(), size: 1, hash: String::new() };
+        let b = |sha: &str, rev: &str| CloudFileState { sha: sha.into(), size: 1, mtime: 1, rev: rev.into(), etag: rev.into() };
+        let (mut local, mut remote, mut base) = (BTreeMap::new(), BTreeMap::new(), BTreeMap::new());
+        let k = |s: &str| s.to_string();
+        // unchanged · edited here · edited there · edited on both sides
+        for (name, ls, rr) in [("a.md", "1", "r1"), ("b.md", "2", "r1"), ("c.md", "1", "r2"), ("d.md", "2", "r2")] {
+            local.insert(k(name), l(ls));
+            remote.insert(k(name), r(rr));
+            base.insert(k(name), b("1", "r1"));
+        }
+        // deleted there (unchanged here) · deleted here (unchanged there)
+        local.insert(k("e.md"), l("1"));
+        base.insert(k("e.md"), b("1", "r1"));
+        remote.insert(k("f.md"), r("r1"));
+        base.insert(k("f.md"), b("1", "r1"));
+        // new here · new there · new on both sides
+        local.insert(k("g.md"), l("1"));
+        remote.insert(k("h.md"), r("r1"));
+        local.insert(k("i.md"), l("1"));
+        remote.insert(k("i.md"), r("r1"));
+        let mut nb = base.clone();
+        let p = plan_cloud(&local, &remote, &base, &HashSet::new(), true, &mut nb);
+        assert_eq!(p.uploads, vec!["b.md", "g.md"]);
+        assert_eq!(p.downloads, vec!["c.md", "h.md"]);
+        assert_eq!(p.conflicts, vec!["d.md"]);
+        assert_eq!(p.del_local, vec!["e.md"]);
+        assert_eq!(p.del_remote, vec!["f.md"]);
+        assert_eq!(p.check, vec!["i.md"]);
+    }
+
+    #[test]
     fn local_scan_hashes_and_skips() {
         let root = std::env::temp_dir().join(format!("kero-sync-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
@@ -1046,7 +1453,7 @@ mod tests {
         std::fs::write(root.join("journal/2026/10/2026-10-11.md"), "hello\n").unwrap();
         std::fs::write(root.join(".kero/trash/old/x.md"), "gone").unwrap();
         std::fs::write(root.join(".DS_Store"), "junk").unwrap();
-        let (files, skipped) = scan_local(&root, &BTreeMap::new(), true);
+        let (files, skipped) = scan_local(&root, &BTreeMap::new(), true, MAX_FILE);
         assert!(skipped.is_empty());
         assert_eq!(files.len(), 1);
         assert_eq!(

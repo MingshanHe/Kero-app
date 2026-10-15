@@ -639,7 +639,7 @@ export function LibraryView({
       if (!active) {
         if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
         active = true;
-        document.body.classList.add("dragging-papers");
+        document.body.classList.add("dragging-coll");
       }
       state = where(ev);
       if (state.over && (state.over === id || descendantIds(collections, id).includes(state.over))) state = { over: null, zone: "inside" };
@@ -648,7 +648,7 @@ export function LibraryView({
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
-      document.body.classList.remove("dragging-papers");
+      document.body.classList.remove("dragging-coll");
       setCollDrag(null);
       if (!active) return;
       suppressClick.current = true;

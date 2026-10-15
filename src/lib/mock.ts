@@ -41,6 +41,8 @@ let info: AppInfo = {
   ui: null,
   ai: { baseUrl: "https://api.openai.com/v1", model: "gpt-5-mini", hasKey: true, allowGoogle: true, autoBrief: false },
   github: { clientId: "", connected: false, login: "", avatar: "", repo: "", branch: "", autoSync: true, intervalMin: 10, syncPdfs: true, deviceName: "MacBook-Pro" },
+  cloud: { provider: "", connected: false, accountProvider: "", account: "", folder: "Kero Data", dropboxAppKey: "", onedriveClientId: "" },
+  cloudBuiltin: { dropbox: true, onedrive: true },
   widget: { enabled: false, level: "bottom", effect: "blur", opacity: 0.72, allSpaces: true, layout: null },
   platform: "macos",
   license: { state: "active", pro: true, trialDaysLeft: 0, email: "mingshan.demo@gmail.com", name: "Mingshan", product: "Kero Pro · 3 devices", keyHint: "38b1…4d51", activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString(), buyUrl: "https://mingshanhe.github.io/Kero-app/#pricing", beta: false, locked: false, notice: "" },
@@ -767,6 +769,31 @@ export const mockApi: Api = {
     setSync(input.repo ? { state: "idle", lastSync: null } : { state: "off" });
     return delay({ ...info });
   },
+  cloudConnect: async (provider) => {
+    await delay(null, 900);
+    info = {
+      ...info,
+      cloud: { ...info.cloud, provider, connected: true, accountProvider: provider, account: provider === "dropbox" ? "Mingshan He <mingshan.demo@gmail.com>" : "Mingshan He <mingshan@outlook.com>" },
+    };
+    setSync({ state: "idle", lastSync: null });
+    return { ...info };
+  },
+  cloudDisconnect: async () => {
+    info = { ...info, cloud: { ...info.cloud, connected: false, account: "", accountProvider: "" } };
+    setSync({ state: "off" });
+    return delay({ ...info });
+  },
+  syncSettings: async (input) => {
+    info = {
+      ...info,
+      cloud: { ...info.cloud, provider: input.provider, folder: input.folder || "Kero Data" },
+      github: { ...info.github, autoSync: input.autoSync, intervalMin: input.intervalMin, syncPdfs: input.syncPdfs, deviceName: input.deviceName },
+    };
+    const on = input.provider === "github" ? !!info.github.repo : info.cloud.connected && info.cloud.accountProvider === input.provider;
+    setSync(on ? { state: "idle", lastSync: null } : { state: "off" });
+    return delay({ ...info });
+  },
+  cloudWebUrl: async () => delay("https://www.dropbox.com/home/Apps"),
   widgetSetEnabled: async (enabled) => {
     info = { ...info, widget: { ...info.widget, enabled } };
     return delay({ ...info });

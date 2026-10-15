@@ -23,11 +23,12 @@ import {
   Trash2,
 } from "lucide-react";
 import { api, errorText, isMac, type TemplateKind } from "../lib/api";
-import { GMAIL_SCOPE, type AccountStatus, type AppInfo, type DeviceCode, type LatestRelease, type RepoInfo, type SyncStatus, type UpdateStatus, type ViewId } from "../lib/types";
+import { GMAIL_SCOPE, type AccountStatus, type AppInfo, type DeviceCode, type LatestRelease, type RepoInfo, type SyncProvider, type SyncStatus, type UpdateStatus, type ViewId } from "../lib/types";
 import { MailNotifyPrefs } from "./mail/MailGroupsModal";
 import { LANGS, useI18n, type TKey } from "../i18n";
 import { ACCENTS, FONT_SIZES, THEMES, usePrefs, type ThemeId } from "../lib/prefs";
 import { MarkdownEditor } from "../components/MarkdownEditor";
+import { CloudSyncCard, PROVIDER_NAME } from "../components/CloudSync";
 import { ymd } from "../lib/dates";
 
 interface Props {
@@ -1116,11 +1117,47 @@ function SyncSection({ info, onInfo, sync }: Props & { sync: SyncStatus | null }
   const selected = repos?.find((r) => r.fullName === repo);
   const report = sync?.report;
   const onCloud = CLOUD_RE.test(info.dataDir ?? "");
+  const provider: SyncProvider = (info.cloud.provider || "github") as SyncProvider;
+  const cloudActive = provider !== "github" && info.cloud.connected && info.cloud.accountProvider === provider;
+  const active = provider === "github" ? gh.connected && !!gh.repo : cloudActive;
+
+  const switchProvider = async (p: SyncProvider) => {
+    if (p === provider) return;
+    if (active && !(await api.confirm(t("cloud.switchConfirm", { from: PROVIDER_NAME[provider], to: PROVIDER_NAME[p] })))) return;
+    setError(null);
+    try {
+      onInfo(await api.syncSettings({ provider: p, folder: info.cloud.folder, autoSync, intervalMin, syncPdfs, deviceName }));
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const openRemote = async () => {
+    if (provider === "github") return void api.openUrl(`https://github.com/${gh.repo}`);
+    try {
+      void api.openUrl(await api.cloudWebUrl());
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
 
   return (
     <>
       <h2 className="section-title">{t("settings.nav.sync")}</h2>
       <ProNote info={info} />
+      <section className="card">
+        <h3>{t("cloud.method")}</h3>
+        <p className="muted small">{t("cloud.methodHint")}</p>
+        <div className="segmented sync-provider">
+          {(["github", "onedrive", "dropbox"] as const).map((p) => (
+            <button key={p} className={provider === p ? "on" : ""} onClick={() => void switchProvider(p)}>
+              {PROVIDER_NAME[p]}
+            </button>
+          ))}
+        </div>
+      </section>
+      {provider !== "github" && <CloudSyncCard info={info} onInfo={onInfo} provider={provider} dataInCloudFolder={onCloud} />}
+      {provider === "github" && (
       <section className="card">
         <h3>{t("sync.account")}</h3>
         <p className="muted">{t("sync.desc")}</p>
@@ -1208,8 +1245,9 @@ function SyncSection({ info, onInfo, sync }: Props & { sync: SyncStatus | null }
         )}
         {error && <div className="banner error pre">{error}</div>}
       </section>
+      )}
 
-      {gh.connected && (
+      {provider === "github" && gh.connected && (
         <section className="card">
           <h3>{t("sync.repoTitle")}</h3>
           {onCloud && (
@@ -1292,13 +1330,14 @@ function SyncSection({ info, onInfo, sync }: Props & { sync: SyncStatus | null }
         </section>
       )}
 
-      {gh.connected && gh.repo && (
+      {provider !== "github" && error && <div className="banner error pre">{error}</div>}
+      {active && (
         <section className="card">
           <div className="subsection-head">
             <h3>{t("sync.statusTitle")}</h3>
             <div className="inline-row">
-              <button className="btn small ghost" onClick={() => api.openUrl(`https://github.com/${gh.repo}`)}>
-                <ExternalLink size={13} /> {gh.repo}
+              <button className="btn small ghost" onClick={() => void openRemote()}>
+                <ExternalLink size={13} /> {provider === "github" ? gh.repo : `${PROVIDER_NAME[provider]} · ${info.cloud.folder}`}
               </button>
               <button className="btn small" onClick={syncNow} disabled={sync?.state === "syncing"}>
                 <RefreshCw size={13} className={sync?.state === "syncing" ? "spin" : ""} /> {t("sync.now")}

@@ -32,6 +32,8 @@ pub struct Config {
     pub ui: serde_json::Value,
     pub ai: AiConfig,
     pub github: GithubConfig,
+    /// Which service syncs the data folder, and the OneDrive / Dropbox connection.
+    pub cloud: CloudConfig,
     pub widget: WidgetConfig,
     pub license: LicenseConfig,
     pub update: UpdateConfig,
@@ -164,6 +166,55 @@ impl Default for GithubConfig {
             sync_pdfs: true,
             device_name: String::new(),
         }
+    }
+}
+
+/// Data-folder sync through OneDrive or Dropbox (the auto-sync interval, PDF and device
+/// settings are shared with GitHub sync and live in `GithubConfig`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CloudConfig {
+    /// "github" (also when empty), "onedrive" or "dropbox".
+    pub provider: String,
+    /// A refresh token for `account_provider` is in the OS keychain.
+    pub connected: bool,
+    /// Which service the connected account belongs to.
+    pub account_provider: String,
+    /// Account shown in settings ("Name <email>").
+    pub account: String,
+    /// Folder inside Kero's app folder that holds the data folder.
+    pub folder: String,
+    /// Your own app registrations (empty = the one built into Kero).
+    pub dropbox_app_key: String,
+    pub onedrive_client_id: String,
+}
+
+impl Default for CloudConfig {
+    fn default() -> Self {
+        Self {
+            provider: String::new(),
+            connected: false,
+            account_provider: String::new(),
+            account: String::new(),
+            folder: "Kero Data".into(),
+            dropbox_app_key: String::new(),
+            onedrive_client_id: String::new(),
+        }
+    }
+}
+
+impl CloudConfig {
+    /// "onedrive" / "dropbox" when one of them syncs the data folder.
+    pub fn cloud_provider(&self) -> Option<&str> {
+        match self.provider.as_str() {
+            "onedrive" | "dropbox" => Some(self.provider.as_str()),
+            _ => None,
+        }
+    }
+
+    /// Signed in to the service that is chosen for sync.
+    pub fn ready(&self) -> bool {
+        self.cloud_provider().is_some() && self.connected && self.account_provider == self.provider
     }
 }
 

@@ -1,4 +1,5 @@
 mod ai;
+mod cloud;
 mod commands;
 mod config;
 #[macro_use]
@@ -155,6 +156,10 @@ pub fn run() {
             github::github_configure,
             sync::sync_now,
             sync::sync_status,
+            cloud::cloud_connect,
+            cloud::cloud_disconnect,
+            cloud::sync_settings,
+            cloud::cloud_web_url,
             widget::widget_set_enabled,
             widget::widget_configure,
             widget::widget_save_layout,

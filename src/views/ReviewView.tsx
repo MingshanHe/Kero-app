@@ -244,7 +244,7 @@ export function ReviewPane({ anchor, aiReady, dataDir }: { anchor: Date; aiReady
   }, [tt, scope, anchor, from, to, fmt, t]); // eslint-disable-line react-hooks/exhaustive-deps
   const topEvents = useMemo(() => {
     const m = new Map<string, number>();
-    for (const it of tt?.items ?? []) m.set(it.ev.title, (m.get(it.ev.title) ?? 0) + it.minutes);
+    for (const it of tt?.items ?? []) if (it.minutes > 0) m.set(it.ev.title, (m.get(it.ev.title) ?? 0) + it.minutes);
     return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
   }, [tt]);
   const exportCsv = async () => {

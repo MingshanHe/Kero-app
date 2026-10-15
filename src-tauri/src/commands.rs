@@ -26,6 +26,9 @@ pub struct AppInfo {
     pub ui: serde_json::Value,
     pub ai: crate::config::AiConfig,
     pub github: crate::config::GithubConfig,
+    pub cloud: crate::config::CloudConfig,
+    /// Whether this build has its own Dropbox / OneDrive app registration.
+    pub cloud_builtin: crate::cloud::BuiltinApps,
     pub widget: crate::config::WidgetConfig,
     pub license: crate::license::LicenseStatus,
     pub update: crate::config::UpdateConfig,
@@ -46,6 +49,8 @@ impl AppInfo {
             ui: c.ui.clone(),
             ai: c.ai.clone(),
             github: c.github.clone(),
+            cloud: c.cloud.clone(),
+            cloud_builtin: crate::cloud::builtin_apps(),
             widget: c.widget.clone(),
             license: crate::license::status_of(c),
             update: c.update.clone(),

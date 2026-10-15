@@ -1,6 +1,7 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type {
+  SyncProvider,
   AiChatInput,
   BriefData,
   BulkPatch,
@@ -168,6 +169,12 @@ export interface Api {
   githubConnected(): Promise<boolean>;
   githubCreateRepo(name: string): Promise<RepoInfo>;
   githubConfigure(input: { repo: string; autoSync: boolean; intervalMin: number; syncPdfs: boolean; deviceName: string }): Promise<AppInfo>;
+  /** Sign in to OneDrive / Dropbox for sync (clientId: your own app registration, "" = built in). */
+  cloudConnect(provider: "onedrive" | "dropbox", clientId: string): Promise<AppInfo>;
+  cloudDisconnect(): Promise<AppInfo>;
+  /** Choose the sync service and the options all of them share. */
+  syncSettings(input: { provider: SyncProvider; folder: string; autoSync: boolean; intervalMin: number; syncPdfs: boolean; deviceName: string }): Promise<AppInfo>;
+  cloudWebUrl(): Promise<string>;
   widgetSetEnabled(enabled: boolean): Promise<AppInfo>;
   widgetConfigure(input: { level: string; effect: string; opacity: number; allSpaces: boolean }): Promise<AppInfo>;
   widgetSaveLayout(layout: unknown): Promise<void>;
@@ -346,6 +353,10 @@ const tauriApi: Api = {
   githubConnected: () => invoke("github_connected"),
   githubCreateRepo: (name) => invoke("github_create_repo", { name }),
   githubConfigure: (input) => invoke("github_configure", { input }),
+  cloudConnect: (provider, clientId) => invoke("cloud_connect", { provider, clientId }),
+  cloudDisconnect: () => invoke("cloud_disconnect"),
+  syncSettings: (input) => invoke("sync_settings", { input }),
+  cloudWebUrl: () => invoke("cloud_web_url"),
   widgetSetEnabled: (enabled) => invoke("widget_set_enabled", { enabled }),
   widgetConfigure: (input) => invoke("widget_configure", { input }),
   widgetSaveLayout: (layout) => invoke("widget_save_layout", { layout }),

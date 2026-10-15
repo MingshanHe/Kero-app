@@ -191,6 +191,13 @@ export function fmtMinutes(min: number): string {
   return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
 }
 
+/** "45m", "6.5h": for narrow places (column totals). */
+export function fmtShort(min: number): string {
+  if (min < 60) return `${Math.round(min)}m`;
+  const h = min / 60;
+  return `${Number.isInteger(h) ? h : h.toFixed(1)}h`;
+}
+
 /** "Work 6h 30m · Sport 2h …" for the assistant and for pasting into a report. */
 export function totalsText(tt: TimeTotals, s: TimeSettings, uncategorised: string): string {
   return [...tt.byCat.entries()]
