@@ -18,6 +18,8 @@ import { openKeroHref } from "../lib/notebook";
 import { PaneResizer } from "../components/PaneResizer";
 import { ReportExport } from "../components/ReportExport";
 import { FocusButton } from "../components/FocusMode";
+import { categoryOf, eventsBetween, fmtMinutes, monthsBetween, stateOf, totals, totalsCsv, totalsText, useTimeData, type TimeTotals } from "../lib/timeStats";
+import { catInfo, CategorySelect, DayStacks, TimeBars } from "../components/TimeStats";
 
 interface Props {
   info: AppInfo;
@@ -189,6 +191,16 @@ function DailyPane({
   });
 
   useEffect(refreshConflicts, [date, refreshConflicts]);
+
+  // "Insert into the journal" from the day's time summary in the side panel.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ date: string; text: string }>).detail;
+      if (d?.date === dateRef.current) vd.replaceContent(`${vd.current.current.trimEnd()}\n\n${d.text}\n`);
+    };
+    window.addEventListener("kero:journal-insert", on);
+    return () => window.removeEventListener("kero:journal-insert", on);
+  }, [vd]);
 
   return (
     <div className="doc-pane">
@@ -395,6 +407,7 @@ function WeeklyPane({
   const start = ymd(days[0]);
   const end = ymd(days[6]);
   const [dayDocs, setDayDocs] = useState<DayDoc[]>([]);
+  const week = useWeekTime(days[0]);
 
   const loadDays = useCallback(() => {
     api
@@ -466,7 +479,9 @@ function WeeklyPane({
               const days = dayDocs.map((d) => `=== ${d.date} ===\n${d.content}`).join("\n\n");
               return {
                 prompt: t("ai.prompt.weekly", { week: key }),
-                context: `Weekly report template:\n${tpl}\n\nDaily journal entries of this week:\n${days}\n\nCurrent weekly report draft:\n${vd.current.current}`,
+                context: `Weekly report template:\n${tpl}\n\nDaily journal entries of this week:\n${days}${
+                  week.tt && week.tt.done ? `\n\nTime spent this week by category (completed calendar events): ${week.text(week.tt)}; last week: ${week.prev ? week.text(week.prev) : "—"}` : ""
+                }\n\nCurrent weekly report draft:\n${vd.current.current}`,
               };
             }}
             actions={[
@@ -515,6 +530,16 @@ function WeeklyPane({
       </div>
       <PaneResizer id="week-days" target="next" />
       <aside className="week-days">
+        {week.tt && week.tt.plannedCount + week.tt.doneCount > 0 && (
+          <WeekTimeCard
+            days={days}
+            tt={week.tt}
+            prev={week.prev}
+            settings={week.settings}
+            onInsert={(text) => vd.replaceContent(`${vd.current.current.trimEnd()}\n\n${text}\n`)}
+            weekKey={key}
+          />
+        )}
         <div className="week-days-title">{t("weekly.thisWeek")}</div>
         {days.map((d) => {
           const dd = dayDocs.find((x) => x.date === ymd(d));
@@ -545,6 +570,91 @@ function WeeklyPane({
   );
 }
 
+// ------------------------------------------------------------------ time by category
+
+/** This week's (and last week's) done time by category. */
+function useWeekTime(monday: Date) {
+  const { t } = useI18n();
+  const from = addDays(startOfDay(monday), -7);
+  const to = addDays(startOfDay(monday), 7);
+  const time = useTimeData(t, monthsBetween(from, to));
+  const [events, setEvents] = useState<CalEvent[] | null>(null);
+  const key = ymd(monday);
+  useEffect(() => {
+    let alive = true;
+    void eventsBetween(from, to).then((ev) => alive && setEvents(ev));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const tt = events ? totals(events, time.settings, time.marks, startOfDay(monday), to) : null;
+  const prev = events ? totals(events, time.settings, time.marks, from, startOfDay(monday)) : null;
+  return { tt, prev, settings: time.settings, text: (x: TimeTotals) => totalsText(x, time.settings, t("time.uncategorised")) };
+}
+
+function WeekTimeCard({
+  days,
+  tt,
+  prev,
+  settings,
+  onInsert,
+  weekKey: wk,
+}: {
+  days: Date[];
+  tt: TimeTotals;
+  prev: TimeTotals | null;
+  settings: ReturnType<typeof useWeekTime>["settings"];
+  onInsert: (text: string) => void;
+  weekKey: string;
+}) {
+  const { t } = useI18n();
+  const delta = prev ? tt.done - prev.done : 0;
+  const rate = tt.plannedCount ? Math.round((Math.min(tt.doneCount, tt.plannedCount) / tt.plannedCount) * 100) : null;
+  const insert = () => {
+    const rows = [...tt.byCat.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([id, min]) => {
+        const c = catInfo(settings, id, t);
+        const was = prev?.byCat.get(id) ?? 0;
+        const d = min - was;
+        return `| ${c.emoji ? `${c.emoji} ` : ""}${c.name} | ${fmtMinutes(min)} | ${d === 0 ? "—" : `${d > 0 ? "+" : "−"}${fmtMinutes(Math.abs(d))}`} |`;
+      });
+    onInsert(
+      [`## ${t("time.weekHeading", { total: fmtMinutes(tt.done) })}`, "", `| ${t("time.category")} | ${t("time.duration")} | ${t("time.vsLastWeek")} |`, "|---|---|---|", ...rows].join("\n"),
+    );
+  };
+  const csv = async () => {
+    const path = await api.saveFileDialog(t("time.exportCsv"), `kero-time-${wk}.csv`);
+    if (path) await api.saveTextFile(path, totalsCsv(tt, settings, t("time.uncategorised")));
+  };
+  return (
+    <div className="week-time">
+      <div className="week-time-head">
+        <span>{t("time.thisWeek")}</span>
+        <b>{fmtMinutes(tt.done)}</b>
+        {prev && prev.done > 0 && (
+          <em className={delta >= 0 ? "up" : "down"} title={t("time.vsLastWeek")}>
+            {delta >= 0 ? "▲" : "▼"} {fmtMinutes(Math.abs(delta))}
+          </em>
+        )}
+      </div>
+      {rate !== null && <div className="muted small">{t("time.doneRate", { pct: rate, done: tt.doneCount, total: tt.plannedCount })}</div>}
+      {tt.pendingCount > 0 && <div className="muted small">{t("time.pendingN", { n: tt.pendingCount })}</div>}
+      <DayStacks days={days} tt={tt} settings={settings} />
+      <TimeBars tt={tt} settings={settings} compact />
+      <div className="inline-row">
+        <button className="btn tiny ghost" onClick={insert} disabled={!tt.done}>
+          {t("time.insertWeekly")}
+        </button>
+        <button className="btn tiny ghost" onClick={() => void csv()} disabled={!tt.done}>
+          CSV
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ------------------------------------------------------------------ events
 
 function DayEvents({ date, info, onOpenSettings }: { date: Date; info: AppInfo; onOpenSettings: () => void }) {
@@ -552,6 +662,7 @@ function DayEvents({ date, info, onOpenSettings }: { date: Date; info: AppInfo; 
   const [events, setEvents] = useState<CalEvent[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const hasAccounts = info.accounts.length > 0;
+  const time = useTimeData(t, [ymd(date).slice(0, 7)]);
 
   useEffect(() => {
     if (!hasAccounts) return;
@@ -571,6 +682,23 @@ function DayEvents({ date, info, onOpenSettings }: { date: Date; info: AppInfo; 
     };
   }, [date, hasAccounts, info.hiddenCalendars]);
 
+  const s0 = startOfDay(date);
+  const tt = events ? totals(events, time.settings, time.marks, s0, addDays(s0, 1)) : null;
+  const pending = (events ?? []).filter((e) => stateOf(e, time.settings, time.marks) === "pending");
+
+  // The day's time as a small table at the end of the journal entry.
+  const insert = () => {
+    if (!tt || !tt.done) return;
+    const rows = [...tt.byCat.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([id, min]) => {
+        const c = catInfo(time.settings, id, t);
+        return `| ${c.emoji ? `${c.emoji} ` : ""}${c.name} | ${fmtMinutes(min)} |`;
+      });
+    const text = [`### ${t("time.insertHeading", { total: fmtMinutes(tt.done) })}`, "", `| ${t("time.category")} | ${t("time.duration")} |`, "|---|---|", ...rows].join("\n");
+    window.dispatchEvent(new CustomEvent("kero:journal-insert", { detail: { date: ymd(date), text } }));
+  };
+
   return (
     <div className="day-events">
       <div className="day-events-title">
@@ -587,19 +715,51 @@ function DayEvents({ date, info, onOpenSettings }: { date: Date; info: AppInfo; 
       {events?.map((e) => {
         const s = parseEventTime(e.start);
         const en = parseEventTime(e.end);
+        const st = stateOf(e, time.settings, time.marks);
+        const cat = categoryOf(e, time.settings, time.marks).id;
         return (
-          <div className="day-event" key={`${e.calendarId}:${e.id}`}>
-            <i style={{ background: e.color }} />
-            <div>
+          <div className={`day-event ev-${st}`} key={`${e.calendarId}:${e.id}`}>
+            <input
+              type="checkbox"
+              className="day-event-done"
+              checked={st === "done"}
+              disabled={st === "upcoming"}
+              title={st === "upcoming" ? t("time.state.upcoming") : t("time.markDone")}
+              onChange={(x) => void time.setMark(e, { done: x.target.checked ? true : undefined })}
+            />
+            <div className="grow">
               <div className="day-event-title">{e.title}</div>
               <div className="muted small">
                 {e.allDay ? t("cal.allDay") : `${hm(s)} – ${hm(en)}`}
                 {e.location ? ` · ${e.location}` : ""}
               </div>
+              <span className="day-event-cat">
+                <i className="cat-dot" style={{ background: catInfo(time.settings, cat, t).color }} />
+                <CategorySelect value={cat} settings={time.settings} onChange={(id) => void time.setMark(e, { cat: id || "-" })} className="mini" />
+              </span>
             </div>
           </div>
         );
       })}
+      {tt && events && events.length > 0 && (
+        <div className="day-time">
+          <div className="day-time-head">
+            <span>{t("time.today")}</span>
+            <b>{fmtMinutes(tt.done)}</b>
+          </div>
+          {pending.length > 0 && (
+            <button className="btn tiny ghost" onClick={() => pending.forEach((e) => void time.setMark(e, { done: true }))} title={t("time.confirmAllHint")}>
+              ✓ {t("time.confirmAll", { n: pending.length })}
+            </button>
+          )}
+          <TimeBars tt={tt} settings={time.settings} compact />
+          {tt.done > 0 && (
+            <button className="btn tiny ghost" onClick={insert}>
+              {t("time.insertJournal")}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

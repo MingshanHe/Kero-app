@@ -257,6 +257,8 @@ export interface CalEvent {
   color: string;
   attendees?: string[];
   meetLink?: string | null;
+  /** The series a repeating event belongs to. */
+  recurringEventId?: string | null;
 }
 
 export interface NewEvent {

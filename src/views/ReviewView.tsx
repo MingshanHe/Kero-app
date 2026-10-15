@@ -10,6 +10,10 @@ import { MarkdownEditor } from "../components/MarkdownEditor";
 import { dataPath } from "../lib/attachments";
 import { openKeroHref } from "../lib/notebook";
 import { AiDraftModal } from "../components/AiDraftModal";
+import { eventsBetween, fmtMinutes, monthsBetween, totals, totalsCsv, totalsText, useTimeData } from "../lib/timeStats";
+import { bucketDays, StackColumns, TimeBars } from "../components/TimeStats";
+import { getISOWeek, startOfISOWeek } from "date-fns";
+import type { CalEvent } from "../lib/types";
 
 type Scope = "month" | "year";
 
@@ -199,9 +203,54 @@ export function ReviewPane({ anchor, aiReady, dataDir }: { anchor: Date; aiReady
       list(t("review.stat.ideas"), data?.ideas.map((i) => i.title || i.body.slice(0, 80)) ?? []),
       list(t("review.stat.cards"), data?.cardsDone.map((c) => `${c.project} / ${c.title}`) ?? []),
       list(t("review.focusBy"), focusByProject.map(([k, v]) => `${k}: ${v} min`)),
+      tt && tt.done ? `### ${t("time.distribution")}\n${totalsText(tt, time.settings, t("time.uncategorised"))} (${fmtMinutes(tt.done)})` : "",
       `## Journal\n${journal}`,
     ].join("\n\n");
     return { prompt: t(scope === "year" ? "review.ai.yearPrompt" : "review.ai.monthPrompt"), context };
+  };
+
+  // Calendar time by category (completed events), for the month or the year.
+  const fromD = new Date(`${from}T00:00:00`);
+  const toD = new Date(`${to}T00:00:00`);
+  toD.setDate(toD.getDate() + 1);
+  const time = useTimeData(t, monthsBetween(fromD, toD));
+  const [calEvents, setCalEvents] = useState<CalEvent[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setCalEvents(null);
+    void eventsBetween(new Date(`${from}T00:00:00`), new Date(new Date(`${to}T00:00:00`).getTime() + 86400e3)).then((ev) => alive && setCalEvents(ev));
+    return () => {
+      alive = false;
+    };
+  }, [from, to]);
+  const tt = useMemo(() => (calEvents ? totals(calEvents, time.settings, time.marks, fromD, toD) : null), [calEvents, time.settings, time.marks, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+  const timeCols = useMemo(() => {
+    if (!tt) return [];
+    if (scope === "year") {
+      const b = bucketDays(tt, (d) => d.slice(0, 7));
+      return Array.from({ length: 12 }, (_, i) => {
+        const m = new Date(anchor.getFullYear(), i, 1);
+        const key = `${anchor.getFullYear()}-${pad(i + 1)}`;
+        return { key, label: String(i + 1), title: fmt.month(m), byCat: b.get(key) };
+      });
+    }
+    const b = bucketDays(tt, (d) => ymdOf(startOfISOWeek(new Date(`${d}T00:00:00`))));
+    const cols: { key: string; label: string; title: string; byCat: Map<string, number> | undefined }[] = [];
+    for (let w = startOfISOWeek(fromD); w < toD; w = new Date(w.getFullYear(), w.getMonth(), w.getDate() + 7)) {
+      const key = ymdOf(w);
+      cols.push({ key, label: `W${getISOWeek(w)}`, title: `${t("time.weekOf")} ${fmt.monthDay(w)}`, byCat: b.get(key) });
+    }
+    return cols;
+  }, [tt, scope, anchor, from, to, fmt, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  const topEvents = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const it of tt?.items ?? []) m.set(it.ev.title, (m.get(it.ev.title) ?? 0) + it.minutes);
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  }, [tt]);
+  const exportCsv = async () => {
+    if (!tt) return;
+    const path = await api.saveFileDialog(t("time.exportCsv"), `kero-time-${key}.csv`);
+    if (path) await api.saveTextFile(path, totalsCsv(tt, time.settings, t("time.uncategorised")));
   };
 
   const months = scope === "year" ? Array.from({ length: 12 }, (_, i) => i) : [anchor.getMonth()];
@@ -298,6 +347,40 @@ export function ReviewPane({ anchor, aiReady, dataDir }: { anchor: Date; aiReady
               ))}
             </section>
           </div>
+
+          {tt && (tt.done > 0 || tt.plannedCount > 0) && (
+            <section className="card review-time">
+              <div className="subsection-head">
+                <h3>{t("time.distribution")}</h3>
+                <span className="muted small">
+                  {t("time.totalDone", { total: fmtMinutes(tt.done), n: tt.doneCount })}
+                  {tt.pendingCount > 0 && ` · ${t("time.pendingN", { n: tt.pendingCount })}`}
+                </span>
+                <span className="spacer" />
+                <button className="btn tiny ghost" onClick={() => void exportCsv()} disabled={!tt.done}>
+                  CSV
+                </button>
+              </div>
+              <div className="review-time-grid">
+                <div>
+                  <TimeBars tt={tt} settings={time.settings} />
+                </div>
+                <div>
+                  <StackColumns cols={timeCols} settings={time.settings} />
+                </div>
+              </div>
+              {topEvents.length > 0 && (
+                <div className="review-time-top">
+                  <span className="muted small">{t("time.topEvents")}</span>
+                  {topEvents.map(([title, min]) => (
+                    <span key={title} className="chip">
+                      {title} <em>{fmtMinutes(min)}</em>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
 
           <section className="card review-summary">
             <div className="subsection-head">

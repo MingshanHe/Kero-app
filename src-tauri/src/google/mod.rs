@@ -323,6 +323,8 @@ pub struct CalEvent {
     pub attendees: Vec<String>,
     /// Google Meet / video call link.
     pub meet_link: Option<String>,
+    /// The series a repeating event belongs to.
+    pub recurring_event_id: Option<String>,
 }
 
 async fn calendars_for(state: &AppState, email: &str, hidden: &[String]) -> Result<Vec<CalendarInfo>> {
@@ -427,6 +429,7 @@ fn parse_event(v: &Value, cal: &CalendarInfo) -> Option<CalEvent> {
         location: s("location"),
         description: s("description"),
         html_link: s("htmlLink"),
+        recurring_event_id: s("recurringEventId"),
         color: cal.color.clone(),
         attendees: v
             .get("attendees")

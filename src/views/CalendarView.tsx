@@ -12,12 +12,14 @@ import {
   startOfISOWeek,
   startOfMonth,
 } from "date-fns";
-import { ChevronLeft, ChevronRight, ExternalLink, MapPin, Plus, RefreshCw, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, MapPin, Plus, RefreshCw, Tags, X } from "lucide-react";
 import { api, errorText } from "../lib/api";
 import { hm, parseEventTime, ymd } from "../lib/dates";
 import { useI18n } from "../i18n";
 import type { AppInfo, CalEvent, CalendarInfo } from "../lib/types";
 import { PaneResizer } from "../components/PaneResizer";
+import { categoryOf, monthsBetween, stateOf, useTimeData, type Marks, type TimeSettings } from "../lib/timeStats";
+import { catInfo, CategoryManager, EventMarkEditor } from "../components/TimeStats";
 
 interface Props {
   info: AppInfo;
@@ -38,6 +40,7 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<CalEvent | null>(null);
   const [draft, setDraft] = useState<{ start: Date; allDay: boolean } | null>(null);
+  const [managing, setManaging] = useState(false);
 
   const range = useMemo(() => {
     if (mode === "week") {
@@ -50,6 +53,14 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
   }, [mode, anchor]);
 
   const hasAccounts = info.accounts.length > 0;
+  const time = useTimeData(t, monthsBetween(range.start, range.end));
+  const tag: EvTag = useCallback(
+    (ev: CalEvent) => {
+      const cat = categoryOf(ev, time.settings, time.marks).id;
+      return { cat: cat ? catInfo(time.settings, cat, t).color : "", state: stateOf(ev, time.settings, time.marks) };
+    },
+    [time.settings, time.marks, t],
+  );
 
   const loadCalendars = useCallback(() => {
     if (!hasAccounts) return;
@@ -103,6 +114,24 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
         <button className="btn primary block" onClick={() => setDraft({ start: nextHalfHour(anchor), allDay: false })}>
           <Plus size={16} /> {t("cal.newEvent")}
         </button>
+        <div className="cal-cats">
+          <div className="cal-cats-head">
+            <span>{t("time.categories")}</span>
+            <button className="icon-btn" title={t("time.manage")} onClick={() => setManaging(true)}>
+              <Tags size={14} />
+            </button>
+          </div>
+          <div className="cal-cats-list">
+            {time.settings.categories.map((c) => (
+              <span key={c.id} className="cal-cat">
+                <i className="cat-dot" style={{ background: catInfo(time.settings, c.id, t).color }} />
+                {c.emoji ? `${c.emoji} ` : ""}
+                {c.name}
+              </span>
+            ))}
+          </div>
+          <p className="muted small">{t("time.calHint")}</p>
+        </div>
         {info.accounts.map((a) => (
           <div className="cal-account" key={a.email}>
             <div className="cal-account-name" title={a.email}>
@@ -155,15 +184,24 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
             start={range.start}
             end={range.end}
             events={events}
+            tag={tag}
             onEvent={setDetail}
             onDay={(d) => setDraft({ start: d, allDay: true })}
           />
         ) : (
-          <WeekGrid start={range.start} events={events} onEvent={setDetail} onSlot={(d) => setDraft({ start: d, allDay: false })} />
+          <WeekGrid start={range.start} events={events} tag={tag} onEvent={setDetail} onSlot={(d) => setDraft({ start: d, allDay: false })} />
         )}
       </section>
 
-      {detail && <EventDetail ev={detail} calendars={calendars} onClose={() => setDetail(null)} />}
+      {detail && (
+        <EventDetail
+          ev={detail}
+          calendars={calendars}
+          onClose={() => setDetail(null)}
+          time={{ settings: time.settings, marks: time.marks, onMark: (ev, p) => void time.setMark(ev, p), onSeries: (ev, c) => void time.setSeries(ev, c) }}
+        />
+      )}
+      {managing && <CategoryManager settings={time.settings} calendars={calendars} onSave={(s2) => void time.saveSettings(s2)} onClose={() => setManaging(false)} />}
       {draft && (
         <EventDraft
           initial={draft}
@@ -178,6 +216,9 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
     </div>
   );
 }
+
+/** Category colour ("" = none) and done state of an event, for the grids. */
+type EvTag = (ev: CalEvent) => { cat: string; state: "done" | "skipped" | "pending" | "upcoming" };
 
 function nextHalfHour(day: Date): Date {
   const now = new Date();
@@ -205,6 +246,7 @@ function MonthGrid({
   start,
   end,
   events,
+  tag,
   onEvent,
   onDay: onDayClick,
 }: {
@@ -212,6 +254,7 @@ function MonthGrid({
   start: Date;
   end: Date;
   events: CalEvent[];
+  tag: EvTag;
   onEvent: (e: CalEvent) => void;
   onDay: (d: Date) => void;
 }) {
@@ -237,19 +280,26 @@ function MonthGrid({
               onDoubleClick={() => onDayClick(d)}
             >
               <div className="month-date">{d.getDate()}</div>
-              {shown.map((e) => (
-                <button
-                  key={`${e.calendarId}:${e.id}`}
-                  className={`month-ev ${e.allDay ? "all-day" : ""}`}
-                  style={(e.allDay ? { background: e.color } : { "--c": e.color }) as CSSProperties}
-                  onClick={() => onEvent(e)}
-                  title={e.title}
-                >
-                  {!e.allDay && <i />}
-                  {!e.allDay && <span className="t">{hm(parseEventTime(e.start))}</span>}
-                  <span className="n">{e.title}</span>
-                </button>
-              ))}
+              {shown.map((e) => {
+                const tg = tag(e);
+                return (
+                  <button
+                    key={`${e.calendarId}:${e.id}`}
+                    className={`month-ev ${e.allDay ? "all-day" : ""} ev-${tg.state}`}
+                    style={(e.allDay ? { background: e.color } : { "--c": e.color }) as CSSProperties}
+                    onClick={() => onEvent(e)}
+                    title={e.title}
+                  >
+                    {!e.allDay && <i />}
+                    {!e.allDay && <span className="t">{hm(parseEventTime(e.start))}</span>}
+                    <span className="n">
+                      {tg.state === "done" && "✓ "}
+                      {e.title}
+                    </span>
+                    {tg.cat && <b className="ev-cat" style={{ background: tg.cat }} />}
+                  </button>
+                );
+              })}
               {list.length > shown.length && <div className="month-more">{t("cal.more", { n: list.length - shown.length })}</div>}
             </div>
           );
@@ -311,11 +361,13 @@ function layoutDay(events: CalEvent[], day: Date): Placed[] {
 function WeekGrid({
   start,
   events,
+  tag,
   onEvent,
   onSlot,
 }: {
   start: Date;
   events: CalEvent[];
+  tag: EvTag;
   onEvent: (e: CalEvent) => void;
   onSlot: (d: Date) => void;
 }) {
@@ -359,7 +411,8 @@ function WeekGrid({
             {events
               .filter((e) => e.allDay && onDay(e, d))
               .map((e) => (
-                <button key={`${e.calendarId}:${e.id}`} className="allday-ev" style={{ background: e.color }} onClick={() => onEvent(e)}>
+                <button key={`${e.calendarId}:${e.id}`} className={`allday-ev ev-${tag(e).state}`} style={{ background: e.color }} onClick={() => onEvent(e)}>
+                  {tag(e).state === "done" && "✓ "}
                   {e.title}
                 </button>
               ))}
@@ -379,10 +432,11 @@ function WeekGrid({
             {layoutDay(events, d).map((p) => {
               const s = parseEventTime(p.ev.start);
               const en = parseEventTime(p.ev.end);
+              const tg = tag(p.ev);
               return (
                 <button
                   key={`${p.ev.calendarId}:${p.ev.id}`}
-                  className="week-ev"
+                  className={`week-ev ev-${tg.state}`}
                   style={
                     {
                       top: p.top,
@@ -395,7 +449,11 @@ function WeekGrid({
                   onClick={() => onEvent(p.ev)}
                   title={p.ev.title}
                 >
-                  <span className="n">{p.ev.title}</span>
+                  {tg.cat && <b className="ev-cat" style={{ background: tg.cat }} />}
+                  <span className="n">
+                    {tg.state === "done" && "✓ "}
+                    {p.ev.title}
+                  </span>
                   {p.height > 30 && (
                     <span className="t">
                       {hm(s)} – {hm(en)}
@@ -416,7 +474,17 @@ function WeekGrid({
 
 // ------------------------------------------------------------------ dialogs
 
-function EventDetail({ ev, calendars, onClose }: { ev: CalEvent; calendars: CalendarInfo[]; onClose: () => void }) {
+function EventDetail({
+  ev,
+  calendars,
+  onClose,
+  time,
+}: {
+  ev: CalEvent;
+  calendars: CalendarInfo[];
+  onClose: () => void;
+  time: { settings: TimeSettings; marks: Marks; onMark: Parameters<typeof EventMarkEditor>[0]["onMark"]; onSeries: (ev: CalEvent, cat: string) => void };
+}) {
   const { t, fmt } = useI18n();
   const cal = calendars.find((c) => c.account === ev.account && c.id === ev.calendarId);
   const s = parseEventTime(ev.start);
@@ -448,6 +516,7 @@ function EventDetail({ ev, calendars, onClose }: { ev: CalEvent; calendars: Cale
           {cal?.summary ?? ev.calendarId} · {ev.account}
         </p>
         {ev.description && <div className="event-desc">{ev.description}</div>}
+        <EventMarkEditor ev={ev} settings={time.settings} marks={time.marks} onMark={time.onMark} onSeries={time.onSeries} />
         <div className="modal-actions">
           {ev.htmlLink && (
             <button className="btn" onClick={() => api.openUrl(ev.htmlLink!)}>

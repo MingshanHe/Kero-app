@@ -77,7 +77,7 @@ fn data_file(root: &Path, rel: &str) -> Result<PathBuf> {
     let parts: Vec<&str> = rel.split('/').collect();
     // Highlights of a course textbook: courses/<id>/files/<file>.ann.json
     let course_ann = matches!(parts.as_slice(), ["courses", id, "files", f] if crate::vault::is_paper_id(id) && f.ends_with(".ann.json"));
-    let ok_prefix = ["focus/", "feeds/", "mail/"].iter().any(|p| rel.starts_with(p))
+    let ok_prefix = ["focus/", "feeds/", "mail/", "calendar/"].iter().any(|p| rel.starts_with(p))
         || rel == "journal/marks.json"
         || rel == "expenses/settings.json"
         || rel == "templates/meetings.json"

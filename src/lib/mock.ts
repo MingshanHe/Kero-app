@@ -91,6 +91,14 @@ let events: CalEvent[] = [
   { id: "5", account: calendars[2].account, calendarId: "primary-b", title: L("实验平台维护", "Robot platform maintenance", "実験装置メンテナンス"), start: at(2, 9), end: at(2, 12), allDay: false, color: "#2fa36b" },
   { id: "6", account: calendars[1].account, calendarId: "holidays", title: "体育の日", start: d(-6), end: d(-5), allDay: true, color: "#9aa0a6" },
   { id: "7", account: calendars[0].account, calendarId: "primary-a", title: L("论文修改", "Paper revision", "論文修正"), start: at(0, 10, 30), end: at(0, 12), allDay: false, color: "#4f7cff" },
+  // Earlier this week, for the time statistics.
+  ...[-1, -2, -3, -4, -5, -6, -7, -8].flatMap((o): CalEvent[] => [
+    { id: `w${o}`, account: calendars[2].account, calendarId: "primary-b", title: L("实验：抓取数据采集", "Experiment: grasp data", "実験：把持データ収集", "실험: 파지 데이터 수집"), start: at(o, 9, 30), end: at(o, 12 - (o % 2)), allDay: false, color: "#2fa36b" },
+    { id: `p${o}`, account: calendars[0].account, calendarId: "primary-a", title: L("写论文", "Paper writing", "論文執筆", "논문 작성"), start: at(o, 14), end: at(o, o % 3 === 0 ? 17 : 16), allDay: false, color: "#4f7cff" },
+    ...(o % 2 === 0
+      ? [{ id: `g${o}`, account: calendars[0].account, calendarId: "primary-a", title: L("健身房", "Gym", "ジム", "헬스장"), start: at(o, 19), end: at(o, 20), allDay: false, color: "#4f7cff", recurringEventId: "gym" }]
+      : [{ id: `r${o}`, account: calendars[0].account, calendarId: "primary-a", title: L("读论文", "Reading papers", "論文を読む", "논문 읽기"), start: at(o, 20), end: at(o, 21, 30), allDay: false, color: "#4f7cff" }]),
+  ]),
 ];
 
 const TEMPLATES: Record<string, string> = {
@@ -174,6 +182,29 @@ let papers: PaperMeta[] = [
     "p-20260910-handeye": ["End-to-End Training of Deep Visuomotor Policies"],
     "p-20260908-qtopt": ["Learning Hand-Eye Coordination for Robotic Grasping with Deep Learning and Large-Scale Data Collection", "Dex-Net 2.0: Deep Learning to Plan Robust Grasps with Synthetic Point Clouds", "Soft Actor-Critic: Off-Policy Maximum Entropy Deep Reinforcement Learning with a Stochastic Actor"],
   };
+  // Time categories for the calendar statistics.
+  const acctA = calendars[0].account;
+  const acctB = calendars[2].account;
+  dataFiles["calendar/categories.json"] = JSON.stringify({
+    categories: [
+      { id: "work", name: L("工作", "Work", "仕事", "업무"), color: "#2a78d6", emoji: "💼" },
+      { id: "study", name: L("学习", "Study", "勉強", "공부"), color: "#eb6834", emoji: "📚" },
+      { id: "research", name: L("研究", "Research", "研究", "연구"), color: "#1baf7a", emoji: "🔬" },
+      { id: "meeting", name: L("会议", "Meetings", "会議", "회의"), color: "#eda100", emoji: "👥" },
+      { id: "sport", name: L("运动", "Exercise", "運動", "운동"), color: "#e87ba4", emoji: "🏃" },
+      { id: "life", name: L("生活", "Life", "生活", "생활"), color: "#008300", emoji: "🏠" },
+      { id: "rest", name: L("休息", "Rest", "休憩", "휴식"), color: "#6250d6", emoji: "☕" },
+    ],
+    calendarDefaults: { [`${acctA}|primary-a`]: "work", [`${acctB}|primary-b`]: "research", [`${acctB}|seminar`]: "study" },
+    rules: [
+      { match: L("读论文", "Reading", "読む", "읽기"), category: "study" },
+      { match: L("组会", "meeting", "ゼミ", "미팅"), category: "meeting" },
+    ],
+    series: { [`${acctA}|primary-a|gym`]: "sport" },
+    autoDone: true,
+  });
+  const month = new Date().toISOString().slice(0, 7);
+  dataFiles[`calendar/marks/${month}.json`] = JSON.stringify({ [`${acctA}|primary-a|r-3`]: { done: false } });
   dataFiles["cache:graph.json"] = JSON.stringify({ v: 1, refs: Object.fromEntries(Object.entries(refs).map(([id, list]) => [id, { at: new Date().toISOString(), refs: list.map(ref) }])) });
 }
 let collections = JSON.stringify([
