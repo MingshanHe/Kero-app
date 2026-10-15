@@ -340,7 +340,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     <a href="#expenses" data-i18n="idx.expenses">Reimbursements</a>
     <a href="#assistant" data-i18n="idx.assistant">AI assistant</a>
     <a href="#overview" data-i18n="idx.overview">Desktop overview</a>
-    <a href="#sync" data-i18n="idx.sync">GitHub sync</a>
+    <a href="#sync" data-i18n="idx.sync">Sync</a>
     <a href="#local" data-i18n="idx.local">Local-first</a>
   </div>
 </nav>
@@ -388,7 +388,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
       <h2 data-i18n="library.h">A paper library with the reader built in</h2>
       <p data-i18n="library.p">Drop in PDFs and Kero finds the DOI or arXiv ID and fills in title, authors and venue. Read inside the app, highlight in five colours and keep notes beside the text.</p>
       <ul>
-        <li data-i18n="library.l1">Collections, tags, reading status and favourites — select several papers and drag them onto a collection</li>
+        <li data-i18n="library.l1">Collections inside collections, tags, reading status and favourites — drag papers onto a collection, sort any way you like</li>
         <li data-i18n="library.l2">Highlights and comments, quoted straight into your reading notes</li>
         <li data-i18n="library.l3">BibTeX for one paper or a whole list</li>
         <li data-i18n="library.l4">Ask the AI about the paper that's open</li>
@@ -409,6 +409,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
         <li data-i18n="calendar.l1">Switch individual calendars on and off</li>
         <li data-i18n="calendar.l2">Today's events also appear beside your daily report</li>
         <li data-i18n="calendar.l3">Sign-in tokens stay in the system keychain</li>
+        <li data-i18n="calendar.l4">Categorise events and tick them off to see where your time went — in the daily and weekly reports and the monthly review</li>
       </ul>
     </div>
     <div class="window"><div class="bar"><i></i><i></i><i></i><code>2026-W41</code></div><img data-shot="calendar" src="shots/en/calendar.jpg" alt="" width="1440" height="880" loading="lazy"></div>
@@ -536,13 +537,13 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <section class="feature flip" id="sync">
   <div class="wrap">
     <div class="text">
-      <div class="tag"><b>12</b><span data-i18n="idx.sync">GitHub sync</span></div>
+      <div class="tag"><b>12</b><span data-i18n="idx.sync">Sync</span></div>
       <h2 data-i18n="sync.h">Two computers, one folder, full history</h2>
-      <p data-i18n="sync.p">Point Kero at a private GitHub repository and the data folder syncs both ways: automatic backups with a commit for every change, and no cloud drive needed. If both computers change the same file, Kero keeps both copies, and journal conflicts merge right in the app.</p>
+      <p data-i18n="sync.p">Sync the data folder both ways through a private GitHub repository (with a commit for every change), OneDrive or Dropbox. If both computers change the same file, Kero keeps both copies, and journal conflicts merge right in the app.</p>
       <ul>
         <li data-i18n="sync.l1">Syncs at start-up, shortly after you edit, and on a schedule</li>
         <li data-i18n="sync.l2">Deleted files go to a trash folder, never straight away</li>
-        <li data-i18n="sync.l3">No git installation needed</li>
+        <li data-i18n="sync.l3">OneDrive and Dropbox: Kero only gets its own app folder, nothing else in your drive</li>
       </ul>
     </div>
     <div class="window"><div class="bar"><i></i><i></i><i></i><code>Kero sync · MacBook: +3 ~2 -0</code></div><img data-shot="sync" src="shots/en/sync.jpg" alt="" width="1440" height="880" loading="lazy"></div>
@@ -718,7 +719,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "idx.submissions": "投稿追踪",
   "idx.assistant": "AI 助理",
   "idx.overview": "桌面总览",
-  "idx.sync": "GitHub 同步",
+  "idx.sync": "同步",
   "idx.local": "本地优先",
   "today.h": "一页看清今天要做的事",
   "today.p": "「今天」页把早上需要知道的都放在一起：所有 Google 日历的日程、未读邮件、逾期任务、三周内的投稿截止、在读的论文，以及你昨天写下的计划。点一下就能生成一段简短的 AI 晨报。",
@@ -734,7 +735,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "journal.l4": "用 <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> 全文搜索所有内容",
   "library.h": "自带阅读器的文献库",
   "library.p": "拖入 PDF，Kero 会识别 DOI 或 arXiv 编号，自动补全标题、作者和期刊。在应用里直接阅读，五种颜色高亮，笔记就写在原文旁边。",
-  "library.l1": "收藏夹、标签、阅读状态和收藏——选中多篇论文直接拖进收藏夹",
+  "library.l1": "收藏夹可以一层层往下分，还有标签、阅读状态和收藏——把论文拖进收藏夹，想怎么排序就怎么排",
   "library.l2": "高亮和批注可以一键引用到阅读笔记",
   "library.l3": "单篇或整个列表导出 BibTeX",
   "library.l4": "针对正在阅读的论文向 AI 提问",
@@ -743,6 +744,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "calendar.l1": "可以单独开关每一个日历",
   "calendar.l2": "今天的日程也会显示在日报旁边",
   "calendar.l3": "登录凭证保存在系统钥匙串中",
+  "calendar.l4": "给日程分类、勾选完成，在日报、周报和每月回顾里看时间都花在哪",
   "mail.h": "一个收件箱，管理所有 Gmail 账号",
   "mail.p": "跨账号阅读、回复、归档和加星标。邮件在沙盒中显示并默认屏蔽远程图片，日文等各种编码都能正确显示。",
   "mail.l1": "把邮件转成项目看板上的任务",
@@ -779,10 +781,10 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "overview.l3": "毛玻璃背景，不透明度可调",
   "overview.l4": "在菜单栏或托盘中常驻",
   "sync.h": "两台电脑，一个文件夹，完整历史",
-  "sync.p": "把 Kero 连接到一个 GitHub 私有仓库，数据文件夹就会双向同步：自动备份，每次修改都有记录，不再需要网盘。两台电脑改了同一个文件时，Kero 会保留两份，日报的冲突可以直接在应用里合并。",
+  "sync.p": "数据文件夹可以通过私有 GitHub 仓库（每次改动一个提交）、OneDrive 或 Dropbox 双向同步。两台电脑改了同一个文件时两份都保留，日报冲突可以直接在 Kero 里合并。",
   "sync.l1": "启动时、修改后不久以及定时自动同步",
   "sync.l2": "删除的文件先进回收站，不会直接删掉",
-  "sync.l3": "不需要安装 git",
+  "sync.l3": "OneDrive 和 Dropbox：Kero 只能访问自己的应用文件夹，看不到你网盘里的其他文件",
   "local.h": "本地优先",
   "local.p": "Kero 的所有内容都以普通 Markdown 和 JSON 保存在你选择的文件夹里。可以自己备份、搜索，用别的编辑器打开——有没有 Kero 都能读。",
   "local.l1": "搜索索引保存在每台电脑上，不会上传到云端",
@@ -900,7 +902,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "idx.submissions": "論文投稿",
   "idx.assistant": "AI アシスタント",
   "idx.overview": "デスクトップ概要",
-  "idx.sync": "GitHub 同期",
+  "idx.sync": "同期",
   "idx.local": "ローカルファースト",
   "today.h": "一日のはじまりを 1 ページで",
   "today.p": "「今日」ページには朝に知りたいことが揃います。すべての Google カレンダーの予定、未読メール、期限切れのタスク、3 週間以内の投稿締切、読んでいる論文、そして昨日書いた予定。ワンクリックで短い AI ブリーフにまとまります。",
@@ -916,7 +918,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "journal.l4": "<kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> ですべてを全文検索",
   "library.h": "リーダー付きの文献ライブラリ",
   "library.p": "PDF をドロップすると、DOI や arXiv ID を見つけてタイトル・著者・掲載誌を補完します。アプリ内で読み、5 色でハイライトし、本文の横にノートを書けます。",
-  "library.l1": "コレクション、タグ、読書状況、お気に入り。複数の論文を選んでコレクションへドラッグ",
+  "library.l1": "コレクションは何階層でも分けられ、タグ・読書状態・お気に入りも。論文をドラッグでコレクションへ、好きな順に並べ替え",
   "library.l2": "ハイライトとコメントを読書ノートに引用",
   "library.l3": "1 本でも一覧全体でも BibTeX を出力",
   "library.l4": "開いている論文について AI に質問",
@@ -925,6 +927,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "calendar.l1": "カレンダーごとに表示を切り替え",
   "calendar.l2": "今日の予定は日報の横にも表示",
   "calendar.l3": "ログイン情報はシステムのキーチェーンに保存",
+  "calendar.l4": "予定を分類して完了にチェックすると、日報・週報・月の振り返りで時間の使い方がわかります",
   "mail.h": "すべての Gmail をひとつの受信箱で",
   "mail.p": "アカウントをまたいで閲覧・返信・アーカイブ・スター付けができます。メールはサンドボックスで表示し、外部画像はブロック。日本語などの文字コードも正しく表示されます。",
   "mail.l1": "メールをプロジェクトボードのタスクに",
@@ -961,10 +964,10 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "overview.l3": "不透明度を調整できるすりガラスの背景",
   "overview.l4": "メニューバーやトレイで常駐",
   "sync.h": "2 台のパソコン、1 つのフォルダ、すべての履歴",
-  "sync.p": "Kero を GitHub のプライベートリポジトリにつなぐと、データフォルダが双方向に同期されます。変更ごとにコミットされる自動バックアップで、クラウドドライブは不要です。両方のパソコンで同じファイルを変更した場合は両方を残し、日報の競合はアプリ内で統合できます。",
+  "sync.p": "データフォルダは非公開の GitHub リポジトリ（変更ごとにコミット）、OneDrive、Dropbox のいずれかで双方向に同期できます。両方のパソコンで同じファイルが変わったときは両方残し、日報の競合はアプリ内で統合できます。",
   "sync.l1": "起動時、編集の少し後、そして定期的に同期",
   "sync.l2": "削除されたファイルはまずゴミ箱フォルダへ",
-  "sync.l3": "git のインストールは不要",
+  "sync.l3": "OneDrive と Dropbox：Kero が触れるのは自分のアプリフォルダだけで、ドライブのほかのファイルは見えません",
   "local.h": "ローカルファースト",
   "local.p": "Kero のデータはすべて、あなたが選んだフォルダに普通の Markdown と JSON として保存されます。バックアップも検索も、別のエディタで開くことも自由。Kero がなくても読めます。",
   "local.l1": "検索インデックスは各パソコンに保存し、クラウドには置かない",
@@ -1092,6 +1095,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "calendar.l1": "캘린더별로 표시 켜기·끄기",
   "calendar.l2": "오늘의 일정은 일지 옆에도 표시",
   "calendar.l3": "로그인 토큰은 시스템 키체인에 보관",
+  "calendar.l4": "일정을 분류하고 완료를 체크하면 일지, 주간 보고, 월간 회고에서 시간을 어디에 썼는지 볼 수 있습니다",
   "calendar.p": "개인, 연구실, 학교 등 사용하는 모든 Google 계정으로 로그인하고 주간 또는 월간 보기에서 한꺼번에 확인하세요. 원하는 캘린더에 바로 일정을 만들고, 어떤 마감일이든 클릭 한 번으로 캘린더에 보낼 수 있습니다.",
   "courses.h": "강의 회차별로 정리하는 수업",
   "courses.l1": "모든 수업을 한데 모은 주간 시간표",
@@ -1158,7 +1162,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "idx.overview": "데스크톱 개요",
   "idx.projects": "프로젝트",
   "idx.submissions": "투고",
-  "idx.sync": "GitHub 동기화",
+  "idx.sync": "동기화",
   "idx.today": "오늘",
   "inst.a1": "Kero를 처음 열 때 베타 라이선스를 붙여 넣으세요. 라이선스는 해당 컴퓨터에 연결됩니다.",
   "inst.a1h": "베타 라이선스 활성화",
@@ -1192,7 +1196,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "journal.l6": "집중 모드로 작성 중인 페이지만 남기기, 전체 화면 가능 (<kbd>⌘\\</kbd> / <kbd>Ctrl \\</kbd>)",
   "journal.p": "제목, 체크리스트, 표, 코드를 지원하는 OneNote 스타일 편집기에서 작성하세요. 모든 기록은 날짜별 Markdown 파일로 저장되므로, 앞으로도 언제든 어떤 편집기에서나 열 수 있습니다.",
   "library.h": "리더를 품은 논문 라이브러리",
-  "library.l1": "컬렉션, 태그, 읽기 상태, 즐겨찾기 — 여러 논문을 선택해 컬렉션으로 끌어다 놓기",
+  "library.l1": "컬렉션을 원하는 만큼 하위로 나누고, 태그·읽기 상태·즐겨찾기까지 — 논문을 컬렉션으로 드래그하고 원하는 대로 정렬",
   "library.l2": "하이라이트와 코멘트를 읽기 노트에 바로 인용",
   "library.l3": "논문 한 편 또는 목록 전체의 BibTeX",
   "library.l4": "열어 둔 논문에 대해 AI에게 질문",
@@ -1237,8 +1241,8 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "sync.h": "컴퓨터 두 대, 폴더 하나, 모든 변경 이력",
   "sync.l1": "시작할 때, 편집 직후, 그리고 정해진 주기마다 동기화",
   "sync.l2": "삭제한 파일은 바로 지우지 않고 휴지통 폴더로 이동",
-  "sync.l3": "git 설치 불필요",
-  "sync.p": "비공개 GitHub 저장소를 지정하면 데이터 폴더가 양방향으로 동기화됩니다. 변경할 때마다 커밋이 남는 자동 백업이며, 클라우드 드라이브도 필요 없습니다. 두 컴퓨터에서 같은 파일을 수정하면 Kero는 두 사본을 모두 보관하고, 일지 충돌은 앱 안에서 바로 병합할 수 있습니다.",
+  "sync.l3": "OneDrive와 Dropbox: Kero는 자신의 앱 폴더만 접근하며 드라이브의 다른 파일은 볼 수 없습니다",
+  "sync.p": "데이터 폴더를 비공개 GitHub 저장소(변경마다 커밋), OneDrive 또는 Dropbox로 양방향 동기화합니다. 두 컴퓨터에서 같은 파일을 바꾸면 둘 다 보관하고, 일지 충돌은 앱 안에서 바로 합칠 수 있습니다.",
   "today.h": "하루를 한 페이지에서 시작하세요",
   "today.l1": "모든 Google 계정의 일정",
   "today.l2": "기한이 지난 작업, 오늘 마감인 작업, 진행 중인 작업",

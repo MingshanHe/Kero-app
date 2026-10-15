@@ -90,7 +90,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <!-- ================================================================ English -->
 <article lang="en" data-lang="en">
   <h1>Privacy Policy</h1>
-  <p class="date">Effective October 14, 2026</p>
+  <p class="date">Effective October 15, 2026</p>
 
   <div class="summary">
     <strong>In short</strong>
@@ -108,7 +108,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     <li><strong>Your data folder</strong> — journal entries, weekly reports, the paper library and its PDFs, notes and annotations, project boards and submissions. You choose where it is. We have no access to it.</li>
     <li><strong>Settings and search index</strong> — kept in the app's own folder on each computer.</li>
     <li><strong>Log and crash reports</strong> — a log of app events and errors (no note, mail or chat contents) in the app's log folder. It stays on your computer unless you attach it to a bug report.</li>
-    <li><strong>Secrets</strong> — Google sign-in tokens, your AI API key, your GitHub token and your license key are stored in the system keychain (macOS Keychain / Windows Credential Manager), not in files.</li>
+    <li><strong>Secrets</strong> — Google sign-in tokens, your AI API key, your GitHub, OneDrive or Dropbox token and your license key are stored in the system keychain (macOS Keychain / Windows Credential Manager), not in files.</li>
   </ul>
 
   <h2>2. Services Kero connects to</h2>
@@ -124,6 +124,8 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 
   <h3>GitHub sync</h3>
   <p>If you turn on GitHub sync, files in your data folder are uploaded to a repository in your own GitHub account. Commit messages include the device name you set. Kero only syncs with a <strong>private</strong> repository that isn't a code repository: it checks this when you connect and before every sync, and stops if the repository is public.</p>
+  <h3>OneDrive and Dropbox sync</h3>
+  <p>If you choose OneDrive or Dropbox for sync instead, Kero signs in through the browser and asks only for access to its own app folder (Apps / Kero); it cannot see the rest of your drive. Files in your data folder are uploaded there and downloaded from there, directly between your computer and Microsoft or Dropbox — not through any Kero server. The sign-in token is kept in the system keychain; disconnecting in Settings deletes it. Microsoft's and Dropbox's own privacy policies apply to what you store with them.</p>
 
   <h3>Paper details</h3>
   <p>When you add a paper by DOI or arXiv ID, that identifier is sent to Crossref or arXiv to fetch the title, authors and other details.</p>
@@ -158,7 +160,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   <h2>5. Keeping and deleting data</h2>
   <ul>
     <li>Data on your computer is yours: delete the data folder, or uninstall Kero and remove its keychain items.</li>
-    <li>Signing out of Google or disconnecting GitHub in Settings deletes the stored tokens.</li>
+    <li>Signing out of Google or disconnecting GitHub, OneDrive or Dropbox in Settings deletes the stored tokens.</li>
     <li>Order records are kept by Lemon Squeezy and us as long as tax and accounting law requires.</li>
     <li>Feedback sent privately is kept while it is useful for improving Kero; ask us and we will delete it. Public GitHub issues can be edited or deleted by you.</li>
   </ul>
@@ -179,7 +181,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <!-- ================================================================ 中文 -->
 <article lang="zh-CN" data-lang="zh" hidden>
   <h1>隐私政策</h1>
-  <p class="date">生效日期：2026 年 10 月 14 日</p>
+  <p class="date">生效日期：2026 年 10 月 15 日</p>
 
   <div class="summary">
     <strong>简要说明</strong>
@@ -197,7 +199,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     <li><strong>数据文件夹</strong>——日报、周报、文献库及 PDF、笔记和批注、项目看板、投稿记录。位置由你选择，我们无法访问。</li>
     <li><strong>设置和搜索索引</strong>——保存在每台电脑上应用自己的文件夹中。</li>
     <li><strong>日志和崩溃报告</strong>——应用运行记录和错误信息（不含笔记、邮件或对话内容），保存在应用的日志文件夹中。除非你在问题报告中附上，否则不会离开你的电脑。</li>
-    <li><strong>密钥类信息</strong>——Google 登录凭据、AI API Key、GitHub 令牌和许可证保存在系统钥匙串（macOS 钥匙串 / Windows 凭据管理器）中，不写入文件。</li>
+    <li><strong>密钥类信息</strong>——Google 登录凭据、AI API Key、GitHub / OneDrive / Dropbox 令牌和许可证保存在系统钥匙串（macOS 钥匙串 / Windows 凭据管理器）中，不写入文件。</li>
   </ul>
 
   <h2>2. Kero 会连接的服务</h2>
@@ -213,6 +215,8 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 
   <h3>GitHub 同步</h3>
   <p>开启 GitHub 同步后，数据文件夹中的文件会上传到你自己 GitHub 账号下的仓库，提交信息中包含你设置的设备名称。Kero 只会和<strong>私有</strong>且不是代码仓库的仓库同步：连接时和每次同步前都会检查，仓库是公开的就会停止同步。</p>
+  <h3>OneDrive 和 Dropbox 同步</h3>
+  <p>如果改用 OneDrive 或 Dropbox 同步，Kero 通过浏览器登录，只申请访问它自己的应用文件夹（应用 / Kero），看不到网盘里的其他内容。数据文件夹里的文件直接在你的电脑和 Microsoft / Dropbox 之间上传、下载，不经过 Kero 的任何服务器。登录令牌保存在系统钥匙串中，在设置里断开连接会删除它。你存放在网盘里的内容适用 Microsoft 和 Dropbox 各自的隐私政策。</p>
 
   <h3>文献信息查询</h3>
   <p>通过 DOI 或 arXiv 编号添加文献时，该编号会发送给 Crossref 或 arXiv，用来获取标题、作者等信息。</p>
@@ -247,7 +251,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   <h2>5. 数据的保存与删除</h2>
   <ul>
     <li>你电脑上的数据完全属于你：删除数据文件夹即可，或卸载 Kero 并删除钥匙串中的相关条目。</li>
-    <li>在设置中退出 Google 或断开 GitHub，会删除已保存的令牌。</li>
+    <li>在设置中退出 Google 或断开 GitHub、OneDrive、Dropbox，会删除已保存的令牌。</li>
     <li>订单记录会按照税务和会计法规的要求由 Lemon Squeezy 和我们保存。</li>
     <li>私下发送的反馈会在对改进 Kero 有用期间保存，你可以要求我们删除。公开的 GitHub Issue 可以由你自己编辑或删除。</li>
   </ul>
@@ -268,7 +272,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <!-- ================================================================ 日本語 -->
 <article lang="ja" data-lang="ja" hidden>
   <h1>プライバシーポリシー</h1>
-  <p class="date">施行日：2026 年 10 月 14 日</p>
+  <p class="date">施行日：2026 年 10 月 15 日</p>
 
   <div class="summary">
     <strong>概要</strong>
@@ -286,7 +290,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     <li><strong>データフォルダー</strong>——日報、週報、文献ライブラリと PDF、メモと注釈、プロジェクトボード、投稿記録。保存場所はあなたが選び、当方はアクセスできません。</li>
     <li><strong>設定と検索インデックス</strong>——各コンピューターのアプリ専用フォルダーに保存されます。</li>
     <li><strong>ログとクラッシュレポート</strong>——アプリの動作記録とエラー（ノート・メール・チャットの内容は含みません）をアプリのログフォルダーに保存します。不具合の報告に添付しない限り、コンピューターの外に出ることはありません。</li>
-    <li><strong>秘密情報</strong>——Google のサインイン情報、AI の API キー、GitHub トークン、ライセンスキーは、ファイルではなくシステムのキーチェーン（macOS キーチェーン / Windows 資格情報マネージャー）に保存されます。</li>
+    <li><strong>秘密情報</strong>——Google のサインイン情報、AI の API キー、GitHub / OneDrive / Dropbox のトークン、ライセンスキーは、ファイルではなくシステムのキーチェーン（macOS キーチェーン / Windows 資格情報マネージャー）に保存されます。</li>
   </ul>
 
   <h2>2. Kero が接続するサービス</h2>
@@ -302,6 +306,8 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 
   <h3>GitHub 同期</h3>
   <p>GitHub 同期を有効にすると、データフォルダー内のファイルがあなた自身の GitHub アカウントのリポジトリにアップロードされます。コミットメッセージには設定したデバイス名が含まれます。Kero は<strong>非公開</strong>で、コードのリポジトリではないリポジトリとだけ同期します。接続時と毎回の同期前に確認し、公開リポジトリの場合は同期を止めます。</p>
+  <h3>OneDrive と Dropbox の同期</h3>
+  <p>OneDrive または Dropbox で同期する場合、Kero はブラウザでサインインし、自分のアプリフォルダ（アプリ / Kero）へのアクセスだけを求めます。ドライブのほかの内容は見えません。データフォルダのファイルは、あなたのパソコンと Microsoft / Dropbox の間で直接やり取りされ、Kero のサーバーは経由しません。サインイン情報はシステムのキーチェーンに保存され、設定で接続を解除すると削除されます。ドライブに保存した内容には Microsoft と Dropbox それぞれのプライバシーポリシーが適用されます。</p>
 
   <h3>文献情報の取得</h3>
   <p>DOI や arXiv ID で文献を追加すると、その識別子が Crossref または arXiv に送信され、タイトルや著者などの情報を取得します。</p>
@@ -336,7 +342,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   <h2>5. データの保存と削除</h2>
   <ul>
     <li>コンピューター上のデータはあなたのものです。データフォルダーを削除するか、Kero をアンインストールしてキーチェーンの項目を削除してください。</li>
-    <li>設定で Google からサインアウトするか GitHub の接続を解除すると、保存されたトークンは削除されます。</li>
+    <li>設定で Google からサインアウトするか GitHub・OneDrive・Dropbox の接続を解除すると、保存されたトークンは削除されます。</li>
     <li>注文記録は、税務・会計法令で必要な期間、Lemon Squeezy と当方が保管します。</li>
     <li>非公開で送られたフィードバックは Kero の改善に役立つ間保管し、ご依頼があれば削除します。公開の GitHub Issue はご自身で編集・削除できます。</li>
   </ul>
@@ -357,7 +363,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <!-- ================================================================ 한국어 -->
 <article lang="ko" data-lang="ko" hidden>
   <h1>개인정보 처리방침</h1>
-  <p class="date">시행일: 2026년 10월 14일</p>
+  <p class="date">시행일: 2026년 10월 15일</p>
 
   <div class="summary">
     <strong>요약</strong>
@@ -375,7 +381,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     <li><strong>데이터 폴더</strong> — 일지, 주간 보고, 논문 라이브러리와 PDF, 노트와 주석, 프로젝트 보드, 투고 기록이 포함됩니다. 저장 위치는 이용자가 직접 선택하며, 저희는 이 폴더에 접근할 수 없습니다.</li>
     <li><strong>설정 및 검색 색인</strong> — 각 컴퓨터에 있는 앱 전용 폴더에 보관됩니다.</li>
     <li><strong>로그 및 오류 보고서</strong> — 앱 이벤트와 오류 기록(노트, 메일, 채팅 내용은 포함되지 않음)이 앱의 로그 폴더에 저장됩니다. 이용자가 버그 신고에 직접 첨부하지 않는 한 이용자의 컴퓨터를 벗어나지 않습니다.</li>
-    <li><strong>보안 정보</strong> — Google 로그인 토큰, AI API 키, GitHub 토큰, 라이선스 키는 파일이 아닌 시스템 키체인(macOS 키체인 / Windows 자격 증명 관리자)에 저장됩니다.</li>
+    <li><strong>보안 정보</strong> — Google 로그인 토큰, AI API 키, GitHub / OneDrive / Dropbox 토큰, 라이선스 키는 파일이 아닌 시스템 키체인(macOS 키체인 / Windows 자격 증명 관리자)에 저장됩니다.</li>
   </ul>
 
   <h2>2. Kero가 연결하는 서비스</h2>
@@ -391,6 +397,8 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 
   <h3>GitHub 동기화</h3>
   <p>GitHub 동기화를 켜면 데이터 폴더의 파일이 이용자 본인의 GitHub 계정에 있는 저장소로 업로드됩니다. 커밋 메시지에는 이용자가 설정한 기기 이름이 포함됩니다. Kero는 코드 저장소가 아닌 <strong>비공개</strong> 저장소와만 동기화합니다. 연결할 때와 매번 동기화하기 전에 이를 확인하며, 저장소가 공개 상태이면 동기화를 중단합니다.</p>
+  <h3>OneDrive와 Dropbox 동기화</h3>
+  <p>OneDrive나 Dropbox로 동기화하면 Kero는 브라우저로 로그인하며 자신의 앱 폴더(앱 / Kero)에 대한 접근만 요청합니다. 드라이브의 다른 내용은 볼 수 없습니다. 데이터 폴더의 파일은 내 컴퓨터와 Microsoft / Dropbox 사이에서 직접 오가며 Kero의 어떤 서버도 거치지 않습니다. 로그인 토큰은 시스템 키체인에 저장되고 설정에서 연결을 해제하면 삭제됩니다. 드라이브에 저장한 내용에는 Microsoft와 Dropbox 각각의 개인정보 처리방침이 적용됩니다.</p>
 
   <h3>논문 정보</h3>
   <p>DOI 또는 arXiv ID로 논문을 추가하면, 제목, 저자 및 기타 정보를 가져오기 위해 해당 식별자가 Crossref 또는 arXiv로 전송됩니다.</p>
@@ -425,7 +433,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   <h2>5. 데이터 보관 및 삭제</h2>
   <ul>
     <li>이용자의 컴퓨터에 있는 데이터는 이용자의 것입니다. 데이터 폴더를 삭제하거나, Kero를 제거한 뒤 키체인 항목을 삭제하면 됩니다.</li>
-    <li>설정에서 Google 계정에서 로그아웃하거나 GitHub 연결을 해제하면 저장된 토큰이 삭제됩니다.</li>
+    <li>설정에서 Google 계정에서 로그아웃하거나 GitHub·OneDrive·Dropbox 연결을 해제하면 저장된 토큰이 삭제됩니다.</li>
     <li>주문 기록은 세법 및 회계 관련 법령에서 요구하는 기간 동안 Lemon Squeezy와 저희가 보관합니다.</li>
     <li>비공개로 보낸 피드백은 Kero 개선에 도움이 되는 동안 보관하며, 요청하시면 삭제합니다. 공개 GitHub 이슈는 이용자가 직접 수정하거나 삭제할 수 있습니다.</li>
   </ul>
