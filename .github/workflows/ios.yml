@@ -183,6 +183,10 @@ jobs:
           # Ad-hoc signature carrying the entitlements (App Group), so AltStore /
           # SideStore know what to request when they sign with the tester's Apple ID.
           if [ -d Payload/Kero.app/PlugIns/KeroWidget.appex ]; then
+            # The widget's version must equal the app's (Tauri sets the app's at build time).
+            for k in CFBundleShortVersionString CFBundleVersion; do
+              plutil -replace "$k" -string "$(plutil -extract "$k" raw Payload/Kero.app/Info.plist)" Payload/Kero.app/PlugIns/KeroWidget.appex/Info.plist
+            done
             codesign -f -s - --entitlements src-tauri/gen/apple/KeroWidget/KeroWidget.entitlements Payload/Kero.app/PlugIns/KeroWidget.appex
           fi
           codesign -f -s - --entitlements src-tauri/gen/apple/kero_iOS/kero_iOS.entitlements Payload/Kero.app
@@ -204,8 +208,11 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || vars.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
-          bash beta-server/upload-ios.sh "$version" "${{ github.run_number }}" "$PWD/Kero.ipa" "$PWD/docs/RELEASE_NOTES.md"
+          # The source must list exactly the versions inside the .ipa (SideStore checks them).
+          version=$(plutil -extract CFBundleShortVersionString raw Payload/Kero.app/Info.plist)
+          build=$(plutil -extract CFBundleVersion raw Payload/Kero.app/Info.plist)
+          echo "::notice title=iPhone build::$version ($build)"
+          bash beta-server/upload-ios.sh "$version" "$build" "$PWD/Kero.ipa" "$PWD/docs/RELEASE_NOTES.md"
 
       - name: Publish screenshots (ios-preview branch)
         if: always() && github.event_name != 'pull_request'

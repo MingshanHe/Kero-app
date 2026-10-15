@@ -157,9 +157,11 @@ async function licenseForToken(env, token) {
 function altSource(origin, token, ios) {
   const site = "https://mingshanhe.github.io/Kero-app/";
   const url = origin + "/ipa/" + token + "/Kero.ipa";
+  // Must equal the app's CFBundleVersion: Tauri builds it as "<version>.<build number>".
+  const build = String(ios.build || "");
   const version = {
     version: ios.version,
-    buildVersion: String(ios.build || ios.version),
+    buildVersion: /^\d+$/.test(build) ? ios.version + "." + build : build || ios.version,
     date: ios.date,
     localizedDescription: ios.notes || "",
     downloadURL: url,
