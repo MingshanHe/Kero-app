@@ -61,7 +61,7 @@ func keroFullScreenWebView(attempt: Int = 0, applied: Int = 0) {
             if attempt < 30 { keroFullScreenWebView(attempt: attempt + 1, applied: applied) }
             return
         }
-        NSLog("Kero layout: window %@ host %@ web %@ safe %@", NSCoder.string(for: window.bounds), NSCoder.string(for: host.frame), NSCoder.string(for: web.frame), NSCoder.string(for: window.safeAreaInsets))
+        NSLog("Kero layout: window %@ web %@ safe %@ insets %@", NSCoder.string(for: window.bounds), NSCoder.string(for: web.frame), NSCoder.string(for: window.safeAreaInsets), NSCoder.string(for: web.scrollView.adjustedContentInset))
         window.backgroundColor = .systemGroupedBackground
         var view: UIView? = host
         while let v = view, v !== window {
@@ -77,8 +77,16 @@ func keroFullScreenWebView(attempt: Int = 0, applied: Int = 0) {
         NSLayoutConstraint.deactivate(host.constraints.filter { $0.firstItem === web || $0.secondItem === web })
         web.translatesAutoresizingMaskIntoConstraints = true
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        web.frame = host.convert(window.bounds, from: window)
-        NSLog("Kero layout applied: web %@", NSCoder.string(for: web.frame))
+        // WebKit sizes the page's viewport from the scroll view's insets and only
+        // looks again when the frame changes: nudge the size so it re-measures.
+        let target = host.convert(window.bounds, from: window)
+        web.frame = CGRect(x: target.minX, y: target.minY, width: target.width, height: target.height - 1)
+        web.layoutIfNeeded()
+        DispatchQueue.main.async {
+            web.frame = target
+            web.setNeedsLayout()
+            NSLog("Kero layout applied: web %@ insets %@", NSCoder.string(for: web.frame), NSCoder.string(for: web.scrollView.adjustedContentInset))
+        }
         if applied < 3 { keroFullScreenWebView(attempt: 0, applied: applied + 1) }
     }
 }
