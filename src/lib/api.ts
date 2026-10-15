@@ -238,6 +238,8 @@ export interface Api {
   mobileSchedule(items: MobileReminder[]): Promise<{ scheduled: number; permission: string }>;
   /** What the home-screen widget shows (JSON). */
   mobileWidget(snapshot: string): Promise<void>;
+  /** When this install stops opening (Unix ms; 0 = no limit, e.g. TestFlight). */
+  mobileInstallExpiry(): Promise<number>;
 }
 
 /** A local notification for the iPhone app: once (`atMs`) or every week. */
@@ -475,6 +477,7 @@ const tauriApi: Api = {
   mobileNotifyPermission: (request) => invoke("mobile_notify_permission", { request }),
   mobileSchedule: (items) => invoke("mobile_schedule", { items }),
   mobileWidget: (snapshot) => invoke("mobile_widget", { snapshot }),
+  mobileInstallExpiry: () => invoke("mobile_install_expiry"),
   onVaultChanged: (cb) => listen<string[]>("vault-changed", (e) => cb(e.payload)),
   onVaultReady: (cb) => listen("vault-ready", () => cb()),
   onFileDrop: async (cb) => {
@@ -498,11 +501,13 @@ export const api: Api = new Proxy({} as Api, {
   get: (_t, key) => backend[key as keyof Api],
 });
 
+/** The real backend, also while the iPhone app shows its sample data. */
+export const realApi: Api = isTauri ? tauriApi : mockApi;
+
 /** The iPhone app's "sample data" mode switches to the in-memory backend. */
-export function useSampleBackend(on: boolean) {
+export function setSampleBackend(on: boolean) {
   backend = on || !isTauri ? mockApi : tauriApi;
 }
-export const usingSampleBackend = () => backend === mockApi;
 
 export function errorText(e: unknown): string {
   if (typeof e === "string") return e;

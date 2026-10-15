@@ -467,6 +467,7 @@ export const mockApi: Api = {
   mobileNotifyPermission: async () => "granted",
   mobileSchedule: async (items) => delay({ scheduled: Math.min(items.length, 64), permission: "granted" }),
   mobileWidget: async () => {},
+  mobileInstallExpiry: async () => Date.now() + 5 * 86400_000,
   getAppInfo: () => delay({ ...info }),
   setDataDir: async (path) => ((info = { ...info, dataDir: path }), delay({ ...info })),
   setGoogleClient: async (clientId) => ((info = { ...info, googleClientId: clientId, hasGoogleClient: true }), delay({ ...info })),

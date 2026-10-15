@@ -1,4 +1,5 @@
-// Native pieces of Kero for iPhone, called from Rust (src-tauri/src/ios_bridge.rs):
+// Native pieces of Kero for iPhone, called from Rust (src-tauri/src/ios_bridge.rs)
+// through function pointers handed over at launch:
 // the in-app sign-in sheet, the home-screen widget's shared data, and the date
 // a free-account install expires.
 
@@ -10,8 +11,11 @@ import WidgetKit
 /// App Group shared with the widget extension (KeroWidget).
 let keroAppGroup = "group.app.kero.mobile"
 
-@_silgen_name("kero_auth_cancelled")
-func keroAuthCancelledFromSwift()
+/// Called from main.mm before the app starts: give Rust the helpers below.
+@_cdecl("kero_bridge_register")
+public func keroBridgeRegister() {
+    kero_set_bridge(keroAuthOpen, keroAuthClose, keroWidgetUpdate, keroProfileExpiry)
+}
 
 final class KeroAuthSheet: NSObject, ASWebAuthenticationPresentationContextProviding {
     static let shared = KeroAuthSheet()
@@ -28,8 +32,8 @@ final class KeroAuthSheet: NSObject, ASWebAuthenticationPresentationContextProvi
 /// Show a sign-in page (Google, Dropbox, OneDrive) in a sheet inside Kero. The
 /// page redirects to Kero's local callback (http://127.0.0.1:<port>), which Rust
 /// is listening on; Rust closes the sheet when the code has arrived.
-@_cdecl("kero_auth_open")
-public func keroAuthOpen(_ url: UnsafePointer<CChar>) {
+func keroAuthOpen(_ url: UnsafePointer<CChar>?) {
+    guard let url else { return }
     let text = String(cString: url)
     DispatchQueue.main.async {
         guard let target = URL(string: text) else { return }
@@ -40,7 +44,7 @@ public func keroAuthOpen(_ url: UnsafePointer<CChar>) {
         let session = ASWebAuthenticationSession(url: target, callbackURLScheme: "kero-auth") { _, error in
             let sheet = KeroAuthSheet.shared
             if !sheet.finished, let e = error as? ASWebAuthenticationSessionError, e.code == .canceledLogin {
-                keroAuthCancelledFromSwift()
+                kero_auth_cancelled()
             }
             sheet.session = nil
         }
@@ -51,8 +55,7 @@ public func keroAuthOpen(_ url: UnsafePointer<CChar>) {
     }
 }
 
-@_cdecl("kero_auth_close")
-public func keroAuthClose() {
+func keroAuthClose() {
     DispatchQueue.main.async {
         let sheet = KeroAuthSheet.shared
         sheet.finished = true
@@ -63,8 +66,8 @@ public func keroAuthClose() {
 
 /// Save the widget's data (JSON) where the widget extension can read it, then
 /// ask WidgetKit to redraw.
-@_cdecl("kero_widget_update")
-public func keroWidgetUpdate(_ json: UnsafePointer<CChar>) {
+func keroWidgetUpdate(_ json: UnsafePointer<CChar>?) {
+    guard let json else { return }
     let text = String(cString: json)
     if let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: keroAppGroup),
        let data = text.data(using: .utf8) {
@@ -77,8 +80,7 @@ public func keroWidgetUpdate(_ json: UnsafePointer<CChar>) {
 
 /// Expiry of the provisioning profile this install was signed with (Unix
 /// seconds), or 0 when there is none (App Store / TestFlight builds).
-@_cdecl("kero_profile_expiry")
-public func keroProfileExpiry() -> Double {
+func keroProfileExpiry() -> Double {
     guard let path = Bundle.main.path(forResource: "embedded", ofType: "mobileprovision"),
           let raw = try? Data(contentsOf: URL(fileURLWithPath: path)),
           let text = String(data: raw, encoding: .isoLatin1),

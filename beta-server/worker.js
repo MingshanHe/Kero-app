@@ -71,6 +71,7 @@ function summary(rec) {
     revoked: !!rec.revoked,
     revokedAt: rec.revokedAt || null,
     device: rec.device ? { name: (rec.device.name || "").slice(0, 60), os: rec.device.os || "", boundAt: rec.device.boundAt } : null,
+    phone: rec.phone ? { name: (rec.phone.name || "").slice(0, 40), os: rec.phone.os || "", boundAt: rec.phone.boundAt } : null,
     lastSeen: rec.lastSeen || null,
     lastVersion: rec.lastVersion || null,
     downloads: rec.downloads || 0,
@@ -105,16 +106,19 @@ async function check(env, b, bind) {
   if (!rec || !deviceId) return { ok: false, error: "invalid" };
   if (rec.revoked) return { ok: false, error: "revoked" };
   let changed = false;
-  if (!rec.device) {
+  // One computer plus one phone (the iPhone app) per key.
+  const os = String(b.os || "").slice(0, 16);
+  const slot = os === "ios" || os === "android" ? "phone" : "device";
+  if (!rec[slot]) {
     if (!bind) return { ok: false, error: "invalid" };
-    rec.device = {
+    rec[slot] = {
       id: deviceId,
       name: String(b.deviceName || "").slice(0, 60),
-      os: String(b.os || "").slice(0, 16),
+      os,
       boundAt: nowIso(),
     };
     changed = true;
-  } else if (rec.device.id !== deviceId) {
+  } else if (rec[slot].id !== deviceId) {
     return { ok: false, error: "other_device" };
   }
   // Keep KV writes low: refresh "last seen" at most once an hour.
@@ -211,6 +215,7 @@ async function admin(req, env, path) {
       rec.revokedAt = null;
     } else if (action === "reset") {
       rec.device = null;
+      rec.phone = null;
     } else if (action === "update") {
       const b = await body(req);
       for (const f of ["name", "email", "note"]) if (typeof b[f] === "string") rec[f] = b[f].slice(0, f === "note" ? 160 : 80);
@@ -416,13 +421,13 @@ var cb=el("button",{class:"ghost copy",text:"复制"});cb.onclick=function(){cop
 var acts=el("div",{class:"acts"});
 if(l.revoked){var b=el("button",{class:"ghost",text:"恢复"});b.onclick=function(){act(l.key,"restore")};acts.appendChild(b)}
 else{var b2=el("button",{class:"danger",text:"收回"});b2.onclick=function(){act(l.key,"revoke","收回后，这个许可证在下次联网检查时（最多约 6 小时）停止使用。确定？")};acts.appendChild(b2)}
-if(l.device){var b3=el("button",{class:"ghost",text:"解绑电脑"});b3.onclick=function(){act(l.key,"reset","解绑后，这个许可证可以在另一台电脑上重新激活。确定？")};acts.appendChild(b3)}
+if(l.device){var b3=el("button",{class:"ghost",text:"解绑电脑"});b3.onclick=function(){act(l.key,"reset","解绑后（电脑和手机都会解绑），这个许可证可以在另一台电脑 / 手机上重新激活。确定？")};acts.appendChild(b3)}
 var b4=el("button",{class:"ghost",text:"删除"});b4.onclick=function(){act(l.key,"delete","删除后无法恢复，已激活的电脑也会停止使用。确定？")};acts.appendChild(b4);
 rows.appendChild(el("tr",{},[
 el("td",{},[el("div",{class:"mono small",text:l.key}),cb]),
 el("td",{},[el("div",{text:l.name||"—"}),el("div",{class:"muted small",text:l.email||""}),el("div",{class:"muted small",text:l.note||""})]),
 el("td",{},[pill]),
-el("td",{},l.device?[el("div",{text:l.device.name||"—"}),el("div",{class:"muted small",text:(l.device.os||"")+" · "+when(l.device.boundAt)})]:[el("span",{class:"muted",text:"—"})]),
+el("td",{},(l.device?[el("div",{text:l.device.name||"—"}),el("div",{class:"muted small",text:(l.device.os||"")+" · "+when(l.device.boundAt)})]:[el("span",{class:"muted",text:"—"})]).concat(l.phone?[el("div",{class:"small",text:"📱 "+(l.phone.name||"iPhone")+" · "+when(l.phone.boundAt)})]:[])),
 el("td",{},[el("div",{text:when(l.lastSeen)}),el("div",{class:"muted small",text:(l.lastVersion?"v"+l.lastVersion:"")+(l.downloads?" · 下载 "+l.downloads+" 次":"")})]),
 el("td",{},[acts])]))})
 if(!rows.children.length)rows.appendChild(el("tr",{},[el("td",{colspan:"6",class:"muted",text:"还没有许可证。"})]))}
