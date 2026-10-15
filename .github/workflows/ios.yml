@@ -70,7 +70,12 @@ jobs:
 
       # project.yml (committed) is the source of the Xcode project.
       - name: Generate kero.xcodeproj (XcodeGen)
-        run: cd src-tauri/gen/apple && xcodegen generate
+        run: |
+          set -o pipefail
+          cd src-tauri/gen/apple
+          # Filled during the build; XcodeGen needs the folders to exist.
+          mkdir -p Externals assets
+          xcodegen generate 2>&1 | tee "$GITHUB_WORKSPACE/xcodegen.log"
 
       - name: Build for the simulator
         env:
@@ -90,10 +95,10 @@ jobs:
         shell: bash
         run: |
           set +e
-          for f in init.log build.log; do
+          for f in init.log xcodegen.log build.log; do
             [ -f "$f" ] && grep -E -A14 "^error|error\[|error:|error TS[0-9]+|panicked at|FAILED|failed to |BUILD FAILED" "$f"
           done | head -400 | tr -d '\r' > errors.txt
-          [ -s errors.txt ] || { tail -120 build.log 2>/dev/null || tail -120 init.log; } | tr -d '\r' > errors.txt
+          [ -s errors.txt ] || { tail -120 build.log 2>/dev/null || tail -60 xcodegen.log 2>/dev/null || tail -120 init.log; } | tr -d '\r' > errors.txt
           awk '{ gsub(/%/, "%25"); c = c $0 "%0A"; n++; if (n == 40) { print "::error title=Build log::" c; c = ""; n = 0 } } END { if (n > 0) print "::error title=Build log::" c }' errors.txt
           exit 0
 
@@ -132,11 +137,11 @@ jobs:
         if: always() && github.event_name != 'pull_request'
         run: |
           mkdir -p shots
-          cp build.log init.log shots/ 2>/dev/null || true
+          cp build.log init.log xcodegen.log shots/ 2>/dev/null || true
           cd shots
           git init -q -b ios-preview
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add -A
-          git commit -q -m "iOS simulator screenshots for ${GITHUB_SHA}"
+          git commit -q --allow-empty -m "iOS simulator screenshots for ${GITHUB_SHA}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ios-preview
