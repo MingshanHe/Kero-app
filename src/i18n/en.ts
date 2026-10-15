@@ -160,7 +160,7 @@ export const en: Dict = {
   "tpl.unsaved": "Unsaved changes",
 
   "settings.data.folder": "Data folder",
-  "settings.data.desc": "Journal entries, reports, templates, papers and notes are stored here as plain files. Keep two computers in sync with “GitHub sync” (recommended), or put the folder in Dropbox / OneDrive / Google Drive and choose it on both computers. The search index stays in each computer's own app folder.",
+  "settings.data.desc": "Journal entries, reports, templates, papers and notes are stored here as plain files. Keep two computers in sync under “Sync” with GitHub, OneDrive or Dropbox (recommended) rather than putting the folder inside a cloud drive's desktop folder. The search index stays in each computer's own app folder.",
   "settings.data.change": "Change…",
   "settings.data.indexing": "Building index…",
   "settings.data.pickTitle": "Choose the Kero data folder",
@@ -463,7 +463,7 @@ export const en: Dict = {
   "ai.prompt.weekly": "Draft the weekly report for {week} in Markdown from the daily journal entries. Follow the structure and headings of the weekly template; summarise progress, problems and next week's plan concisely (merge duplicates, keep concrete results and numbers). Output only the report.",
   "ai.prompt.reply": "Draft a reply to the last message of this email thread on my behalf (my address: {me}). Match the language and politeness of the thread (e.g. Japanese keigo if the thread is Japanese). Be concise. Output only the body of the reply, no subject line, no quoted text.",
   "ai.prompt.extract": "Extract concrete action items for me from this email thread. Today is {today}. Reply with a JSON array only, like [{\"title\": \"...\", \"due\": \"YYYY-MM-DD or empty\", \"notes\": \"short context\"}]. Titles should be short and start with a verb, in the language of the thread. Return [] if there is nothing to do.",
-  "settings.nav.sync": "GitHub sync",
+  "settings.nav.sync": "Sync",
   "sync.account": "GitHub account",
   "sync.desc": "Sync the whole data folder with one of your private GitHub repositories: automatic backups, full history of every change, and two computers stay in sync by connecting to the same repository — no Dropbox / OneDrive needed. The token is kept in the system keychain.",
   "sync.connected": "Connected",

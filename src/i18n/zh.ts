@@ -160,7 +160,7 @@ const zhBase = {
   "tpl.unsaved": "有未保存的修改",
 
   "settings.data.folder": "数据文件夹",
-  "settings.data.desc": "日报、周报、模板、文献和笔记都以普通文件保存在这里。两台电脑之间可以用「GitHub 同步」（推荐），也可以把文件夹放在 Dropbox / OneDrive / Google Drive 里、两台电脑选择同一个文件夹。本地索引数据库保存在每台电脑自己的应用目录中。",
+  "settings.data.desc": "日报、周报、模板、文献和笔记都以普通文件保存在这里。两台电脑之间可以在「同步」里用 GitHub、OneDrive 或 Dropbox 同步（推荐），不建议直接把文件夹放进网盘客户端的目录。本地索引数据库保存在每台电脑自己的应用目录中。",
   "settings.data.change": "更改…",
   "settings.data.indexing": "正在建立索引…",
   "settings.data.pickTitle": "选择 Kero 数据文件夹",
@@ -463,7 +463,7 @@ const zhBase = {
   "ai.prompt.weekly": "Draft the weekly report for {week} in Markdown from the daily journal entries. Follow the structure and headings of the weekly template; summarise progress, problems and next week's plan concisely (merge duplicates, keep concrete results and numbers). Output only the report.",
   "ai.prompt.reply": "Draft a reply to the last message of this email thread on my behalf (my address: {me}). Match the language and politeness of the thread (e.g. Japanese keigo if the thread is Japanese). Be concise. Output only the body of the reply, no subject line, no quoted text.",
   "ai.prompt.extract": "Extract concrete action items for me from this email thread. Today is {today}. Reply with a JSON array only, like [{\"title\": \"...\", \"due\": \"YYYY-MM-DD or empty\", \"notes\": \"short context\"}]. Titles should be short and start with a verb, in the language of the thread. Return [] if there is nothing to do.",
-  "settings.nav.sync": "GitHub 同步",
+  "settings.nav.sync": "同步",
   "sync.account": "GitHub 账号",
   "sync.desc": "把整个数据文件夹同步到你的一个 GitHub 私有仓库：自动备份、保留每一次修改的历史，两台电脑各自连接同一个仓库即可同步，不再需要 Dropbox / OneDrive。令牌保存在系统钥匙串中。",
   "sync.connected": "已连接",

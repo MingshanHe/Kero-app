@@ -1,3 +1,25 @@
+## Kero 0.14.0 — 时间统计、子收藏夹、OneDrive / Dropbox 同步
+
+**中文**
+- **日程分类与时间统计**：日历里的日程可以分类（工作、学习、研究、会议、运动……分类和颜色可以自己改），勾选完成并填实际用时。每个日历可以设默认分类，也可以按标题关键词自动归类，重复日程一次设整个系列。日报侧栏一键确认今天的日程、看今天的时间并插入日报；周报里有本周按分类的时长、每天的堆叠图、和上周对比、完成率，可插入周报或导出 CSV；研究回顾的按月 / 按年视图有「时间分布」。分类和完成状态保存在数据文件夹，不会改 Google 日历。
+- **子收藏夹**：收藏夹可以一层层往下分（右键「新建子收藏夹」，或把收藏夹拖到另一个上面），侧栏显示成可折叠的树；点上一级默认也显示子收藏夹里的论文，可切到「只看这一层」。删除时可以让子收藏夹移到上一级，或连同子收藏夹一起删除。
+- **文献排序**：按添加时间、最近修改、最近打开、年份、标题、第一作者、期刊 / 会议、阅读状态排序，可切换升降序，点表头也能排序；每个收藏夹记住自己的排序；收藏夹里可以「手动」拖动论文排顺序；收藏夹本身也能拖动调整顺序或一键按名称排序。
+- **OneDrive / Dropbox 同步**：「设置 → 同步」可以选 GitHub、OneDrive 或 Dropbox。登录后 Kero 只在网盘的「应用 / Kero」文件夹里保存数据（看不到你的其他文件），只同步改过的文件，冲突时两份都保留；网盘没有 GitHub 的 100 MB 单文件限制。
+- **投稿时间线**：每个状态有开始和结束日期（结束默认是下一个状态开始的那天），时间线上方有一条按时长画的进度条，当前状态显示「第 N 天」；投稿列表也显示当前阶段的天数。上方的投稿日期 / 决定日期从时间线读取，改它就是改时间线。
+- **侧栏**：「专注写作」移到侧栏顶部 Kero 标志旁，「设置」在最下面；侧栏右边框中间有一个小竖条按钮，可以把导航栏收成只有图标的窄条。
+
+**English**
+- **Calendar time by category**: give events a category (work, study, research, meetings, exercise… your own names and colours), tick them off and adjust the actual time. Calendars can have a default category, keyword rules sort events by title, and a repeating series is set once. The journal confirms today's events and shows (and inserts) today's time; the weekly report shows time per category, a stacked bar per day, the change from last week and the completion rate, with insert and CSV export; the monthly / yearly review adds "Where the time went". Stored in the data folder; Google Calendar is not changed.
+- **Sub-collections**: collections nest to any depth (right-click → New sub-collection, or drag one collection onto another) and show as a tree; a parent shows its sub-collections' papers too, or "This level only". Deleting asks whether sub-collections move up or go too.
+- **Library sorting**: date added, last modified, recently opened, year, title, first author, venue, reading status, ascending or descending, also by clicking column headers; each collection remembers its sort; a manual order you drag; collections themselves can be dragged or sorted by name.
+- **OneDrive and Dropbox sync**: Settings → Sync offers GitHub, OneDrive or Dropbox. Kero only gets its own Apps / Kero folder in your drive, syncs changed files only and keeps both copies on conflicts — and there's no 100 MB file limit.
+- **Submission timeline**: every status has a start and an end date (the end defaults to the next status's start), a duration bar above the timeline and "day N" for the current stage, also in the list. The submitted / decision dates at the top come from the timeline.
+- **Sidebar**: Distraction-free moves next to the Kero logo, Settings is last, and a small handle in the middle of the sidebar's edge collapses it to icons.
+
+**日本語**：予定の分類と時間の集計（分類・完了・実際の時間、カレンダーごとの既定やキーワードのルール、日報・週報・振り返りで分類ごとの時間、CSV 出力）、サブコレクション（何階層でも、ドラッグで入れ子、ツリー表示）、文献の並べ替えの追加と手動の並べ替え、OneDrive / Dropbox での同期（アプリフォルダだけを使用）、投稿タイムラインの開始日・終了日と所要日数、集中モードのボタンをサイドバー上部へ・サイドバーをアイコンだけに折りたたむボタンを追加しました。
+
+**한국어**: 일정 분류와 시간 통계(분류·완료·실제 시간, 캘린더별 기본값과 키워드 규칙, 일지·주간 보고·회고의 분류별 시간, CSV 내보내기), 하위 컬렉션(단계 제한 없음, 드래그로 넣기, 트리 표시), 문헌 정렬 추가와 수동 정렬, OneDrive / Dropbox 동기화(앱 폴더만 사용), 투고 타임라인의 시작일·종료일과 소요 일수, 집중 모드 버튼을 사이드바 위로·사이드바를 아이콘만 보이게 접는 버튼을 추가했습니다.
+
 ## Kero 0.13.0 — 专注写作、研究故事线、答辩准备
 
 **中文**

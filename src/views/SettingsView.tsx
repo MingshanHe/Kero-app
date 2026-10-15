@@ -1387,7 +1387,7 @@ function SyncSection({ info, onInfo, sync }: Props & { sync: SyncStatus | null }
             </div>
           )}
           {report?.warning && <div className="banner warn pre">{report.warning}</div>}
-          <p className="muted small">{t("sync.howItWorks")}</p>
+          <p className="muted small">{provider === "github" ? t("sync.howItWorks") : t("cloud.howItWorks", { name: PROVIDER_NAME[provider] })}</p>
         </section>
       )}
     </>

@@ -469,6 +469,7 @@ export const zh012 = {
   "cloud.appFolder": "应用 / Kero",
   "cloud.folderChange": "换文件夹后，下次同步会把本机数据和新文件夹里的内容合并。",
   "cloud.pdfsHint": "网盘没有 GitHub 那样的大小限制，单个文件 140 MB（Dropbox）/ 250 MB（OneDrive）以内都可以同步。",
+  "cloud.howItWorks": "每次同步：先下载 {name} 上的新改动，再上传本机改过的文件；写入前会核对网盘上的版本，别的电脑刚改过就不会覆盖，而是两份都保留。被另一台电脑删除的文件会移到 .kero/trash/，不会直接删掉。同步记录保存在本机，不在数据文件夹里。",
 };
 
 type Keys = Record<keyof typeof zh012, string>;
@@ -942,6 +943,7 @@ export const en012: Keys = {
   "cloud.appFolder": "Apps / Kero",
   "cloud.folderChange": "After changing the folder, the next sync merges this computer's data with the new folder.",
   "cloud.pdfsHint": "Drives have no GitHub-style size limit: files up to 140 MB (Dropbox) / 250 MB (OneDrive) sync.",
+  "cloud.howItWorks": "Each sync downloads what changed in {name}, then uploads what changed here. Before writing, Kero checks the version in the drive, so a file just changed on another computer is never overwritten — both copies are kept. Files deleted on another computer go to .kero/trash/. The sync record stays on this computer, outside the data folder.",
 };
 
 export const ja012: Keys = {
@@ -1413,6 +1415,7 @@ export const ja012: Keys = {
   "cloud.appFolder": "アプリ / Kero",
   "cloud.folderChange": "フォルダを変えると、次回の同期でこのパソコンのデータと新しいフォルダの内容を統合します。",
   "cloud.pdfsHint": "ドライブには GitHub のようなサイズ制限がなく、1 ファイル 140 MB（Dropbox）/ 250 MB（OneDrive）まで同期できます。",
+  "cloud.howItWorks": "同期のたびに {name} の変更をダウンロードしてから、このパソコンで変わったファイルをアップロードします。書き込む前にドライブ側の版を確認するので、別のパソコンで変わったばかりのファイルを上書きせず両方残します。別のパソコンで削除されたファイルは .kero/trash/ に移ります。同期の記録はデータフォルダではなくこのパソコンに保存されます。",
 };
 
 export const ko012: Keys = {
@@ -1884,4 +1887,5 @@ export const ko012: Keys = {
   "cloud.appFolder": "앱 / Kero",
   "cloud.folderChange": "폴더를 바꾸면 다음 동기화 때 이 컴퓨터의 데이터와 새 폴더의 내용을 합칩니다.",
   "cloud.pdfsHint": "드라이브에는 GitHub 같은 크기 제한이 없어 파일당 140MB(Dropbox) / 250MB(OneDrive)까지 동기화됩니다.",
+  "cloud.howItWorks": "동기화할 때마다 {name}의 변경을 먼저 내려받고, 이 컴퓨터에서 바뀐 파일을 올립니다. 쓰기 전에 드라이브의 버전을 확인하므로 다른 컴퓨터에서 방금 바뀐 파일을 덮어쓰지 않고 둘 다 보관합니다. 다른 컴퓨터에서 삭제된 파일은 .kero/trash/로 옮겨집니다. 동기화 기록은 데이터 폴더가 아닌 이 컴퓨터에 저장됩니다.",
 };

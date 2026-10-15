@@ -3,9 +3,17 @@
 # Kero
 
 个人科研管理桌面应用（macOS / Windows），基于 **Tauri 2 + React + TypeScript**。
-日报 / 周报、文献库、Google 日历与 Gmail、项目看板、研究故事线与答辩准备、会议记录、课程、投稿追踪、报销管理、AI 助理，数据文件夹可通过 GitHub 在多台电脑间同步。
+日报 / 周报、文献库、Google 日历与 Gmail、项目看板、研究故事线与答辩准备、会议记录、课程、投稿追踪、报销管理、AI 助理，数据文件夹可通过 GitHub、OneDrive 或 Dropbox 在多台电脑间同步。
 
 官网：**https://mingshanhe.github.io/Kero-app/** · 完整方案见 [docs/PLAN.md](docs/PLAN.md) · 销售方案见 [docs/SALES.md](docs/SALES.md)。
+
+## v0.14 时间统计、子收藏夹、网盘同步
+
+- **日程分类与时间统计**（`src/lib/timeStats.ts`、`src/components/TimeStats.tsx`）：分类定义、每个日历的默认分类、关键词规则、重复日程系列在 `calendar/categories.json`；每条日程的分类、完成、实际分钟数在 `calendar/marks/<yyyy-mm>.json`（键为 账号|日历|日程 ID）。只统计完成的日程；日报侧栏、周报（本周 vs 上周、每天堆叠图、完成率、CSV）、研究回顾（按周 / 按月）。专注计时不计入。默认分类颜色用通过色盲检查的固定顺序，深色主题换成对应的深色色阶。
+- **子收藏夹与排序**（`src/lib/collections.ts`）：`Collection` 增加 `parent`、`order`、`paperOrder`（手动排序），`collections.json` 仍是平的列表；上一级默认包含子收藏夹的论文（本机设置）；论文图谱按最上层分区，知识图谱按最上层上色。排序偏好和最近打开时间存在本机。
+- **OneDrive / Dropbox 同步**（`src-tauri/src/cloud.rs` + `sync.rs` 的 `run_cloud`）：OAuth PKCE（Dropbox 回调固定 `http://localhost:53682/`，Microsoft 用 `http://localhost:<随机端口>`），只申请应用文件夹权限；刷新令牌在系统钥匙串。三方比较：本地内容（git blob id）对上次同步，远端版本（Dropbox rev / OneDrive cTag）对上次同步；写入时带版本检查（Dropbox update rev / OneDrive If-Match eTag），冲突留两份。从未同步过的两边都有的文件先比内容哈希（Dropbox content_hash、OneDrive quickXorHash），不一致再下载比对。内置应用的 ID 由构建变量 `KERO_DROPBOX_APP_KEY` / `KERO_ONEDRIVE_CLIENT_ID` 提供，没有时用户在设置里填自己注册的。
+- **投稿时间线**：`HistoryEntry.end`（空 = 下一个状态的开始），时长条与「第 N 天」。
+- **侧栏**：专注写作在品牌行，主导航可收成图标（`navCollapsed`，右边框中间的竖条按钮）。
 
 ## v0.13 专注写作、研究故事线、答辩准备
 

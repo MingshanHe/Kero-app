@@ -160,7 +160,7 @@ export const ja: Dict = {
   "tpl.unsaved": "未保存の変更があります",
 
   "settings.data.folder": "データフォルダ",
-  "settings.data.desc": "日報・週報・テンプレート・文献・ノートはここに普通のファイルとして保存されます。2 台のパソコン間は「GitHub 同期」（おすすめ）で同期するか、フォルダを Dropbox / OneDrive / Google ドライブに置いて両方で選んでください。検索インデックスは各パソコンのアプリフォルダに保存されます。",
+  "settings.data.desc": "日報・週報・テンプレート・文献・ノートはここに普通のファイルとして保存されます。2 台のパソコン間は「同期」で GitHub・OneDrive・Dropbox を使って同期してください（おすすめ）。フォルダをクラウドドライブのデスクトップ用フォルダに直接置くのはおすすめしません。検索インデックスは各パソコンのアプリフォルダに保存されます。",
   "settings.data.change": "変更…",
   "settings.data.indexing": "インデックスを作成中…",
   "settings.data.pickTitle": "Kero のデータフォルダを選択",
@@ -463,7 +463,7 @@ export const ja: Dict = {
   "ai.prompt.weekly": "Draft the weekly report for {week} in Markdown from the daily journal entries. Follow the structure and headings of the weekly template; summarise progress, problems and next week's plan concisely (merge duplicates, keep concrete results and numbers). Output only the report.",
   "ai.prompt.reply": "Draft a reply to the last message of this email thread on my behalf (my address: {me}). Match the language and politeness of the thread (e.g. Japanese keigo if the thread is Japanese). Be concise. Output only the body of the reply, no subject line, no quoted text.",
   "ai.prompt.extract": "Extract concrete action items for me from this email thread. Today is {today}. Reply with a JSON array only, like [{\"title\": \"...\", \"due\": \"YYYY-MM-DD or empty\", \"notes\": \"short context\"}]. Titles should be short and start with a verb, in the language of the thread. Return [] if there is nothing to do.",
-  "settings.nav.sync": "GitHub 同期",
+  "settings.nav.sync": "同期",
   "sync.account": "GitHub アカウント",
   "sync.desc": "データフォルダ全体を GitHub のプライベートリポジトリと同期します。自動バックアップと変更履歴が残り、2 台のパソコンで同じリポジトリに接続すれば同期できます（Dropbox / OneDrive は不要）。トークンはシステムのキーチェーンに保存されます。",
   "sync.connected": "接続済み",

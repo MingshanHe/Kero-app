@@ -715,7 +715,6 @@ pub async fn upload(p: Provider, token: &str, folder: &str, rel: &str, bytes: Ve
                 let resp = http()
                     .put(&upload_url)
                     .header("Content-Range", format!("bytes {start}-{end}/{total}"))
-                    .header("Content-Length", chunk.len().to_string())
                     .body(chunk.to_vec())
                     .send()
                     .await?;
