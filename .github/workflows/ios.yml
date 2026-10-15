@@ -68,6 +68,10 @@ jobs:
           git commit -q -m "tauri ios init for ${GITHUB_SHA}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ios-gen
 
+      # project.yml (committed) is the source of the Xcode project.
+      - name: Generate kero.xcodeproj (XcodeGen)
+        run: cd src-tauri/gen/apple && xcodegen generate
+
       - name: Build for the simulator
         env:
           # Same license server as the desktop beta builds (public value).
@@ -96,9 +100,12 @@ jobs:
       - name: Screenshots in the simulator
         run: |
           set -x
-          app=$(find src-tauri/gen/apple/build "$HOME/Library/Developer/Xcode/DerivedData" -name "*.app" -path "*iphonesimulator*" -maxdepth 8 2>/dev/null | head -1)
-          [ -n "$app" ] || app=$(find src-tauri/gen/apple -name "*.app" -maxdepth 8 | head -1)
-          echo "app: $app"
+          mkdir -p shots
+          find "$GITHUB_WORKSPACE/src-tauri/gen/apple" "$HOME/Library/Developer/Xcode/DerivedData" -type d -name "*.app" 2>/dev/null | grep -v "/Index.noindex/" > shots/apps.txt || true
+          cat shots/apps.txt
+          app=$(grep -i "iphonesimulator\|sim" shots/apps.txt | grep -v "KeroWidget" | head -1)
+          [ -n "$app" ] || app=$(grep -v "KeroWidget\|\.appex" shots/apps.txt | head -1)
+          echo "::notice title=Simulator app::${app:-not found}"
           test -n "$app"
           dev=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
@@ -111,7 +118,6 @@ jobs:
           xcrun simctl bootstatus "$dev" -b
           xcrun simctl status_bar "$dev" override --time "9:41" --batteryState charged --batteryLevel 100 || true
           xcrun simctl install "$dev" "$app"
-          mkdir -p shots
           xcrun simctl ui "$dev" appearance light
           xcrun simctl launch "$dev" app.kero.mobile
           sleep 20
@@ -119,14 +125,14 @@ jobs:
           xcrun simctl ui "$dev" appearance dark
           sleep 6
           xcrun simctl io "$dev" screenshot shots/2-dark.png
-          xcrun simctl spawn "$dev" log show --last 2m --predicate 'process == "Kero"' --style compact > shots/app.log 2>/dev/null || true
+          xcrun simctl spawn "$dev" log show --last 3m --predicate 'process == "Kero"' --style compact > shots/app.log 2>/dev/null || true
           tail -60 shots/app.log || true
 
       - name: Publish screenshots (ios-preview branch)
         if: always() && github.event_name != 'pull_request'
         run: |
-          [ -d shots ] || exit 0
-          cp build.log shots/ 2>/dev/null || true
+          mkdir -p shots
+          cp build.log init.log shots/ 2>/dev/null || true
           cd shots
           git init -q -b ios-preview
           git config user.name "github-actions"

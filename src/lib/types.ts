@@ -256,6 +256,8 @@ export interface CalendarInfo {
   primary: boolean;
   accessRole: string;
   hidden: boolean;
+  /** Default notification times (minutes before). */
+  defaultReminders?: number[];
 }
 
 export interface CalEvent {
@@ -276,6 +278,8 @@ export interface CalEvent {
   meetLink?: string | null;
   /** The series a repeating event belongs to. */
   recurringEventId?: string | null;
+  /** Notification times in minutes before the start (Google "popup" reminders). */
+  reminders?: number[];
 }
 
 export interface NewEvent {

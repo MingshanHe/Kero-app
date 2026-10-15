@@ -303,6 +303,8 @@ pub struct CalendarInfo {
     pub primary: bool,
     pub access_role: String,
     pub hidden: bool,
+    /// The calendar's default notification times (minutes before; "popup" ones only).
+    pub default_reminders: Vec<i64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -325,6 +327,26 @@ pub struct CalEvent {
     pub meet_link: Option<String>,
     /// The series a repeating event belongs to.
     pub recurring_event_id: Option<String>,
+    /// When to notify, in minutes before the start ("popup" reminders; the
+    /// calendar's defaults when the event uses them). Empty = no reminder.
+    pub reminders: Vec<i64>,
+}
+
+/// Minutes of the "popup" entries of a Google reminders list.
+fn popup_minutes(list: Option<&Value>) -> Vec<i64> {
+    let mut out: Vec<i64> = list
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter(|r| r.get("method").and_then(|m| m.as_str()).unwrap_or("popup") == "popup")
+                .filter_map(|r| r.get("minutes").and_then(|m| m.as_i64()))
+                .filter(|m| (0..=40320).contains(m))
+                .collect()
+        })
+        .unwrap_or_default();
+    out.sort_unstable();
+    out.dedup();
+    out
 }
 
 async fn calendars_for(state: &AppState, email: &str, hidden: &[String]) -> Result<Vec<CalendarInfo>> {
@@ -366,6 +388,7 @@ async fn calendars_for(state: &AppState, email: &str, hidden: &[String]) -> Resu
                     .unwrap_or("reader")
                     .to_string(),
                 hidden: hidden.contains(&key),
+                default_reminders: popup_minutes(it.get("defaultReminders")),
                 id,
             })
         })
@@ -430,6 +453,11 @@ fn parse_event(v: &Value, cal: &CalendarInfo) -> Option<CalEvent> {
         description: s("description"),
         html_link: s("htmlLink"),
         recurring_event_id: s("recurringEventId"),
+        reminders: match v.get("reminders") {
+            Some(r) if r.get("useDefault").and_then(|u| u.as_bool()).unwrap_or(false) => cal.default_reminders.clone(),
+            Some(r) => popup_minutes(r.get("overrides")),
+            None => cal.default_reminders.clone(),
+        },
         color: cal.color.clone(),
         attendees: v
             .get("attendees")
@@ -599,6 +627,7 @@ async fn create_event(state: &AppState, input: NewEvent) -> Result<CalEvent> {
             primary: false,
             access_role: "owner".into(),
             hidden: false,
+            default_reminders: Vec::new(),
         });
     parse_event(&v, &cal).ok_or_else(|| anyhow!("无法解析新建的日程"))
 }

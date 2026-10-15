@@ -1,0 +1,6 @@
+xcuserdata/
+build/
+Externals/
+# Generated from project.yml by XcodeGen (scripts/ios-install.sh, CI).
+kero.xcodeproj/
+KeroWidget/Info.plist

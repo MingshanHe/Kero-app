@@ -13,7 +13,6 @@ use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::time::{Duration, Instant};
 use tauri::AppHandle;
-use tauri_plugin_opener::OpenerExt;
 use url::Url;
 
 const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -90,13 +89,13 @@ pub async fn authorize(
         params.push(("login_hint", h));
     }
     let auth_url = Url::parse_with_params(AUTH_URL, &params)?;
-    app.opener()
-        .open_url(auth_url.as_str(), None::<&str>)
-        .map_err(|e| anyhow!("无法打开浏览器：{e}"))?;
+    crate::authweb::open(app, auth_url.as_str())?;
 
     let code = tauri::async_runtime::spawn_blocking(move || wait_for_code(listener, &state))
         .await
-        .map_err(|e| anyhow!("登录回调失败：{e}"))??;
+        .map_err(|e| anyhow!("登录回调失败：{e}"));
+    crate::authweb::close();
+    let code = code??;
 
     let resp = http
         .post(TOKEN_URL)
@@ -180,6 +179,9 @@ fn wait_for_code(listener: TcpListener, expected_state: &str) -> Result<String> 
                 }
             }
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                if crate::authweb::cancelled() {
+                    bail!("登录已取消");
+                }
                 if Instant::now() > deadline {
                     bail!("登录超时（5 分钟），请重试");
                 }

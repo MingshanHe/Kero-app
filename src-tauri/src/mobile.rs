@@ -130,6 +130,13 @@ pub fn mobile_schedule(app: AppHandle, items: Vec<Reminder>) -> CmdResult<Schedu
     Ok(ScheduleReport { scheduled, permission })
 }
 
+/// When this install expires (Unix ms; 0 = no limit known). Apps installed from
+/// Xcode with a free Apple ID stop opening after 7 days and must be reinstalled.
+#[tauri::command]
+pub fn mobile_install_expiry() -> f64 {
+    crate::ios_bridge::profile_expiry() * 1000.0
+}
+
 // ---------------------------------------------------------------- widget
 
 /// Save what the home-screen widget shows (JSON from the app). The widget

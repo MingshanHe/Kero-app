@@ -1,4 +1,5 @@
 mod ai;
+mod authweb;
 mod cloud;
 mod commands;
 mod config;
@@ -286,6 +287,7 @@ pub fn run() {
         mobile::mobile_notify_permission,
         mobile::mobile_schedule,
         mobile::mobile_widget,
+        mobile::mobile_install_expiry,
     ]);
 
     builder

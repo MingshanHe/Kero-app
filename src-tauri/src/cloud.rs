@@ -20,7 +20,6 @@ use std::net::TcpListener;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, State};
-use tauri_plugin_opener::OpenerExt;
 use url::Url;
 
 const KEYRING_SERVICE: &str = "app.kero.desktop.cloud";
@@ -267,14 +266,14 @@ async fn authorize(app: &AppHandle, p: Provider, client_id: &str) -> Result<Toke
             ],
         )?,
     };
-    app.opener()
-        .open_url(url.as_str(), None::<&str>)
-        .map_err(|e| anyhow!("无法打开浏览器：{e}"))?;
+    crate::authweb::open(app, url.as_str())?;
 
     let name = p.name();
     let code = tauri::async_runtime::spawn_blocking(move || wait_for_code(listener, &state, name))
         .await
-        .map_err(|e| anyhow!("登录回调失败：{e}"))??;
+        .map_err(|e| anyhow!("登录回调失败：{e}"));
+    crate::authweb::close();
+    let code = code??;
 
     let form: Vec<(&str, &str)> = match p {
         Provider::Dropbox => vec![
@@ -331,6 +330,9 @@ fn wait_for_code(listener: TcpListener, expected_state: &str, service: &str) -> 
                 }
             }
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                if crate::authweb::cancelled() {
+                    bail!("登录已取消");
+                }
                 if Instant::now() > deadline {
                     bail!("登录超时（5 分钟），请重试");
                 }
