@@ -51,27 +51,35 @@ private func findWebView(in view: UIView) -> WKWebView? {
 
 /// Let the page draw under the home indicator too (the tab bar handles the safe
 /// area itself), with the system grouped background behind it in light and dark.
-func keroFullScreenWebView(attempt: Int = 0) {
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+/// Applied a few times after launch in case the web view is laid out again.
+func keroFullScreenWebView(attempt: Int = 0, applied: Int = 0) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + (applied == 0 ? 0.3 : 0.8)) {
         let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
-        guard let web = windows.lazy.compactMap({ findWebView(in: $0) }).first, let host = web.superview else {
-            if attempt < 30 { keroFullScreenWebView(attempt: attempt + 1) }
+        guard let window = windows.first(where: { $0.isKeyWindow }) ?? windows.first,
+              let web = findWebView(in: window), let host = web.superview
+        else {
+            if attempt < 30 { keroFullScreenWebView(attempt: attempt + 1, applied: applied) }
             return
         }
-        for window in windows { window.backgroundColor = .systemGroupedBackground }
-        host.backgroundColor = .systemGroupedBackground
+        NSLog("Kero layout: window %@ host %@ web %@ safe %@", NSCoder.string(for: window.bounds), NSCoder.string(for: host.frame), NSCoder.string(for: web.frame), NSCoder.string(for: window.safeAreaInsets))
+        window.backgroundColor = .systemGroupedBackground
+        var view: UIView? = host
+        while let v = view, v !== window {
+            v.backgroundColor = .systemGroupedBackground
+            v.clipsToBounds = false
+            view = v.superview
+        }
         web.isOpaque = false
         web.backgroundColor = .systemGroupedBackground
         web.scrollView.backgroundColor = .systemGroupedBackground
         web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.scrollView.contentInset = .zero
         NSLayoutConstraint.deactivate(host.constraints.filter { $0.firstItem === web || $0.secondItem === web })
-        web.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            web.topAnchor.constraint(equalTo: host.topAnchor),
-            web.bottomAnchor.constraint(equalTo: host.bottomAnchor),
-            web.leadingAnchor.constraint(equalTo: host.leadingAnchor),
-            web.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-        ])
+        web.translatesAutoresizingMaskIntoConstraints = true
+        web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        web.frame = host.convert(window.bounds, from: window)
+        NSLog("Kero layout applied: web %@", NSCoder.string(for: web.frame))
+        if applied < 3 { keroFullScreenWebView(attempt: 0, applied: applied + 1) }
     }
 }
 

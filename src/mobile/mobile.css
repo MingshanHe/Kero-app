@@ -805,8 +805,9 @@ a {
   height: 1.5px;
   background: var(--red);
 }
-.m-now.end {
-  margin: 4px 0 6px;
+.m-now.end,
+.m-now.start {
+  margin: 6px 0;
 }
 
 /* ------------------------------------------------------------ due items */

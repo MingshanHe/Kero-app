@@ -149,7 +149,7 @@ jobs:
       # Unsigned device build for AltStore Classic / SideStore, which sign it with
       # each tester's own Apple ID. Only when started by hand.
       - name: Unsigned iPhone app (.ipa)
-        if: github.event_name == 'workflow_dispatch'
+        if: always() && github.event_name == 'workflow_dispatch'
         env:
           KERO_BETA_URL: ${{ vars.KERO_BETA_URL || 'https://kero-beta.hemingshan1999.workers.dev' }}
           KERO_BETA_MIRRORS: ${{ vars.KERO_BETA_MIRRORS }}
@@ -170,9 +170,13 @@ jobs:
           rm project.unsigned.yml
           cd "$GITHUB_WORKSPACE"
           npx tauri ios build --target aarch64 --build-number "${{ github.run_number }}" --ci 2>&1 | tee ipa.log || true
-          archive=$(find "$GITHUB_WORKSPACE/src-tauri/gen/apple" "$HOME/Library/Developer/Xcode/Archives" -maxdepth 6 -type d -name "*.xcarchive" 2>/dev/null | head -1)
+          cp ipa.log "$GITHUB_WORKSPACE/shots/" 2>/dev/null || mkdir -p "$GITHUB_WORKSPACE/shots"
+          archive=$( (find "$GITHUB_WORKSPACE/src-tauri/gen/apple" "$HOME/Library/Developer/Xcode/Archives" -maxdepth 6 -type d -name "*.xcarchive" 2>/dev/null || true) | head -1)
           echo "::notice title=Archive::${archive:-not found}"
-          test -d "$archive/Products/Applications/Kero.app"
+          if [ ! -d "$archive/Products/Applications/Kero.app" ]; then
+            grep -E -A8 "error|failed" ipa.log | head -80 | tr -d '\r' | awk '{ gsub(/%/, "%25"); c = c $0 "%0A" } END { print "::error title=IPA build::" c }'
+            exit 1
+          fi
           rm -rf Payload Kero.ipa && mkdir Payload
           cp -R "$archive/Products/Applications/Kero.app" Payload/
           ls Payload/Kero.app/PlugIns || true

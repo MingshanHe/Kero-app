@@ -25,7 +25,10 @@ export function MobileApp() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     void (async () => {
-      if (isTauri && (await realApi.mobileLaunchSample().catch(() => false))) setSampleWanted(true);
+      if (isTauri && (await realApi.mobileLaunchSample().catch(() => false))) {
+        setSampleWanted(true);
+        showLayoutProbe();
+      }
       setSampleBackend(sampleWanted());
       setInfo(await realApi.getAppInfo());
     })().catch((e) => setError(errorText(e)));
@@ -287,6 +290,21 @@ function Shell({ info, setInfo, prefs }: { info: AppInfo; setInfo: (i: AppInfo) 
       </div>
     </Ctx.Provider>
   );
+}
+
+/** Simulator screenshots in CI: the web view's viewport numbers in a corner. */
+function showLayoutProbe() {
+  window.setTimeout(() => {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;left:0;top:0;width:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";
+    document.body.appendChild(probe);
+    const cs = getComputedStyle(probe);
+    const vv = window.visualViewport;
+    const box = document.createElement("div");
+    box.textContent = `inner ${window.innerWidth}×${window.innerHeight} · vv ${vv ? Math.round(vv.height) : "-"} · screen ${screen.height} · doc ${document.documentElement.clientHeight} · safe ${cs.paddingTop}/${cs.paddingBottom}`;
+    box.style.cssText = "position:fixed;left:6px;top:calc(env(safe-area-inset-top) + 2px);z-index:99;font:10px ui-monospace,monospace;background:rgba(255,0,0,.75);color:#fff;padding:2px 5px;border-radius:4px";
+    document.body.appendChild(box);
+  }, 2500);
 }
 
 function TabButton({ icon: Icon, label, active, onClick }: { icon: typeof Sun; label: string; active: boolean; onClick: () => void }) {

@@ -40,10 +40,11 @@ export function TodayScreen() {
   const fresh = !google && !m.data.hasContent && !m.sample;
   const expDays = m.expiryMs ? Math.floor((m.expiryMs - now.getTime()) / 86400_000) : null;
 
+  const events = entries.length - classes;
   const summary = [
-    t("m.n.events", { n: entries.length - classes }),
-    classes ? t("m.n.classes", { n: classes }) : "",
-    dueToday ? t("m.n.due", { n: dueToday }) : "",
+    events === 1 ? t("m.n.event1") : t("m.n.events", { n: events }),
+    classes ? (classes === 1 ? t("m.n.class1") : t("m.n.classes", { n: classes })) : "",
+    dueToday ? (dueToday === 1 ? t("m.n.due1") : t("m.n.due", { n: dueToday })) : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -98,7 +99,7 @@ export function TodayScreen() {
             {timed.length === 0 && allDay.length === 0 && <div className="m-card-empty">{t("m.nothingToday")}</div>}
             {timed.map((e, i) => (
               <div key={e.key}>
-                {i === nowIndex && <NowLine now={now} />}
+                {i === nowIndex && <NowLine now={now} start={i === 0} />}
                 <EntryRow e={e} settings={settings} marks={marks} now={now} onOpen={() => e.event && m.openEvent(e.event)} />
               </div>
             ))}
@@ -168,10 +169,10 @@ const addDaysYmd = (d: Date, n: number) => {
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
 };
 
-function NowLine({ now, end }: { now: Date; end?: boolean }) {
+function NowLine({ now, end, start }: { now: Date; end?: boolean; start?: boolean }) {
   const { t } = useI18n();
   return (
-    <div className={`m-now${end ? " end" : ""}`}>
+    <div className={`m-now${end ? " end" : ""}${start ? " start" : ""}`}>
       <span className="m-now-time">{`${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`}</span>
       <span className="m-now-dot" />
       <span className="m-now-line" />
