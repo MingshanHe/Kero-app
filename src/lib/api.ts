@@ -240,6 +240,8 @@ export interface Api {
   mobileWidget(snapshot: string): Promise<void>;
   /** When this install stops opening (Unix ms; 0 = no limit, e.g. TestFlight). */
   mobileInstallExpiry(): Promise<number>;
+  /** Launched for screenshots with the sample data. */
+  mobileLaunchSample(): Promise<boolean>;
 }
 
 /** A local notification for the iPhone app: once (`atMs`) or every week. */
@@ -478,6 +480,7 @@ const tauriApi: Api = {
   mobileSchedule: (items) => invoke("mobile_schedule", { items }),
   mobileWidget: (snapshot) => invoke("mobile_widget", { snapshot }),
   mobileInstallExpiry: () => invoke("mobile_install_expiry"),
+  mobileLaunchSample: () => invoke("mobile_launch_sample"),
   onVaultChanged: (cb) => listen<string[]>("vault-changed", (e) => cb(e.payload)),
   onVaultReady: (cb) => listen("vault-ready", () => cb()),
   onFileDrop: async (cb) => {

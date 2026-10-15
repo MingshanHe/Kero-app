@@ -24,11 +24,11 @@ export function MobileApp() {
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    setSampleBackend(sampleWanted());
-    realApi
-      .getAppInfo()
-      .then(setInfo)
-      .catch((e) => setError(errorText(e)));
+    void (async () => {
+      if (isTauri && (await realApi.mobileLaunchSample().catch(() => false))) setSampleWanted(true);
+      setSampleBackend(sampleWanted());
+      setInfo(await realApi.getAppInfo());
+    })().catch((e) => setError(errorText(e)));
   }, []);
   const prefs = useMemo(() => readMobilePrefs(info), [info]);
   if (!info) return <div className="m-boot">{error ?? ""}</div>;

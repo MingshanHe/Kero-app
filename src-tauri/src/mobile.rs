@@ -137,6 +137,12 @@ pub fn mobile_install_expiry() -> f64 {
     crate::ios_bridge::profile_expiry() * 1000.0
 }
 
+/// Started with KERO_SAMPLE_DATA=1 (CI screenshots in the simulator): show the sample data.
+#[tauri::command]
+pub fn mobile_launch_sample() -> bool {
+    std::env::var("KERO_SAMPLE_DATA").map(|v| v == "1").unwrap_or(false)
+}
+
 // ---------------------------------------------------------------- widget
 
 /// Save what the home-screen widget shows (JSON from the app). The widget

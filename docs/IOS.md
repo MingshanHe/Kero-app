@@ -24,6 +24,23 @@ Kero 的 iPhone 版：今天的安排、日程、待办与截止、随手记，�
 
 **没有小组件的版本**：如果安装时报错说你的团队不能用 App Groups，运行 `KERO_NO_WIDGET=1 ./scripts/ios-install.sh`（App 照常，只是没有桌面小组件）。
 
+## 用 AltStore Classic / SideStore 安装（不需要 Mac 上的开发环境）
+
+内测用户也可以从网页安装，签名用的是自己的免费 Apple ID：
+
+1. 先在 iPhone 上装好 [AltStore Classic](https://altstore.io) 或 [SideStore](https://sidestore.io)（各自的官网有教程，需要用电脑配置一次）。
+   - AltStore Classic：之后每 7 天自动续签，续签时电脑上的 AltServer 要开着，和手机在同一个 Wi-Fi。
+   - SideStore：之后在手机上就能续签，不再需要电脑。
+2. 在 Kero 官网（或内测下载页）点「安装 iPhone 版」，输入内测许可证，然后点「添加到 AltStore」或「添加到 SideStore」。Kero 会出现在 AltStore / SideStore 里，点安装即可；以后有新版本也在那里更新。
+3. 打开 Kero，输入同一个许可证。
+
+注意：
+- 免费 Apple ID 最多同时装 3 个侧载 App（AltStore / SideStore 自己占 1 个），每 7 天最多注册 10 个 App ID（Kero 加小组件占 2 个）。
+- Apple ID 的密码会交给 AltStore / SideStore，建议用一个单独的 Apple ID。
+- 安装包只对有效的内测许可证提供，下载链接是每个许可证自己的，请不要转发。
+
+发布新版本（开发者）：在 GitHub Actions 里运行 **iOS** 工作流，勾选 *publish*。它会编出不签名的 .ipa（带权限声明的临时签名），上传到内测许可证服务器，AltStore / SideStore 的源会自动显示新版本。
+
 ## 第一次设置
 
 - **许可证**：和电脑用同一个。一个许可证可以同时用在一台电脑和一台手机上。

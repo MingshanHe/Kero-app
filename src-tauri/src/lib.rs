@@ -288,6 +288,7 @@ pub fn run() {
         mobile::mobile_schedule,
         mobile::mobile_widget,
         mobile::mobile_install_expiry,
+        mobile::mobile_launch_sample,
     ]);
 
     builder

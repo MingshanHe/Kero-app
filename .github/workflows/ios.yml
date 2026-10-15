@@ -16,6 +16,11 @@ on:
       - "scripts/ios-*"
       - ".github/workflows/ios.yml"
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Also build the unsigned .ipa and publish it on the beta license server (AltStore / SideStore)"
+        type: boolean
+        default: false
 
 env:
   CARGO_TERM_COLOR: never
@@ -130,8 +135,73 @@ jobs:
           xcrun simctl ui "$dev" appearance dark
           sleep 6
           xcrun simctl io "$dev" screenshot shots/2-dark.png
+          # The app with its sample data (Today and the tab bar in the real web view).
+          xcrun simctl terminate "$dev" app.kero.mobile || true
+          SIMCTL_CHILD_KERO_SAMPLE_DATA=1 xcrun simctl launch "$dev" app.kero.mobile
+          sleep 12
+          xcrun simctl io "$dev" screenshot shots/3-sample-dark.png
+          xcrun simctl ui "$dev" appearance light
+          sleep 5
+          xcrun simctl io "$dev" screenshot shots/4-sample-light.png
           xcrun simctl spawn "$dev" log show --last 3m --predicate 'process == "Kero"' --style compact > shots/app.log 2>/dev/null || true
           tail -60 shots/app.log || true
+
+      # Unsigned device build for AltStore Classic / SideStore, which sign it with
+      # each tester's own Apple ID. Only when started by hand.
+      - name: Unsigned iPhone app (.ipa)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          KERO_BETA_URL: ${{ vars.KERO_BETA_URL || 'https://kero-beta.hemingshan1999.workers.dev' }}
+          KERO_BETA_MIRRORS: ${{ vars.KERO_BETA_MIRRORS }}
+          KERO_DROPBOX_APP_KEY: ${{ vars.KERO_DROPBOX_APP_KEY }}
+          KERO_ONEDRIVE_CLIENT_ID: ${{ vars.KERO_ONEDRIVE_CLIENT_ID }}
+          KERO_FEEDBACK_URL: ${{ vars.KERO_FEEDBACK_URL }}
+          KERO_FEEDBACK_REPO: ${{ vars.KERO_FEEDBACK_REPO }}
+          APPLE_DEVELOPMENT_TEAM: "AAAAAAAAAA"
+        run: |
+          set -o pipefail
+          cd src-tauri/gen/apple
+          python3 - <<'PY'
+          s = open("project.yml").read()
+          s = s.replace("CODE_SIGN_STYLE: Automatic", 'CODE_SIGN_STYLE: Manual\n        CODE_SIGNING_ALLOWED: "NO"\n        CODE_SIGNING_REQUIRED: "NO"\n        CODE_SIGN_IDENTITY: ""')
+          open("project.unsigned.yml", "w").write(s)
+          PY
+          xcodegen generate --spec project.unsigned.yml
+          rm project.unsigned.yml
+          cd "$GITHUB_WORKSPACE"
+          npx tauri ios build --target aarch64 --build-number "${{ github.run_number }}" --ci 2>&1 | tee ipa.log || true
+          archive=$(find "$GITHUB_WORKSPACE/src-tauri/gen/apple" "$HOME/Library/Developer/Xcode/Archives" -maxdepth 6 -type d -name "*.xcarchive" 2>/dev/null | head -1)
+          echo "::notice title=Archive::${archive:-not found}"
+          test -d "$archive/Products/Applications/Kero.app"
+          rm -rf Payload Kero.ipa && mkdir Payload
+          cp -R "$archive/Products/Applications/Kero.app" Payload/
+          ls Payload/Kero.app/PlugIns || true
+          # Ad-hoc signature carrying the entitlements (App Group), so AltStore /
+          # SideStore know what to request when they sign with the tester's Apple ID.
+          if [ -d Payload/Kero.app/PlugIns/KeroWidget.appex ]; then
+            codesign -f -s - --entitlements src-tauri/gen/apple/KeroWidget/KeroWidget.entitlements Payload/Kero.app/PlugIns/KeroWidget.appex
+          fi
+          codesign -f -s - --entitlements src-tauri/gen/apple/kero_iOS/kero_iOS.entitlements Payload/Kero.app
+          codesign -d --entitlements - Payload/Kero.app 2>&1 | tail -5 || true
+          zip -qry Kero.ipa Payload
+          ls -la Kero.ipa
+          cp ipa.log shots/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: Kero-iPhone-unsigned
+          path: Kero.ipa
+          retention-days: 14
+
+      - name: Publish on the beta license server
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || vars.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          bash beta-server/upload-ios.sh "$version" "${{ github.run_number }}" "$PWD/Kero.ipa" "$PWD/docs/RELEASE_NOTES.md"
 
       - name: Publish screenshots (ios-preview branch)
         if: always() && github.event_name != 'pull_request'
