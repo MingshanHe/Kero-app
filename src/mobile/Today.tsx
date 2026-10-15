@@ -43,7 +43,7 @@ export function TodayScreen() {
   const summary = [
     t("m.n.events", { n: entries.length - classes }),
     classes ? t("m.n.classes", { n: classes }) : "",
-    t("m.n.due", { n: dueToday }),
+    dueToday ? t("m.n.due", { n: dueToday }) : "",
   ]
     .filter(Boolean)
     .join(" · ");

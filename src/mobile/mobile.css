@@ -237,17 +237,11 @@ a {
   font-size: 13px;
   color: var(--label2);
   padding: 0 16px 7px;
-  text-transform: uppercase;
-  letter-spacing: 0.01em;
 }
 .m-section-title-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  text-transform: none;
-}
-.m-section-title-row > span:first-child {
-  text-transform: uppercase;
 }
 .m-section-footer {
   font-size: 13px;
@@ -359,8 +353,10 @@ a {
   font-size: 13px;
   color: var(--label2);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
 }
 .m-row-value {
   color: var(--label2);

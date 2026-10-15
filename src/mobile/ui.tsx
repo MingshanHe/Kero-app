@@ -151,16 +151,22 @@ export function Sheet({
       <div className={`m-sheet${tall ? " tall" : ""}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
         <div className="m-sheet-grabber" />
         <div className="m-sheet-head">
-          <button className="m-link" onClick={onClose}>
-            {t("m.cancel")}
-          </button>
+          {onDone ? (
+            <button className="m-link" onClick={onClose}>
+              {t("m.cancel")}
+            </button>
+          ) : (
+            <span className="m-sheet-spacer" />
+          )}
           <div className="m-sheet-title">{title}</div>
           {onDone ? (
             <button className="m-link strong" onClick={onDone} disabled={doneDisabled}>
               {doneLabel ?? t("m.save")}
             </button>
           ) : (
-            <span className="m-sheet-spacer" />
+            <button className="m-link strong" onClick={onClose}>
+              {t("m.close")}
+            </button>
           )}
         </div>
         <div className="m-sheet-body">{children}</div>

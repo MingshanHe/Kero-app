@@ -10,8 +10,9 @@ export type MTheme = "system" | "light" | "dark";
 export interface ReminderPrefs {
   /** Google Calendar events, at each event's own alert times. */
   events: boolean;
-  /** Calendars ("account|calendarId") that never notify. */
+  /** Calendars ("account|calendarId") turned off / on by hand (holidays and birthdays start off). */
   offCalendars: string[];
+  onCalendars: string[];
   classes: boolean;
   /** Minutes before a class starts. */
   classLead: number;
@@ -34,6 +35,7 @@ export interface MobilePrefs {
 export const DEFAULT_REMINDERS: ReminderPrefs = {
   events: true,
   offCalendars: [],
+  onCalendars: [],
   classes: true,
   classLead: 10,
   submissions: true,
@@ -67,6 +69,7 @@ export function readMobilePrefs(info: AppInfo | null): MobilePrefs {
     reminders: {
       events: bool(r.events, d.events),
       offCalendars: Array.isArray(r.offCalendars) ? r.offCalendars.filter((x): x is string => typeof x === "string") : [],
+      onCalendars: Array.isArray(r.onCalendars) ? r.onCalendars.filter((x): x is string => typeof x === "string") : [],
       classes: bool(r.classes, d.classes),
       classLead: typeof r.classLead === "number" && r.classLead >= 0 && r.classLead <= 120 ? r.classLead : d.classLead,
       submissions: bool(r.submissions, d.submissions),
@@ -130,4 +133,11 @@ export function useAppearance(theme: MTheme): boolean {
     root.style.colorScheme = dark ? "dark" : "light";
   }, [dark]);
   return dark;
+}
+
+/** Holiday and birthday calendars stay quiet unless turned on. */
+export function calendarQuiet(key: string, prefs: ReminderPrefs): boolean {
+  if (prefs.offCalendars.includes(key)) return true;
+  if (prefs.onCalendars.includes(key)) return false;
+  return /#holiday@|holiday@group|#contacts@|addressbook#|holidays/i.test(key);
 }

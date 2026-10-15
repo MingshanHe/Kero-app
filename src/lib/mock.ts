@@ -72,8 +72,8 @@ let mockUpdate: import("./types").UpdateStatus = { current: "0.7.0", available: 
 const progressListeners = new Set<(p: import("./types").UpdateProgress) => void>();
 
 const calendars: CalendarInfo[] = [
-  { account: info.accounts[0].email, id: "primary-a", summary: L("个人", "Personal", "個人"), color: "#4f7cff", primary: true, accessRole: "owner", hidden: false },
-  { account: info.accounts[0].email, id: "holidays", summary: "日本の祝日", color: "#9aa0a6", primary: false, accessRole: "reader", hidden: false },
+  { account: info.accounts[0].email, id: "primary-a", summary: L("个人", "Personal", "個人"), color: "#4f7cff", primary: true, accessRole: "owner", hidden: false, defaultReminders: [10] },
+  { account: info.accounts[0].email, id: "ja.japanese#holiday@group.v.calendar.google.com", summary: "日本の祝日", color: "#9aa0a6", primary: false, accessRole: "reader", hidden: false },
   { account: info.accounts[1].email, id: "primary-b", summary: L("实验室", "Lab", "研究室"), color: "#2fa36b", primary: true, accessRole: "owner", hidden: false },
   { account: info.accounts[1].email, id: "seminar", summary: L("研讨会", "Seminars", "セミナー"), color: "#f2a33a", primary: false, accessRole: "writer", hidden: false },
 ];
@@ -85,13 +85,13 @@ function at(offset: number, h: number, m = 0) {
 }
 
 let events: CalEvent[] = [
-  { id: "1", account: calendars[2].account, calendarId: "primary-b", title: L("组会", "Lab meeting", "ゼミ"), start: at(0, 10), end: at(0, 11, 30), allDay: false, color: "#2fa36b", location: "S2-301",
+  { id: "1", account: calendars[2].account, calendarId: "primary-b", title: L("组会", "Lab meeting", "ゼミ"), start: at(0, 10), end: at(0, 11, 30), allDay: false, color: "#2fa36b", location: "S2-301", reminders: [10],
     attendees: [L("田中 先生", "Prof. Tanaka", "田中 先生"), "Mingshan He", L("佐藤", "Sato", "佐藤")], meetLink: "https://meet.google.com/abc-defg-hij" },
-  { id: "2", account: calendars[0].account, calendarId: "primary-a", title: L("和导师 1on1", "1:1 with advisor", "指導教員と面談"), start: at(0, 14), end: at(0, 14, 45), allDay: false, color: "#4f7cff" },
+  { id: "2", account: calendars[0].account, calendarId: "primary-a", title: L("和导师 1on1", "1:1 with advisor", "指導教員と面談"), start: at(0, 14), end: at(0, 14, 45), allDay: false, color: "#4f7cff", reminders: [10, 60] },
   { id: "3", account: calendars[3].account, calendarId: "seminar", title: "RL Reading Group", start: at(1, 16), end: at(1, 17, 30), allDay: false, color: "#f2a33a" },
   { id: "4", account: calendars[0].account, calendarId: "primary-a", title: L("IROS 截稿", "IROS deadline", "IROS 締切"), start: d(4), end: d(5), allDay: true, color: "#4f7cff" },
   { id: "5", account: calendars[2].account, calendarId: "primary-b", title: L("实验平台维护", "Robot platform maintenance", "実験装置メンテナンス"), start: at(2, 9), end: at(2, 12), allDay: false, color: "#2fa36b" },
-  { id: "6", account: calendars[1].account, calendarId: "holidays", title: "体育の日", start: d(-6), end: d(-5), allDay: true, color: "#9aa0a6" },
+  { id: "6", account: calendars[1].account, calendarId: "ja.japanese#holiday@group.v.calendar.google.com", title: "体育の日", start: d(-6), end: d(-5), allDay: true, color: "#9aa0a6" },
   { id: "7", account: calendars[0].account, calendarId: "primary-a", title: L("论文修改", "Paper revision", "論文修正"), start: at(0, 10, 30), end: at(0, 12), allDay: false, color: "#4f7cff" },
   // Earlier this week, for the time statistics.
   ...[-1, -2, -3, -4, -5, -6, -7, -8].flatMap((o): CalEvent[] => [

@@ -6,15 +6,73 @@
 import AuthenticationServices
 import Foundation
 import UIKit
+import WebKit
 import WidgetKit
 
-/// App Group shared with the widget extension (KeroWidget).
-let keroAppGroup = "group.app.kero.mobile"
+/// The App Group shared by the app and the widget. Normally "group.app.kero.mobile";
+/// AltStore / SideStore re-sign with the user's own Apple ID and rename it (they
+/// list the new name under ALTAppGroups in the app's Info.plist), so look it up.
+func keroAppGroupID() -> String {
+    var candidates: [String] = []
+    var bundles = [Bundle.main]
+    // Inside the widget extension (Kero.app/PlugIns/KeroWidget.appex): the app's bundle too.
+    let host = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+    if host.pathExtension == "app", let b = Bundle(url: host) { bundles.append(b) }
+    for b in bundles {
+        if let groups = b.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] { candidates += groups }
+    }
+    for b in bundles {
+        if var id = b.bundleIdentifier {
+            if id.hasSuffix(".widget") { id = String(id.dropLast(".widget".count)) }
+            candidates.append("group." + id)
+        }
+    }
+    candidates.append("group.app.kero.mobile")
+    let fm = FileManager.default
+    return candidates.first { fm.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil } ?? "group.app.kero.mobile"
+}
 
 /// Called from main.mm before the app starts: give Rust the helpers below.
 @_cdecl("kero_bridge_register")
 public func keroBridgeRegister() {
     kero_set_bridge(keroAuthOpen, keroAuthClose, keroWidgetUpdate, keroProfileExpiry)
+    keroFullScreenWebView()
+}
+
+// MARK: - Full-screen web view
+
+private func findWebView(in view: UIView) -> WKWebView? {
+    if let web = view as? WKWebView { return web }
+    for sub in view.subviews {
+        if let web = findWebView(in: sub) { return web }
+    }
+    return nil
+}
+
+/// Let the page draw under the home indicator too (the tab bar handles the safe
+/// area itself), with the system grouped background behind it in light and dark.
+func keroFullScreenWebView(attempt: Int = 0) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+        guard let web = windows.lazy.compactMap({ findWebView(in: $0) }).first, let host = web.superview else {
+            if attempt < 30 { keroFullScreenWebView(attempt: attempt + 1) }
+            return
+        }
+        for window in windows { window.backgroundColor = .systemGroupedBackground }
+        host.backgroundColor = .systemGroupedBackground
+        web.isOpaque = false
+        web.backgroundColor = .systemGroupedBackground
+        web.scrollView.backgroundColor = .systemGroupedBackground
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        NSLayoutConstraint.deactivate(host.constraints.filter { $0.firstItem === web || $0.secondItem === web })
+        web.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            web.topAnchor.constraint(equalTo: host.topAnchor),
+            web.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+            web.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            web.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+        ])
+    }
 }
 
 final class KeroAuthSheet: NSObject, ASWebAuthenticationPresentationContextProviding {
@@ -69,7 +127,7 @@ func keroAuthClose() {
 func keroWidgetUpdate(_ json: UnsafePointer<CChar>?) {
     guard let json else { return }
     let text = String(cString: json)
-    if let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: keroAppGroup),
+    if let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: keroAppGroupID()),
        let data = text.data(using: .utf8) {
         try? data.write(to: dir.appendingPathComponent("widget.json"), options: .atomic)
     }

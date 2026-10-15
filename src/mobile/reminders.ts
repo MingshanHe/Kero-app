@@ -8,7 +8,7 @@ import { calendarKey } from "../lib/timeStats";
 import { parseEventTime, ymd } from "../lib/dates";
 import type { TFn } from "../i18n";
 import { dayEntries, type MobileData } from "./data";
-import type { ReminderPrefs } from "./prefs";
+import { calendarQuiet, type ReminderPrefs } from "./prefs";
 
 const MAX = 64;
 const HORIZON_DAYS = 14;
@@ -47,9 +47,8 @@ export function buildReminders(data: MobileData, prefs: ReminderPrefs, t: TFn, i
   }
 
   if (prefs.events) {
-    const off = new Set(prefs.offCalendars);
     for (const ev of data.events) {
-      if (off.has(calendarKey(ev))) continue;
+      if (calendarQuiet(calendarKey(ev), prefs)) continue;
       const start = parseEventTime(ev.start);
       const time = ev.allDay ? t("m.allDay") : `${hm(start)}–${hm(parseEventTime(ev.end))}`;
       for (const min of ev.reminders ?? []) {

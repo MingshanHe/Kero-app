@@ -12,6 +12,7 @@ settingGroups:
     base:
       PRODUCT_NAME: Kero
       PRODUCT_BUNDLE_IDENTIFIER: app.kero.mobile
+      DEVELOPMENT_TEAM: ${APPLE_DEVELOPMENT_TEAM}
 targetTemplates:
   app:
     type: application
@@ -65,9 +66,11 @@ targets:
         CFBundleVersion: "0.14.0"
     entitlements:
       path: kero_iOS/kero_iOS.entitlements
+      # widget-begin
       properties:
         # Shared with the widget extension (KeroWidget).
         com.apple.security.application-groups: [group.app.kero.mobile]
+      # widget-end
     scheme:
       environmentVariables:
         RUST_BACKTRACE: full
@@ -87,7 +90,9 @@ targets:
         CODE_SIGN_STYLE: Automatic
       groups: [app]
     dependencies:
+      # widget-begin
       - target: KeroWidget
+      # widget-end
       - framework: libapp.a
         embed: false
       - sdk: AuthenticationServices.framework
@@ -107,6 +112,7 @@ targets:
         outputFiles:
           - $(SRCROOT)/Externals/x86_64/${CONFIGURATION}/libapp.a
           - $(SRCROOT)/Externals/arm64/${CONFIGURATION}/libapp.a
+  # widget-begin
   # Home-screen / Lock Screen widgets (SwiftUI). Reads widget.json from the App Group.
   KeroWidget:
     type: app-extension
@@ -130,6 +136,7 @@ targets:
       base:
         PRODUCT_NAME: KeroWidget
         PRODUCT_BUNDLE_IDENTIFIER: app.kero.mobile.widget
+        DEVELOPMENT_TEAM: ${APPLE_DEVELOPMENT_TEAM}
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
@@ -138,3 +145,4 @@ targets:
     dependencies:
       - sdk: WidgetKit.framework
       - sdk: SwiftUI.framework
+  # widget-end

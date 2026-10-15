@@ -6,7 +6,7 @@ import { LANGS, useI18n, type Lang, type TKey } from "../i18n";
 import { api, errorText, realApi } from "../lib/api";
 import type { DeviceCode, RepoInfo, SyncProvider } from "../lib/types";
 import { useM } from "./context";
-import { DEFAULT_REMINDERS, type MTheme, type ReminderPrefs } from "./prefs";
+import { calendarQuiet, DEFAULT_REMINDERS, type MTheme, type ReminderPrefs } from "./prefs";
 import { licenseLabel } from "./Me";
 import { Dot, NavBar, Row, Section, Segmented, Toggle, toast } from "./ui";
 
@@ -19,12 +19,17 @@ export function RemindersScreen({ onBack }: { onBack: () => void }) {
   const m = useM();
   const r = m.prefs.reminders;
   const set = (patch: Partial<ReminderPrefs>) => void m.savePrefs({ ...m.prefs, reminders: { ...r, ...patch } });
-  const off = new Set(r.offCalendars);
   const toggleCal = (key: string, on: boolean) => {
-    const next = new Set(off);
-    if (on) next.delete(key);
-    else next.add(key);
-    set({ offCalendars: [...next] });
+    const off = new Set(r.offCalendars);
+    const onSet = new Set(r.onCalendars);
+    if (on) {
+      off.delete(key);
+      onSet.add(key);
+    } else {
+      onSet.delete(key);
+      off.add(key);
+    }
+    set({ offCalendars: [...off], onCalendars: [...onSet] });
   };
   return (
     <div className="m-screen">
@@ -47,7 +52,7 @@ export function RemindersScreen({ onBack }: { onBack: () => void }) {
                   icon={<Dot color={c.color} size={10} />}
                   title={c.summary}
                   sub={c.defaultReminders?.length ? t("m.rem.calDefault", { list: c.defaultReminders.map((n) => `${n}′`).join(" ") }) : c.account}
-                  right={<Toggle checked={!off.has(key)} onChange={(v) => toggleCal(key, v)} />}
+                  right={<Toggle checked={!calendarQuiet(key, r)} onChange={(v) => toggleCal(key, v)} />}
                 />
               );
             })}

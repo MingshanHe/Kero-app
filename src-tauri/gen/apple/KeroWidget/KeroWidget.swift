@@ -6,7 +6,28 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-private let appGroup = "group.app.kero.mobile"
+/// The App Group shared by the app and the widget. Normally "group.app.kero.mobile";
+/// AltStore / SideStore re-sign with the user's own Apple ID and rename it (they
+/// list the new name under ALTAppGroups in the app's Info.plist), so look it up.
+func keroAppGroupID() -> String {
+    var candidates: [String] = []
+    var bundles = [Bundle.main]
+    // Inside the widget extension (Kero.app/PlugIns/KeroWidget.appex): the app's bundle too.
+    let host = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+    if host.pathExtension == "app", let b = Bundle(url: host) { bundles.append(b) }
+    for b in bundles {
+        if let groups = b.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] { candidates += groups }
+    }
+    for b in bundles {
+        if var id = b.bundleIdentifier {
+            if id.hasSuffix(".widget") { id = String(id.dropLast(".widget".count)) }
+            candidates.append("group." + id)
+        }
+    }
+    candidates.append("group.app.kero.mobile")
+    let fm = FileManager.default
+    return candidates.first { fm.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil } ?? "group.app.kero.mobile"
+}
 
 // MARK: - Data
 
@@ -37,7 +58,7 @@ struct WidgetSnapshot: Codable {
 }
 
 func loadSnapshot() -> WidgetSnapshot? {
-    guard let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup),
+    guard let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: keroAppGroupID()),
           let data = try? Data(contentsOf: dir.appendingPathComponent("widget.json"))
     else { return nil }
     return try? JSONDecoder().decode(WidgetSnapshot.self, from: data)
