@@ -274,6 +274,9 @@ kbd { font: 500 0.85em/1 var(--mono); border: 1px solid var(--line); border-bott
 .dl-msg { min-height: 20px; margin-top: 10px; font-size: 14px; }
 .dl-msg.err { color: #c2413b; }
 .dl-msg.ok { color: var(--frog-ink); }
+.dl-msg p { margin: 0 0 8px; }
+.dl-ios-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.dl-ios-links .btn { font-size: 14px; padding: 9px 14px; }
 .dl-close { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--paper); color: var(--muted); font-size: 18px; cursor: pointer; }
 .dl-fine { font-size: 13px !important; margin-top: 12px !important; }
 
@@ -608,6 +611,10 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
             <a class="btn primary dl-win" href="#download" data-i18n="dl.exe">Download installer</a>
           </div>
         </div>
+        <div class="platform">
+          <div><h3>iPhone</h3><p data-i18n="dl.iosReq">iOS 17 or later · installs through AltStore Classic or SideStore</p></div>
+          <a class="btn primary dl-ios" href="#download" data-i18n="dl.ios">Install on iPhone</a>
+        </div>
         <p class="platform-note" data-i18n-html="dl.note">macOS: until the app is notarized, run <code>xattr -cr /Applications/Kero.app</code> once after installing. Windows: if SmartScreen appears, choose “More info → Run anyway”.</p>
         <p class="platform-note" data-i18n="buy.stores">Mac App Store and Microsoft Store editions are planned.</p>
       </div>
@@ -675,6 +682,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
       <div class="dl-os" role="group">
         <button type="button" data-os="mac" aria-pressed="true">macOS</button>
         <button type="button" data-os="win" aria-pressed="false">Windows</button>
+        <button type="button" data-os="ios" aria-pressed="false">iPhone</button>
       </div>
       <button class="btn primary" id="dl-go" data-i18n="dlm.go">Check license and download</button>
     </form>
@@ -879,7 +887,16 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "journal.l6": "专注写作：只留正在写的页面，可全屏（<kbd>⌘\\</kbd> / <kbd>Ctrl \\</kbd>）",
   "library.l5": "论文图谱：谁引用了谁、共同作者、按收藏夹分区",
   "projects.l4": "笔记本按页面、实验、会议分区，拖动调整顺序",
-  "submissions.l4": "领域排行榜（RoboAtlas）就在旁边的标签页"
+  "submissions.l4": "领域排行榜（RoboAtlas）就在旁边的标签页",
+  "dl.iosReq": "iOS 17 及以上 · 通过 AltStore Classic 或 SideStore 安装",
+  "dl.ios": "安装 iPhone 版",
+  "dlm.iosOk": "许可证有效。先在 iPhone 上装好 AltStore Classic 或 SideStore，再点下面的按钮：",
+  "dlm.alt": "添加到 AltStore",
+  "dlm.side": "添加到 SideStore",
+  "dlm.ipa": "下载 .ipa",
+  "dlm.iosHint": "安装包用你自己的 Apple ID 签名，每 7 天要续签一次（AltStore / SideStore 会自动续签）。同一个许可证可以用在一台电脑和一台手机上。",
+  "dlm.iosNone": "许可证有效，但 iPhone 版还没有上传。",
+  "dlm.iosHelp": "iPhone 版安装说明"
  },
  "ja": {
   "nav.features": "機能",
@@ -1062,7 +1079,16 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "journal.l6": "集中モードで書いているページ以外を隠す。全画面も（<kbd>⌘\\</kbd> / <kbd>Ctrl \\</kbd>）",
   "library.l5": "論文グラフ：引用関係・共著者・コレクションごとのまとまり",
   "projects.l4": "ノートはページ・実験・会議のセクションに分かれ、ドラッグで並べ替え",
-  "submissions.l4": "分野のランキング（RoboAtlas）もタブ一つで"
+  "submissions.l4": "分野のランキング（RoboAtlas）もタブ一つで",
+  "dl.iosReq": "iOS 17 以降 · AltStore Classic または SideStore でインストール",
+  "dl.ios": "iPhone 版をインストール",
+  "dlm.iosOk": "ライセンスは有効です。先に iPhone に AltStore Classic か SideStore を入れてから、下のボタンを押してください：",
+  "dlm.alt": "AltStore に追加",
+  "dlm.side": "SideStore に追加",
+  "dlm.ipa": ".ipa をダウンロード",
+  "dlm.iosHint": "あなた自身の Apple ID で署名され、7 日ごとに再署名が必要です（AltStore / SideStore が自動で行います）。1 つのライセンスでパソコン 1 台と iPhone 1 台に使えます。",
+  "dlm.iosNone": "ライセンスは有効ですが、iPhone 版はまだアップロードされていません。",
+  "dlm.iosHelp": "iPhone 版のインストール方法"
  },
  "en": {
   "dlm.checking": "Checking…",
@@ -1070,7 +1096,14 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "dlm.invalid": "This license isn't valid. Check that it's complete.",
   "dlm.revoked": "This license has been revoked.",
   "dlm.net": "Couldn't reach the license server. Try again later.",
-  "dlm.nobuild": "Your license is valid, but no beta build has been uploaded yet."
+  "dlm.nobuild": "Your license is valid, but no beta build has been uploaded yet.",
+  "dlm.iosOk": "Your license is valid. Install AltStore Classic or SideStore on your iPhone first, then tap:",
+  "dlm.alt": "Add to AltStore",
+  "dlm.side": "Add to SideStore",
+  "dlm.ipa": "Download .ipa",
+  "dlm.iosHint": "It's signed with your own Apple ID and needs re-signing every 7 days (AltStore / SideStore do it for you). One license works on one computer and one phone.",
+  "dlm.iosNone": "Your license is valid, but the iPhone app hasn't been uploaded yet.",
+  "dlm.iosHelp": "How to install on iPhone"
  },
  "ko": {
   "assistant.h": "내 노트를 알고 있는 어시스턴트",
@@ -1253,7 +1286,16 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "tree.ann": "# 하이라이트",
   "tree.journal": "# 일지",
   "tree.meta": "# 제목, 저자, DOI",
-  "tree.weekly": "# 주간 보고"
+  "tree.weekly": "# 주간 보고",
+  "dl.iosReq": "iOS 17 이상 · AltStore Classic 또는 SideStore로 설치",
+  "dl.ios": "iPhone 버전 설치",
+  "dlm.iosOk": "라이선스가 유효합니다. 먼저 iPhone에 AltStore Classic 또는 SideStore를 설치한 뒤 아래 버튼을 누르세요:",
+  "dlm.alt": "AltStore에 추가",
+  "dlm.side": "SideStore에 추가",
+  "dlm.ipa": ".ipa 다운로드",
+  "dlm.iosHint": "본인의 Apple ID로 서명되며 7일마다 다시 서명해야 합니다(AltStore / SideStore가 자동으로 처리). 라이선스 하나로 컴퓨터 1대와 휴대폰 1대에서 쓸 수 있습니다.",
+  "dlm.iosNone": "라이선스는 유효하지만 iPhone 버전이 아직 업로드되지 않았습니다.",
+  "dlm.iosHelp": "iPhone 버전 설치 방법"
  }
 }
 </script>
@@ -1265,7 +1307,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     licenseServer: "https://kero-beta.hemingshan1999.workers.dev"
   };
   var ua = navigator.userAgent || "";
-  var os = /Mac|iPhone|iPad/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : "";
+  var os = /iPhone|iPad/.test(ua) ? "ios" : /Mac/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : "";
   var dict = {};
   try { dict = JSON.parse(document.getElementById("kero-i18n").textContent); } catch (e) {}
   var en = {};
@@ -1297,7 +1339,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   var keyInput = document.getElementById("dl-key");
   var msg = document.getElementById("dl-msg");
   var go = document.getElementById("dl-go");
-  var chosen = os === "win" ? "win" : "mac";
+  var chosen = os === "win" || os === "ios" ? os : "mac";
   function tr(k, v) { var d = dict[window.__keroLang || "en"] || {}; var s = d[k] || (dict.en || {})[k] || en[k] || k; for (var x in v || {}) s = s.replace("{" + x + "}", v[x]); return s; }
   function pickOs(o) {
     chosen = o;
@@ -1321,7 +1363,24 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   }
   bind(".dl-mac", "mac");
   bind(".dl-win", "win");
+  bind(".dl-ios", "ios");
   bind("#buy, a.btn[data-i18n='hero.cta']", null);
+  // iPhone: AltStore / SideStore links for this license (the server hands out a
+  // per-license source; the app is signed with the tester's own Apple ID).
+  function showIos(ios) {
+    if (!ios) { msg.className = "dl-msg err"; msg.textContent = tr("dlm.iosNone"); return; }
+    msg.className = "dl-msg ok"; msg.textContent = "";
+    var p = document.createElement("p"); p.textContent = tr("dlm.iosOk"); msg.appendChild(p);
+    var row = document.createElement("div"); row.className = "dl-ios-links";
+    [["altstore://source?url=" + encodeURIComponent(ios.source), "dlm.alt", "btn primary"],
+     ["sidestore://source?url=" + encodeURIComponent(ios.source), "dlm.side", "btn"],
+     [ios.ipa, "dlm.ipa", "btn"]].forEach(function (x) {
+      var a = document.createElement("a"); a.href = x[0]; a.className = x[2]; a.textContent = tr(x[1]); row.appendChild(a);
+    });
+    msg.appendChild(row);
+    var hint = document.createElement("p"); hint.className = "dl-fine"; hint.textContent = tr("dlm.iosHint"); msg.appendChild(hint);
+    var help = document.createElement("a"); help.href = "https://github.com/MingshanHe/Kero-app/blob/main/docs/IOS.md"; help.target = "_blank"; help.rel = "noopener"; help.textContent = tr("dlm.iosHelp"); msg.appendChild(help);
+  }
   document.getElementById("dl-form").addEventListener("submit", function (e) {
     e.preventDefault();
     var key = keyInput.value.trim();
@@ -1332,6 +1391,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
       .then(function (r) { return r.json(); })
       .then(function (r) {
         if (!r.ok) { msg.className = "dl-msg err"; msg.textContent = tr(r.error === "revoked" ? "dlm.revoked" : "dlm.invalid"); return; }
+        if (chosen === "ios") { showIos(r.ios); return; }
         var rel = r.release || {};
         var has = chosen === "mac" ? rel.mac : rel.win;
         if (!rel.version || !has) { msg.className = "dl-msg err"; msg.textContent = tr("dlm.nobuild"); return; }
