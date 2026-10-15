@@ -1,0 +1,136 @@
+name: iOS
+
+# The iPhone app: builds it for the iOS simulator (no Apple account needed),
+# runs it and takes screenshots in light and dark mode. Installing on a real
+# iPhone is done on a Mac with scripts/ios-install.sh (see docs/IOS.md).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "src-tauri/**"
+      - "mobile.html"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "scripts/ios-*"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: never
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: iPhone (simulator build + screenshots)
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: ios
+      - run: npm install
+      - name: Tools
+        run: |
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen
+          command -v pod >/dev/null || brew install cocoapods
+          xcrun simctl list runtimes
+
+      # First run: let Tauri create the Xcode project and publish it on the
+      # ios-gen branch, so it can be committed and customised (widget etc.).
+      - name: Generate the Xcode project
+        if: hashFiles('src-tauri/gen/apple/project.yml') == ''
+        run: |
+          set -o pipefail
+          npx tauri ios init --ci 2>&1 | tee init.log
+          rm -rf "$RUNNER_TEMP/gen" && mkdir -p "$RUNNER_TEMP/gen/src-tauri/gen"
+          cp -R src-tauri/gen/apple "$RUNNER_TEMP/gen/src-tauri/gen/apple"
+          cp init.log "$RUNNER_TEMP/gen/"
+          cd "$RUNNER_TEMP/gen"
+          git init -q -b ios-gen
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "tauri ios init for ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ios-gen
+
+      - name: Build for the simulator
+        env:
+          # Same license server as the desktop beta builds (public value).
+          KERO_BETA_URL: ${{ vars.KERO_BETA_URL || 'https://kero-beta.hemingshan1999.workers.dev' }}
+          KERO_BETA_MIRRORS: ${{ vars.KERO_BETA_MIRRORS }}
+          KERO_DROPBOX_APP_KEY: ${{ vars.KERO_DROPBOX_APP_KEY }}
+          KERO_ONEDRIVE_CLIENT_ID: ${{ vars.KERO_ONEDRIVE_CLIENT_ID }}
+          KERO_FEEDBACK_URL: ${{ vars.KERO_FEEDBACK_URL }}
+          KERO_FEEDBACK_REPO: ${{ vars.KERO_FEEDBACK_REPO }}
+        run: |
+          set -o pipefail
+          npx tauri ios build --target aarch64-sim --debug --ci 2>&1 | tee build.log
+
+      - name: Report errors
+        if: failure()
+        shell: bash
+        run: |
+          set +e
+          for f in init.log build.log; do
+            [ -f "$f" ] && grep -E -A14 "^error|error\[|error:|error TS[0-9]+|panicked at|FAILED|failed to |BUILD FAILED" "$f"
+          done | head -400 | tr -d '\r' > errors.txt
+          [ -s errors.txt ] || { tail -120 build.log 2>/dev/null || tail -120 init.log; } | tr -d '\r' > errors.txt
+          awk '{ gsub(/%/, "%25"); c = c $0 "%0A"; n++; if (n == 40) { print "::error title=Build log::" c; c = ""; n = 0 } } END { if (n > 0) print "::error title=Build log::" c }' errors.txt
+          exit 0
+
+      - name: Screenshots in the simulator
+        run: |
+          set -x
+          app=$(find src-tauri/gen/apple/build "$HOME/Library/Developer/Xcode/DerivedData" -name "*.app" -path "*iphonesimulator*" -maxdepth 8 2>/dev/null | head -1)
+          [ -n "$app" ] || app=$(find src-tauri/gen/apple -name "*.app" -maxdepth 8 | head -1)
+          echo "app: $app"
+          test -n "$app"
+          dev=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          c = [x for k, v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")]
+          pref = [x for x in c if x["name"] in ("iPhone 17", "iPhone 16", "iPhone 15")]
+          print((pref or c)[0]["udid"])
+          ')
+          xcrun simctl boot "$dev" || true
+          xcrun simctl bootstatus "$dev" -b
+          xcrun simctl status_bar "$dev" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$dev" "$app"
+          mkdir -p shots
+          xcrun simctl ui "$dev" appearance light
+          xcrun simctl launch "$dev" app.kero.mobile
+          sleep 20
+          xcrun simctl io "$dev" screenshot shots/1-light.png
+          xcrun simctl ui "$dev" appearance dark
+          sleep 6
+          xcrun simctl io "$dev" screenshot shots/2-dark.png
+          xcrun simctl spawn "$dev" log show --last 2m --predicate 'process == "Kero"' --style compact > shots/app.log 2>/dev/null || true
+          tail -60 shots/app.log || true
+
+      - name: Publish screenshots (ios-preview branch)
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          [ -d shots ] || exit 0
+          cp build.log shots/ 2>/dev/null || true
+          cd shots
+          git init -q -b ios-preview
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "iOS simulator screenshots for ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ios-preview

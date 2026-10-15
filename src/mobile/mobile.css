@@ -1,0 +1,39 @@
+:root {
+  color-scheme: light dark;
+  --m-bg: #f2f2f7;
+  --m-card: #ffffff;
+  --m-label: #000000;
+  --m-label2: rgba(60, 60, 67, 0.6);
+  --m-tint: #007aff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --m-bg: #000000;
+    --m-card: #1c1c1e;
+    --m-label: #ffffff;
+    --m-label2: rgba(235, 235, 245, 0.6);
+    --m-tint: #0a84ff;
+  }
+}
+html,
+body {
+  margin: 0;
+  background: var(--m-bg);
+  color: var(--m-label);
+  font: 17px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.m-hello {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.m-hello b {
+  font-size: 34px;
+}
+.m-hello span {
+  color: var(--m-label2);
+}

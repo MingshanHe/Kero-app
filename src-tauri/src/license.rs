@@ -504,7 +504,11 @@ async fn deactivate(app: &AppHandle) -> Result<()> {
 /// Stable, anonymous id of this computer (hash of the OS machine id).
 pub fn device_id() -> String {
     use sha2::{Digest, Sha256};
+    // iOS has no machine id an app may read: a random id kept in the keychain instead.
+    #[cfg(not(any(target_os = "ios", target_os = "android")))]
     let raw = machine_uid::get().map(|s| s.trim().to_string()).unwrap_or_default();
+    #[cfg(any(target_os = "ios", target_os = "android"))]
+    let raw = String::new();
     let raw = if raw.is_empty() {
         // No machine id available: keep a random one in the keychain.
         let e = entry("device").ok();
@@ -684,6 +688,7 @@ fn broadcast(app: &AppHandle) {
     use tauri::Emitter;
     let cfg = app.state::<AppState>().config_snapshot();
     let info = AppInfo::from_config(&cfg);
+    #[cfg(desktop)]
     if info.license.locked {
         if let Some(w) = app.get_webview_window("widget") {
             let _ = w.hide();

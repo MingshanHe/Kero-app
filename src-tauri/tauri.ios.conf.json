@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "identifier": "app.kero.mobile",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Kero",
+        "url": "mobile.html"
+      }
+    ],
+    "trayIcon": null
+  },
+  "bundle": {
+    "iOS": {
+      "minimumSystemVersion": "17.0"
+    }
+  }
+}

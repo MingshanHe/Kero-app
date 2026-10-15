@@ -364,17 +364,3 @@ pub fn widget_open_main(app: AppHandle, target: Option<Value>) -> CmdResult<()> 
     }
     Ok(())
 }
-
-#[tauri::command(async)]
-pub fn journal_append(state: State<'_, AppState>, date: String, text: String) -> CmdResult<()> {
-    let root = state.require_root().map_err(to_err)?;
-    let lang = state.config_snapshot().lang();
-    crate::tools::append_journal(&root, &lang, Some(&date), &text).map_err(to_err)?;
-    Ok(())
-}
-
-#[tauri::command(async)]
-pub fn task_set_done(state: State<'_, AppState>, project_id: String, card_id: String, done: bool) -> CmdResult<()> {
-    let root = state.require_root().map_err(to_err)?;
-    crate::tools::set_task_done(&root, &project_id, &card_id, done).map_err(to_err)
-}

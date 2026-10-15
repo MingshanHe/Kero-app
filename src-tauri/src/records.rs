@@ -379,6 +379,7 @@ pub async fn submission_attach(app: AppHandle, id: String, paths: Vec<String>) -
 }
 
 /// Open an attached file with the system's default app (or reveal it).
+#[cfg(desktop)]
 #[tauri::command(async)]
 pub fn submission_open_file(app: AppHandle, id: String, name: String, reveal: bool) -> CmdResult<()> {
     (|| -> Result<_> {

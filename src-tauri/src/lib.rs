@@ -9,9 +9,13 @@ mod fsutil;
 mod github;
 mod google;
 mod index;
+#[cfg(mobile)]
+mod ios_bridge;
 mod kgraph;
 mod library;
 mod license;
+#[cfg(mobile)]
+mod mobile;
 mod records;
 mod state;
 mod sync;
@@ -19,14 +23,18 @@ mod tools;
 mod update;
 mod vault;
 mod watcher;
+#[cfg(desktop)]
 mod widget;
 mod workbench;
 
 use tauri::Manager;
 
-
+/// Kero's start-up. The desktop build and the iPhone build share the data,
+/// sync, Google and license code; windows, the tray, the global shortcut, the
+/// desktop overview and self-updates are desktop only.
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
@@ -35,12 +43,17 @@ pub fn run() {
             crashlog::init(&handle);
             let st = state::AppState::init(&handle)?;
             app.manage(st);
+            #[cfg(mobile)]
+            mobile::init(&handle);
             license::init(&handle);
             sync::start(handle.clone());
-            widget::init(&handle);
-            workbench::init_shortcut(&handle);
-            update::start(handle.clone());
-            google::mailwatch::start(handle.clone());
+            #[cfg(desktop)]
+            {
+                widget::init(&handle);
+                workbench::init_shortcut(&handle);
+                update::start(handle.clone());
+                google::mailwatch::start(handle.clone());
+            }
 
             // Open the data folder (if one is configured) without blocking the UI.
             std::thread::spawn(move || {
@@ -49,7 +62,10 @@ pub fn run() {
                 }
             });
             Ok(())
-        })
+        });
+
+    #[cfg(desktop)]
+    let builder = builder
         .invoke_handler(tauri::generate_handler![
             commands::get_app_info,
             commands::set_data_dir,
@@ -166,8 +182,8 @@ pub fn run() {
             widget::widget_save_bounds,
             widget::widget_edit,
             widget::widget_open_main,
-            widget::journal_append,
-            widget::task_set_done,
+            workbench::journal_append,
+            workbench::task_set_done,
             license::license_activate,
             license::license_refresh,
             license::license_deactivate,
@@ -194,7 +210,85 @@ pub fn run() {
                     let _ = window.hide();
                 }
             }
-        })
+        });
+
+    #[cfg(mobile)]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        commands::get_app_info,
+        commands::set_data_dir,
+        commands::set_google_client,
+        commands::set_calendar_hidden,
+        commands::set_ui_prefs,
+        commands::template_read,
+        commands::template_default,
+        commands::journal_read,
+        commands::journal_write,
+        commands::journal_month,
+        commands::journal_template,
+        commands::journal_range,
+        commands::weekly_read,
+        commands::search,
+        google::google_add_account,
+        google::google_remove_account,
+        google::google_reauth_account,
+        google::google_account_status,
+        google::calendar_list,
+        google::calendar_events,
+        google::calendar_create_event,
+        records::records_list,
+        records::record_save,
+        records::record_delete,
+        records::projects_list,
+        records::project_save,
+        github::github_connected,
+        workbench::asset_write,
+        workbench::asset_bytes,
+        workbench::data_read,
+        workbench::data_write,
+        workbench::data_append,
+        workbench::cache_read,
+        workbench::cache_write,
+        workbench::notify,
+        ai::ai_set_config,
+        ai::ai_models,
+        ai::ai_chat,
+        ai::ai_cancel,
+        ai::brief_data,
+        ai::brief_read,
+        ai::brief_write,
+        github::github_device_start,
+        github::github_device_poll,
+        github::github_set_token,
+        github::github_disconnect,
+        github::github_repos,
+        github::github_create_repo,
+        github::github_configure,
+        sync::sync_now,
+        sync::sync_status,
+        cloud::cloud_connect,
+        cloud::cloud_disconnect,
+        cloud::sync_settings,
+        cloud::cloud_web_url,
+        workbench::journal_append,
+        workbench::task_set_done,
+        license::license_activate,
+        license::license_refresh,
+        license::license_deactivate,
+        license::license_status,
+        crashlog::diag_pending_crash,
+        crashlog::diag_ack_crash,
+        crashlog::diag_report,
+        crashlog::diag_log_dir,
+        crashlog::diag_log,
+        feedback::feedback_diagnostics,
+        feedback::feedback_send,
+        feedback::feedback_issue_url,
+        mobile::mobile_notify_permission,
+        mobile::mobile_schedule,
+        mobile::mobile_widget,
+    ]);
+
+    builder
         .build(tauri::generate_context!())
         .expect("error while building Kero")
         .run(|app, event| {

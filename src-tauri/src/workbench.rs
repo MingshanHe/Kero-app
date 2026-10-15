@@ -222,6 +222,7 @@ pub fn asset_trash(state: State<'_, AppState>, dir: String, name: String) -> Cmd
 
 /// Open a file inside the data folder with its default app (attachments in
 /// notes), or show it in Finder / Explorer.
+#[cfg(desktop)]
 #[tauri::command(async)]
 pub fn open_data_file(app: AppHandle, state: State<'_, AppState>, path: String, reveal: bool) -> CmdResult<()> {
     use tauri_plugin_opener::OpenerExt;
@@ -455,6 +456,7 @@ pub fn notify(app: AppHandle, title: String, body: String) {
 }
 
 /// Countdown next to the tray / menu bar icon ("" clears it).
+#[cfg(desktop)]
 #[tauri::command]
 pub fn tray_status(app: AppHandle, text: String) {
     if let Some(tray) = app.tray_by_id("kero") {
@@ -508,6 +510,7 @@ pub fn audio_list(app: AppHandle, dir: String) -> CmdResult<Vec<AudioFile>> {
 // ---------------------------------------------------------------- quick capture
 
 /// Global shortcut (⌘⇧I / Ctrl+Shift+I): bring Kero up with the idea box.
+#[cfg(desktop)]
 pub fn init_shortcut(app: &AppHandle) {
     use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
     #[cfg(target_os = "macos")]
@@ -531,9 +534,26 @@ pub fn init_shortcut(app: &AppHandle) {
     }
 }
 
+#[cfg(desktop)]
 pub fn quick_capture(app: &AppHandle) {
     crate::widget::show_main(app);
     let _ = app.emit_to("main", "quick-capture", ());
+}
+
+// ---------------------------------------------------------------- shared by the desktop overview and the iPhone app
+
+#[tauri::command(async)]
+pub fn journal_append(state: State<'_, AppState>, date: String, text: String) -> CmdResult<()> {
+    let root = state.require_root().map_err(to_err)?;
+    let lang = state.config_snapshot().lang();
+    crate::tools::append_journal(&root, &lang, Some(&date), &text).map_err(to_err)?;
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn task_set_done(state: State<'_, AppState>, project_id: String, card_id: String, done: bool) -> CmdResult<()> {
+    let root = state.require_root().map_err(to_err)?;
+    crate::tools::set_task_done(&root, &project_id, &card_id, done).map_err(to_err)
 }
 
 #[cfg(test)]
