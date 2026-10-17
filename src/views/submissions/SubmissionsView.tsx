@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, CheckSquare, ExternalLink, FileText, FolderOpen, Paperclip, Plus, Square, Trash2, Trophy, X } from "lucide-react";
 import { api, errorText, isMac } from "../../lib/api";
-import { daysUntil, fromSubmission, newId, STATUSES, SUBMISSIONS_DIR, today, toSubmission } from "../../lib/records";
+import { daysUntil, fromSubmission, newHistoryId, newId, STATUSES, SUBMISSIONS_DIR, today, toSubmission } from "../../lib/records";
 import type { AppInfo, FileEntry, HistoryEntry, JumpTarget, PaperMeta, Project, ReviewItem, Submission, SubmissionStatus } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
 import { MarkdownEditor } from "../../components/MarkdownEditor";
@@ -9,6 +9,7 @@ import { TagInput } from "../../components/TagInput";
 import { AddToCalendar } from "../../components/AddToCalendar";
 import { PaperPicker } from "../../components/PaperPicker";
 import { PaneResizer } from "../../components/PaneResizer";
+import { DateField } from "../../components/DateField";
 import { Leaderboards } from "./Leaderboards";
 
 export const STATUS_KEY: Record<SubmissionStatus, TKey> = {
@@ -164,7 +165,7 @@ export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarge
       papers: [],
       projectId: "",
       coauthors: [],
-      history: [{ date: today(), status: "drafting", note: "" }],
+      history: [{ id: newHistoryId(), date: today(), status: "drafting", note: "" }],
       reviews: [],
       createdAt: now,
       updatedAt: now,
@@ -404,7 +405,7 @@ function SubmissionDetail({
       next = [...hist.slice(0, -1), { ...last, status }];
       const prev = next[next.length - 2];
       if (prev && prev.status === status) next = next.slice(0, -1);
-    } else next = [...hist, { date: today(), status, note: "" }];
+    } else next = [...hist, { id: newHistoryId(), date: today(), status, note: "" }];
     update({ ...fromHistory(next), status }, true);
   };
 
@@ -420,7 +421,7 @@ function SubmissionDetail({
   sortedHistory.forEach((h, i) => DECISIONS.includes(h.status) && (decisionIdx = i));
   const setSubmittedAt = (date: string) => {
     if (submittedIdx >= 0) patchEntry(submittedIdx, { date });
-    else setHistory([...sortedHistory, { date, status: "submitted", note: "" }], true);
+    else setHistory([...sortedHistory, { id: newHistoryId(), date, status: "submitted", note: "" }], true);
   };
   const setDecisionAt = (date: string) => {
     if (decisionIdx >= 0) patchEntry(decisionIdx, { date });
@@ -492,17 +493,17 @@ function SubmissionDetail({
       <div className="field-row">
         <label className="field grow" title={t("sub.fromTimeline")}>
           <span>{t("sub.field.submittedAt")}</span>
-          <input type="date" value={draft.submittedAt} onChange={(e) => e.target.value && setSubmittedAt(e.target.value)} />
+          <DateField value={draft.submittedAt} clearable={false} live={false} onChange={setSubmittedAt} />
         </label>
         <label className="field grow" title={decisionIdx < 0 ? t("sub.decisionNone") : t("sub.fromTimeline")}>
           <span>{t("sub.field.decisionAt")}</span>
-          <input type="date" value={draft.decisionAt} disabled={decisionIdx < 0 && !draft.decisionAt} onChange={(e) => e.target.value && setDecisionAt(e.target.value)} />
+          <DateField value={draft.decisionAt} clearable={false} live={false} disabled={decisionIdx < 0 && !draft.decisionAt} onChange={setDecisionAt} />
         </label>
       </div>
       <div className="field">
         <span>{t("sub.field.deadline")}</span>
         <div className="inline-row">
-          <input type="date" value={draft.deadline} onChange={(e) => update({ deadline: e.target.value }, true)} />
+          <DateField value={draft.deadline} onChange={(deadline) => update({ deadline }, true)} />
           <AddToCalendar
             accounts={info.accounts}
             title={`${t("sub.deadlineEvent")}: ${draft.title}${draft.venue ? ` (${draft.venue})` : ""}`}
@@ -543,7 +544,7 @@ function SubmissionDetail({
 
       <h3 className="sub-section">
         {t("sub.timeline")}
-        <button className="btn tiny ghost" onClick={() => setHistory([...sortedHistory, { date: today(), status: draft.status, note: "" }], true)}>
+        <button className="btn tiny ghost" onClick={() => setHistory([...sortedHistory, { id: newHistoryId(), date: today(), status: draft.status, note: "" }], true)}>
           <Plus size={12} /> {t("sub.addEntry")}
         </button>
       </h3>
@@ -553,7 +554,7 @@ function SubmissionDetail({
           const next = sortedHistory[i + 1];
           const isFinal = FINAL.includes(h.status) && !next && !h.end;
           return (
-            <li key={`${i}-${h.date}-${h.status}`}>
+            <li key={h.id ?? `row-${i}`}>
               <select
                 className={`sub-pill timeline-status ${h.status}`}
                 value={h.status}
@@ -566,12 +567,13 @@ function SubmissionDetail({
                 ))}
               </select>
               <span className="timeline-range">
-                <input
-                  type="date"
+                <DateField
                   className="timeline-date"
                   value={h.date}
+                  clearable={false}
+                  live={false}
                   title={`${t("sub.start")}${h.date ? ` · ${fmt.date(new Date(`${h.date}T00:00`))}` : ""}`}
-                  onChange={(e) => e.target.value && patchEntry(i, { date: e.target.value })}
+                  onChange={(date) => patchEntry(i, { date })}
                 />
                 {!isFinal && (
                   <>
@@ -581,13 +583,13 @@ function SubmissionDetail({
                         {t("sub.toNow")}
                       </button>
                     ) : (
-                      <input
-                        type="date"
+                      <DateField
                         className={`timeline-date ${auto ? "auto" : ""}`}
                         value={end}
                         min={h.date || undefined}
+                        live={false}
                         title={auto ? t("sub.endAuto") : t("sub.end")}
-                        onChange={(e) => patchEntry(i, { end: e.target.value || undefined })}
+                        onChange={(v) => patchEntry(i, { end: v || undefined })}
                       />
                     )}
                     {!auto && (

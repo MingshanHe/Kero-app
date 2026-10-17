@@ -54,6 +54,7 @@ import { AddToCalendar } from "../../components/AddToCalendar";
 import { AiDraftModal } from "../../components/AiDraftModal";
 import { CourseNotes } from "./CourseNotes";
 import { BookViewer } from "./BookViewer";
+import { DateField } from "../../components/DateField";
 
 type Tab = "overview" | "notes" | "books" | "tasks" | "papers";
 const TIMETABLE = "__timetable";
@@ -484,11 +485,11 @@ function CourseOverview({
           </label>
           <label className="field">
             <span>{t("course.start")}</span>
-            <input type="date" value={c.startDate} onChange={(e) => set({ startDate: e.target.value })} />
+            <DateField value={c.startDate} onChange={(v) => set({ startDate: v })} />
           </label>
           <label className="field">
             <span>{t("course.end")}</span>
-            <input type="date" value={c.endDate} onChange={(e) => set({ endDate: e.target.value })} />
+            <DateField value={c.endDate} onChange={(v) => set({ endDate: v })} />
           </label>
           <label className="field">
             <span>{t("course.credits")}</span>
@@ -726,7 +727,7 @@ function CourseTasks({ course, tasks, info, onTasks, onError }: { course: Course
                         <input className="grow" value={x.title} placeholder={t("course.taskPh")} onChange={(e) => set(x.id, { title: e.target.value })} />
                       </td>
                       <td className="nowrap">
-                        <input type="date" value={x.due} onChange={(e) => set(x.id, { due: e.target.value }, true)} />
+                        <DateField value={x.due} live={false} onChange={(v) => set(x.id, { due: v }, true)} />
                         <input type="time" value={x.time} onChange={(e) => set(x.id, { time: e.target.value }, true)} />
                       </td>
                       <td>

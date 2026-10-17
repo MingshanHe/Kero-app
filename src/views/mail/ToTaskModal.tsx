@@ -3,6 +3,7 @@ import { api, errorText } from "../../lib/api";
 import { cardsDir, fromCard, newId, toCard } from "../../lib/records";
 import type { Project, ThreadSummary } from "../../lib/types";
 import { useI18n } from "../../i18n";
+import { DateField } from "../../components/DateField";
 
 export function ToTaskModal({ thread, onClose, onDone }: { thread: ThreadSummary; onClose: () => void; onDone: () => void }) {
   const { t, fmt } = useI18n();
@@ -102,7 +103,7 @@ export function ToTaskModal({ thread, onClose, onDone }: { thread: ThreadSummary
             </div>
             <label className="field">
               <span>{t("proj.due")}</span>
-              <input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+              <DateField value={due} onChange={(v) => setDue(v)} />
             </label>
           </>
         )}

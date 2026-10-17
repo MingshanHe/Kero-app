@@ -6,6 +6,7 @@ import { cardsDir, fromCard, newId, toCard } from "../../lib/records";
 import type { MailMessage, Project, ThreadSummary } from "../../lib/types";
 import { useI18n } from "../../i18n";
 import { threadText } from "../../lib/mailText";
+import { DateField } from "../../components/DateField";
 
 interface Item {
   title: string;
@@ -124,7 +125,7 @@ export function ExtractTasksModal({
                 <div key={i} className="extract-item">
                   <input type="checkbox" checked={it.checked} onChange={(e) => patch(i, { checked: e.target.checked })} />
                   <input className="grow" value={it.title} onChange={(e) => patch(i, { title: e.target.value })} />
-                  <input type="date" value={it.due} onChange={(e) => patch(i, { due: e.target.value })} />
+                  <DateField value={it.due} onChange={(v) => patch(i, { due: v })} />
                 </div>
               ))}
             </div>

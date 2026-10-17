@@ -20,6 +20,7 @@ import type { AppInfo, CalEvent, CalendarInfo } from "../lib/types";
 import { PaneResizer } from "../components/PaneResizer";
 import { categoryOf, monthsBetween, stateOf, useTimeData, type Marks, type TimeSettings } from "../lib/timeStats";
 import { catInfo, CategoryManager, EventMarkEditor } from "../components/TimeStats";
+import { DateField } from "../components/DateField";
 
 interface Props {
   info: AppInfo;
@@ -601,7 +602,7 @@ function EventDraft({
         <div className="field-row">
           <label className="field">
             <span>{t("cal.fieldDate")}</span>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <DateField value={date} onChange={(v) => setDate(v)} />
           </label>
           {!allDay && (
             <>

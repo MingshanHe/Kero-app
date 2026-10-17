@@ -6,6 +6,7 @@ import { htmlToText } from "../../lib/mailText";
 import { openKeroHref } from "../../lib/notebook";
 import type { MailMessage, Project, ThreadSummary } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
+import { DateField } from "../../components/DateField";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymdOf = (ms: number) => {
@@ -131,7 +132,7 @@ export function ToExpenseModal({ thread, messages, onClose }: { thread: ThreadSu
               </label>
               <label className="field">
                 <span>{t("exp.f.date")}</span>
-                <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                <DateField value={date} onChange={(v) => setDate(v)} />
               </label>
             </div>
             <div className="field-row">

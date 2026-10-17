@@ -7,6 +7,7 @@ import { MarkdownEditor } from "../../components/MarkdownEditor";
 import { TagInput } from "../../components/TagInput";
 import { AddToCalendar } from "../../components/AddToCalendar";
 import { PaperPicker } from "../../components/PaperPicker";
+import { DateField } from "../../components/DateField";
 
 interface Props {
   card: Card;
@@ -90,7 +91,7 @@ export function CardModal({ card, project, info, onChange, onDelete, onClose }: 
           </label>
           <label className="field">
             <span>{t("proj.due")}</span>
-            <input type="date" value={draft.due} onChange={(e) => update({ due: e.target.value }, true)} />
+            <DateField value={draft.due} onChange={(v) => update({ due: v }, true)} />
           </label>
           <div className="field">
             <span>&nbsp;</span>

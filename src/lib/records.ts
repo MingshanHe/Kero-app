@@ -53,6 +53,8 @@ export const STATUSES: SubmissionStatus[] = [
   "withdrawn",
 ];
 
+export const newHistoryId = () => `h${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
 export function toSubmission(r: RecordFile): Submission {
   const m = r.meta;
   const status = STATUSES.includes(m.status as SubmissionStatus) ? (m.status as SubmissionStatus) : "drafting";
@@ -68,7 +70,7 @@ export function toSubmission(r: RecordFile): Submission {
     papers: strArr(m.papers),
     projectId: str(m.projectId),
     coauthors: strArr(m.coauthors),
-    history: Array.isArray(m.history) ? (m.history as Submission["history"]) : [],
+    history: (Array.isArray(m.history) ? (m.history as Submission["history"]) : []).map((h) => (h && h.id ? h : { ...h, id: newHistoryId() })),
     reviews: Array.isArray(m.reviews) ? (m.reviews as Submission["reviews"]) : [],
     createdAt: str(m.createdAt),
     updatedAt: str(m.updatedAt),

@@ -11291,3 +11291,11 @@ body.dragging-coll * {
 .cloud-points {
   margin: 8px 0 10px;
 }
+
+/* Date boxes (DateField): a date that breaks its range, e.g. an end before the start. */
+input[type="date"].date-invalid,
+input[type="date"].date-invalid:focus {
+  border-color: var(--error);
+  color: var(--error);
+  outline-color: var(--error);
+}

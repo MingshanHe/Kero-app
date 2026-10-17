@@ -11,6 +11,7 @@ import { MarkdownEditor } from "../../components/MarkdownEditor";
 import { PaneResizer } from "../../components/PaneResizer";
 import { FocusButton } from "../../components/FocusMode";
 import type { Editor } from "@tiptap/react";
+import { DateField } from "../../components/DateField";
 
 export function CourseNotes({
   course,
@@ -145,7 +146,7 @@ export function CourseNotes({
           <div className="page-editor" key={page.id}>
             <header className="page-head">
               <input className="page-title" value={page.title} placeholder={t("nb.untitled")} onChange={(e) => save({ ...page, title: e.target.value })} />
-              <input type="date" className="course-page-date" value={page.date} onChange={(e) => save({ ...page, date: e.target.value }, true)} title={t("course.pageDate")} />
+              <DateField className="course-page-date" value={page.date} onChange={(v) => save({ ...page, date: v }, true)} title={t("course.pageDate")} />
               {course.books.length > 0 && (
                 <div className="menu-wrap">
                   <button className="btn small ghost" onClick={() => setBookMenu((m) => !m)} title={t("course.citeBookHint")}>

@@ -21,6 +21,7 @@ import {
 import { api } from "../lib/api";
 import type { Card, Highlight, Idea, NotePage, PaperMeta } from "../lib/types";
 import { useI18n, type TKey } from "../i18n";
+import { DateField } from "./DateField";
 
 export type SlashCommand =
   | "h1"
@@ -222,7 +223,7 @@ export function InsertPicker({ mode, left, top, papers, pages = [], projectId = 
         <div className="pick-journal">
           <CalendarDays size={14} />
           <span>{t("nb.kind.journal")}</span>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <DateField value={date} onChange={(v) => setDate(v)} />
           <button className="btn small" onClick={() => date && onLink({ label: date, href: `kero://journal/${date}` })}>
             {t("nb.insert")}
           </button>

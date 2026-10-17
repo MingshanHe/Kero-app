@@ -10,6 +10,7 @@ import { dataPath } from "../lib/attachments";
 import { usePrefs } from "../lib/prefs";
 import { useI18n } from "../i18n";
 import { MarkdownEditor } from "./MarkdownEditor";
+import { DateField } from "./DateField";
 
 type Range = "day" | "week" | "weekDays" | "days" | "custom";
 type Layout = "simple" | "formal";
@@ -202,9 +203,9 @@ export function ReportExport({ kind, date, dataDir, onClose }: { kind: "daily" |
               </div>
               {range === "custom" && (
                 <div className="export-dates">
-                  <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+                  <DateField value={from} onChange={(v) => setFrom(v)} />
                   <span>–</span>
-                  <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+                  <DateField value={to} onChange={(v) => setTo(v)} />
                 </div>
               )}
             </div>

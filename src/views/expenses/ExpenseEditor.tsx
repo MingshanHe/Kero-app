@@ -18,6 +18,7 @@ import {
 } from "../../lib/expenses";
 import type { Project } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
+import { DateField } from "../../components/DateField";
 
 const IMAGE = /\.(png|jpe?g|gif|webp|bmp|heic)$/i;
 
@@ -158,7 +159,7 @@ export function ExpenseEditor({ expense: e, projects, vendors, funds, dataDir, o
       <div className="exp-grid">
         <label className="field">
           <span>{t("exp.f.date")}</span>
-          <input type="date" value={e.date} onChange={(ev) => set({ date: ev.target.value })} />
+          <DateField value={e.date} onChange={(v) => set({ date: v })} />
         </label>
         <label className="field">
           <span>{t("exp.f.amount")}</span>
@@ -240,19 +241,19 @@ export function ExpenseEditor({ expense: e, projects, vendors, funds, dataDir, o
         {e.status !== "draft" && e.status !== "self" && (
           <label className="field">
             <span>{t("exp.f.submittedAt")}</span>
-            <input type="date" value={e.submittedAt} onChange={(ev) => set({ submittedAt: ev.target.value })} />
+            <DateField value={e.submittedAt} onChange={(v) => set({ submittedAt: v })} />
           </label>
         )}
         {e.status === "approved" && (
           <label className="field">
             <span>{t("exp.f.approvedAt")}</span>
-            <input type="date" value={e.approvedAt} onChange={(ev) => set({ approvedAt: ev.target.value })} />
+            <DateField value={e.approvedAt} onChange={(v) => set({ approvedAt: v })} />
           </label>
         )}
         {e.status === "paid" && (
           <label className="field">
             <span>{isMine ? t("exp.f.paidAt") : t("exp.f.paidAtLab")}</span>
-            <input type="date" value={e.paidAt} onChange={(ev) => set({ paidAt: ev.target.value })} />
+            <DateField value={e.paidAt} onChange={(v) => set({ paidAt: v })} />
           </label>
         )}
         {e.status === "paid" && isMine && (

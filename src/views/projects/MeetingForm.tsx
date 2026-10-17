@@ -8,6 +8,7 @@ import { BUILTIN_KINDS, defaultKinds, type MeetingKind } from "../../lib/meeting
 import { useI18n, type TKey } from "../../i18n";
 import { TagInput } from "../../components/TagInput";
 import { AiDraftModal } from "../../components/AiDraftModal";
+import { DateField } from "../../components/DateField";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const hm = (iso: string) => {
@@ -175,7 +176,7 @@ export function MeetingForm({ meet: initial, page, project, kinds, aiReady, onCh
       <div className="meet-grid">
         <label className="field">
           <span>{t("meet.date")}</span>
-          <input type="date" value={meet.date} onChange={(e) => set({ date: e.target.value })} />
+          <DateField value={meet.date} onChange={(v) => set({ date: v })} />
         </label>
         <label className="field">
           <span>{t("meet.time")}</span>
@@ -269,7 +270,7 @@ export function MeetingForm({ meet: initial, page, project, kinds, aiReady, onCh
             <input type="checkbox" checked={a.done} onChange={(e) => setAction(a.id, { done: e.target.checked }, true)} />
             <input className="grow" value={a.text} placeholder={t("meet.actionPh")} onChange={(e) => setAction(a.id, { text: e.target.value })} />
             <input className="meet-owner" list={`meet-owners-${page.id}`} value={a.owner} placeholder={t("meet.owner")} onChange={(e) => setAction(a.id, { owner: e.target.value })} />
-            <input type="date" className="meet-due" value={a.due} onChange={(e) => setAction(a.id, { due: e.target.value })} />
+            <DateField className="meet-due" value={a.due} onChange={(v) => setAction(a.id, { due: v })} />
             {a.card ? (
               <span className="meet-carded" title={t("meet.carded")}>
                 <Check size={12} /> <KanbanSquare size={12} />
@@ -292,7 +293,7 @@ export function MeetingForm({ meet: initial, page, project, kinds, aiReady, onCh
       </div>
       <label className="field meet-next">
         <span>{t("meet.next")}</span>
-        <input type="date" value={meet.next} onChange={(e) => set({ next: e.target.value })} />
+        <DateField value={meet.next} onChange={(v) => set({ next: v })} />
       </label>
       {error && (
         <div className="banner error pre">

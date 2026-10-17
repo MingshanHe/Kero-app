@@ -51,6 +51,7 @@ import { AiDraftModal } from "../../components/AiDraftModal";
 import type { PagesApi } from "./usePages";
 import { PaneResizer } from "../../components/PaneResizer";
 import { FocusButton } from "../../components/FocusMode";
+import { DateField } from "../../components/DateField";
 
 const EMOJI = ["📄", "💡", "🧪", "📚", "🗓", "🎯", "🔬", "📈", "🧠", "✏️", "⚠️", "✅", "❓", "🚀", "🔧", "📊", "🗂", "🧩", "🌱", "⭐", "🔥", "🐞", "📝", "🤝"];
 const STATUS: { id: PageStatus; label: TKey }[] = [
@@ -1048,7 +1049,7 @@ function ExperimentForm({ exp, repo, onChange }: { exp: Experiment; repo?: strin
         </label>
         <label className="field">
           <span>{t("exp.date")}</span>
-          <input type="date" value={draft.date} onChange={(e) => set({ date: e.target.value }, true)} />
+          <DateField value={draft.date} onChange={(v) => set({ date: v }, true)} />
         </label>
       </div>
       <div className="exp-params">

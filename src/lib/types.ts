@@ -711,6 +711,8 @@ export type SubmissionStatus =
   | "withdrawn";
 
 export interface HistoryEntry {
+  /** Stable id (rows keep their place and focus while a date is edited); older files have none. */
+  id?: string;
   /** When this status started. */
   date: string;
   status: SubmissionStatus;
