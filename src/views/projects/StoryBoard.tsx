@@ -326,10 +326,11 @@ export function StoryBoard({
       const cur = gRef.current;
       const b = to ? box(to) : null;
       if (to && b && to !== connect.from && !cur.edges.some((x) => x.from === connect.from && x.to === to)) {
-        const toSide = nearestSide(b, toWorld(e.clientX, e.clientY));
-        const ne: StoryEdge = { id: rid("e"), from: connect.from, to, fromSide: connect.side, toSide };
+        // Dropped near an edge of the box: enter there; in the middle: pick the side automatically.
+        const at = toWorld(e.clientX, e.clientY);
+        const near = Math.min(Math.abs(at.x - b.x), Math.abs(at.x - (b.x + b.w)), Math.abs(at.y - b.y), Math.abs(at.y - (b.y + b.h))) < 14;
+        const ne: StoryEdge = { id: rid("e"), from: connect.from, to, fromSide: connect.side, toSide: near ? nearestSide(b, at) : undefined };
         commit({ ...cur, edges: [...cur.edges, ne] });
-        setSel({ type: "edge", id: ne.id });
       }
       setConnect(null);
       return;
@@ -411,6 +412,130 @@ export function StoryBoard({
   };
 
   const markerUrl = (on: boolean) => `url(#story-arrow${on ? "-on" : ""}-${project.id})`;
+
+  // The box / arrow panel: below the canvas, or on its right in the full-size view.
+  const inspector = (selNode || selEdge) && (
+          <div className={`story-inspector ${expanded ? "" : "docked"}`} onPointerDown={(e) => e.stopPropagation()}>
+            <div className="story-insp-head">
+              <b>{selNode ? t("story.boxTitle") : t("story.arrowTitle")}</b>
+              <span className="spacer" />
+              <button className="icon-btn tiny danger" title={t("common.delete")} onClick={removeSel}>
+                <Trash2 size={13} />
+              </button>
+              <button className="icon-btn tiny" onClick={() => (setSel(null), setPicker(false))}>
+                <X size={13} />
+              </button>
+            </div>
+            {selNode && (
+              <>
+                <div className="story-insp-row">
+                  <select value={selNode.kind} onChange={(e) => patchNode(selNode.id, { kind: e.target.value as StoryKind })}>
+                    {STORY_KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {t(`story.kind.${k}` as TKey)}
+                      </option>
+                    ))}
+                  </select>
+                  <button className="btn tiny ghost" onClick={() => setEditing(selNode.id)}>
+                    {t("story.editText")}
+                  </button>
+                </div>
+                <div className="story-insp-label">{t("story.tags")}</div>
+                <TagInput values={selNode.tags ?? []} onChange={(tags) => patchNode(selNode.id, { tags: tags.length ? tags : undefined })} placeholder={t("story.tagsPh")} />
+                <div className="story-insp-label">
+                  {t("story.links")}
+                  <button className="btn tiny ghost" onClick={() => setPicker((x) => !x)}>
+                    <Link2 size={12} /> {t("story.linkEdit")}
+                  </button>
+                </div>
+                {picker && (
+                  <LinkPicker
+                    node={selNode}
+                    pages={pages}
+                    papers={papers}
+                    onChange={(p) => patchNode(selNode.id, p)}
+                    onCreate={async (title) => {
+                      const pg = await onCreatePage(title);
+                      const cur = gRef.current.nodes.find((x) => x.id === selNode.id);
+                      const list = cur ? storyPages(cur) : [];
+                      patchNode(selNode.id, { pages: [...list, pg.id], page: list[0] ?? pg.id });
+                    }}
+                  />
+                )}
+                <div className="story-insp-label">{t("story.connections")}</div>
+                <div className="story-conns">
+                  {g.edges.filter((e) => e.from === selNode.id || e.to === selNode.id).length === 0 && <span className="muted small">{t("story.noConnections")}</span>}
+                  {g.edges
+                    .filter((e) => e.from === selNode.id || e.to === selNode.id)
+                    .map((e) => {
+                      const out = e.from === selNode.id;
+                      return (
+                        <div key={e.id} className="story-conn">
+                          <button className="story-conn-main" onClick={() => setSel({ type: "edge", id: e.id })}>
+                            <span className="story-conn-dir">{e.dir === "both" ? "↔" : e.dir === "none" ? "—" : out ? "→" : "←"}</span>
+                            {nodeTitle(out ? e.to : e.from)}
+                            {e.label ? <em> · {e.label}</em> : null}
+                          </button>
+                          <button className="icon-btn tiny" title={t("common.delete")} onClick={() => commit({ ...gRef.current, edges: gRef.current.edges.filter((x) => x.id !== e.id) })}>
+                            <X size={11} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                </div>
+              </>
+            )}
+            {selEdge && (
+              <>
+                <div className="story-insp-small muted">
+                  {nodeTitle(selEdge.from)} → {nodeTitle(selEdge.to)}
+                </div>
+                <input
+                  key={selEdge.id}
+                  defaultValue={selEdge.label ?? ""}
+                  placeholder={t("story.edgeLabel")}
+                  onBlur={(e) => e.target.value !== (selEdge.label ?? "") && patchEdge(selEdge.id, { label: e.target.value || undefined })}
+                  onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+                />
+                <div className="story-insp-row">
+                  <div className="seg small">
+                    <button className={!selEdge.dir || selEdge.dir === "forward" ? "on" : ""} title={t("story.dir.forward")} onClick={() => patchEdge(selEdge.id, { dir: undefined })}>
+                      <ArrowRight size={13} />
+                    </button>
+                    <button className={selEdge.dir === "both" ? "on" : ""} title={t("story.dir.both")} onClick={() => patchEdge(selEdge.id, { dir: "both" })}>
+                      <ArrowLeftRight size={13} />
+                    </button>
+                    <button className={selEdge.dir === "none" ? "on" : ""} title={t("story.dir.none")} onClick={() => patchEdge(selEdge.id, { dir: "none" })}>
+                      <Minus size={13} />
+                    </button>
+                  </div>
+                  <div className="seg small">
+                    <button className={selEdge.style !== "dashed" ? "on" : ""} onClick={() => patchEdge(selEdge.id, { style: undefined })}>
+                      {t("story.solid")}
+                    </button>
+                    <button className={selEdge.style === "dashed" ? "on" : ""} title={t("story.dashedHint")} onClick={() => patchEdge(selEdge.id, { style: "dashed" })}>
+                      {t("story.dashed")}
+                    </button>
+                  </div>
+                </div>
+                <div className="story-insp-row">
+                  <button
+                    className="btn tiny ghost"
+                    onClick={() => patchEdge(selEdge.id, { from: selEdge.to, to: selEdge.from, fromSide: selEdge.toSide, toSide: selEdge.fromSide })}
+                  >
+                    <Repeat size={12} /> {t("story.swap")}
+                  </button>
+                  {(selEdge.fromSide || selEdge.toSide) && (
+                    <button className="btn tiny ghost" title={t("story.autoSidesHint")} onClick={() => patchEdge(selEdge.id, { fromSide: undefined, toSide: undefined })}>
+                      {t("story.autoSides")}
+                    </button>
+                  )}
+                </div>
+                <p className="muted small">{t("story.dragEnd")}</p>
+              </>
+            )}
+          </div>
+        );
 
   return (
     <section className={`card story-card ${expanded ? "expanded" : ""}`}>
@@ -634,129 +759,9 @@ export function StoryBoard({
           </button>
         </div>
 
-        {(selNode || selEdge) && (
-          <div className="story-inspector" onPointerDown={(e) => e.stopPropagation()}>
-            <div className="story-insp-head">
-              <b>{selNode ? t("story.boxTitle") : t("story.arrowTitle")}</b>
-              <span className="spacer" />
-              <button className="icon-btn tiny danger" title={t("common.delete")} onClick={removeSel}>
-                <Trash2 size={13} />
-              </button>
-              <button className="icon-btn tiny" onClick={() => (setSel(null), setPicker(false))}>
-                <X size={13} />
-              </button>
-            </div>
-            {selNode && (
-              <>
-                <div className="story-insp-row">
-                  <select value={selNode.kind} onChange={(e) => patchNode(selNode.id, { kind: e.target.value as StoryKind })}>
-                    {STORY_KINDS.map((k) => (
-                      <option key={k} value={k}>
-                        {t(`story.kind.${k}` as TKey)}
-                      </option>
-                    ))}
-                  </select>
-                  <button className="btn tiny ghost" onClick={() => setEditing(selNode.id)}>
-                    {t("story.editText")}
-                  </button>
-                </div>
-                <div className="story-insp-label">{t("story.tags")}</div>
-                <TagInput values={selNode.tags ?? []} onChange={(tags) => patchNode(selNode.id, { tags: tags.length ? tags : undefined })} placeholder={t("story.tagsPh")} />
-                <div className="story-insp-label">
-                  {t("story.links")}
-                  <button className="btn tiny ghost" onClick={() => setPicker((x) => !x)}>
-                    <Link2 size={12} /> {t("story.linkEdit")}
-                  </button>
-                </div>
-                {picker && (
-                  <LinkPicker
-                    node={selNode}
-                    pages={pages}
-                    papers={papers}
-                    onChange={(p) => patchNode(selNode.id, p)}
-                    onCreate={async (title) => {
-                      const pg = await onCreatePage(title);
-                      const cur = gRef.current.nodes.find((x) => x.id === selNode.id);
-                      const list = cur ? storyPages(cur) : [];
-                      patchNode(selNode.id, { pages: [...list, pg.id], page: list[0] ?? pg.id });
-                    }}
-                  />
-                )}
-                <div className="story-insp-label">{t("story.connections")}</div>
-                <div className="story-conns">
-                  {g.edges.filter((e) => e.from === selNode.id || e.to === selNode.id).length === 0 && <span className="muted small">{t("story.noConnections")}</span>}
-                  {g.edges
-                    .filter((e) => e.from === selNode.id || e.to === selNode.id)
-                    .map((e) => {
-                      const out = e.from === selNode.id;
-                      return (
-                        <div key={e.id} className="story-conn">
-                          <button className="story-conn-main" onClick={() => setSel({ type: "edge", id: e.id })}>
-                            <span className="story-conn-dir">{e.dir === "both" ? "↔" : e.dir === "none" ? "—" : out ? "→" : "←"}</span>
-                            {nodeTitle(out ? e.to : e.from)}
-                            {e.label ? <em> · {e.label}</em> : null}
-                          </button>
-                          <button className="icon-btn tiny" title={t("common.delete")} onClick={() => commit({ ...gRef.current, edges: gRef.current.edges.filter((x) => x.id !== e.id) })}>
-                            <X size={11} />
-                          </button>
-                        </div>
-                      );
-                    })}
-                </div>
-              </>
-            )}
-            {selEdge && (
-              <>
-                <div className="story-insp-small muted">
-                  {nodeTitle(selEdge.from)} → {nodeTitle(selEdge.to)}
-                </div>
-                <input
-                  key={selEdge.id}
-                  defaultValue={selEdge.label ?? ""}
-                  placeholder={t("story.edgeLabel")}
-                  onBlur={(e) => e.target.value !== (selEdge.label ?? "") && patchEdge(selEdge.id, { label: e.target.value || undefined })}
-                  onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-                />
-                <div className="story-insp-row">
-                  <div className="seg small">
-                    <button className={!selEdge.dir || selEdge.dir === "forward" ? "on" : ""} title={t("story.dir.forward")} onClick={() => patchEdge(selEdge.id, { dir: undefined })}>
-                      <ArrowRight size={13} />
-                    </button>
-                    <button className={selEdge.dir === "both" ? "on" : ""} title={t("story.dir.both")} onClick={() => patchEdge(selEdge.id, { dir: "both" })}>
-                      <ArrowLeftRight size={13} />
-                    </button>
-                    <button className={selEdge.dir === "none" ? "on" : ""} title={t("story.dir.none")} onClick={() => patchEdge(selEdge.id, { dir: "none" })}>
-                      <Minus size={13} />
-                    </button>
-                  </div>
-                  <div className="seg small">
-                    <button className={selEdge.style !== "dashed" ? "on" : ""} onClick={() => patchEdge(selEdge.id, { style: undefined })}>
-                      {t("story.solid")}
-                    </button>
-                    <button className={selEdge.style === "dashed" ? "on" : ""} title={t("story.dashedHint")} onClick={() => patchEdge(selEdge.id, { style: "dashed" })}>
-                      {t("story.dashed")}
-                    </button>
-                  </div>
-                </div>
-                <div className="story-insp-row">
-                  <button
-                    className="btn tiny ghost"
-                    onClick={() => patchEdge(selEdge.id, { from: selEdge.to, to: selEdge.from, fromSide: selEdge.toSide, toSide: selEdge.fromSide })}
-                  >
-                    <Repeat size={12} /> {t("story.swap")}
-                  </button>
-                  {(selEdge.fromSide || selEdge.toSide) && (
-                    <button className="btn tiny ghost" title={t("story.autoSidesHint")} onClick={() => patchEdge(selEdge.id, { fromSide: undefined, toSide: undefined })}>
-                      {t("story.autoSides")}
-                    </button>
-                  )}
-                </div>
-                <p className="muted small">{t("story.dragEnd")}</p>
-              </>
-            )}
-          </div>
-        )}
+        {expanded && inspector}
       </div>
+      {!expanded && inspector}
 
       {ai && (
         <AiDraftModal

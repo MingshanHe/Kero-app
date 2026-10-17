@@ -12046,3 +12046,16 @@ body.dragging-notes * {
 .page-story-box span {
   color: var(--muted);
 }
+/* Below the canvas (normal view): doesn't cover any boxes. */
+.story-inspector.docked {
+  position: static;
+  width: auto;
+  max-width: none;
+  margin-top: 8px;
+  box-shadow: none;
+  max-height: none;
+  overflow: visible;
+}
+.story-inspector.docked .story-picker-list {
+  max-height: 260px;
+}

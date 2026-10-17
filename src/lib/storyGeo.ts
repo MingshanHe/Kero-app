@@ -192,15 +192,22 @@ export function layoutEdges(g: StoryGraph, boxOf: (id: string) => Box | null): E
     const a = boxes.get(e.from);
     const b = boxes.get(e.to);
     if (!a || !b || e.from === e.to) continue;
-    if (e.fromSide && e.toSide) {
-      plans.push({ e, a, b, sP: e.fromSide, sQ: e.toSide, detour: null });
-      continue;
-    }
+    const others = [...boxes.entries()].filter(([id]) => id !== e.from && id !== e.to).map(([, x]) => grow(x, 6));
     const [sP0, sQ0] = autoSides(a, b);
-    const sP = e.fromSide ?? sP0;
-    const sQ = e.toSide ?? sQ0;
-    if (mode === "orth" && !e.fromSide && !e.toSide) {
-      const others = [...boxes.entries()].filter(([id]) => id !== e.from && id !== e.to).map(([, x]) => grow(x, 6));
+    // Sides the user picked are kept unless that way would run through a box (its own two included:
+    // e.g. leaving at the bottom for a box above); then it's routed as if no side had been picked.
+    if (e.fromSide || e.toSide) {
+      const fs = e.fromSide ?? sP0;
+      const ts = e.toSide ?? sQ0;
+      const r = orthRoute(sidePoint(a, fs), fs, sidePoint(b, ts), ts);
+      if (mode !== "orth" || !routeHits(r, [...others, grow(a, -2), grow(b, -2)])) {
+        plans.push({ e, a, b, sP: fs, sQ: ts, detour: null });
+        continue;
+      }
+    }
+    const sP = sP0;
+    const sQ = sQ0;
+    if (mode === "orth") {
       const direct = orthRoute(sidePoint(a, sP), sP, sidePoint(b, sQ), sQ);
       if (routeHits(direct, others)) {
         // Try the other pair of facing sides (e.g. bottom → top through the gap between rows) …
