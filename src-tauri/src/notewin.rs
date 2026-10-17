@@ -18,9 +18,12 @@ fn on_screen(app: &AppHandle, x: f64, y: f64) -> bool {
     })
 }
 
+// Async on purpose: building a webview inside a synchronous command blocks the thread that has to
+// create it (a hang on Windows, a crash on macOS). Async commands run on a worker thread and the
+// window is made on the main thread, the same way the desktop overview window is opened.
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
-pub fn open_note_window(
+pub async fn open_note_window(
     app: AppHandle,
     project: String,
     page: String,
@@ -57,6 +60,6 @@ pub fn open_note_window(
 
 /// Keep a note window above other windows (or not).
 #[tauri::command]
-pub fn note_window_pin(window: tauri::WebviewWindow, on: bool) -> CmdResult<()> {
+pub async fn note_window_pin(window: tauri::WebviewWindow, on: bool) -> CmdResult<()> {
     window.set_always_on_top(on).map_err(|e| e.to_string())
 }

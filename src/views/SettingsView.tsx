@@ -134,14 +134,6 @@ function GeneralSection() {
           ))}
         </div>
       </section>
-      <section className="card">
-        <h3>{t("settings.labs.title")}</h3>
-        <p className="muted">{t("settings.labs.hint")}</p>
-        <label className="check">
-          <input type="checkbox" checked={prefs.labsJobs} onChange={(e) => setPrefs({ labsJobs: e.target.checked })} /> {t("settings.labs.jobs")}
-        </label>
-        <p className="muted small">{t("settings.labs.jobsHint")}</p>
-      </section>
     </>
   );
 }

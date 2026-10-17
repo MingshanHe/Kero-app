@@ -305,7 +305,6 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         onFocusMode={toggleFocus}
         collapsed={prefs.navCollapsed}
         onToggleCollapsed={() => setPrefs({ navCollapsed: !prefs.navCollapsed })}
-        labs={{ jobs: prefs.labsJobs }}
         onLicense={() => {
           setSettingsJump({ section: "license", n: Date.now() });
           setView("settings");
@@ -326,7 +325,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         {view === "submissions" && <SubmissionsView info={info} jump={jump} />}
         {view === "expenses" && <ExpensesView info={info} jump={jump} />}
         {view === "courses" && <CoursesView info={info} jump={jump} />}
-        {view === "jobs" && (prefs.labsJobs ? <JobsView info={info} /> : <TodayView info={info} onNavigate={setView} onOpenSettings={openSettings} onGo={go} />)}
+        {view === "jobs" && <JobsView info={info} />}
         </ErrorBoundary>
       </main>
       {assistant && !focus && <PaneResizer id="assistant" target="next" min={300} max={900} />}

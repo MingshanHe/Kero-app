@@ -11,7 +11,6 @@ import { MarkdownEditor } from "../components/MarkdownEditor";
 import { STATUS_KEY } from "./submissions/SubmissionsView";
 import { classify, loadGroups } from "../lib/mailGroups";
 import { eventWhen } from "../lib/eventLabel";
-import { usePrefs } from "../lib/prefs";
 import { JOBS_DIR, toJob, type Job } from "../lib/jobs";
 
 interface Props {
@@ -57,14 +56,9 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
   const runRef = useRef<AiRun | null>(null);
   const autoTried = useRef(false);
 
-  // Job deadlines in the next two weeks (when the jobs board is turned on in Labs).
-  const { prefs } = usePrefs();
+  // Job postings closing in the next two weeks that you haven't applied to yet.
   const [jobs, setJobs] = useState<Job[]>([]);
   useEffect(() => {
-    if (!prefs.labsJobs) {
-      setJobs([]);
-      return;
-    }
     api
       .recordsList(JOBS_DIR)
       .then((rs) =>
@@ -79,7 +73,7 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
         ),
       )
       .catch(() => setJobs([]));
-  }, [prefs.labsJobs]);
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);

@@ -1,6 +1,6 @@
 // Job postings (招聘): postdoc, PhD, RA … positions you're looking at, with where you are in
-// applying. A test feature (Settings → Labs): no automatic feeds yet, a few sample postings to try
-// it with. Stored in jobs/<id>.md like submissions.
+// applying. No automatic feeds yet: added by hand, plus a few sample postings to try it with.
+// Stored in jobs/<id>.md like submissions.
 import type { RecordFile } from "./types";
 
 export type JobKind = "postdoc" | "phd" | "ra" | "other";

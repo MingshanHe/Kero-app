@@ -37,6 +37,7 @@ import { FolderView, NbMoveDialog } from "./NbFolder";
 import { KIND_COLOR } from "./StoryBoard";
 import { storyPages } from "../../lib/nbMove";
 import { openNoteWindow, sendNoteMsg, useOpenElsewhere } from "../../lib/noteWindows";
+import { showToast } from "../../components/Toast";
 import { newMeeting, pageIcon, useMeetingKinds, type MeetingKind } from "../../lib/meetings";
 import { kindLabel, MeetingForm, MeetingKindsModal } from "./MeetingForm";
 import { useI18n, type TKey } from "../../i18n";
@@ -108,6 +109,8 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
   const model = useMemo(() => buildModel(pages, project), [pages, project]);
   const page = pages.find((p) => p.id === selected) ?? null;
   const elsewhere = useOpenElsewhere();
+  const openWindow = (p: NotePage) =>
+    void openNoteWindow(project.id, p.id, p.title, p.type).catch((e) => showToast({ text: `${t("nb.openWindowFailed")} ${errorText(e)}` }));
   const [renameRequest, setRenameRequest] = useState<string | null>(null);
   const [moveIds, setMoveIds] = useState<string[] | null>(null);
   const firstId = useMemo(() => {
@@ -208,7 +211,7 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
         onMoveDialog={setMoveIds}
         onOpenWindow={(id) => {
           const p = pages.find((x) => x.id === id);
-          if (p) void openNoteWindow(project.id, p.id, p.title, p.type);
+          if (p) openWindow(p);
         }}
         renameRequest={renameRequest}
         onRenameDone={() => setRenameRequest(null)}
@@ -234,7 +237,7 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
               <AppWindow size={15} />
               <span>{t("nb.elsewhere")}</span>
               <span className="spacer" />
-              <button className="btn small" onClick={() => void openNoteWindow(project.id, page.id, page.title, page.type)}>
+              <button className="btn small" onClick={() => openWindow(page)}>
                 {t("nb.elsewhereShow")}
               </button>
               <button className="btn small ghost" onClick={() => sendNoteMsg({ type: "note-recall", page: page.id })}>
@@ -265,7 +268,7 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
             onNewChild={(type) => void addPage({ parent: page.id, type })}
             onDelete={() => void removePage(page.id)}
             onDuplicate={() => void duplicate(page.id)}
-            onOpenWindow={() => void openNoteWindow(project.id, page.id, page.title, page.type)}
+            onOpenWindow={() => openWindow(page)}
           />
         ) : (
           <div className="empty-state">
@@ -689,7 +692,7 @@ export function PageEditor({
             {page.type === "meeting" && t("nb.openWindowShort")}
           </button>
         )}
-        <FocusButton />
+        {onOpenWindow && <FocusButton />}
         <button className="icon-btn" title={t("nb.duplicate")} onClick={onDuplicate}>
           <Copy size={15} />
         </button>

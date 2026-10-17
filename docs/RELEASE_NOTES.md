@@ -1,3 +1,17 @@
+## Kero 0.15.1 — 修复独立窗口崩溃，招聘常驻侧栏
+
+**中文**
+- **修复：在新窗口打开笔记时 Kero 崩溃**（会议页「新窗口」按钮等）。窗口现在在后台线程里创建，和桌面总览窗口一样；打不开时会提示原因，不会崩溃。连点两次也只开一个窗口。
+- **招聘**不再放在「实验功能」里，侧栏里直接有「招聘」（在「投稿」下面），设置里的开关去掉了。
+
+**English**
+- **Fixed: Kero crashed when opening a note in its own window** (the Window button on meetings and elsewhere). The window is now made off the command thread, like the desktop overview; if it can't open you get a message instead of a crash, and a double click opens one window.
+- **Jobs** is no longer a Labs feature: it's in the sidebar (under Submissions) for everyone, and the Settings switch is gone.
+
+**日本語**：ノートを別ウィンドウで開くとクラッシュする不具合を修正しました。「求人」は試験機能ではなくなり、サイドバーに常に表示されます。
+
+**한국어**: 노트를 별도 창으로 열 때 앱이 종료되던 문제를 고쳤습니다. '채용'은 실험 기능에서 빠져 사이드바에 항상 표시됩니다.
+
 ## Kero 0.15.0 — 笔记文件夹、独立窗口、专注记入日历、跨天日程
 
 **中文**
@@ -9,7 +23,7 @@
 - **专注结束后自动记入日历**：开始专注前选好分类，结束后日历里多一条带 🍅 的「已完成」日程，计入时间统计；连续的番茄合并成一条，也可以「记到正在进行的日程里」不新建。默认写进 Google 里单独的「Kero 专注」日历（离线时先在 Kero 里显示，联网后补写），也可以只在 Kero 里显示。结束时的提示里可以改分类或撤销。
 - **跨多天的日程**：新建日程时可以选结束日期（休假、学会、出差），月视图里画成跨天的横条，周视图在全天栏，「今天」页显示「第 2 天 / 共 3 天」；在月视图拖选几天直接新建。跨天的全天日程默认不计入时间统计，可以在分类设置里按分类打开。
 - **修复：日期输入**：投稿时间线等处输入日期时，打第一个数字后输入框失去焦点、日期乱跳的问题已修好（全应用的日期框都换成了新的输入方式：输完或停顿后才保存，Esc 恢复原值）。
-- **招聘（实验功能，默认关闭）**：在「设置 → 通用 → 实验功能」打开后，侧栏多一个「招聘」：记录博后、博士、RA 职位的单位、方向、截止日期、要求和申请进度（新发现 → 感兴趣 → 准备材料 → 已申请 → 面试 → offer / 被拒 / 放弃），按类型、国家、状态、「两周内截止」筛选，截止日期一键加进日历，「今天」页列出两周内截止的职位。还在测试，可以先加几条示例职位（虚构的单位）试用。
+- **招聘**：侧栏里的「招聘」（0.15.0 里要在「设置 → 通用 → 实验功能」打开，0.15.1 起直接显示）：记录博后、博士、RA 职位的单位、方向、截止日期、要求和申请进度（新发现 → 感兴趣 → 准备材料 → 已申请 → 面试 → offer / 被拒 / 放弃），按类型、国家、状态、「两周内截止」筛选，截止日期一键加进日历，「今天」页列出两周内截止的职位。还在测试，可以先加几条示例职位（虚构的单位）试用。
 - **iPhone**：识别笔记本里的文件夹，能新建和显示跨天日程，也显示电脑上记录的专注日程。
 
 **English**
@@ -21,7 +35,7 @@
 - **Focus sessions become done events**: pick a category before you start; when the session ends a 🍅 event marked done appears in the calendar and counts in your time stats. Back-to-back sessions merge into one, or count a session in the event that's going on instead. Written to a separate "Kero 专注" Google calendar (shown in Kero while offline, written later) or kept in Kero only; change the category or undo from the notice.
 - **Events over several days**: give a new event an end date (holidays, conferences, trips); the month view draws a bar across the days, the week view puts it in the all-day row, Today shows "day 2 of 3", and you can drag across days in the month view to create one. Multi-day all-day events don't count in time stats unless you turn that on for a category.
 - **Fixed: typing dates**: date fields (submission timeline and everywhere else) no longer lose focus or jump after the first digit; a date is saved when you finish or pause, and Esc puts the old one back.
-- **Jobs (Labs, off by default)**: Settings → General → Labs adds Jobs to the sidebar: postdoc, PhD and RA positions with institution, fields, deadline, requirements and where you are in applying (new → interested → preparing → applied → interview → offer / rejected / dropped), filters by kind, country, status and "closing within 2 weeks", deadlines to the calendar, and positions closing soon on Today. Still a test — try it with a few sample postings (fictional institutions).
+- **Jobs** in the sidebar (behind Settings → General → Labs in 0.15.0, always shown from 0.15.1): postdoc, PhD and RA positions with institution, fields, deadline, requirements and where you are in applying (new → interested → preparing → applied → interview → offer / rejected / dropped), filters by kind, country, status and "closing within 2 weeks", deadlines to the calendar, and positions closing soon on Today. Still a test — try it with a few sample postings (fictional institutions).
 - **iPhone**: understands notebook folders, creates and shows multi-day events, and shows focus sessions recorded on the computer.
 
 **日本語**：ノートの独自カテゴリと多階層フォルダ（既定カテゴリの名前変更・非表示、絞り込み、複数選択）、ノートのドラッグ（デスクトップ版でも動作。並べ替え・サブページ化・別プロジェクトへ移動、画像も一緒に、元に戻せる）、どのノートも別ウィンドウで開ける（常に手前、メインウィンドウの表示内容をリンク挿入、会議の経過時間、メインに戻す）、会議のショートカット（⌘↵ アクション、⌘⇧D 決定事項）、研究ストーリーの改良（四辺から何本でも矢印、ボックスを避ける折れ線、破線・双方向、端をドラッグで付け替え、複数ノート・フォルダ・論文のリンク、タグ、自動配置）、集中セッションを完了した予定としてカレンダーに記録（分類、連続セッションの統合、「Kero 集中」カレンダー）、複数日にわたる予定（月表示の帯、「2 日目 / 3 日間」）、日付入力の不具合修正、試験機能の求人ボード（ポスドク・博士・RA、既定オフ）、iPhone 版のフォルダ・複数日予定・集中予定の表示を追加しました。

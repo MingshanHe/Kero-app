@@ -19,8 +19,6 @@ export interface UiPrefs {
   /** Name / affiliation printed on exported reports. */
   reportName: string;
   reportAffiliation: string;
-  /** Labs: the 招聘 (job postings) board — a test feature, off unless turned on. */
-  labsJobs: boolean;
 }
 
 export const ACCENTS: { id: string; color: string }[] = [
@@ -56,7 +54,6 @@ export function readPrefs(info: AppInfo | null): UiPrefs {
     navCollapsed: u.navCollapsed === true,
     reportName: typeof u.reportName === "string" ? u.reportName : "",
     reportAffiliation: typeof u.reportAffiliation === "string" ? u.reportAffiliation : "",
-    labsJobs: u.labsJobs === true,
   };
 }
 

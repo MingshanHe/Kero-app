@@ -25,8 +25,6 @@ interface Props {
   /** Icons only. */
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
-  /** Labs features that are turned on. */
-  labs?: { jobs?: boolean };
 }
 
 const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }[] = [
@@ -39,11 +37,11 @@ const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }
   { id: "courses", label: "nav.courses", icon: GraduationCap },
   { id: "ideas", label: "nav.ideas", icon: Lightbulb },
   { id: "submissions", label: "nav.submissions", icon: Send },
+  { id: "jobs", label: "nav.jobs", icon: Briefcase },
   { id: "expenses", label: "nav.expenses", icon: Receipt },
 ];
-const JOBS_NAV = { id: "jobs" as ViewId, label: "nav.jobs" as TKey, icon: Briefcase, badge: undefined as string | undefined };
 
-export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync, license, onLicense, update, onUpdate, onFeedback, mailBadge, onFocusMode, collapsed, onToggleCollapsed, labs }: Props) {
+export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync, license, onLicense, update, onUpdate, onFeedback, mailBadge, onFocusMode, collapsed, onToggleCollapsed }: Props) {
   const { t, locale } = useI18n();
   const syncLabel = !sync
     ? ""
@@ -73,7 +71,7 @@ export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, 
         <kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
       <nav className="nav">
-        {(labs?.jobs ? [...NAV, JOBS_NAV] : NAV).map(({ id, label, icon: Icon, badge }) => {
+        {NAV.map(({ id, label, icon: Icon, badge }) => {
           const b = id === "mail" && mailBadge ? (mailBadge > 99 ? "99+" : String(mailBadge)) : badge;
           return (
             <button key={id} className={`nav-item ${view === id ? "active" : ""}`} onClick={() => onChange(id)} title={collapsed ? t(label) : undefined}>

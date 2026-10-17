@@ -1,5 +1,5 @@
-// 招聘 (test): postdoc, PhD, RA … positions, filtered by kind / country / status / deadline, each
-// with its details and where you are in applying. Turned on in Settings → General → Labs.
+// 招聘: postdoc, PhD, RA … positions, filtered by kind / country / status / deadline, each with its
+// details and where you are in applying. No automatic feed yet: added by hand, or a few samples.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Briefcase, ExternalLink, FlaskConical, Plus, Search, Trash2, X } from "lucide-react";
 import { api, errorText } from "../../lib/api";
@@ -133,7 +133,7 @@ export function JobsView({ info }: { info: AppInfo }) {
       <section className="subs-main">
         <header className="lib-toolbar" data-tauri-drag-region>
           <h1 className="jobs-title">
-            <Briefcase size={17} /> {t("jobs.title")} <em className="beta-badge">{t("jobs.test")}</em>
+            <Briefcase size={17} /> {t("jobs.title")}
           </h1>
           <div className="status-filters">
             {(["all", ...JOB_KINDS] as KindFilter[]).map((k) => (

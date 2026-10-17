@@ -30,7 +30,7 @@
 - **专注 → 日程**（`src/lib/focusCalendar.ts`、Rust `calendar_patch_event` / `calendar_delete_event` / `calendar_create_calendar`）：`FocusSession` 增加 `id` / `end` / `category` / `attachedTo` / `mergedInto` / `cal`；`focus/events.json` 记录会话对应的 Google 日程。只有记录会话的电脑写 Google（待写入列表在本机）。没写进 Google 的会话以 `kero|focus|<id>` 伪日程显示在日历、日报和时间统计里（手机也显示）。
 - **跨天日程**（`src/lib/dates.ts` 的 `eventDayRange` 等）：月视图按周排横条（每周最多 4 条，其余「+N」），周视图全天栏也放超过 24 小时的定时日程。`TimeCategory.allDayHours` 打开后，跨天全天日程按每个工作日 8 小时计入。
 - **日期输入**（`src/components/DateField.tsx`）：本地草稿，失焦、回车或停顿 700 ms 后才提交，年份 1900–2100 之外和超出 min / max 的不提交；Esc 恢复。全应用的日期框都换成它。
-- **招聘（实验功能）**（`src/lib/jobs.ts`、`src/views/jobs/JobsView.tsx`）：`jobs/<id>.md`，`UiPrefs.labsJobs` 默认关闭。示例职位带 `sample: true`，可一键删除。
+- **招聘**（`src/lib/jobs.ts`、`src/views/jobs/JobsView.tsx`）：`jobs/<id>.md`，0.15.1 起常驻侧栏（0.15.0 的实验功能开关已去掉）。示例职位带 `sample: true`，可一键删除。
 
 ## v0.14 时间统计、子收藏夹、网盘同步
 

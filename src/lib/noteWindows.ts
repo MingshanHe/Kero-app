@@ -62,16 +62,29 @@ export function saveNoteGeometry(kind: string, g: Geo) {
   }
 }
 
-/** Open a note in its own window (or bring that window forward). */
+/** Open a note in its own window (or bring that window forward). A second click while the window is
+ *  still being made does nothing. */
+const opening = new Set<string>();
 export async function openNoteWindow(project: string, page: string, title: string, kind: string) {
+  if (opening.has(page)) return;
+  opening.add(page);
+  try {
+    await openWindow(project, page, title, kind);
+  } finally {
+    window.setTimeout(() => opening.delete(page), 800);
+  }
+}
+
+async function openWindow(project: string, page: string, title: string, kind: string) {
   let g: Geo = {};
   try {
     g = JSON.parse(localStorage.getItem(geoKey(kind)) || "{}") as Geo;
   } catch {
     /* none saved */
   }
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
   if (isTauri) {
-    await invoke("open_note_window", { project, page, title, x: g.x ?? null, y: g.y ?? null, width: g.width ?? null, height: g.height ?? null });
+    await invoke("open_note_window", { project, page, title, x: num(g.x), y: num(g.y), width: num(g.width), height: num(g.height) });
   } else {
     window.open(`note.html?p=${encodeURIComponent(project)}&id=${encodeURIComponent(page)}`, `note-${page}`, `width=${g.width ?? 520},height=${g.height ?? 720}`);
   }
