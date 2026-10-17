@@ -25,6 +25,8 @@ mod update;
 mod vault;
 mod watcher;
 #[cfg(desktop)]
+mod notewin;
+#[cfg(desktop)]
 mod widget;
 mod workbench;
 
@@ -186,6 +188,8 @@ pub fn run() {
             widget::widget_save_bounds,
             widget::widget_edit,
             widget::widget_open_main,
+            notewin::open_note_window,
+            notewin::note_window_pin,
             workbench::journal_append,
             workbench::task_set_done,
             license::license_activate,

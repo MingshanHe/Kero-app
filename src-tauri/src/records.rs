@@ -116,6 +116,8 @@ fn record_dir(root: &Path, dir: &str) -> Result<PathBuf> {
         ["courses"] => Ok(root.join("courses")),
         ["courses", cid, "pages"] if is_paper_id(cid) => Ok(root.join("courses").join(cid).join("pages")),
         ["courses", cid, "tasks"] if is_paper_id(cid) => Ok(root.join("courses").join(cid).join("tasks")),
+        // Job postings (招聘, a test feature).
+        ["jobs"] => Ok(root.join("jobs")),
         _ => bail!("不允许的目录：{dir}"),
     }
 }

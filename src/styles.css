@@ -12081,3 +12081,185 @@ body.dragging-notes * {
 .focus-recat {
   width: 300px;
 }
+.story-pick {
+  justify-content: flex-start;
+  text-align: left;
+}
+.story-pick-main {
+  flex: 1;
+}
+.story-picker > input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ---------------------------------------------------------------- notes in their own window (v0.15) */
+.note-window {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.note-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+.note-toolbar .icon-btn.on {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+.note-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.note-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.note-window .page-editor {
+  padding: 14px 16px 40px;
+}
+.note-window .page-head {
+  flex-wrap: wrap;
+}
+.note-gone {
+  height: 100vh;
+}
+/* The main window while a note is open in its own window. */
+.page-elsewhere {
+  padding: 18px 28px;
+  overflow-y: auto;
+  height: 100%;
+  box-sizing: border-box;
+}
+.page-elsewhere-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.page-elsewhere-title {
+  font-size: 22px;
+  margin: 16px 0 8px;
+}
+
+/* ---------------------------------------------------------------- jobs board (v0.15, labs) */
+.jobs-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 17px;
+  margin: 0 8px 0 0;
+}
+.jobs-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.jobs-filters select {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+}
+.jobs-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0 8px;
+  background: var(--panel);
+  color: var(--muted);
+  flex: 1 1 200px;
+  max-width: 320px;
+}
+.jobs-search input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 5px 0;
+  width: 100%;
+  color: var(--text);
+}
+.job-kind {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 5px;
+  margin-right: 4px;
+  vertical-align: 1px;
+  --c: #8a8f98;
+  background: color-mix(in srgb, var(--c) 15%, var(--panel));
+  color: color-mix(in srgb, var(--c) 85%, var(--text));
+}
+.job-kind.postdoc { --c: #7c5ce0; }
+.job-kind.phd { --c: #3b6fe0; }
+.job-kind.ra { --c: #1597a5; }
+.job-sample {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--muted);
+  border: 1px dashed var(--border-strong);
+  border-radius: 999px;
+  padding: 0 6px;
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+.job-pill {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  --c: #8a8f98;
+  background: color-mix(in srgb, var(--c) 16%, var(--panel));
+  color: color-mix(in srgb, var(--c) 82%, var(--text));
+}
+.job-pill.new { --c: #8a8f98; }
+.job-pill.interested { --c: #d0a215; }
+.job-pill.preparing { --c: #e07a2e; }
+.job-pill.applied { --c: #3b6fe0; }
+.job-pill.interview { --c: #7c5ce0; }
+.job-pill.offer { --c: #2a9d6a; }
+.job-pill.rejected { --c: #d64545; }
+.job-pill.dropped { --c: #6b7076; }
+.job-detail .pd-actions select {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+}
+.job-detail .field textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  resize: vertical;
+}
+.job-detail .inline-row {
+  align-items: center;
+}
+.job-timeline li .job-pill {
+  flex-shrink: 0;
+}

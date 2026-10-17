@@ -7,11 +7,12 @@ import type { Annotations, Collection, Highlight, PaperMeta } from "../../lib/ty
 import { useI18n } from "../../i18n";
 import { MarkdownEditor } from "../../components/MarkdownEditor";
 import { dataPath } from "../../lib/attachments";
-import { openKeroHref } from "../../lib/notebook";
+import { openKeroHref, paperLink } from "../../lib/notebook";
 import { statusLabel, useVaultDoc } from "../../lib/useVaultDoc";
 import { HIGHLIGHT_COLORS, PdfViewer, type ScrollTarget, type ZoomMode } from "./PdfViewer";
 import { PaperDetails } from "./PaperDetails";
 import { PaneResizer } from "../../components/PaneResizer";
+import { setMainLocation } from "../../lib/noteWindows";
 
 interface Props {
   paper: PaperMeta;
@@ -41,6 +42,10 @@ export function Reader({ paper, collections, onBack, onChange, onDeleted, aiRead
   const [tab, setTab] = useState<Tab>("highlights");
   const [zoom, setZoom] = useState<ZoomMode>("fit");
   const [info, setInfo] = useState({ page: 1, pages: 0, scale: 1 });
+  // Tell note windows which paper and page is open (they can insert a link to it).
+  useEffect(() => {
+    setMainLocation(paperLink(paper.id, info.page), `${paper.title || paper.id}, p.${info.page}`);
+  }, [paper.id, paper.title, info.page]);
   const [target, setTarget] = useState<ScrollTarget | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [ann, setAnn] = useState<Annotations>({ highlights: [] });

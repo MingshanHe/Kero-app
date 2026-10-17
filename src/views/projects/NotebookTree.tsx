@@ -42,6 +42,8 @@ interface Props {
   onPatchProject: (patch: Partial<Project>) => void;
   onMoveToProject: (ids: string[], pid: string) => void;
   onMoveDialog: (ids: string[]) => void;
+  /** Open a note in its own window. */
+  onOpenWindow?: (id: string) => void;
   /** Rename this folder inline right away (just created). */
   renameRequest: string | null;
   onRenameDone: () => void;
@@ -713,6 +715,7 @@ function ItemMenu({
       <button onClick={() => (close(), expand(p.id), void props.onAdd({ parent: p.id, type: "page" }))}>{t("nb.newSubpage")}</button>
       <button onClick={() => (close(), expand(p.id), void props.onAdd({ parent: p.id, type: "experiment" }))}>{t("exp.newChild")}</button>
       <button onClick={() => (close(), expand(p.id), void props.onAdd({ parent: p.id, type: "meeting" }))}>{t("meet.newChild")}</button>
+      {props.onOpenWindow && <button onClick={() => (close(), props.onOpenWindow!(p.id))}>{t("nb.openWindow")}</button>}
       <button onClick={() => (close(), props.onDuplicate(p.id))}>{t("nb.duplicate")}</button>
       <button onClick={() => (close(), props.onMoveDialog([p.id]))}>{t("nb.moveTo")}</button>
       <button className="danger" onClick={() => (close(), props.onRemove(p.id))}>

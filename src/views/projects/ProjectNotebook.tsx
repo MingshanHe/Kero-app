@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import {
+  AppWindow,
   BookOpen,
   CalendarPlus,
   Copy,
@@ -35,6 +36,7 @@ import { NotebookTree } from "./NotebookTree";
 import { FolderView, NbMoveDialog } from "./NbFolder";
 import { KIND_COLOR } from "./StoryBoard";
 import { storyPages } from "../../lib/nbMove";
+import { openNoteWindow, sendNoteMsg, useOpenElsewhere } from "../../lib/noteWindows";
 import { newMeeting, pageIcon, useMeetingKinds, type MeetingKind } from "../../lib/meetings";
 import { kindLabel, MeetingForm, MeetingKindsModal } from "./MeetingForm";
 import { useI18n, type TKey } from "../../i18n";
@@ -94,12 +96,18 @@ interface Props {
 
 type PageType = NotePage["type"];
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
+/** Absolute folder of a project in the data folder (what "assets/x.png" in its notes is relative to). */
+const projectBase = (dataDir: string, pid: string) => {
+  const sep = dataDir.includes("\\") ? "\\" : "/";
+  return `${dataDir.replace(/[\\/]+$/, "")}${sep}projects${sep}${pid}`;
+};
 
 export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, selected, onSelect, onOpenLink, onOpenSettings, onPatchProject, onMoveToProject }: Props) {
   const { t } = useI18n();
   const { pages } = nb;
   const model = useMemo(() => buildModel(pages, project), [pages, project]);
   const page = pages.find((p) => p.id === selected) ?? null;
+  const elsewhere = useOpenElsewhere();
   const [renameRequest, setRenameRequest] = useState<string | null>(null);
   const [moveIds, setMoveIds] = useState<string[] | null>(null);
   const firstId = useMemo(() => {
@@ -198,6 +206,10 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
         onPatchProject={onPatchProject}
         onMoveToProject={(ids, pid) => onMoveToProject(ids, pid, "")}
         onMoveDialog={setMoveIds}
+        onOpenWindow={(id) => {
+          const p = pages.find((x) => x.id === id);
+          if (p) void openNoteWindow(project.id, p.id, p.title, p.type);
+        }}
         renameRequest={renameRequest}
         onRenameDone={() => setRenameRequest(null)}
       />
@@ -216,6 +228,24 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
             onRemove={(all) => void removeFolder(page.id, all)}
             onMove={() => setMoveIds([page.id])}
           />
+        ) : page && elsewhere.has(page.id) ? (
+          <div className="page-elsewhere">
+            <div className="banner page-elsewhere-bar">
+              <AppWindow size={15} />
+              <span>{t("nb.elsewhere")}</span>
+              <span className="spacer" />
+              <button className="btn small" onClick={() => void openNoteWindow(project.id, page.id, page.title, page.type)}>
+                {t("nb.elsewhereShow")}
+              </button>
+              <button className="btn small ghost" onClick={() => sendNoteMsg({ type: "note-recall", page: page.id })}>
+                {t("nb.elsewhereRecall")}
+              </button>
+            </div>
+            <h1 className="page-elsewhere-title">
+              {pageIcon(page)} {page.title || t("nb.untitled")}
+            </h1>
+            <MarkdownEditor docKey={`${page.id}:${page.updatedAt}`} value={page.body} readOnly toolbar={false} assetBase={projectBase(dataDir, project.id)} />
+          </div>
         ) : page ? (
           <PageEditor
             key={page.id}
@@ -235,6 +265,7 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
             onNewChild={(type) => void addPage({ parent: page.id, type })}
             onDelete={() => void removePage(page.id)}
             onDuplicate={() => void duplicate(page.id)}
+            onOpenWindow={() => void openNoteWindow(project.id, page.id, page.title, page.type)}
           />
         ) : (
           <div className="empty-state">
@@ -280,7 +311,7 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
 
 // ---------------------------------------------------------------- page editor
 
-function PageEditor({
+export function PageEditor({
   page,
   project,
   pages,
@@ -297,6 +328,7 @@ function PageEditor({
   onNewChild,
   onDelete,
   onDuplicate,
+  onOpenWindow,
 }: {
   page: NotePage;
   project: Project;
@@ -314,6 +346,8 @@ function PageEditor({
   onNewChild: (type: PageType) => void;
   onDelete: () => void;
   onDuplicate: () => void;
+  /** Open this note in its own window (absent inside a note window). */
+  onOpenWindow?: () => void;
 }) {
   const { t } = useI18n();
   const [title, setTitle] = useState(page.title);
@@ -324,6 +358,23 @@ function PageEditor({
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [error, setError] = useState<string | null>(null);
   const editorRef = useRef<Editor | null>(null);
+  // "Insert what the main window shows" (note windows).
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ page: string; href: string; label: string }>).detail;
+      if (!d || d.page !== page.id || !editorRef.current) return;
+      editorRef.current
+        .chain()
+        .focus()
+        .insertContent([
+          { type: "text", text: mdLabel(d.label), marks: [{ type: "link", attrs: { href: d.href } }] },
+          { type: "text", text: " " },
+        ])
+        .run();
+    };
+    window.addEventListener("kero-page-insert-link", on);
+    return () => window.removeEventListener("kero-page-insert-link", on);
+  }, [page.id]);
   const latest = useRef(page);
   latest.current = page;
   const bodyTimer = useRef<number | undefined>(undefined);
@@ -379,7 +430,7 @@ function PageEditor({
     saveMeta({ meet });
   };
 
-  const assetBase = `${dataDir.replace(/[\\/]+$/, "")}${dataDir.includes("\\") ? "\\" : "/"}projects${dataDir.includes("\\") ? "\\" : "/"}${project.id}`;
+  const assetBase = projectBase(dataDir, project.id);
   const onImageFile = useCallback(
     async (blob: Blob, name: string) => {
       try {
@@ -632,6 +683,12 @@ function PageEditor({
             </div>
           )}
         </div>
+        {onOpenWindow && (
+          <button className={page.type === "meeting" ? "btn small" : "icon-btn"} title={t("nb.openWindow")} onClick={onOpenWindow}>
+            <AppWindow size={15} />
+            {page.type === "meeting" && t("nb.openWindowShort")}
+          </button>
+        )}
         <FocusButton />
         <button className="icon-btn" title={t("nb.duplicate")} onClick={onDuplicate}>
           <Copy size={15} />

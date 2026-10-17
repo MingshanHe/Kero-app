@@ -1,4 +1,4 @@
-import { ArrowDownCircle, BookOpen, CalendarDays, ChevronLeft, ChevronRight, Cloud, CloudOff, GraduationCap, KanbanSquare, KeyRound, Lightbulb, Loader2, Mail, Maximize, MessageSquarePlus, NotebookPen, Receipt, Search, Send, Settings, Sparkles, Sun } from "lucide-react";
+import { ArrowDownCircle, BookOpen, Briefcase, CalendarDays, ChevronLeft, ChevronRight, Cloud, CloudOff, GraduationCap, KanbanSquare, KeyRound, Lightbulb, Loader2, Mail, Maximize, MessageSquarePlus, NotebookPen, Receipt, Search, Send, Settings, Sparkles, Sun } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import type { LatestRelease, LicenseStatus, SyncStatus, ViewId } from "../lib/types";
 import { isMac } from "../lib/api";
@@ -25,6 +25,8 @@ interface Props {
   /** Icons only. */
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
+  /** Labs features that are turned on. */
+  labs?: { jobs?: boolean };
 }
 
 const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }[] = [
@@ -39,8 +41,9 @@ const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }
   { id: "submissions", label: "nav.submissions", icon: Send },
   { id: "expenses", label: "nav.expenses", icon: Receipt },
 ];
+const JOBS_NAV = { id: "jobs" as ViewId, label: "nav.jobs" as TKey, icon: Briefcase, badge: undefined as string | undefined };
 
-export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync, license, onLicense, update, onUpdate, onFeedback, mailBadge, onFocusMode, collapsed, onToggleCollapsed }: Props) {
+export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync, license, onLicense, update, onUpdate, onFeedback, mailBadge, onFocusMode, collapsed, onToggleCollapsed, labs }: Props) {
   const { t, locale } = useI18n();
   const syncLabel = !sync
     ? ""
@@ -70,7 +73,7 @@ export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, 
         <kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
       <nav className="nav">
-        {NAV.map(({ id, label, icon: Icon, badge }) => {
+        {(labs?.jobs ? [...NAV, JOBS_NAV] : NAV).map(({ id, label, icon: Icon, badge }) => {
           const b = id === "mail" && mailBadge ? (mailBadge > 99 ? "99+" : String(mailBadge)) : badge;
           return (
             <button key={id} className={`nav-item ${view === id ? "active" : ""}`} onClick={() => onChange(id)} title={collapsed ? t(label) : undefined}>

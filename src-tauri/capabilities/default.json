@@ -9,7 +9,8 @@
   ],
   "windows": [
     "main",
-    "widget"
+    "widget",
+    "note-*"
   ],
   "permissions": [
     "core:default",
@@ -17,6 +18,10 @@
     "core:window:allow-start-resize-dragging",
     "core:window:allow-set-fullscreen",
     "core:window:allow-is-fullscreen",
+    "core:window:allow-close",
+    "core:window:allow-destroy",
+    "core:window:allow-set-title",
+    "core:window:allow-set-focus",
     "dialog:default",
     "opener:default"
   ]

@@ -17,6 +17,8 @@ import type { KeroLink } from "../../lib/notebook";
 import { PaneResizer } from "../../components/PaneResizer";
 import { findPageProject, movePages, previewMove } from "../../lib/nbMove";
 import { showToast } from "../../components/Toast";
+import { setMainLocation } from "../../lib/noteWindows";
+import { pageLink } from "../../lib/notebook";
 
 const PROJECT_COLORS = ["#2a9d6a", "#3b6fe0", "#7c5ce0", "#e07a2e", "#d6458f", "#1597a5", "#5f6b7a"];
 
@@ -73,6 +75,13 @@ export function ProjectsView({
     setPageId(id);
     setTab("notebook");
   }, []);
+
+  // Tell note windows what is open here (they can insert a link to it).
+  const shownPage = nb.pages.find((p) => p.id === pageId);
+  useEffect(() => {
+    if (tab === "notebook" && projectId && shownPage) setMainLocation(pageLink(projectId, shownPage.id), shownPage.title || t("nb.untitled"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, projectId, shownPage?.id, shownPage?.title]);
 
   // "Appears in the research story" on a note: show that box on the overview.
   const [storyFocus, setStoryFocus] = useState<{ id: string; n: number } | null>(null);

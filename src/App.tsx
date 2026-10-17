@@ -14,10 +14,12 @@ import { LibraryView } from "./views/library/LibraryView";
 import { MailView } from "./views/mail/MailView";
 import { ProjectsView } from "./views/projects/ProjectsView";
 import { SubmissionsView } from "./views/submissions/SubmissionsView";
+import { JobsView } from "./views/jobs/JobsView";
 import { TodayView } from "./views/TodayView";
 import { AssistantPanel } from "./components/AssistantPanel";
 import { UpdateDialog, UpdateToast } from "./components/UpdateDialog";
 import { ToastHost } from "./components/Toast";
+import { useNoteWindowHost } from "./lib/noteWindows";
 import { FeedbackModal } from "./components/FeedbackModal";
 import { CrashNotice } from "./components/CrashNotice";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -130,6 +132,9 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
     },
     [go],
   );
+
+  // Note windows: their links open here; they ask what this window shows.
+  useNoteWindowHost();
 
   // Links clicked in places without an onOpenLink prop (paper details, etc.).
   useEffect(() => {
@@ -300,6 +305,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         onFocusMode={toggleFocus}
         collapsed={prefs.navCollapsed}
         onToggleCollapsed={() => setPrefs({ navCollapsed: !prefs.navCollapsed })}
+        labs={{ jobs: prefs.labsJobs }}
         onLicense={() => {
           setSettingsJump({ section: "license", n: Date.now() });
           setView("settings");
@@ -320,6 +326,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         {view === "submissions" && <SubmissionsView info={info} jump={jump} />}
         {view === "expenses" && <ExpensesView info={info} jump={jump} />}
         {view === "courses" && <CoursesView info={info} jump={jump} />}
+        {view === "jobs" && (prefs.labsJobs ? <JobsView info={info} /> : <TodayView info={info} onNavigate={setView} onOpenSettings={openSettings} onGo={go} />)}
         </ErrorBoundary>
       </main>
       {assistant && !focus && <PaneResizer id="assistant" target="next" min={300} max={900} />}
