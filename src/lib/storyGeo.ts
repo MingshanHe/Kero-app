@@ -279,36 +279,49 @@ export function layoutEdges(g: StoryGraph, boxOf: (id: string) => Box | null): E
 /** Boxes in columns by how far along the arrows they are (left to right), keeping their vertical order. */
 export function autoLayout(g: StoryGraph, sizeOf: (id: string) => { w: number; h: number }): StoryGraph {
   const ids = g.nodes.map((n) => n.id);
-  const rank = new Map(ids.map((id) => [id, 0]));
-  // Longest path from the start, a fixed number of rounds (a loop can't push forever).
-  for (let round = 0; round < ids.length; round++) {
-    let changed = false;
-    for (const e of g.edges) {
-      if (!rank.has(e.from) || !rank.has(e.to) || e.from === e.to) continue;
-      const r = rank.get(e.from)! + 1;
-      if (r > rank.get(e.to)! && r < ids.length) {
-        rank.set(e.to, r);
-        changed = true;
-      }
+  const has = new Set(ids);
+  const out = new Map<string, string[]>(ids.map((id) => [id, []]));
+  for (const e of g.edges) if (has.has(e.from) && has.has(e.to) && e.from !== e.to) out.get(e.from)!.push(e.to);
+  // Drop arrows that close a loop (found depth-first, starting from the left-most boxes), so the
+  // rest can be put in columns; then each box goes one column right of its furthest predecessor.
+  const order = [...g.nodes].sort((a, b) => a.x - b.x || a.y - b.y).map((n) => n.id);
+  const state = new Map<string, 0 | 1 | 2>();
+  const finish: string[] = [];
+  const keep = new Map<string, string[]>(ids.map((id) => [id, []]));
+  const visit = (id: string) => {
+    state.set(id, 1);
+    for (const to of out.get(id)!) {
+      const st = state.get(to) ?? 0;
+      if (st === 1) continue; // back to a box on the current path: a loop
+      keep.get(id)!.push(to);
+      if (st === 0) visit(to);
     }
-    if (!changed) break;
-  }
+    state.set(id, 2);
+    finish.push(id);
+  };
+  for (const id of order) if (!state.get(id)) visit(id);
+  const rank = new Map(ids.map((id) => [id, 0]));
+  for (const id of finish.reverse()) for (const to of keep.get(id)!) rank.set(to, Math.max(rank.get(to)!, rank.get(id)! + 1));
   const cols = new Map<number, typeof g.nodes>();
   for (const n of g.nodes) {
     const r = rank.get(n.id)!;
     cols.set(r, [...(cols.get(r) ?? []), n]);
   }
   const tallest = Math.max(1, ...[...cols.values()].map((c) => c.length));
+  const maxRank = Math.max(0, ...cols.keys());
+  // A long chain wraps into rows of four columns (like the template) instead of one wide line.
+  const perRow = maxRank >= 5 && tallest <= 2 ? 4 : maxRank + 1;
+  const gap = 40;
+  const full = Math.max(...[...cols.values()].map((list) => list.reduce((s, n) => s + sizeOf(n.id).h, 0) + gap * (list.length - 1)), tallest * 110 + gap * (tallest - 1));
   const pos = new Map<string, Pt>();
   for (const [r, list] of cols) {
     list.sort((a, b) => a.y - b.y || a.x - b.x);
-    const gap = 40;
     const heights = list.map((n) => sizeOf(n.id).h);
     const total = heights.reduce((s, h) => s + h, 0) + gap * (list.length - 1);
-    const full = tallest * 110 + gap * (tallest - 1);
-    let y = Math.max(0, (full - total) / 2);
+    const row = Math.floor(r / perRow);
+    let y = row * (full + 80) + Math.max(0, (full - total) / 2);
     list.forEach((n, i) => {
-      pos.set(n.id, { x: r * 270, y: Math.round(y) });
+      pos.set(n.id, { x: (r % perRow) * 270, y: Math.round(y) });
       y += heights[i] + gap;
     });
   }
