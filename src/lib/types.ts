@@ -371,14 +371,23 @@ export interface Meeting {
 }
 
 /** A notebook page (projects/<pid>/pages/<id>.md). */
+export type NoteType = "page" | "experiment" | "meeting";
+
 export interface NotePage {
   id: string;
   title: string;
+  /** Page or folder it sits in ("" = top of its notebook category). */
   parent: string;
   order: number;
   icon: string;
   status: PageStatus;
-  type: "page" | "experiment" | "meeting";
+  /** "folder": only holds other notes (no text of its own). */
+  type: NoteType | "folder";
+  /** Notebook category of a top-level item: "pages" / "experiments" / "meetings" or a custom one's id
+   *  (absent = the one for its type). */
+  section?: string;
+  /** How a folder orders what's inside it (absent = manual, by drag). */
+  sort?: "manual" | "name" | "updated" | "date";
   exp?: Experiment;
   meet?: Meeting;
   createdAt: string;
@@ -633,8 +642,14 @@ export interface Project {
   papers?: string[];
   /** GitHub repository with the project's code ("owner/name"). */
   repo?: string;
-  /** Order of the notebook sections. */
-  nbSections?: NbSection[];
+  /** Order of the notebook categories (built-in ones and custom ones' ids). */
+  nbSections?: string[];
+  /** Custom notebook categories (they can hold pages, experiments and meetings together). */
+  nbGroups?: NbGroup[];
+  /** Own names for the built-in categories. */
+  nbNames?: Partial<Record<NbSection, string>>;
+  /** Built-in categories the user hid (their notes are kept). */
+  nbHidden?: NbSection[];
   /** The research story as a flowchart. */
   story?: StoryGraph;
   /** Questions about the research, answered for yourself / a defense. */
@@ -642,6 +657,12 @@ export interface Project {
 }
 
 export type NbSection = "pages" | "experiments" | "meetings";
+
+export interface NbGroup {
+  id: string;
+  name: string;
+  icon?: string;
+}
 
 export type StoryKind = "background" | "gap" | "question" | "hypothesis" | "method" | "experiment" | "result" | "impact" | "note";
 
@@ -651,8 +672,10 @@ export interface StoryNode {
   y: number;
   kind: StoryKind;
   text: string;
-  /** A notebook page this step points to. */
+  /** A notebook page this step points to (older files; see `pages`). */
   page?: string;
+  /** Notebook pages this step points to. */
+  pages?: string[];
 }
 
 export interface StoryEdge {

@@ -67,9 +67,11 @@ function toMeeting(v: unknown): Meeting | undefined {
   };
 }
 
+const FOLDER_SORTS = ["manual", "name", "updated", "date"] as const;
+
 export function toPage(r: RecordFile): NotePage {
   const m = r.meta;
-  const type = m.type === "experiment" ? "experiment" : m.type === "meeting" ? "meeting" : "page";
+  const type = m.type === "experiment" ? "experiment" : m.type === "meeting" ? "meeting" : m.type === "folder" ? "folder" : "page";
   return {
     id: r.id,
     title: str(m.title),
@@ -78,6 +80,8 @@ export function toPage(r: RecordFile): NotePage {
     icon: str(m.icon),
     status: PAGE_STATUSES.includes(m.status as PageStatus) ? (m.status as PageStatus) : "",
     type,
+    section: str(m.section) || undefined,
+    sort: FOLDER_SORTS.includes(m.sort as (typeof FOLDER_SORTS)[number]) ? (m.sort as NotePage["sort"]) : undefined,
     exp: type === "experiment" ? toExperiment(m.exp) ?? emptyExperiment("") : undefined,
     meet: type === "meeting" ? toMeeting(m.meet) ?? emptyMeeting("") : undefined,
     createdAt: str(m.createdAt),
@@ -91,6 +95,7 @@ export function fromPage(p: NotePage): RecordFile {
   const meta: Record<string, unknown> = { ...rest, updatedAt: new Date().toISOString() };
   if (p.type === "experiment" && exp) meta.exp = exp;
   if (p.type === "meeting" && meet) meta.meet = meet;
+  for (const k of Object.keys(meta)) if (meta[k] === undefined) delete meta[k];
   return { id, body, meta };
 }
 

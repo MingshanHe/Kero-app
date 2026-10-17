@@ -17,6 +17,7 @@ import { SubmissionsView } from "./views/submissions/SubmissionsView";
 import { TodayView } from "./views/TodayView";
 import { AssistantPanel } from "./components/AssistantPanel";
 import { UpdateDialog, UpdateToast } from "./components/UpdateDialog";
+import { ToastHost } from "./components/Toast";
 import { FeedbackModal } from "./components/FeedbackModal";
 import { CrashNotice } from "./components/CrashNotice";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -363,6 +364,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
           }}
         />
       )}
+      <ToastHost />
       {toast && (
         <div className="toast" onClick={() => go("ideas")}>
           {toast}

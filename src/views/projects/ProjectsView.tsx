@@ -15,6 +15,8 @@ import { ProjectCode } from "./ProjectCode";
 import { usePages } from "./usePages";
 import type { KeroLink } from "../../lib/notebook";
 import { PaneResizer } from "../../components/PaneResizer";
+import { findPageProject, movePages, previewMove } from "../../lib/nbMove";
+import { showToast } from "../../components/Toast";
 
 const PROJECT_COLORS = ["#2a9d6a", "#3b6fe0", "#7c5ce0", "#e07a2e", "#d6458f", "#1597a5", "#5f6b7a"];
 
@@ -120,6 +122,8 @@ export function ProjectsView({
       setProjectId(pid);
       setPageId(id);
       setTab("notebook");
+      // A page moved to another project: old links still find it.
+      void findPageProject(id, pid, projectsRef.current).then((found) => found && found !== pid && setProjectId(found));
     }
   }, [jump]);
 
@@ -160,6 +164,47 @@ export function ProjectsView({
   const patchProject = (id: string, patch: Partial<Project>) => {
     const cur = projectsRef.current.find((x) => x.id === id);
     if (cur) void saveProject({ ...cur, ...patch });
+  };
+
+  /** Move notebook pages to another project (asks first; Undo in the toast). */
+  const moveToProject = async (ids: string[], pid: string, parent: string) => {
+    const from = projectsRef.current.find((x) => x.id === projectId);
+    const to = projectsRef.current.find((x) => x.id === pid);
+    if (!from || !to || from.id === to.id || !ids.length) return;
+    const pv = previewMove(nb.pages, from, ids);
+    const first = nb.pages.find((x) => x.id === pv.roots[0]);
+    const name = pv.roots.length > 1 ? t("nb.picked", { n: pv.roots.length }) : first?.title || t("nb.untitled");
+    const extra = pv.ids.length > pv.roots.length ? t("nb.move.withChildren", { n: pv.ids.length - pv.roots.length }) : "";
+    const story = pv.storyLinks ? `\n\n${t("nb.move.storyNote", { n: pv.storyLinks })}` : "";
+    if (!(await api.confirm(`${t("nb.move.projConfirm", { title: name, extra, name: to.name })}${story}`))) return;
+    try {
+      const done = await movePages(from, to, ids, parent, (patch) => patchProject(from.id, patch));
+      if (pv.ids.includes(pageId ?? "")) setPageId(null);
+      await nb.reload();
+      showToast({
+        text: t("nb.move.done", { name: to.name }),
+        actions: [
+          {
+            label: t("nb.move.open"),
+            onClick: () => {
+              setProjectId(to.id);
+              setPageId(pv.roots[0]);
+              setTab("notebook");
+            },
+          },
+          {
+            label: t("common.undo"),
+            onClick: () =>
+              void done
+                .undo()
+                .then(() => nb.reload())
+                .catch((e) => setError(errorText(e))),
+          },
+        ],
+      });
+    } catch (e) {
+      setError(errorText(e));
+    }
   };
 
   const createProject = async (name: string) => {
@@ -375,7 +420,7 @@ export function ProjectsView({
           {projects
             .filter((p) => !p.archived)
             .map((p) => (
-              <button key={p.id} className={`lib-group ${p.id === projectId ? "active" : ""}`} onClick={() => setProjectId(p.id)}>
+              <button key={p.id} data-proj-drop={p.id} className={`lib-group ${p.id === projectId ? "active" : ""}`} onClick={() => setProjectId(p.id)}>
                 <i className="acct-dot" style={{ background: p.color }} />
                 <span>{p.name}</span>
               </button>
@@ -521,6 +566,7 @@ export function ProjectsView({
                 onOpenLink={onOpenLink}
                 onOpenSettings={onOpenSettings}
                 onPatchProject={(patch) => patchProject(project.id, patch)}
+                onMoveToProject={(ids, pid, parent) => void moveToProject(ids, pid, parent)}
               />
             )}
             {tab === "experiments" && (

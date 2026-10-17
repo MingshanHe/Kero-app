@@ -1,6 +1,6 @@
 // Questions about the research — the ones you ask yourself, a reviewer would ask, or a committee
 // would ask at the defense — each with your answer and how ready it is. Saved in project.json.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ChevronDown, ChevronRight, GripVertical, MessageCircleQuestion, Plus, Sparkles, Trash2 } from "lucide-react";
 import type { DefenseItem, DefenseKind, DefenseStatus, NotePage, Project } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
@@ -64,15 +64,34 @@ export function DefenseQA({
     return it;
   };
 
-  const drop = (targetId: string) => {
-    if (!drag || drag.id === targetId) return setDrag(null);
+  const drop = (id: string, targetId: string | null) => {
+    setDrag(null);
+    if (!targetId || id === targetId) return;
     const list = [...ref.current];
-    const from = list.findIndex((x) => x.id === drag.id);
+    const from = list.findIndex((x) => x.id === id);
     const [moved] = list.splice(from, 1);
     const to = list.findIndex((x) => x.id === targetId);
     list.splice(to < 0 ? list.length : to, 0, moved);
-    setDrag(null);
     commit(list);
+  };
+
+  // Pointer-based drag by the grip (native drag & drop doesn't work in the desktop app).
+  const startDrag = (e: ReactPointerEvent, id: string) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    let over: string | null = null;
+    setDrag({ id, over: null });
+    const move = (ev: PointerEvent) => {
+      over = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest<HTMLElement>("[data-defense]")?.dataset.defense ?? null;
+      setDrag({ id, over });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      drop(id, over);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
   };
 
   const context = () => {
@@ -149,29 +168,11 @@ export function DefenseQA({
             return (
               <li
                 key={x.id}
-                className={`defense-item ${x.status} ${drag?.over === x.id ? "over" : ""}`}
-                onDragOver={(e) => {
-                  if (!drag) return;
-                  e.preventDefault();
-                  if (drag.over !== x.id) setDrag({ ...drag, over: x.id });
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  drop(x.id);
-                }}
+                data-defense={x.id}
+                className={`defense-item ${x.status} ${drag?.over === x.id && drag.id !== x.id ? "over" : ""} ${drag?.id === x.id ? "dragging" : ""}`}
               >
                 <div className="defense-row">
-                  <span
-                    className="defense-grip"
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.effectAllowed = "move";
-                      e.dataTransfer.setData("text/plain", x.id);
-                      setDrag({ id: x.id, over: null });
-                    }}
-                    onDragEnd={() => setDrag(null)}
-                    title={t("def.drag")}
-                  >
+                  <span className="defense-grip" onPointerDown={(e) => startDrag(e, x.id)} title={t("def.drag")}>
                     <GripVertical size={13} />
                   </span>
                   <button className="icon-btn tiny" onClick={() =>

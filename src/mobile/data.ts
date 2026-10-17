@@ -116,7 +116,7 @@ export async function loadAll(info: AppInfo): Promise<MobileData> {
           .catch(() => []),
         api
           .recordsList(pagesDir(p.id))
-          .then((r) => r.map(toPage))
+          .then((r) => r.map(toPage).filter((x) => x.type !== "folder"))
           .catch(() => []),
       ]);
       return { p, cards, pages };

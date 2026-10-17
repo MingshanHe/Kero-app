@@ -73,7 +73,7 @@ export function meetingsOf(pages: NotePage[]): NotePage[] {
     .sort((a, b) => `${b.meet!.date} ${b.meet!.start}`.localeCompare(`${a.meet!.date} ${a.meet!.start}`) || b.createdAt.localeCompare(a.createdAt));
 }
 
-export const pageIcon = (p: Pick<NotePage, "icon" | "type">) => p.icon || (p.type === "experiment" ? "🧪" : p.type === "meeting" ? "📅" : "📄");
+export const pageIcon = (p: Pick<NotePage, "icon" | "type">) => p.icon || (p.type === "experiment" ? "🧪" : p.type === "meeting" ? "📅" : p.type === "folder" ? "📁" : "📄");
 
 // One shared copy so every open view sees edits made in the kinds editor.
 let cache: MeetingKind[] | null = null;

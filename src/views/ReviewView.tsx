@@ -88,7 +88,7 @@ async function collect(from: string, to: string): Promise<Data> {
     focus,
     papersAdded: papers.filter((p) => inRange(p.addedAt, from, to)),
     papersRead: papers.filter((p) => p.status === "read" && inRange(p.updatedAt, from, to)),
-    pages: pages.filter((p) => p.type !== "experiment" && (inRange(p.createdAt, from, to) || inRange(p.updatedAt, from, to))),
+    pages: pages.filter((p) => p.type !== "experiment" && p.type !== "folder" && (inRange(p.createdAt, from, to) || inRange(p.updatedAt, from, to))),
     exps: pages.filter((p) => p.type === "experiment" && p.exp && (inRange(p.exp.date, from, to) || inRange(p.updatedAt, from, to))),
     ideas: ideaRecs.map(toIdea).filter((i) => inRange(i.createdAt, from, to)),
     cardsDone,

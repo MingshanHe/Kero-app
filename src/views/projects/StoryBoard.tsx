@@ -303,7 +303,7 @@ export function StoryBoard({
 
   const selNode = sel?.type === "node" ? g.nodes.find((n) => n.id === sel.id) : undefined;
   const selEdge = sel?.type === "edge" ? g.edges.find((x) => x.id === sel.id) : undefined;
-  const linkable = pages.filter((p) => p.title || p.type !== "page");
+  const linkable = pages.filter((p) => p.type !== "folder" && (p.title || p.type !== "page"));
   const pageOf = (id?: string) => (id ? pages.find((p) => p.id === id) : undefined);
 
   return (

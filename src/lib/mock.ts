@@ -323,7 +323,19 @@ const records = new Map<string, RecordFile[]>([
       exp: { status: "done", date: d(3), goal: L("复现 baseline", "Reproduce the baseline", "baseline の再現"), params: { lr: "3e-4", seed: "3" }, data: "~/runs/b3", commit: "", result: "success 71%", conclusion: "" } }),
     page("ex-4", { title: L("加入稳定性奖励", "With the stability reward", "安定性報酬あり", "안정성 보상 추가"), order: 20, type: "experiment", icon: "🧪",
       exp: { status: "running", date: d(1), goal: L("验证稳定性奖励能否提高新物体成功率", "Does the stability reward help on unseen objects?", "安定性報酬で未知物体の成功率が上がるか", "안정성 보상이 새 물체 성공률을 높이는지"), params: { lr: "3e-4", w_s: "0.5" }, data: "~/runs/s1", commit: "", result: L("初步：84%", "Preliminary: 84%", "暫定：84%", "잠정: 84%"), conclusion: "" } }),
-    page("ex-5", { title: L("摩擦系数消融", "Friction ablation", "摩擦係数のアブレーション", "마찰 계수 어블레이션"), order: 30, type: "experiment", icon: "🧪",
+    // A folder of ablation runs, and a custom category "Writing" with a draft and a folder.
+    page("fd-abl", { title: L("消融实验", "Ablations", "アブレーション", "어블레이션"), order: 25, type: "folder", section: "experiments" }),
+    page("fd-paper", { title: L("IROS 投稿", "IROS paper", "IROS 投稿", "IROS 투고"), order: 0, type: "folder", icon: "📝", section: "g-write" }),
+    page("pg-intro", { title: L("引言草稿", "Introduction draft", "序論の草稿", "서론 초안"), parent: "fd-paper", order: 0, status: "active" }, L("## 引言
+
+家用机器人需要稳稳抓住各种日常物品……", "## Introduction
+
+Home robots need to hold everyday objects firmly…", "## 序論
+
+家庭用ロボットは日用品をしっかりつかむ必要がある…")),
+    page("pg-fig", { title: L("图表清单", "Figure list", "図表リスト", "그림 목록"), parent: "fd-paper", order: 10 }),
+    page("pg-related", { title: L("相关工作笔记", "Related work notes", "関連研究メモ", "관련 연구 메모"), order: 10, section: "g-write" }),
+    page("ex-5", { title: L("摩擦系数消融", "Friction ablation", "摩擦係数のアブレーション", "마찰 계수 어블레이션"), parent: "fd-abl", order: 30, type: "experiment", icon: "🧪",
       exp: { status: "planned", date: d(-3), goal: L("μ 估计误差 ±30% 时的鲁棒性", "Robustness when μ is off by ±30%", "μ の推定誤差 ±30% での頑健性", "μ 추정 오차 ±30%에서의 견고성"), params: {}, data: "", commit: "", result: "", conclusion: "" } }),
     page("mt-1", { title: L("组会：baseline 汇报", "Lab meeting: baseline results", "ゼミ：baseline の報告"), order: 20, type: "meeting", icon: "📅",
       meet: { date: d(7), start: "10:00", end: "11:30", kind: "group", attendees: [L("田中 先生", "Prof. Tanaka", "田中 先生"), "Mingshan He", L("佐藤", "Sato", "佐藤")], place: "S2-301",
@@ -396,6 +408,7 @@ let projects: Project[] = [
     columns: [{ id: "todo", name: L("待办", "To do", "未着手", "할 일") }, { id: "doing", name: L("进行中", "Doing", "進行中", "진행 중") }, { id: "done", name: L("完成", "Done", "完了", "완료") }],
     question: L("接触力的稳定性指标能否指导抓取学习，让机器人稳稳抓住没见过的物体？", "Can a contact-force stability score guide grasp learning, so robots hold objects they have never seen?", "接触力の安定性指標で把持学習を導き、未知の物体をしっかりつかめるか？", "접촉력 안정성 지표로 파지 학습을 이끌어, 처음 보는 물체도 안정적으로 잡을 수 있을까?"),
     keywords: ["grasping", "reinforcement learning", "contact force"],
+    nbGroups: [{ id: "g-write", name: L("写作", "Writing", "執筆", "글쓰기") }],
     story: {
       nodes: [
         { id: "sn1", kind: "background", x: 0, y: 0, text: L("家用和物流机器人需要稳稳抓住形状各异的日常物品", "Home and logistics robots must hold everyday objects of every shape", "家庭・物流ロボットは形の異なる日用品を確実につかむ必要がある", "가정·물류 로봇은 모양이 제각각인 일상 물건을 안정적으로 잡아야 한다") },
@@ -429,6 +442,8 @@ let projects: Project[] = [
       { id: "dq4", kind: "self", status: "open", updatedAt: "2026-10-13T09:00:00Z", a: "",
         q: L("如果摩擦系数估计不准，方法还成立吗？", "Does the method still hold if the friction coefficient is misestimated?", "摩擦係数の推定がずれても手法は成り立つか？", "마찰 계수 추정이 틀려도 방법이 성립하나?") },
     ] },
+  { id: "pr-tactile", name: L("触觉传感器标定", "Tactile sensor calibration", "触覚センサの校正", "촉각 센서 보정"), color: "#6250d6", description: "", createdAt: "2026-10-01",
+    columns: [{ id: "todo", name: L("待办", "To do", "未着手", "할 일") }, { id: "done", name: L("完成", "Done", "完了", "완료") }] },
 ];
 
 type Listener<T> = (e: T) => void;
@@ -706,7 +721,14 @@ export const mockApi: Api = {
   briefData: async (date) =>
     delay({
       date,
-      events: events.filter((e) => e.start.slice(0, 10) === date || new Date(e.start).toDateString() === new Date(date + "T00:00").toDateString()),
+      // Like Google: everything that overlaps the day (events over several days too).
+      events: events.filter((e) => {
+        const d0 = new Date(date + "T00:00").getTime();
+        const d1 = d0 + 86400e3;
+        const s = new Date(e.start.length === 10 ? e.start + "T00:00" : e.start).getTime();
+        const en = new Date(e.end.length === 10 ? e.end + "T00:00" : e.end).getTime();
+        return s < d1 && en > d0;
+      }),
       eventsError: null,
       unread: threads.filter((t) => t.unread),
       tasksOverdue: [],

@@ -1,19 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import {
   BookOpen,
-  CalendarDays,
   CalendarPlus,
-  ChevronDown,
-  ChevronRight,
   Copy,
   FilePlus2,
-  FileText,
   FlaskConical,
-  GripVertical,
   ImagePlus,
   Link2,
-  MoreHorizontal,
   Plus,
   Sparkles,
   Trash2,
@@ -22,10 +16,8 @@ import {
 import { api, errorText } from "../../lib/api";
 import {
   assetsDir,
-  buildTree,
   EXP_STATUSES,
   emptyExperiment,
-  flatten,
   IDEAS_DIR,
   linkedPaperIds,
   mdLabel,
@@ -37,7 +29,10 @@ import {
 } from "../../lib/notebook";
 import { today } from "../../lib/records";
 import { pickAndSaveImages, saveImage } from "../../lib/images";
-import type { Card, Experiment, Highlight, Idea, Meeting, NbSection, NotePage, PageStatus, PaperMeta, Project } from "../../lib/types";
+import type { Card, Experiment, Highlight, Idea, Meeting, NotePage, PageStatus, PaperMeta, Project } from "../../lib/types";
+import { buildModel, noteCount, planMove, sectionList, typeSection, visibleNodes } from "../../lib/nbTree";
+import { NotebookTree } from "./NotebookTree";
+import { FolderView, NbMoveDialog } from "./NbFolder";
 import { newMeeting, pageIcon, useMeetingKinds, type MeetingKind } from "../../lib/meetings";
 import { kindLabel, MeetingForm, MeetingKindsModal } from "./MeetingForm";
 import { useI18n, type TKey } from "../../i18n";
@@ -91,87 +86,67 @@ interface Props {
   onOpenSettings: () => void;
   /** Save project-level settings (section order). */
   onPatchProject: (patch: Partial<Project>) => void;
+  /** Move notes (with what's under them) to another project, under `parent` there ("" = top). */
+  onMoveToProject: (ids: string[], pid: string, parent: string) => void;
 }
 
 type PageType = NotePage["type"];
-const SECTIONS: NbSection[] = ["pages", "experiments", "meetings"];
-const SECTION_TYPE: Record<NbSection, PageType> = { pages: "page", experiments: "experiment", meetings: "meeting" };
-const SECTION_ICON: Record<NbSection, typeof FileText> = { pages: FileText, experiments: FlaskConical, meetings: CalendarDays };
-const SECTION_NEW: Record<NbSection, TKey> = { pages: "nb.newPage", experiments: "nb.sec.newExperiment", meetings: "meet.new" };
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
 
-export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, selected, onSelect, onOpenLink, onOpenSettings, onPatchProject }: Props) {
+export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, selected, onSelect, onOpenLink, onOpenSettings, onPatchProject, onMoveToProject }: Props) {
   const { t } = useI18n();
   const { pages } = nb;
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
-  const [drag, setDrag] = useState<{ id: string; over: string | null; zone: "before" | "after" | "inside" } | null>(null);
-  const [secDrag, setSecDrag] = useState<{ sec: NbSection; over: NbSection | null } | null>(null);
-  const closedKey = `kero.nb.closed.${project.id}`;
-  const [closed, setClosed] = useState<Set<NbSection>>(() => {
-    try {
-      return new Set(JSON.parse(localStorage.getItem(closedKey) || "[]") as NbSection[]);
-    } catch {
-      return new Set();
-    }
-  });
-  const sections = useMemo(() => {
-    const saved = (project.nbSections ?? []).filter((x) => SECTIONS.includes(x));
-    return [...saved, ...SECTIONS.filter((x) => !saved.includes(x))];
-  }, [project.nbSections]);
-  // Each section is its own tree of one kind of page (pages under an experiment show at the top of 页面, etc.).
-  const sectionRows = useMemo(() => {
-    const out = {} as Record<NbSection, ReturnType<typeof flatten>>;
-    for (const sec of SECTIONS) out[sec] = flatten(buildTree(pages.filter((p) => p.type === SECTION_TYPE[sec])), collapsed);
-    return out;
-  }, [pages, collapsed]);
+  const model = useMemo(() => buildModel(pages, project), [pages, project]);
   const page = pages.find((p) => p.id === selected) ?? null;
-  const firstId = sections.map((sec) => sectionRows[sec][0]?.page.id).find(Boolean);
+  const [renameRequest, setRenameRequest] = useState<string | null>(null);
+  const [moveIds, setMoveIds] = useState<string[] | null>(null);
+  const firstId = useMemo(() => {
+    for (const s of sectionList(project)) {
+      if (s.hidden) continue;
+      const first = visibleNodes(model.roots.get(s.id) ?? [], new Set()).find((n) => n.page.type !== "folder");
+      if (first) return first.page.id;
+    }
+    return undefined;
+  }, [model, project]);
 
   // Open the first page when nothing is selected.
   useEffect(() => {
     if (nb.loaded && nb.forPid === project.id && !page && firstId) onSelect(firstId);
   }, [nb.loaded, nb.forPid, project.id, page, firstId, onSelect]);
 
-  const toggleSection = (sec: NbSection) =>
-    setClosed((c) => {
-      const n = new Set(c);
-      if (n.has(sec)) n.delete(sec);
-      else n.add(sec);
-      try {
-        localStorage.setItem(closedKey, JSON.stringify([...n]));
-      } catch {
-        /* storage unavailable */
-      }
-      return n;
-    });
-
   const [kinds, saveKinds] = useMeetingKinds();
   const [kindsOpen, setKindsOpen] = useState(false);
 
-  const addPage = async (parent = "", type: PageType = "page") => {
-    setClosed((c) => {
-      const sec = (Object.keys(SECTION_TYPE) as NbSection[]).find((k) => SECTION_TYPE[k] === type)!;
-      if (!c.has(sec)) return c;
-      const n = new Set(c);
-      n.delete(sec);
-      return n;
-    });
+  /** Order for a new item: last among its siblings (meetings first, so the latest is on top). */
+  const orderFor = (parent: string, section: string, type: PageType) => {
+    const sibs = pages.filter((p) => model.shownParent(p.id) === parent && (parent || model.sectionOf(p.id) === section));
+    if (!sibs.length) return 0;
+    return type === "meeting" ? Math.min(...sibs.map((s) => s.order)) - 10 : Math.max(...sibs.map((s) => s.order)) + 10;
+  };
+
+  const addPage = async ({ parent = "", type, section }: { parent?: string; type: PageType; section?: string }): Promise<NotePage> => {
+    const sec = parent ? model.sectionOf(parent) : section ?? typeSection(type);
+    const own = parent || sec === typeSection(type) ? undefined : sec;
+    const order = orderFor(parent, sec, type);
+    if (type === "folder") {
+      const p = await nb.create({ type: "folder", parent, section: own, order, title: "", icon: "" });
+      setRenameRequest(p.id);
+      return p;
+    }
     if (type === "meeting") {
       const d = today();
-      const p = await nb.create(newMeeting(kinds, kinds[0]?.id ?? "group", d, t("meet.newTitle", { date: d }), parent));
-      if (parent) setCollapsed((c) => new Set([...c].filter((x) => x !== parent)));
+      const p = await nb.create({ ...newMeeting(kinds, kinds[0]?.id ?? "group", d, t("meet.newTitle", { date: d }), parent), section: own, order });
       onSelect(p.id);
-      return;
+      return p;
     }
     const latest = pages
       .filter((p) => p.type === "experiment" && p.exp)
       .sort((a, b) => (b.exp?.date ?? "").localeCompare(a.exp?.date ?? "") || b.createdAt.localeCompare(a.createdAt))[0];
     // New experiments start with the parameter names of the latest one.
     const exp = type === "experiment" ? { ...emptyExperiment(today()), params: Object.fromEntries(Object.keys(latest?.exp?.params ?? {}).map((k) => [k, ""])) } : undefined;
-    const p = await nb.create({ parent, type, exp, title: type === "experiment" ? t("exp.newTitle") : "" });
-    if (parent) setCollapsed((c) => new Set([...c].filter((x) => x !== parent)));
+    const p = await nb.create({ parent, type, exp, title: type === "experiment" ? t("exp.newTitle") : "", section: own, order });
     onSelect(p.id);
+    return p;
   };
 
   const duplicate = async (id: string) => {
@@ -189,228 +164,57 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
     if (selected === id) onSelect(null);
   };
 
-  // ---------------------------------------------------------------- drag & drop (rows: within a section)
-
-  const isAncestor = (a: string, b: string) => {
-    let cur = pages.find((p) => p.id === b);
-    while (cur && cur.parent) {
-      if (cur.parent === a) return true;
-      cur = pages.find((p) => p.id === cur!.parent);
+  /** Delete a folder: its contents move up a level, or go with it. */
+  const removeFolder = async (id: string, withContents: boolean) => {
+    const f = pages.find((x) => x.id === id);
+    if (!f) return;
+    if (withContents) {
+      const n = noteCount(pages, [id]);
+      if (n > 0 && !(await api.confirm(t("nb.deleteFolderAllConfirm", { title: f.title || t("nb.folder.new"), n })))) return;
+      await nb.remove(id);
+    } else {
+      const kids = pages.filter((x) => x.parent === id).sort((a, b) => a.order - b.order);
+      await nb.saveMany(kids.map((k, i) => ({ ...k, parent: f.parent, section: f.parent ? undefined : f.section, order: f.order + (i + 1) / (kids.length + 1) })));
+      await nb.removeOnly(id);
     }
-    return false;
+    if (selected === id) onSelect(null);
   };
-
-  /** The parent a page is shown under in its section ("" = top of the section). */
-  const shownParent = (p: NotePage) => {
-    const par = p.parent ? pages.find((x) => x.id === p.parent) : undefined;
-    return par && par.type === p.type ? par.id : "";
-  };
-
-  const onRowDragOver = (e: DragEvent, id: string) => {
-    if (!drag || drag.id === id || isAncestor(drag.id, id)) return;
-    const moving = pages.find((p) => p.id === drag.id);
-    const target = pages.find((p) => p.id === id);
-    if (!moving || !target || moving.type !== target.type) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const y = (e.clientY - r.top) / r.height;
-    const zone = y < 0.28 ? "before" : y > 0.72 ? "after" : "inside";
-    if (drag.over !== id || drag.zone !== zone) setDrag({ ...drag, over: id, zone });
-  };
-
-  const onRowDrop = async () => {
-    if (!drag || !drag.over) return setDrag(null);
-    const moving = pages.find((p) => p.id === drag.id);
-    const target = pages.find((p) => p.id === drag.over);
-    const zone = drag.zone;
-    setDrag(null);
-    if (!moving || !target || moving.type !== target.type) return;
-    const group = zone === "inside" ? target.id : shownParent(target);
-    const parent = zone === "inside" ? target.id : target.parent;
-    const siblings = pages
-      .filter((p) => p.type === moving.type && p.id !== moving.id && shownParent(p) === group)
-      .sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt));
-    let index = zone === "inside" ? siblings.length : siblings.findIndex((s) => s.id === target.id) + (zone === "after" ? 1 : 0);
-    if (index < 0) index = siblings.length;
-    siblings.splice(index, 0, { ...moving, parent });
-    const changed = siblings
-      .map((p, i) => ({ ...p, order: i * 10 }))
-      .filter((p) => {
-        const old = pages.find((x) => x.id === p.id)!;
-        return old.order !== p.order || old.parent !== p.parent;
-      });
-    await nb.saveMany(changed);
-    if (zone === "inside") setCollapsed((c) => new Set([...c].filter((x) => x !== target.id)));
-  };
-
-  // ---------------------------------------------------------------- drag & drop (sections)
-
-  const onSectionDrop = (over: NbSection) => {
-    if (!secDrag || secDrag.sec === over) return setSecDrag(null);
-    const list = sections.filter((x) => x !== secDrag.sec);
-    list.splice(list.indexOf(over) + (sections.indexOf(secDrag.sec) < sections.indexOf(over) ? 1 : 0), 0, secDrag.sec);
-    setSecDrag(null);
-    onPatchProject({ nbSections: list });
-  };
-
-  const row = ({ page: p, depth, children }: { page: NotePage; depth: number; children: unknown[] }) => (
-    <div
-      key={p.id}
-      className={`nb-row ${p.id === selected ? "on" : ""} ${drag?.over === p.id ? `drop-${drag.zone}` : ""}`}
-      style={{ paddingLeft: 10 + depth * 14 }}
-      draggable
-      onDragStart={(e) => {
-        e.stopPropagation();
-        e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("text/plain", p.id);
-        setDrag({ id: p.id, over: null, zone: "inside" });
-      }}
-      onDragOver={(e) => onRowDragOver(e, p.id)}
-      onDrop={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        void onRowDrop();
-      }}
-      onDragEnd={() => setDrag(null)}
-      onClick={() => onSelect(p.id)}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        setMenu({ id: p.id, x: e.clientX, y: e.clientY });
-      }}
-    >
-      <button
-        className={`nb-caret ${children.length ? "" : "hidden"}`}
-        onClick={(e) => {
-          e.stopPropagation();
-          setCollapsed((c) => {
-            const n = new Set(c);
-            if (n.has(p.id)) n.delete(p.id);
-            else n.add(p.id);
-            return n;
-          });
-        }}
-      >
-        {collapsed.has(p.id) ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
-      </button>
-      <span className="nb-icon">{pageIcon(p)}</span>
-      <span className="nb-title">{p.title || t("nb.untitled")}</span>
-      {p.type === "meeting" && p.meet?.date && <em className="nb-date">{p.meet.date.slice(5)}</em>}
-      {p.type === "experiment" && p.exp && <i className={`exp-dot ${p.exp.status}`} title={t(EXP_LABEL[p.exp.status])} />}
-      {p.type === "page" && p.status && <i className={`page-dot ${p.status}`} />}
-      <span className="nb-row-actions">
-        <button
-          className="icon-btn"
-          title={t("nb.newSubpage")}
-          onClick={(e) => {
-            e.stopPropagation();
-            void addPage(p.id, p.type);
-          }}
-        >
-          <Plus size={13} />
-        </button>
-        <button
-          className="icon-btn"
-          onClick={(e) => {
-            e.stopPropagation();
-            const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-            setMenu({ id: p.id, x: r.left, y: r.bottom });
-          }}
-        >
-          <MoreHorizontal size={13} />
-        </button>
-      </span>
-    </div>
-  );
 
   return (
     <div className="nb">
-      <aside className="nb-tree" onClick={() => setMenu(null)}>
-        <div className="nb-tree-head">
-          <span>{t("proj.tab.notebook")}</span>
-          <span className="spacer" />
-          <span className="muted small nb-tree-hint" title={t("nb.sec.dragHint")}>
-            <GripVertical size={12} />
-          </span>
-        </div>
-        <div className="nb-tree-list">
-          {sections.map((sec) => {
-            const Icon = SECTION_ICON[sec];
-            const list = sectionRows[sec];
-            const count = pages.filter((p) => p.type === SECTION_TYPE[sec]).length;
-            const isClosed = closed.has(sec);
-            return (
-              <div
-                key={sec}
-                className={`nb-section ${secDrag?.over === sec && secDrag.sec !== sec ? "sec-over" : ""} ${secDrag?.sec === sec ? "sec-dragging" : ""}`}
-                onDragOver={(e) => {
-                  if (!secDrag) return;
-                  e.preventDefault();
-                  if (secDrag.over !== sec) setSecDrag({ ...secDrag, over: sec });
-                }}
-                onDrop={(e) => {
-                  if (!secDrag) return;
-                  e.preventDefault();
-                  onSectionDrop(sec);
-                }}
-              >
-                <div
-                  className="nb-section-head"
-                  draggable
-                  onDragStart={(e) => {
-                    e.dataTransfer.effectAllowed = "move";
-                    e.dataTransfer.setData("text/plain", `section:${sec}`);
-                    setSecDrag({ sec, over: null });
-                  }}
-                  onDragEnd={() => setSecDrag(null)}
-                  onClick={() => toggleSection(sec)}
-                  title={t("nb.sec.dragHint")}
-                >
-                  {isClosed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
-                  <Icon size={13} />
-                  <span>{t(`nb.sec.${sec}` as TKey)}</span>
-                  <em>{count}</em>
-                  <span className="spacer" />
-                  <button
-                    className="icon-btn"
-                    title={t(SECTION_NEW[sec])}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void addPage("", SECTION_TYPE[sec]);
-                    }}
-                  >
-                    <Plus size={13} />
-                  </button>
-                </div>
-                {!isClosed && (
-                  <div className="nb-section-body">
-                    {list.map(row)}
-                    {count === 0 && (
-                      <button className="nb-section-empty" onClick={() => void addPage("", SECTION_TYPE[sec])}>
-                        <Plus size={12} /> {t(SECTION_NEW[sec])}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        {menu && (
-          <div className="menu nb-menu" style={{ left: menu.x, top: menu.y }} onClick={(e) => e.stopPropagation()} onMouseLeave={() => setMenu(null)}>
-            <button onClick={() => (setMenu(null), void addPage(menu.id))}>{t("nb.newSubpage")}</button>
-            <button onClick={() => (setMenu(null), void addPage(menu.id, "experiment"))}>{t("exp.newChild")}</button>
-            <button onClick={() => (setMenu(null), void addPage(menu.id, "meeting"))}>{t("meet.newChild")}</button>
-            <button onClick={() => (setMenu(null), void duplicate(menu.id))}>{t("nb.duplicate")}</button>
-            <button className="danger" onClick={() => (setMenu(null), void removePage(menu.id))}>
-              {t("common.delete")}
-            </button>
-          </div>
-        )}
-      </aside>
+      <NotebookTree
+        project={project}
+        pages={pages}
+        model={model}
+        selected={selected}
+        onSelect={onSelect}
+        onAdd={addPage}
+        onRemove={(id) => void removePage(id)}
+        onRemoveFolder={(id, all) => void removeFolder(id, all)}
+        onDuplicate={(id) => void duplicate(id)}
+        onSaveMany={nb.saveMany}
+        onPatchProject={onPatchProject}
+        onMoveToProject={(ids, pid) => onMoveToProject(ids, pid, "")}
+        onMoveDialog={setMoveIds}
+        renameRequest={renameRequest}
+        onRenameDone={() => setRenameRequest(null)}
+      />
       <PaneResizer id="notebook-tree" />
       <section className="nb-main">
-        {page ? (
+        {page && page.type === "folder" ? (
+          <FolderView
+            key={page.id}
+            folder={page}
+            pages={pages}
+            model={model}
+            project={project}
+            onSelect={onSelect}
+            onSave={(p) => void nb.save(p)}
+            onAdd={(type) => void addPage({ parent: page.id, type })}
+            onRemove={(all) => void removeFolder(page.id, all)}
+            onMove={() => setMoveIds([page.id])}
+          />
+        ) : page ? (
           <PageEditor
             key={page.id}
             page={page}
@@ -426,7 +230,7 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
             onOpenSettings={onOpenSettings}
             kinds={kinds}
             onEditKinds={() => setKindsOpen(true)}
-            onNewChild={(type) => void addPage(page.id, type)}
+            onNewChild={(type) => void addPage({ parent: page.id, type })}
             onDelete={() => void removePage(page.id)}
             onDuplicate={() => void duplicate(page.id)}
           />
@@ -436,13 +240,13 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
             <h2>{t("nb.emptyTitle")}</h2>
             <p className="muted">{t("nb.emptyDesc")}</p>
             <div className="inline-row">
-              <button className="btn primary" onClick={() => void addPage()}>
+              <button className="btn primary" onClick={() => void addPage({ type: "page" })}>
                 <FilePlus2 size={15} /> {t("nb.newPage")}
               </button>
-              <button className="btn" onClick={() => void addPage("", "experiment")}>
+              <button className="btn" onClick={() => void addPage({ type: "experiment" })}>
                 <FlaskConical size={15} /> {t("exp.new")}
               </button>
-              <button className="btn" onClick={() => void addPage("", "meeting")}>
+              <button className="btn" onClick={() => void addPage({ type: "meeting" })}>
                 <CalendarPlus size={15} /> {t("meet.new")}
               </button>
             </div>
@@ -451,6 +255,23 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
         {nb.error && <div className="banner error board-banner">{nb.error}</div>}
       </section>
       {kindsOpen && <MeetingKindsModal kinds={kinds} onSave={saveKinds} onClose={() => setKindsOpen(false)} />}
+      {moveIds && (
+        <NbMoveDialog
+          project={project}
+          pages={pages}
+          ids={moveIds}
+          onClose={() => setMoveIds(null)}
+          onMoveHere={(target) => {
+            const plan = planMove(pages, project, moveIds, target);
+            if (!("error" in plan) && plan.changed.length) void nb.saveMany(plan.changed);
+            setMoveIds(null);
+          }}
+          onMoveToProject={(pid, parent) => {
+            onMoveToProject(moveIds, pid, parent);
+            setMoveIds(null);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -930,7 +751,7 @@ function PageEditor({
           left={picker.ctx.left}
           top={picker.ctx.bottom}
           papers={papers}
-          pages={pages.filter((p) => p.id !== page.id)}
+          pages={pages.filter((p) => p.id !== page.id && p.type !== "folder")}
           projectId={project.id}
           cards={cards}
           ideas={ideas}

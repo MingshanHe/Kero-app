@@ -16,6 +16,8 @@ export interface PagesApi {
   saveMany: (ps: NotePage[]) => Promise<void>;
   create: (init: Partial<NotePage>) => Promise<NotePage>;
   remove: (id: string) => Promise<void>;
+  /** Delete just this record (not what's filed under it). */
+  removeOnly: (id: string) => Promise<void>;
 }
 
 /** Notebook pages of a project; moves the old single notebook (notes.md) into a first page. */
@@ -126,7 +128,7 @@ export function usePages(pid: string | null, firstPageTitle: string): PagesApi {
           ? Math.min(...siblings.map((s) => s.order)) - 10
           : Math.max(...siblings.map((s) => s.order)) + 10;
       const page: NotePage = {
-        id: newId(type === "experiment" ? "ex" : type === "meeting" ? "mt" : "pg"),
+        id: newId(type === "experiment" ? "ex" : type === "meeting" ? "mt" : type === "folder" ? "fd" : "pg"),
         title: "",
         parent: "",
         order,
@@ -163,5 +165,16 @@ export function usePages(pid: string | null, firstPageTitle: string): PagesApi {
     [pages],
   );
 
-  return { pages, forPid, loaded, error, reload, save, saveMany, create, remove };
+  const removeOnly = useCallback(async (rid: string) => {
+    const id = pidRef.current;
+    if (!id) return;
+    setPages((ps) => ps.filter((p) => p.id !== rid));
+    try {
+      await api.recordDelete(pagesDir(id), rid);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }, []);
+
+  return { pages, forPid, loaded, error, reload, save, saveMany, create, remove, removeOnly };
 }
