@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, BookOpen, CalendarClock, CheckSquare, Loader2, Mail, NotebookPen, RefreshCw, Send, Sparkles } from "lucide-react";
+import { AlertTriangle, BookOpen, Briefcase, CalendarClock, CheckSquare, Loader2, Mail, NotebookPen, RefreshCw, Send, Sparkles } from "lucide-react";
 import { api, errorText } from "../lib/api";
 import { runAi, type AiRun } from "../lib/ai";
 import { hm, parseEventTime, ymd } from "../lib/dates";
 import { daysUntil } from "../lib/records";
 import type { AppInfo, BriefData, JumpTarget, ViewId } from "../lib/types";
 import { TodayResearch } from "./TodayResearch";
-import { useI18n } from "../i18n";
+import { useI18n, type TKey } from "../i18n";
 import { MarkdownEditor } from "../components/MarkdownEditor";
 import { STATUS_KEY } from "./submissions/SubmissionsView";
 import { classify, loadGroups } from "../lib/mailGroups";
 import { eventWhen } from "../lib/eventLabel";
+import { usePrefs } from "../lib/prefs";
+import { JOBS_DIR, toJob, type Job } from "../lib/jobs";
 
 interface Props {
   info: AppInfo;
@@ -54,6 +56,30 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
   const [briefError, setBriefError] = useState<string | null>(null);
   const runRef = useRef<AiRun | null>(null);
   const autoTried = useRef(false);
+
+  // Job deadlines in the next two weeks (when the jobs board is turned on in Labs).
+  const { prefs } = usePrefs();
+  const [jobs, setJobs] = useState<Job[]>([]);
+  useEffect(() => {
+    if (!prefs.labsJobs) {
+      setJobs([]);
+      return;
+    }
+    api
+      .recordsList(JOBS_DIR)
+      .then((rs) =>
+        setJobs(
+          rs
+            .map(toJob)
+            .filter((j) => {
+              const n = daysUntil(j.deadline);
+              return n !== null && n >= 0 && n <= 14 && ["new", "interested", "preparing"].includes(j.status);
+            })
+            .sort((a, b) => a.deadline.localeCompare(b.deadline)),
+        ),
+      )
+      .catch(() => setJobs([]));
+  }, [prefs.labsJobs]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -268,6 +294,33 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
                 );
               })}
             </section>
+
+            {jobs.length > 0 && (
+              <section className="card">
+                <div className="card-head">
+                  <h3>
+                    <Briefcase size={15} /> {t("today.jobs")}
+                  </h3>
+                  <span className="spacer" />
+                  <button className="link" onClick={() => onNavigate("jobs")}>
+                    {t("today.open")}
+                  </button>
+                </div>
+                {jobs.map((j) => {
+                  const n = daysUntil(j.deadline) ?? 0;
+                  return (
+                    <div className="today-row" key={j.id}>
+                      <span className={`job-kind ${j.kind}`}>{t(`jobs.kind.${j.kind}` as TKey)}</span>
+                      <span className="grow ellipsis">
+                        {j.title}
+                        {j.institution && <em className="muted small"> · {j.institution}</em>}
+                      </span>
+                      <span className={`due ${n <= 7 ? "soon" : ""}`}>{n === 0 ? t("jobs.dueToday") : t("jobs.dueIn", { n })}</span>
+                    </div>
+                  );
+                })}
+              </section>
+            )}
 
             <section className="card">
               <div className="card-head">

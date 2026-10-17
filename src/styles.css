@@ -12263,3 +12263,18 @@ body.dragging-notes * {
 .job-timeline li .job-pill {
   flex-shrink: 0;
 }
+.meet-keys {
+  font-size: 11px;
+  opacity: 0.8;
+  margin-right: 4px;
+}
+.jobs-filters .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 12.5px;
+}
+.job-timeline + .field {
+  margin-top: 14px;
+}

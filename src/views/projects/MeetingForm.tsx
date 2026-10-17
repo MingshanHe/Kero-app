@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { CalendarSearch, Check, ExternalLink, KanbanSquare, Loader2, Plus, RotateCcw, Settings2, Sparkles, Trash2, X } from "lucide-react";
-import { api, errorText } from "../../lib/api";
+import { api, errorText, isMac } from "../../lib/api";
 import { cardsDir, fromCard, newId, toCard } from "../../lib/records";
 import { newActionId, pageLink } from "../../lib/notebook";
 import type { ActionItem, CalEvent, Meeting, NotePage, Project } from "../../lib/types";
@@ -104,6 +104,56 @@ export function MeetingForm({ meet: initial, page, project, kinds, aiReady, onCh
   const setAction = (id: string, patch: Partial<ActionItem>, now = false) =>
     set({ actions: cur.current.actions.map((a) => (a.id === id ? { ...a, ...patch } : a)) }, now);
 
+  // ⌘↵ adds an action item, ⌘⇧D a decision — anywhere on this meeting page (notes included).
+  const formRef = useRef<HTMLDivElement>(null);
+  const decisionsRef = useRef<HTMLTextAreaElement>(null);
+  const [focusAction, setFocusAction] = useState<string | null>(null);
+  const addAction = () => {
+    const id = newActionId();
+    set({ actions: [...cur.current.actions, { id, text: "", owner: "", due: "", done: false, card: "" }] });
+    setFocusAction(id);
+  };
+  const addDecision = () => {
+    const d = cur.current.decisions.replace(/\s+$/, "");
+    const decisions = d ? `${d}\n- ` : "- ";
+    set({ decisions });
+    window.setTimeout(() => {
+      const el = decisionsRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(decisions.length, decisions.length);
+      el.scrollIntoView({ block: "nearest" });
+    }, 0);
+  };
+  useEffect(() => {
+    if (!focusAction) return;
+    const el = formRef.current?.querySelector<HTMLInputElement>(`[data-action="${focusAction}"] input.grow`);
+    el?.focus();
+    el?.scrollIntoView({ block: "nearest" });
+    setFocusAction(null);
+  }, [focusAction, meet.actions]);
+  const keys = useRef({ addAction, addDecision });
+  keys.current = { addAction, addDecision };
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (!(isMac ? e.metaKey : e.ctrlKey) || e.altKey) return;
+      const scope = formRef.current?.closest(".page-editor");
+      if (!scope || !(e.target instanceof Node) || !scope.contains(e.target)) return;
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        keys.current.addAction();
+      } else if (e.shiftKey && e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        e.stopPropagation();
+        keys.current.addDecision();
+      }
+    };
+    window.addEventListener("keydown", on, true);
+    return () => window.removeEventListener("keydown", on, true);
+  }, []);
+  const mod = isMac ? "⌘" : "Ctrl+";
+
   useEffect(() => {
     if (!calOpen) return;
     const close = (e: MouseEvent) => {
@@ -172,7 +222,7 @@ export function MeetingForm({ meet: initial, page, project, kinds, aiReady, onCh
       .join("\n\n");
 
   return (
-    <div className="meet-form">
+    <div className="meet-form" ref={formRef}>
       <div className="meet-grid">
         <label className="field">
           <span>{t("meet.date")}</span>
@@ -251,8 +301,8 @@ export function MeetingForm({ meet: initial, page, project, kinds, aiReady, onCh
           <textarea rows={3} value={meet.agenda} placeholder={t("meet.agendaPh")} onChange={(e) => set({ agenda: e.target.value })} />
         </label>
         <label className="field">
-          <span>{t("meet.decisions")}</span>
-          <textarea rows={3} value={meet.decisions} placeholder={t("meet.decisionsPh")} onChange={(e) => set({ decisions: e.target.value })} />
+          <span title={`${mod}${isMac ? "⇧" : "Shift+"}D`}>{t("meet.decisions")}</span>
+          <textarea ref={decisionsRef} rows={3} value={meet.decisions} placeholder={t("meet.decisionsPh")} onChange={(e) => set({ decisions: e.target.value })} />
         </label>
       </div>
 
@@ -261,12 +311,13 @@ export function MeetingForm({ meet: initial, page, project, kinds, aiReady, onCh
           <span>{t("meet.actions")}</span>
           {meet.actions.length > 0 && <em className="muted small">{t("meet.actionsOpen", { n: open, total: meet.actions.length })}</em>}
           <span className="spacer" />
-          <button className="btn tiny ghost" onClick={() => set({ actions: [...meet.actions, { id: newActionId(), text: "", owner: "", due: "", done: false, card: "" }] })}>
+          <span className="muted small meet-keys">{t("meet.keys", { add: `${mod}↵`, dec: `${mod}${isMac ? "⇧" : "Shift+"}D` })}</span>
+          <button className="btn tiny ghost" title={`${mod}↵`} onClick={addAction}>
             <Plus size={12} /> {t("meet.addAction")}
           </button>
         </div>
         {meet.actions.map((a) => (
-          <div key={a.id} className={`meet-action ${a.done ? "done" : ""}`}>
+          <div key={a.id} data-action={a.id} className={`meet-action ${a.done ? "done" : ""}`}>
             <input type="checkbox" checked={a.done} onChange={(e) => setAction(a.id, { done: e.target.checked }, true)} />
             <input className="grow" value={a.text} placeholder={t("meet.actionPh")} onChange={(e) => setAction(a.id, { text: e.target.value })} />
             <input className="meet-owner" list={`meet-owners-${page.id}`} value={a.owner} placeholder={t("meet.owner")} onChange={(e) => setAction(a.id, { owner: e.target.value })} />

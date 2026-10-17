@@ -109,7 +109,14 @@ export function JobsView({ info }: { info: AppInfo }) {
       return n !== null && n >= 0 && n <= 14;
     })
     .filter((j) => !needle || [j.title, j.institution, j.group, j.city, j.country, j.fields.join(" ")].join(" ").toLowerCase().includes(needle))
-    .sort((a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999") || b.createdAt.localeCompare(a.createdAt));
+    // Open deadlines first (soonest on top), then no deadline, then the ones already closed.
+    .sort((a, b) => {
+      const rank = (j: Job) => {
+        const n = daysUntil(j.deadline);
+        return n === null ? 1 : n < 0 ? 2 : 0;
+      };
+      return rank(a) - rank(b) || (rank(a) === 2 ? b.deadline.localeCompare(a.deadline) : a.deadline.localeCompare(b.deadline)) || b.createdAt.localeCompare(a.createdAt);
+    });
   const selected = jobs.find((j) => j.id === selectedId) ?? null;
   const kindCount = (k: KindFilter) => (k === "all" ? jobs.length : jobs.filter((j) => j.kind === k).length);
 
@@ -278,7 +285,11 @@ function JobDetail({ job, info, onChange, onDelete, onClose }: { job: Job; info:
     if (status === draft.status) return;
     update({ status, history: [...draft.history, { id: newJobEntryId(), date: today(), status, note: "" }] }, true);
   };
-  const hist = [...draft.history].sort((a, b) => b.date.localeCompare(a.date));
+  // Newest first; on the same day, the later entry first.
+  const hist = draft.history
+    .map((h, i) => ({ h, i }))
+    .sort((a, b) => b.h.date.localeCompare(a.h.date) || b.i - a.i)
+    .map((x) => x.h);
   const field = (key: keyof Job, label: TKey, ph?: string) => (
     <label className="field grow">
       <span>{t(label)}</span>

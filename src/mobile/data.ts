@@ -9,6 +9,7 @@ import { fromPage, IDEAS_DIR, pagesDir, toIdea, toPage } from "../lib/notebook";
 import { openActions } from "../lib/meetings";
 import { anniversaries, loadMarks, type Anniversary } from "../lib/marks";
 import { dayOfEvent, fromYmd, parseEventTime, ymd } from "../lib/dates";
+import { withFocusEvents } from "../lib/focusCalendar";
 
 export type DueKind = "submission" | "assignment" | "card" | "action";
 
@@ -97,12 +98,14 @@ export async function loadAll(info: AppInfo): Promise<MobileData> {
       .then((r) => r.map(toIdea))
       .catch(() => [] as Idea[]),
     loadMarks(),
-    google
+    // Google events, plus focus sessions recorded on the computer that aren't in Google yet.
+    (google
       ? api
           .calendarEvents(from.toISOString(), to.toISOString())
           .then((events) => ({ events, error: null as string | null }))
           .catch((e) => ({ events: [] as CalEvent[], error: errorText(e) }))
-      : Promise.resolve({ events: [] as CalEvent[], error: null as string | null }),
+      : Promise.resolve({ events: [] as CalEvent[], error: null as string | null })
+    ).then(async (r) => ({ ...r, events: await withFocusEvents(r.events, from, to) })),
     google ? api.calendarList().catch(() => [] as CalendarInfo[]) : Promise.resolve([] as CalendarInfo[]),
   ]);
 

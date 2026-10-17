@@ -871,6 +871,8 @@ export const zh012 = {
   "jobs.timeline": "申请进度",
   "jobs.notes": "我的笔记",
   "jobs.notesPh": "联系过谁、材料准备情况、面试问题…",
+  "meet.keys": "{add} 行动项 · {dec} 结论",
+  "today.jobs": "职位即将截止",
 };
 
 type Keys = Record<keyof typeof zh012, string>;
@@ -1746,6 +1748,8 @@ export const en012: Keys = {
   "jobs.timeline": "Progress",
   "jobs.notes": "My notes",
   "jobs.notesPh": "Who you've contacted, materials, interview questions…",
+  "meet.keys": "{add} action item · {dec} decision",
+  "today.jobs": "Positions closing soon",
 };
 
 export const ja012: Keys = {
@@ -2619,6 +2623,8 @@ export const ja012: Keys = {
   "jobs.timeline": "応募の経過",
   "jobs.notes": "メモ",
   "jobs.notesPh": "連絡した相手、書類の準備、面接での質問…",
+  "meet.keys": "{add} アクション · {dec} 決定事項",
+  "today.jobs": "締切が近い求人",
 };
 
 export const ko012: Keys = {
@@ -3492,4 +3498,6 @@ export const ko012: Keys = {
   "jobs.timeline": "지원 경과",
   "jobs.notes": "내 메모",
   "jobs.notesPh": "연락한 사람, 서류 준비, 면접 질문…",
+  "meet.keys": "{add} 실행 항목 · {dec} 결정 사항",
+  "today.jobs": "곧 마감되는 공고",
 };

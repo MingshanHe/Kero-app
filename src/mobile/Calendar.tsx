@@ -12,6 +12,7 @@ import { dayEntries } from "./data";
 import { EntryRow } from "./rows";
 import { LargeTitle, Section } from "./ui";
 import { SampleBanner } from "./Today";
+import { withFocusEvents } from "../lib/focusCalendar";
 
 export function CalendarScreen() {
   const { t, fmt } = useI18n();
@@ -35,6 +36,7 @@ export function CalendarScreen() {
     let alive = true;
     api
       .calendarEvents(week0.toISOString(), addDays(week0, 7).toISOString())
+      .then((evs) => withFocusEvents(evs, week0, addDays(week0, 7)))
       .then((evs) => alive && setExtra((x) => ({ ...x, [weekKey]: evs })))
       .catch(() => {});
     return () => {
