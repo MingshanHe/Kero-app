@@ -33,6 +33,8 @@ import type { Card, Experiment, Highlight, Idea, Meeting, NotePage, PageStatus, 
 import { buildModel, noteCount, planMove, sectionList, typeSection, visibleNodes } from "../../lib/nbTree";
 import { NotebookTree } from "./NotebookTree";
 import { FolderView, NbMoveDialog } from "./NbFolder";
+import { KIND_COLOR } from "./StoryBoard";
+import { storyPages } from "../../lib/nbMove";
 import { newMeeting, pageIcon, useMeetingKinds, type MeetingKind } from "../../lib/meetings";
 import { kindLabel, MeetingForm, MeetingKindsModal } from "./MeetingForm";
 import { useI18n, type TKey } from "../../i18n";
@@ -564,6 +566,10 @@ function PageEditor({
   };
 
   const backlinks = pages.filter((x) => x.id !== page.id && x.body.includes(pageLink(project.id, page.id)));
+  // Story boxes pointing at this page, or at a folder it sits in.
+  const above = new Set<string>([page.id]);
+  for (let cur = pages.find((x) => x.id === page.parent), guard = 0; cur && guard < 50; cur = pages.find((x) => x.id === cur!.parent), guard++) above.add(cur.id);
+  const storyBoxes = (project.story?.nodes ?? []).filter((n) => storyPages(n).some((id) => above.has(id)));
   const children = pages.filter((x) => x.parent === page.id).sort((a, b) => a.order - b.order);
   const citedIds = linkedPaperIds(page.body);
   const cited = papers.filter((p) => citedIds.includes(p.id));
@@ -634,6 +640,23 @@ function PageEditor({
           <Trash2 size={15} />
         </button>
       </header>
+      {storyBoxes.length > 0 && (
+        <div className="page-story">
+          <span className="muted small">{t("story.appearsIn")}</span>
+          {storyBoxes.map((n) => (
+            <button
+              key={n.id}
+              className="page-story-box"
+              style={{ ["--kind" as string]: KIND_COLOR[n.kind] }}
+              onClick={() => window.dispatchEvent(new CustomEvent("kero-story-focus", { detail: { pid: project.id, node: n.id } }))}
+              title={n.text}
+            >
+              <b>{t(`story.kind.${n.kind}` as TKey)}</b>
+              {n.text && <span>{cut(n.text.replace(/\s+/g, " "), 30)}</span>}
+            </button>
+          ))}
+        </div>
+      )}
       {!aiReady && (
         <p className="muted small page-ai-hint">
           <button className="link small" onClick={onOpenSettings}>

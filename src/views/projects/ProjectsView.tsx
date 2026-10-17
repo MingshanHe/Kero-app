@@ -74,6 +74,20 @@ export function ProjectsView({
     setTab("notebook");
   }, []);
 
+  // "Appears in the research story" on a note: show that box on the overview.
+  const [storyFocus, setStoryFocus] = useState<{ id: string; n: number } | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ pid: string; node: string }>).detail;
+      if (!d) return;
+      setProjectId(d.pid);
+      setTab("overview");
+      window.setTimeout(() => setStoryFocus({ id: d.node, n: Date.now() }), 150);
+    };
+    window.addEventListener("kero-story-focus", on);
+    return () => window.removeEventListener("kero-story-focus", on);
+  }, []);
+
   const loadProjects = useCallback(async () => {
     try {
       const ps = await api.projectsList();
@@ -551,6 +565,8 @@ export function ProjectsView({
                 onOpenHit={onOpenHit}
                 onTab={setTab}
                 onOpenPage={openPage}
+                onCreatePage={(title) => nb.create({ type: "page", title })}
+                storyFocus={storyFocus}
               />
             )}
             {tab === "notebook" && (

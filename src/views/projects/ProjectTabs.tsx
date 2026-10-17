@@ -108,6 +108,8 @@ export function ProjectOverview({
   onOpenHit,
   onTab,
   onOpenPage,
+  onCreatePage,
+  storyFocus,
 }: {
   project: Project;
   cards: Card[];
@@ -120,6 +122,10 @@ export function ProjectOverview({
   onOpenHit: (h: SearchHit) => void;
   onTab: (t: ProjectTab) => void;
   onOpenPage: (id: string) => void;
+  /** A new notebook page (from the story's "link a new note"). */
+  onCreatePage: (title: string) => Promise<NotePage>;
+  /** Select this story box. */
+  storyFocus?: { id: string; n: number } | null;
 }) {
   const { t, fmt } = useI18n();
   const [related, setRelated] = useState<SearchHit[] | null>(null);
@@ -167,7 +173,17 @@ export function ProjectOverview({
         </div>
       </section>
 
-      <StoryBoard project={project} pages={pages} aiReady={aiReady} onSave={(story) => onPatch({ story })} onOpenPage={onOpenPage} />
+      <StoryBoard
+        project={project}
+        pages={pages}
+        papers={papers}
+        aiReady={aiReady}
+        onSave={(story) => onPatch({ story })}
+        onOpenPage={onOpenPage}
+        onOpenPaper={(id) => onOpenHit({ kind: "paper", key: id, title: "", path: "", snippet: "" })}
+        onCreatePage={onCreatePage}
+        focusNode={storyFocus}
+      />
 
       <div className="ov-pair">
         <ExperimentsCard pages={pages} onTab={onTab} onOpenPage={onOpenPage} />

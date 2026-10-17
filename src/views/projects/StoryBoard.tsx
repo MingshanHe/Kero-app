@@ -1,12 +1,35 @@
 // The research story as a flowchart: why it matters → what's missing → the question → how →
-// what was found → what it means. Boxes are dragged around, linked by arrows (drag from the
-// dot on a box onto another box), and can point to a notebook page. Saved in project.json.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { Expand, ExternalLink, LayoutTemplate, Maximize2, Minus, Plus, Shrink, Sparkles, Trash2, Workflow } from "lucide-react";
-import type { NotePage, Project, StoryEdge, StoryGraph, StoryKind, StoryNode } from "../../lib/types";
+// what was found → what it means. Boxes are dragged around and linked by arrows: drag from one of
+// the four dots on a box onto another box (the arrow leaves and enters on those sides). A box can
+// point to notebook pages, whole folders and library papers, and carry your own tags.
+// Saved in project.json.
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  BookOpen,
+  Expand,
+  LayoutTemplate,
+  Link2,
+  Maximize2,
+  Minus,
+  Network,
+  Plus,
+  Repeat,
+  Shrink,
+  Sparkles,
+  Trash2,
+  Workflow,
+  X,
+} from "lucide-react";
+import type { NotePage, PaperMeta, Project, StoryEdge, StoryGraph, StoryKind, StoryNode, StorySide } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
 import { AiDraftModal } from "../../components/AiDraftModal";
+import { TagInput } from "../../components/TagInput";
+import { showToast } from "../../components/Toast";
 import { pageIcon } from "../../lib/meetings";
+import { autoLayout, layoutEdges, nearestSide, sidePoint, type Box } from "../../lib/storyGeo";
+import { storyPages } from "../../lib/nbMove";
 
 export const STORY_KINDS: StoryKind[] = ["background", "gap", "question", "hypothesis", "method", "experiment", "result", "impact", "note"];
 export const KIND_COLOR: Record<StoryKind, string> = {
@@ -22,44 +45,58 @@ export const KIND_COLOR: Record<StoryKind, string> = {
 };
 
 const NODE_W = 200;
+const SIDES: StorySide[] = ["top", "right", "bottom", "left"];
 const rid = (p: string) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 type Sel = { type: "node" | "edge"; id: string } | null;
 
-/** "Kind: text" lines and "A → B" lines, for the assistant. */
-export function storyText(g: StoryGraph | undefined, t: (k: TKey) => string): string {
+/** "Kind: text" lines and "A → B" lines, for the assistant (with the notes / papers a box points to). */
+export function storyText(
+  g: StoryGraph | undefined,
+  t: (k: TKey) => string,
+  look?: { page: (id: string) => string | undefined; paper: (id: string) => string | undefined },
+): string {
   if (!g?.nodes.length) return "";
   const name = (id: string) => {
     const n = g.nodes.find((x) => x.id === id);
     return n ? `${t(`story.kind.${n.kind}` as TKey)}: ${n.text.replace(/\s+/g, " ").slice(0, 140)}` : id;
   };
+  const extra = (n: StoryNode) => {
+    const notes = storyPages(n).map((id) => look?.page(id)).filter(Boolean);
+    const papers = (n.papers ?? []).map((id) => look?.paper(id)).filter(Boolean);
+    const parts = [notes.length ? `notes: ${notes.join("; ")}` : "", papers.length ? `papers: ${papers.join("; ")}` : "", n.tags?.length ? `tags: ${n.tags.join(", ")}` : ""].filter(Boolean);
+    return parts.length ? ` (${parts.join(" | ")})` : "";
+  };
   return [
-    ...g.nodes.map((n) => `- [${t(`story.kind.${n.kind}` as TKey)}] ${n.text.replace(/\s+/g, " ")}`),
-    ...g.edges.map((e) => `  ${name(e.from)} → ${name(e.to)}${e.label ? ` (${e.label})` : ""}`),
+    ...g.nodes.map((n) => `- [${t(`story.kind.${n.kind}` as TKey)}] ${n.text.replace(/\s+/g, " ")}${extra(n)}`),
+    ...g.edges.map((e) => `  ${name(e.from)} ${e.dir === "both" ? "↔" : e.dir === "none" ? "—" : "→"} ${name(e.to)}${e.label ? ` (${e.label})` : ""}`),
   ].join("\n");
 }
 
-/** Where the line between two box centres leaves a box. */
-function exitPoint(cx: number, cy: number, w: number, h: number, tx: number, ty: number) {
-  const dx = tx - cx;
-  const dy = ty - cy;
-  if (!dx && !dy) return { x: cx, y: cy };
-  const s = 1 / Math.max(Math.abs(dx) / (w / 2 + 4), Math.abs(dy) / (h / 2 + 4));
-  return { x: cx + dx * s, y: cy + dy * s };
-}
+type Connect = { from: string; side: StorySide; x: number; y: number };
+type Reconnect = { edge: string; end: "from" | "to"; x: number; y: number };
 
 export function StoryBoard({
   project,
   pages,
+  papers,
   aiReady,
   onSave,
   onOpenPage,
+  onOpenPaper,
+  onCreatePage,
+  focusNode,
 }: {
   project: Project;
   pages: NotePage[];
+  papers: PaperMeta[];
   aiReady: boolean;
   onSave: (g: StoryGraph) => void;
   onOpenPage: (id: string) => void;
+  onOpenPaper: (id: string) => void;
+  onCreatePage: (title: string) => Promise<NotePage>;
+  /** Select this box (from "appears in the research story" on a note). */
+  focusNode?: { id: string; n: number } | null;
 }) {
   const { t } = useI18n();
   const [g, setG] = useState<StoryGraph>(() => project.story ?? { nodes: [], edges: [] });
@@ -69,7 +106,11 @@ export function StoryBoard({
   const [expanded, setExpanded] = useState(false);
   const [addMenu, setAddMenu] = useState(false);
   const [ai, setAi] = useState(false);
-  const [connect, setConnect] = useState<{ from: string; x: number; y: number } | null>(null);
+  const [connect, setConnect] = useState<Connect | null>(null);
+  const [reconnect, setReconnect] = useState<Reconnect | null>(null);
+  const [picker, setPicker] = useState(false);
+  const [openChips, setOpenChips] = useState<Set<string>>(new Set());
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [, setMeasured] = useState(0);
   const wrap = useRef<HTMLDivElement>(null);
   const sizes = useRef(new Map<string, { w: number; h: number }>());
@@ -84,6 +125,7 @@ export function StoryBoard({
     setG(project.story ?? { nodes: [], edges: [] });
     setSel(null);
     setEditing(null);
+    setTagFilter(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.id]);
 
@@ -118,12 +160,10 @@ export function StoryBoard({
     const el = wrap.current;
     const ns = gRef.current.nodes;
     if (!el || !ns.length) return setView({ x: 40, y: 40, k: 1 });
-    const xs = ns.map((n) => n.x);
-    const ys = ns.map((n) => n.y);
     const x1 = Math.max(...ns.map((n) => n.x + (sizes.current.get(n.id)?.w ?? NODE_W)));
     const y1 = Math.max(...ns.map((n) => n.y + (sizes.current.get(n.id)?.h ?? 80)));
-    const x0 = Math.min(...xs);
-    const y0 = Math.min(...ys);
+    const x0 = Math.min(...ns.map((n) => n.x));
+    const y0 = Math.min(...ns.map((n) => n.y)) - 30;
     const w = el.clientWidth;
     const h = el.clientHeight;
     const k = Math.max(0.3, Math.min(1.4, Math.min((w - 60) / Math.max(1, x1 - x0), (h - 70) / Math.max(1, y1 - y0))));
@@ -141,12 +181,25 @@ export function StoryBoard({
     return () => window.clearTimeout(id);
   }, [project.id, expanded, g.nodes.length, fit]);
 
+  // Jump to a box (from a note's "appears in the research story").
+  useEffect(() => {
+    if (!focusNode) return;
+    const n = gRef.current.nodes.find((x) => x.id === focusNode.id);
+    const el = wrap.current;
+    if (!n || !el) return;
+    setSel({ type: "node", id: n.id });
+    const s = sizes.current.get(n.id) ?? { w: NODE_W, h: 70 };
+    setView((v) => ({ ...v, x: el.clientWidth / 2 - (n.x + s.w / 2) * v.k, y: el.clientHeight / 2 - (n.y + s.h / 2) * v.k }));
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [focusNode]);
+
   // Wheel: ⌘ / Ctrl (or a pinch) zooms; in the full-size view the wheel also pans.
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       if (!(e.ctrlKey || e.metaKey) && !expanded) return;
+      if ((e.target as HTMLElement).closest(".story-inspector")) return;
       e.preventDefault();
       const r = el.getBoundingClientRect();
       if (e.ctrlKey || e.metaKey) {
@@ -182,7 +235,7 @@ export function StoryBoard({
   const removeSel = () => {
     if (!sel) return;
     const cur = gRef.current;
-    if (sel.type === "node") commit({ nodes: cur.nodes.filter((n) => n.id !== sel.id), edges: cur.edges.filter((e) => e.from !== sel.id && e.to !== sel.id) });
+    if (sel.type === "node") commit({ ...cur, nodes: cur.nodes.filter((n) => n.id !== sel.id), edges: cur.edges.filter((e) => e.from !== sel.id && e.to !== sel.id) });
     else commit({ ...cur, edges: cur.edges.filter((e) => e.id !== sel.id) });
     setSel(null);
   };
@@ -192,6 +245,7 @@ export function StoryBoard({
     if (save) commit(next);
     else setG(next);
   };
+  const patchEdge = (id: string, p: Partial<StoryEdge>) => commit({ ...gRef.current, edges: gRef.current.edges.map((e) => (e.id === id ? { ...e, ...p } : e)) });
 
   const addNode = (kind: StoryKind) => {
     setAddMenu(false);
@@ -213,16 +267,24 @@ export function StoryBoard({
       y: Math.floor(i / 4) * 170,
     }));
     const edges: StoryEdge[] = nodes.slice(1).map((n, i) => ({ id: rid("e"), from: nodes[i].id, to: n.id }));
-    commit({ nodes, edges });
+    commit({ ...gRef.current, nodes, edges });
     fitted.current = null;
     window.setTimeout(fit, 80);
+  };
+
+  const arrange = () => {
+    const before = gRef.current;
+    commit(autoLayout(before, (id) => sizes.current.get(id) ?? { w: NODE_W, h: 80 }));
+    fitted.current = null;
+    window.setTimeout(fit, 80);
+    showToast({ text: t("story.arranged"), actions: [{ label: t("common.undo"), onClick: () => (commit(before), window.setTimeout(fit, 80)) }] });
   };
 
   // ------------------------------------------------------------ pointer handling
 
   const onBgDown = (e: RPointerEvent) => {
     // Buttons and fields inside the canvas (empty state, toolbar, inspector) keep their clicks.
-    if (e.button !== 0 || (e.target as HTMLElement).closest(".story-node, .story-tools, .story-inspector, .story-edge-label, .story-empty button, button, input, select, textarea")) return;
+    if (e.button !== 0 || (e.target as HTMLElement).closest(".story-node, .story-tools, .story-inspector, .story-edge-label, .story-tags, .story-end, .story-empty button, button, input, select, textarea")) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drag.current = { kind: "pan", sx: e.clientX, sy: e.clientY, ox: view.x, oy: view.y, moved: false };
   };
@@ -240,6 +302,11 @@ export function StoryBoard({
       setConnect({ ...connect, x: p.x, y: p.y });
       return;
     }
+    if (reconnect) {
+      const p = toWorld(e.clientX, e.clientY);
+      setReconnect({ ...reconnect, x: p.x, y: p.y });
+      return;
+    }
     const d = drag.current;
     if (!d) return;
     const dx = e.clientX - d.sx;
@@ -250,15 +317,35 @@ export function StoryBoard({
     else if (d.id) patchNode(d.id, { x: Math.round(d.ox + dx / view.k), y: Math.round(d.oy + dy / view.k) }, false);
   };
 
+  const nodeAt = (clientX: number, clientY: number) =>
+    (document.elementFromPoint(clientX, clientY) as HTMLElement | null)?.closest<HTMLElement>(".story-node")?.dataset.id;
+
   const onUp = (e: RPointerEvent) => {
     if (connect) {
-      const target = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest<HTMLElement>(".story-node");
-      const to = target?.dataset.id;
+      const to = nodeAt(e.clientX, e.clientY);
       const cur = gRef.current;
-      if (to && to !== connect.from && !cur.edges.some((x) => x.from === connect.from && x.to === to)) {
-        commit({ ...cur, edges: [...cur.edges, { id: rid("e"), from: connect.from, to }] });
+      const b = to ? box(to) : null;
+      if (to && b && to !== connect.from && !cur.edges.some((x) => x.from === connect.from && x.to === to)) {
+        const toSide = nearestSide(b, toWorld(e.clientX, e.clientY));
+        const ne: StoryEdge = { id: rid("e"), from: connect.from, to, fromSide: connect.side, toSide };
+        commit({ ...cur, edges: [...cur.edges, ne] });
+        setSel({ type: "edge", id: ne.id });
       }
       setConnect(null);
+      return;
+    }
+    if (reconnect) {
+      const target = nodeAt(e.clientX, e.clientY);
+      const ed = gRef.current.edges.find((x) => x.id === reconnect.edge);
+      const b = target ? box(target) : null;
+      if (ed && target && b) {
+        const other = reconnect.end === "from" ? ed.to : ed.from;
+        if (target !== other) {
+          const side = nearestSide(b, toWorld(e.clientX, e.clientY));
+          patchEdge(ed.id, reconnect.end === "from" ? { from: target, fromSide: side } : { to: target, toSide: side });
+        }
+      }
+      setReconnect(null);
       return;
     }
     const d = drag.current;
@@ -270,41 +357,60 @@ export function StoryBoard({
     } else if (d.kind === "pan" && !d.moved) {
       setSel(null);
       setEditing(null);
+      setPicker(false);
     }
   };
 
-  const startConnect = (e: RPointerEvent, n: StoryNode) => {
+  const startConnect = (e: RPointerEvent, n: StoryNode, side: StorySide) => {
     e.stopPropagation();
     e.preventDefault();
     (wrap.current as HTMLElement).setPointerCapture(e.pointerId);
     const p = toWorld(e.clientX, e.clientY);
-    setConnect({ from: n.id, x: p.x, y: p.y });
+    setConnect({ from: n.id, side, x: p.x, y: p.y });
+  };
+
+  const startReconnect = (e: RPointerEvent, edge: string, end: "from" | "to") => {
+    e.stopPropagation();
+    e.preventDefault();
+    (wrap.current as HTMLElement).setPointerCapture(e.pointerId);
+    const p = toWorld(e.clientX, e.clientY);
+    setReconnect({ edge, end, x: p.x, y: p.y });
   };
 
   // ------------------------------------------------------------ geometry
 
-  const box = (id: string) => {
+  const box = (id: string): Box | null => {
     const n = g.nodes.find((x) => x.id === id);
     if (!n) return null;
     const s = sizes.current.get(id) ?? { w: NODE_W, h: 70 };
-    return { cx: n.x + s.w / 2, cy: n.y + s.h / 2, w: s.w, h: s.h };
+    return { x: n.x, y: n.y, w: s.w, h: s.h };
   };
 
-  const edgeGeo = g.edges
-    .map((e) => {
-      const a = box(e.from);
-      const b = box(e.to);
-      if (!a || !b) return null;
-      const p = exitPoint(a.cx, a.cy, a.w, a.h, b.cx, b.cy);
-      const q = exitPoint(b.cx, b.cy, b.w, b.h, a.cx, a.cy);
-      return { e, p, q };
-    })
-    .filter((x): x is NonNullable<typeof x> => !!x);
+  // While an end of an arrow is being dragged, draw it to the pointer.
+  const shownGraph = reconnect ? { ...g, edges: g.edges.filter((e) => e.id !== reconnect.edge) } : g;
+  const edgeGeo = layoutEdges(shownGraph, box);
+  const reconEdge = reconnect ? g.edges.find((e) => e.id === reconnect.edge) : undefined;
 
   const selNode = sel?.type === "node" ? g.nodes.find((n) => n.id === sel.id) : undefined;
   const selEdge = sel?.type === "edge" ? g.edges.find((x) => x.id === sel.id) : undefined;
-  const linkable = pages.filter((p) => p.type !== "folder" && (p.title || p.type !== "page"));
+  const selGeo = selEdge ? edgeGeo.find((x) => x.e.id === selEdge.id) : undefined;
   const pageOf = (id?: string) => (id ? pages.find((p) => p.id === id) : undefined);
+  const paperOf = (id: string) => papers.find((p) => p.id === id);
+  const allTags = useMemo(() => [...new Set(g.nodes.flatMap((n) => n.tags ?? []))].sort(), [g.nodes]);
+  const nodeTitle = (id: string) => {
+    const n = g.nodes.find((x) => x.id === id);
+    return n ? `${t(`story.kind.${n.kind}` as TKey)}${n.text ? `: ${n.text.replace(/\s+/g, " ").slice(0, 24)}` : ""}` : "";
+  };
+  const notesIn = (folderId: string) => {
+    const out: string[] = [];
+    const walk = (pid: string) => {
+      for (const p of pages) if (p.parent === pid && !out.includes(p.id)) (p.type === "folder" ? walk(p.id) : out.push(p.id));
+    };
+    walk(folderId);
+    return out.length;
+  };
+
+  const markerUrl = (on: boolean) => `url(#story-arrow${on ? "-on" : ""}-${project.id})`;
 
   return (
     <section className={`card story-card ${expanded ? "expanded" : ""}`}>
@@ -333,30 +439,63 @@ export function StoryBoard({
                 <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)" />
               </marker>
             </defs>
-            {edgeGeo.map(({ e, p, q }) => {
+            {edgeGeo.map(({ e, d }) => {
               const on = sel?.type === "edge" && sel.id === e.id;
+              const dim = tagFilter && !(nodeHasTag(g, e.from, tagFilter) || nodeHasTag(g, e.to, tagFilter));
               return (
-                <g key={e.id}>
-                  <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} className="story-hit" onPointerDown={(ev) => (ev.stopPropagation(), setSel({ type: "edge", id: e.id }))} />
-                  <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} className={`story-line ${on ? "on" : ""}`} markerEnd={`url(#story-arrow${on ? "-on" : ""}-${project.id})`} />
+                <g key={e.id} className={dim ? "story-dim" : ""}>
+                  <path d={d} className="story-hit" onPointerDown={(ev) => (ev.stopPropagation(), setSel({ type: "edge", id: e.id }))} />
+                  <path
+                    d={d}
+                    className={`story-line ${on ? "on" : ""} ${e.style === "dashed" ? "dashed" : ""}`}
+                    markerEnd={e.dir === "none" ? undefined : markerUrl(on)}
+                    markerStart={e.dir === "both" ? markerUrl(on) : undefined}
+                  />
                 </g>
               );
             })}
             {connect &&
               (() => {
                 const a = box(connect.from);
-                return a ? <line x1={a.cx} y1={a.cy} x2={connect.x} y2={connect.y} className="story-line temp" markerEnd={`url(#story-arrow-on-${project.id})`} /> : null;
+                if (!a) return null;
+                const p = sidePoint(a, connect.side);
+                return <line x1={p.x} y1={p.y} x2={connect.x} y2={connect.y} className="story-line temp" markerEnd={markerUrl(true)} />;
+              })()}
+            {reconnect &&
+              reconEdge &&
+              (() => {
+                const fixedId = reconnect.end === "from" ? reconEdge.to : reconEdge.from;
+                const b = box(fixedId);
+                if (!b) return null;
+                const side = (reconnect.end === "from" ? reconEdge.toSide : reconEdge.fromSide) ?? nearestSide(b, { x: reconnect.x, y: reconnect.y });
+                const p = sidePoint(b, side);
+                return reconnect.end === "to" ? (
+                  <line x1={p.x} y1={p.y} x2={reconnect.x} y2={reconnect.y} className="story-line temp" markerEnd={markerUrl(true)} />
+                ) : (
+                  <line x1={reconnect.x} y1={reconnect.y} x2={p.x} y2={p.y} className="story-line temp" markerEnd={markerUrl(true)} />
+                );
               })()}
           </svg>
           {edgeGeo
             .filter(({ e }) => e.label)
-            .map(({ e, p, q }) => (
-              <div key={e.id} className="story-edge-label" style={{ left: (p.x + q.x) / 2, top: (p.y + q.y) / 2 }} onPointerDown={(ev) => (ev.stopPropagation(), setSel({ type: "edge", id: e.id }))}>
+            .map(({ e, mid }) => (
+              <div key={e.id} className="story-edge-label" style={{ left: mid.x, top: mid.y }} onPointerDown={(ev) => (ev.stopPropagation(), setSel({ type: "edge", id: e.id }))}>
                 {e.label}
               </div>
             ))}
+          {selGeo &&
+            !reconnect &&
+            (["from", "to"] as const).map((end) => {
+              const p = end === "from" ? selGeo.P : selGeo.Q;
+              return <span key={end} className="story-end" title={t("story.dragEnd")} style={{ left: p.x, top: p.y }} onPointerDown={(e) => startReconnect(e, selGeo.e.id, end)} />;
+            })}
           {g.nodes.map((n) => {
-            const pg = pageOf(n.page);
+            const links = [...storyPages(n).map((id) => ({ kind: "page" as const, id })), ...(n.papers ?? []).map((id) => ({ kind: "paper" as const, id }))].filter((l) =>
+              l.kind === "page" ? !!pageOf(l.id) : !!paperOf(l.id),
+            );
+            const open = openChips.has(n.id);
+            const shown = open ? links : links.slice(0, 3);
+            const dim = tagFilter && !(n.tags ?? []).includes(tagFilter);
             return (
               <div
                 key={n.id}
@@ -365,12 +504,19 @@ export function StoryBoard({
                   if (el) nodeEls.current.set(n.id, el);
                   else nodeEls.current.delete(n.id);
                 }}
-                className={`story-node ${sel?.type === "node" && sel.id === n.id ? "on" : ""} ${connect && connect.from !== n.id ? "target" : ""}`}
+                className={`story-node ${sel?.type === "node" && sel.id === n.id ? "on" : ""} ${connect && connect.from !== n.id ? "target" : ""} ${reconnect ? "target" : ""} ${dim ? "story-dim" : ""}`}
                 style={{ left: n.x, top: n.y, width: NODE_W, ["--kind" as string]: KIND_COLOR[n.kind] }}
                 onPointerDown={(e) => onNodeDown(e, n)}
                 onDoubleClick={() => setEditing(n.id)}
               >
-                <div className="story-kind">{t(`story.kind.${n.kind}` as TKey)}</div>
+                <div className="story-kind">
+                  <span>{t(`story.kind.${n.kind}` as TKey)}</span>
+                  {(n.tags ?? []).map((tag) => (
+                    <em key={tag} className={`story-tag ${tagFilter === tag ? "on" : ""}`}>
+                      #{tag}
+                    </em>
+                  ))}
+                </div>
                 {editing === n.id ? (
                   <textarea
                     autoFocus
@@ -389,12 +535,36 @@ export function StoryBoard({
                 ) : (
                   <div className={`story-text ${n.text ? "" : "empty"}`}>{n.text || t(`story.ph.${n.kind}` as TKey)}</div>
                 )}
-                {pg && (
-                  <button className="story-page" onClick={() => onOpenPage(pg.id)} title={t("story.openPage")}>
-                    {pageIcon(pg)} {pg.title || t("nb.untitled")} <ExternalLink size={10} />
-                  </button>
+                {links.length > 0 && (
+                  <div className="story-links">
+                    {shown.map((l) => {
+                      if (l.kind === "paper") {
+                        const p = paperOf(l.id)!;
+                        return (
+                          <button key={`p-${l.id}`} className="story-page paper" onClick={() => onOpenPaper(l.id)} title={p.title}>
+                            📄 {p.title || l.id}
+                          </button>
+                        );
+                      }
+                      const pg = pageOf(l.id)!;
+                      const folder = pg.type === "folder";
+                      return (
+                        <button key={`n-${l.id}`} className="story-page" onClick={() => onOpenPage(pg.id)} title={pg.title}>
+                          {folder ? pg.icon || "📁" : pageIcon(pg)} {pg.title || t(folder ? "nb.folder.new" : "nb.untitled")}
+                          {folder && <em> · {notesIn(pg.id)}</em>}
+                        </button>
+                      );
+                    })}
+                    {links.length > 3 && (
+                      <button className="story-page more" onClick={() => setOpenChips((s) => (s.has(n.id) ? new Set([...s].filter((x) => x !== n.id)) : new Set([...s, n.id])))}>
+                        {open ? t("story.fewer") : `+${links.length - 3}`}
+                      </button>
+                    )}
+                  </div>
                 )}
-                <span className="story-handle" title={t("story.connectHint")} onPointerDown={(e) => startConnect(e, n)} />
+                {SIDES.map((side) => (
+                  <span key={side} className={`story-handle ${side}`} title={t("story.connectHint")} onPointerDown={(e) => startConnect(e, n, side)} />
+                ))}
               </div>
             );
           })}
@@ -414,6 +584,16 @@ export function StoryBoard({
           </div>
         )}
 
+        {allTags.length > 0 && (
+          <div className="story-tags">
+            {allTags.map((tag) => (
+              <button key={tag} className={`chip ${tagFilter === tag ? "on" : ""}`} onClick={() => setTagFilter((f) => (f === tag ? null : tag))} title={t("story.tagFilter")}>
+                #{tag}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="story-tools">
           <div className="menu-wrap">
             <button className="btn tiny" onClick={() => setAddMenu((m) => !m)}>
@@ -429,6 +609,14 @@ export function StoryBoard({
               </div>
             )}
           </div>
+          <select className="story-line-mode" value={g.line ?? "orth"} title={t("story.lineMode")} onChange={(e) => commit({ ...gRef.current, line: e.target.value as StoryGraph["line"] })}>
+            <option value="orth">{t("story.line.orth")}</option>
+            <option value="curve">{t("story.line.curve")}</option>
+            <option value="straight">{t("story.line.straight")}</option>
+          </select>
+          <button className="icon-btn tiny" title={t("story.arrange")} disabled={g.nodes.length < 2} onClick={arrange}>
+            <Network size={13} />
+          </button>
           <button className="icon-btn tiny" title={t("story.zoomIn")} onClick={() => setView((v) => ({ ...v, k: Math.min(2.5, v.k * 1.2) }))}>
             <Plus size={13} />
           </button>
@@ -448,40 +636,124 @@ export function StoryBoard({
 
         {(selNode || selEdge) && (
           <div className="story-inspector" onPointerDown={(e) => e.stopPropagation()}>
+            <div className="story-insp-head">
+              <b>{selNode ? t("story.boxTitle") : t("story.arrowTitle")}</b>
+              <span className="spacer" />
+              <button className="icon-btn tiny danger" title={t("common.delete")} onClick={removeSel}>
+                <Trash2 size={13} />
+              </button>
+              <button className="icon-btn tiny" onClick={() => (setSel(null), setPicker(false))}>
+                <X size={13} />
+              </button>
+            </div>
             {selNode && (
               <>
-                <select value={selNode.kind} onChange={(e) => patchNode(selNode.id, { kind: e.target.value as StoryKind })}>
-                  {STORY_KINDS.map((k) => (
-                    <option key={k} value={k}>
-                      {t(`story.kind.${k}` as TKey)}
-                    </option>
-                  ))}
-                </select>
-                <select value={selNode.page ?? ""} onChange={(e) => patchNode(selNode.id, { page: e.target.value || undefined })} title={t("story.linkPage")}>
-                  <option value="">{t("story.noPage")}</option>
-                  {linkable.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {pageIcon(p)} {p.title || t("nb.untitled")}
-                    </option>
-                  ))}
-                </select>
-                <button className="btn tiny ghost" onClick={() => setEditing(selNode.id)}>
-                  {t("story.editText")}
-                </button>
+                <div className="story-insp-row">
+                  <select value={selNode.kind} onChange={(e) => patchNode(selNode.id, { kind: e.target.value as StoryKind })}>
+                    {STORY_KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {t(`story.kind.${k}` as TKey)}
+                      </option>
+                    ))}
+                  </select>
+                  <button className="btn tiny ghost" onClick={() => setEditing(selNode.id)}>
+                    {t("story.editText")}
+                  </button>
+                </div>
+                <div className="story-insp-label">{t("story.tags")}</div>
+                <TagInput values={selNode.tags ?? []} onChange={(tags) => patchNode(selNode.id, { tags: tags.length ? tags : undefined })} placeholder={t("story.tagsPh")} />
+                <div className="story-insp-label">
+                  {t("story.links")}
+                  <button className="btn tiny ghost" onClick={() => setPicker((x) => !x)}>
+                    <Link2 size={12} /> {t("story.linkEdit")}
+                  </button>
+                </div>
+                {picker && (
+                  <LinkPicker
+                    node={selNode}
+                    pages={pages}
+                    papers={papers}
+                    onChange={(p) => patchNode(selNode.id, p)}
+                    onCreate={async (title) => {
+                      const pg = await onCreatePage(title);
+                      const cur = gRef.current.nodes.find((x) => x.id === selNode.id);
+                      const list = cur ? storyPages(cur) : [];
+                      patchNode(selNode.id, { pages: [...list, pg.id], page: list[0] ?? pg.id });
+                    }}
+                  />
+                )}
+                <div className="story-insp-label">{t("story.connections")}</div>
+                <div className="story-conns">
+                  {g.edges.filter((e) => e.from === selNode.id || e.to === selNode.id).length === 0 && <span className="muted small">{t("story.noConnections")}</span>}
+                  {g.edges
+                    .filter((e) => e.from === selNode.id || e.to === selNode.id)
+                    .map((e) => {
+                      const out = e.from === selNode.id;
+                      return (
+                        <div key={e.id} className="story-conn">
+                          <button className="story-conn-main" onClick={() => setSel({ type: "edge", id: e.id })}>
+                            <span className="story-conn-dir">{e.dir === "both" ? "↔" : e.dir === "none" ? "—" : out ? "→" : "←"}</span>
+                            {nodeTitle(out ? e.to : e.from)}
+                            {e.label ? <em> · {e.label}</em> : null}
+                          </button>
+                          <button className="icon-btn tiny" title={t("common.delete")} onClick={() => commit({ ...gRef.current, edges: gRef.current.edges.filter((x) => x.id !== e.id) })}>
+                            <X size={11} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                </div>
               </>
             )}
             {selEdge && (
-              <input
-                key={selEdge.id}
-                defaultValue={selEdge.label ?? ""}
-                placeholder={t("story.edgeLabel")}
-                onBlur={(e) => e.target.value !== (selEdge.label ?? "") && commit({ ...gRef.current, edges: gRef.current.edges.map((x) => (x.id === selEdge.id ? { ...x, label: e.target.value } : x)) })}
-                onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-              />
+              <>
+                <div className="story-insp-small muted">
+                  {nodeTitle(selEdge.from)} → {nodeTitle(selEdge.to)}
+                </div>
+                <input
+                  key={selEdge.id}
+                  defaultValue={selEdge.label ?? ""}
+                  placeholder={t("story.edgeLabel")}
+                  onBlur={(e) => e.target.value !== (selEdge.label ?? "") && patchEdge(selEdge.id, { label: e.target.value || undefined })}
+                  onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+                />
+                <div className="story-insp-row">
+                  <div className="seg small">
+                    <button className={!selEdge.dir || selEdge.dir === "forward" ? "on" : ""} title={t("story.dir.forward")} onClick={() => patchEdge(selEdge.id, { dir: undefined })}>
+                      <ArrowRight size={13} />
+                    </button>
+                    <button className={selEdge.dir === "both" ? "on" : ""} title={t("story.dir.both")} onClick={() => patchEdge(selEdge.id, { dir: "both" })}>
+                      <ArrowLeftRight size={13} />
+                    </button>
+                    <button className={selEdge.dir === "none" ? "on" : ""} title={t("story.dir.none")} onClick={() => patchEdge(selEdge.id, { dir: "none" })}>
+                      <Minus size={13} />
+                    </button>
+                  </div>
+                  <div className="seg small">
+                    <button className={selEdge.style !== "dashed" ? "on" : ""} onClick={() => patchEdge(selEdge.id, { style: undefined })}>
+                      {t("story.solid")}
+                    </button>
+                    <button className={selEdge.style === "dashed" ? "on" : ""} title={t("story.dashedHint")} onClick={() => patchEdge(selEdge.id, { style: "dashed" })}>
+                      {t("story.dashed")}
+                    </button>
+                  </div>
+                </div>
+                <div className="story-insp-row">
+                  <button
+                    className="btn tiny ghost"
+                    onClick={() => patchEdge(selEdge.id, { from: selEdge.to, to: selEdge.from, fromSide: selEdge.toSide, toSide: selEdge.fromSide })}
+                  >
+                    <Repeat size={12} /> {t("story.swap")}
+                  </button>
+                  {(selEdge.fromSide || selEdge.toSide) && (
+                    <button className="btn tiny ghost" title={t("story.autoSidesHint")} onClick={() => patchEdge(selEdge.id, { fromSide: undefined, toSide: undefined })}>
+                      {t("story.autoSides")}
+                    </button>
+                  )}
+                </div>
+                <p className="muted small">{t("story.dragEnd")}</p>
+              </>
             )}
-            <button className="icon-btn tiny danger" title={t("common.delete")} onClick={removeSel}>
-              <Trash2 size={13} />
-            </button>
           </div>
         )}
       </div>
@@ -491,12 +763,127 @@ export function StoryBoard({
           title={t("story.ai")}
           build={async () => ({
             prompt: t("story.aiPrompt"),
-            context: [`Project: ${project.name}`, project.question ? `Research question: ${project.question}` : "", "Story (boxes and arrows):", storyText(g, t)].filter(Boolean).join("\n"),
+            context: [
+              `Project: ${project.name}`,
+              project.question ? `Research question: ${project.question}` : "",
+              "Story (boxes and arrows):",
+              storyText(g, t, {
+                page: (id) => {
+                  const p = pageOf(id);
+                  return p ? `${p.title || "untitled"}${p.body ? ` — ${p.body.replace(/\s+/g, " ").slice(0, 120)}` : ""}` : undefined;
+                },
+                paper: (id) => paperOf(id)?.title,
+              }),
+            ]
+              .filter(Boolean)
+              .join("\n"),
           })}
           actions={[{ label: t("common.copy"), primary: true, onClick: (text) => void navigator.clipboard?.writeText(text) }]}
           onClose={() => setAi(false)}
         />
       )}
     </section>
+  );
+}
+
+const nodeHasTag = (g: StoryGraph, id: string, tag: string) => (g.nodes.find((n) => n.id === id)?.tags ?? []).includes(tag);
+
+/** Pick the notes, folders and papers a box points to. */
+function LinkPicker({
+  node,
+  pages,
+  papers,
+  onChange,
+  onCreate,
+}: {
+  node: StoryNode;
+  pages: NotePage[];
+  papers: PaperMeta[];
+  onChange: (p: Partial<StoryNode>) => void;
+  onCreate: (title: string) => Promise<void>;
+}) {
+  const { t } = useI18n();
+  const [q, setQ] = useState("");
+  const [tab, setTab] = useState<"notes" | "papers">("notes");
+  const linked = new Set(storyPages(node));
+  const linkedPapers = new Set(node.papers ?? []);
+  const needle = q.trim().toLowerCase();
+  const byId = new Map(pages.map((p) => [p.id, p]));
+  const path = (p: NotePage) => {
+    const out: string[] = [];
+    let cur = p.parent ? byId.get(p.parent) : undefined;
+    const seen = new Set<string>();
+    while (cur && !seen.has(cur.id)) {
+      seen.add(cur.id);
+      out.unshift(cur.title || "…");
+      cur = cur.parent ? byId.get(cur.parent) : undefined;
+    }
+    return out.join(" / ");
+  };
+  const notes = pages
+    .filter((p) => !needle || (p.title || "").toLowerCase().includes(needle))
+    .sort((a, b) => Number(linked.has(b.id)) - Number(linked.has(a.id)) || Number(b.type === "folder") - Number(a.type === "folder") || (a.title || "").localeCompare(b.title || ""))
+    .slice(0, 80);
+  const paperList = papers
+    .filter((p) => !needle || p.title.toLowerCase().includes(needle) || p.authors.join(" ").toLowerCase().includes(needle))
+    .sort((a, b) => Number(linkedPapers.has(b.id)) - Number(linkedPapers.has(a.id)))
+    .slice(0, 80);
+  const togglePage = (id: string) => {
+    const next = linked.has(id) ? [...linked].filter((x) => x !== id) : [...linked, id];
+    onChange({ pages: next.length ? next : undefined, page: next[0] });
+  };
+  const togglePaper = (id: string) => {
+    const next = linkedPapers.has(id) ? [...linkedPapers].filter((x) => x !== id) : [...linkedPapers, id];
+    onChange({ papers: next.length ? next : undefined });
+  };
+  return (
+    <div className="story-picker">
+      <div className="seg small">
+        <button className={tab === "notes" ? "on" : ""} onClick={() => setTab("notes")}>
+          {t("story.linkNotes")} {linked.size ? `(${linked.size})` : ""}
+        </button>
+        <button className={tab === "papers" ? "on" : ""} onClick={() => setTab("papers")}>
+          <BookOpen size={11} /> {t("story.linkPapers")} {linkedPapers.size ? `(${linkedPapers.size})` : ""}
+        </button>
+      </div>
+      <input value={q} placeholder={t("story.linkSearch")} onChange={(e) => setQ(e.target.value)} autoFocus />
+      <div className="story-picker-list">
+        {tab === "notes" ? (
+          <>
+            {notes.map((p) => (
+              <label key={p.id} className="story-pick">
+                <input type="checkbox" checked={linked.has(p.id)} onChange={() => togglePage(p.id)} />
+                <span className="nb-icon">{p.type === "folder" ? p.icon || "📁" : pageIcon(p)}</span>
+                <span className="story-pick-main">
+                  {p.title || t(p.type === "folder" ? "nb.folder.new" : "nb.untitled")}
+                  {path(p) && <small className="muted"> · {path(p)}</small>}
+                </span>
+              </label>
+            ))}
+            {notes.length === 0 && <p className="muted small">{t("nb.filterNone")}</p>}
+            <button className="btn tiny ghost story-pick-new" onClick={() => void onCreate(q.trim())}>
+              <Plus size={12} /> {q.trim() ? t("story.newNoteNamed", { title: q.trim() }) : t("story.newNote")}
+            </button>
+          </>
+        ) : (
+          <>
+            {paperList.map((p) => (
+              <label key={p.id} className="story-pick">
+                <input type="checkbox" checked={linkedPapers.has(p.id)} onChange={() => togglePaper(p.id)} />
+                <span className="story-pick-main">
+                  {p.title}
+                  <small className="muted">
+                    {" "}
+                    · {p.authors[0] ?? ""}
+                    {p.year ? ` ${p.year}` : ""}
+                  </small>
+                </span>
+              </label>
+            ))}
+            {paperList.length === 0 && <p className="muted small">{t("story.noPapers")}</p>}
+          </>
+        )}
+      </div>
+    </div>
   );
 }

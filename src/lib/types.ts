@@ -674,20 +674,35 @@ export interface StoryNode {
   text: string;
   /** A notebook page this step points to (older files; see `pages`). */
   page?: string;
-  /** Notebook pages this step points to. */
+  /** Notebook pages (or folders: everything in them) this step points to. */
   pages?: string[];
+  /** Library papers this step points to. */
+  papers?: string[];
+  /** Your own labels ("chapter 3", "to verify"). */
+  tags?: string[];
 }
+
+export type StorySide = "top" | "right" | "bottom" | "left";
 
 export interface StoryEdge {
   id: string;
   from: string;
   to: string;
   label?: string;
+  /** Sides of the boxes the arrow leaves / enters (absent = picked from where the boxes are). */
+  fromSide?: StorySide;
+  toSide?: StorySide;
+  /** Dashed = "maybe", "to verify". */
+  style?: "solid" | "dashed";
+  /** forward (default) →, both ↔, none — (just related). */
+  dir?: "forward" | "both" | "none";
 }
 
 export interface StoryGraph {
   nodes: StoryNode[];
   edges: StoryEdge[];
+  /** How arrows are drawn: rounded right angles (default), curves or straight lines. */
+  line?: "orth" | "curve" | "straight";
 }
 
 export type DefenseKind = "core" | "reviewer" | "committee" | "self";
