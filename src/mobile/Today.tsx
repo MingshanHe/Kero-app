@@ -92,6 +92,7 @@ export function TodayScreen() {
                   <button key={e.key} className="m-allday-chip" style={{ borderColor: e.color }} onClick={() => e.event && m.openEvent(e.event)}>
                     <span className="m-dot" style={{ background: e.color }} />
                     {e.title}
+                    {e.span && <small className="m-allday-span">{`${e.span.n}/${e.span.total}`}</small>}
                   </button>
                 ))}
               </div>

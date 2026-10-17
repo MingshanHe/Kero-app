@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import {
   addDays,
   addMonths,
   addWeeks,
+  differenceInCalendarDays,
   differenceInMinutes,
   endOfMonth,
   format,
@@ -14,7 +15,7 @@ import {
 } from "date-fns";
 import { ChevronLeft, ChevronRight, ExternalLink, MapPin, Plus, RefreshCw, Tags, X } from "lucide-react";
 import { api, errorText } from "../lib/api";
-import { hm, parseEventTime, ymd } from "../lib/dates";
+import { eventDayCount, eventDayRange, fromYmd, hm, isLongTimed, parseEventTime, ymd } from "../lib/dates";
 import { useI18n } from "../i18n";
 import type { AppInfo, CalEvent, CalendarInfo } from "../lib/types";
 import { PaneResizer } from "../components/PaneResizer";
@@ -40,7 +41,7 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<CalEvent | null>(null);
-  const [draft, setDraft] = useState<{ start: Date; allDay: boolean } | null>(null);
+  const [draft, setDraft] = useState<DraftInit | null>(null);
   const [managing, setManaging] = useState(false);
 
   const range = useMemo(() => {
@@ -188,9 +189,17 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
             tag={tag}
             onEvent={setDetail}
             onDay={(d) => setDraft({ start: d, allDay: true })}
+            onRange={(a, b) => setDraft({ start: a, end: b, allDay: true })}
           />
         ) : (
-          <WeekGrid start={range.start} events={events} tag={tag} onEvent={setDetail} onSlot={(d) => setDraft({ start: d, allDay: false })} />
+          <WeekGrid
+            start={range.start}
+            events={events}
+            tag={tag}
+            onEvent={setDetail}
+            onSlot={(d) => setDraft({ start: d, allDay: false })}
+            onRange={(a, b) => setDraft({ start: a, end: b, allDay: true })}
+          />
         )}
       </section>
 
@@ -218,6 +227,9 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
   );
 }
 
+/** What the new-event dialog opens with: a time (or day), and for a dragged range its last day. */
+type DraftInit = { start: Date; end?: Date; allDay: boolean };
+
 /** Category colour ("" = none) and done state of an event, for the grids. */
 type EvTag = (ev: CalEvent) => { cat: string; state: "done" | "skipped" | "pending" | "upcoming" };
 
@@ -240,7 +252,103 @@ function onDay(ev: CalEvent, day: Date): boolean {
   return s < de && (e > ds || (e.getTime() === s.getTime() && s >= ds));
 }
 
+// ------------------------------------------------------------------ lanes (events over several days)
+
+interface Bar {
+  ev: CalEvent;
+  /** Columns c0 … c1 − 1 of the row of days. */
+  c0: number;
+  c1: number;
+  lane: number;
+  /** Starts before / goes on after the shown days. */
+  contL: boolean;
+  contR: boolean;
+}
+
+/** Lay events out over a row of days: each takes its columns in the lowest free lane.
+ *  Events over several days come first (longest first), then all-day ones, then by start time. */
+function laneLayout(events: CalEvent[], days: Date[]): Bar[] {
+  const first = startOfDay(days[0]);
+  const n = days.length;
+  const items = events
+    .map((ev) => {
+      const r = eventDayRange(ev);
+      const c0 = differenceInCalendarDays(r.first, first);
+      const c1 = differenceInCalendarDays(r.last, first) + 1;
+      return { ev, c0: Math.max(0, c0), c1: Math.min(n, c1), contL: c0 < 0, contR: c1 > n, span: c1 - c0 };
+    })
+    .filter((x) => x.c1 > x.c0)
+    .sort(
+      (a, b) =>
+        Number(b.span > 1) - Number(a.span > 1) ||
+        a.c0 - b.c0 ||
+        b.span - a.span ||
+        Number(b.ev.allDay) - Number(a.ev.allDay) ||
+        parseEventTime(a.ev.start).getTime() - parseEventTime(b.ev.start).getTime(),
+    );
+  const used: boolean[][] = [];
+  return items.map(({ ev, c0, c1, contL, contR }) => {
+    let lane = 0;
+    for (;;) {
+      const row = (used[lane] ??= []);
+      let free = true;
+      for (let c = c0; c < c1; c++) if (row[c]) free = false;
+      if (free) {
+        for (let c = c0; c < c1; c++) row[c] = true;
+        break;
+      }
+      lane++;
+    }
+    return { ev, c0, c1, lane, contL, contR };
+  });
+}
+
+/** Press on a day and drag over others: pick a range of days (for a new event over several days). */
+function useDaySelect(onRange: (a: Date, b: Date) => void) {
+  const [sel, setSel] = useState<{ a: string; b: string } | null>(null);
+  const selRef = useRef(sel);
+  selRef.current = sel;
+  const dayAt = (x: number, y: number) => (document.elementFromPoint(x, y)?.closest("[data-day]") as HTMLElement | null)?.dataset.day ?? null;
+  const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
+    if (e.button !== 0) return;
+    const el = e.target as HTMLElement;
+    if (el.closest("button, a, input")) return;
+    const day = el.closest<HTMLElement>("[data-day]")?.dataset.day;
+    if (!day) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setSel({ a: day, b: day });
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
+    const cur = selRef.current;
+    if (!cur) return;
+    const day = dayAt(e.clientX, e.clientY);
+    if (day && day !== cur.b) setSel({ ...cur, b: day });
+  };
+  const onPointerUp = () => {
+    const cur = selRef.current;
+    setSel(null);
+    if (!cur || cur.a === cur.b) return;
+    const [a, b] = cur.a < cur.b ? [cur.a, cur.b] : [cur.b, cur.a];
+    onRange(fromYmd(a), fromYmd(b));
+  };
+  const inSel = (d: Date) => {
+    if (!sel || sel.a === sel.b) return false;
+    const k = ymd(d);
+    return sel.a < sel.b ? k >= sel.a && k <= sel.b : k >= sel.b && k <= sel.a;
+  };
+  return { handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: () => setSel(null) }, inSel };
+}
+
+/** The label on a bar: done / skipped mark, start time where a timed event begins, title. */
+function barLabel(b: Bar, state: string): string {
+  const mark = state === "done" ? "✓ " : state === "skipped" ? "✕ " : "";
+  const time = !b.ev.allDay && !b.contL ? `${hm(parseEventTime(b.ev.start))} ` : "";
+  return `${mark}${time}${b.ev.title}`;
+}
+
 // ------------------------------------------------------------------ month
+
+const MONTH_LANES = 4;
 
 function MonthGrid({
   anchor,
@@ -250,6 +358,7 @@ function MonthGrid({
   tag,
   onEvent,
   onDay: onDayClick,
+  onRange,
 }: {
   anchor: Date;
   start: Date;
@@ -258,11 +367,15 @@ function MonthGrid({
   tag: EvTag;
   onEvent: (e: CalEvent) => void;
   onDay: (d: Date) => void;
+  onRange: (a: Date, b: Date) => void;
 }) {
   const { t, fmt } = useI18n();
   const days: Date[] = [];
   for (let d = start; d < end; d = addDays(d, 1)) days.push(d);
+  const weeks: Date[][] = [];
+  for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7));
   const today = new Date();
+  const { handlers, inSel } = useDaySelect(onRange);
   return (
     <div className="month">
       <div className="month-head">
@@ -270,38 +383,71 @@ function MonthGrid({
           <div key={ymd(d)}>{fmt.weekdayShort(d)}</div>
         ))}
       </div>
-      <div className="month-grid" style={{ gridTemplateRows: `repeat(${days.length / 7}, 1fr)` }}>
-        {days.map((d) => {
-          const list = events.filter((e) => onDay(e, d));
-          const shown = list.slice(0, 4);
+      <div className="month-weeks" style={{ gridTemplateRows: `repeat(${weeks.length}, 1fr)` }} {...handlers}>
+        {weeks.map((wk) => {
+          const ws = wk[0];
+          const we = addDays(wk[6], 1);
+          const bars = laneLayout(
+            events.filter((e) => {
+              const r = eventDayRange(e);
+              return r.first < we && addDays(r.last, 1) > ws;
+            }),
+            wk,
+          );
+          const hidden = Array<number>(7).fill(0);
+          for (const b of bars) if (b.lane >= MONTH_LANES) for (let c = b.c0; c < b.c1; c++) hidden[c]++;
           return (
-            <div
-              key={ymd(d)}
-              className={`month-cell ${isSameMonth(d, anchor) ? "" : "muted"} ${isSameDay(d, today) ? "today" : ""}`}
-              onDoubleClick={() => onDayClick(d)}
-            >
-              <div className="month-date">{d.getDate()}</div>
-              {shown.map((e) => {
-                const tg = tag(e);
-                return (
-                  <button
-                    key={`${e.calendarId}:${e.id}`}
-                    className={`month-ev ${e.allDay ? "all-day" : ""} ev-${tg.state}`}
-                    style={(e.allDay ? { background: e.color } : { "--c": e.color }) as CSSProperties}
-                    onClick={() => onEvent(e)}
-                    title={e.title}
+            <div key={ymd(ws)} className="month-week">
+              <div className="month-week-cells">
+                {wk.map((d) => (
+                  <div
+                    key={ymd(d)}
+                    data-day={ymd(d)}
+                    className={`month-cell ${isSameMonth(d, anchor) ? "" : "muted"} ${isSameDay(d, today) ? "today" : ""} ${inSel(d) ? "selecting" : ""}`}
+                    onDoubleClick={(e) => !(e.target as HTMLElement).closest("button") && onDayClick(d)}
                   >
-                    {!e.allDay && <i />}
-                    {!e.allDay && <span className="t">{hm(parseEventTime(e.start))}</span>}
-                    <span className="n">
-                      {tg.state === "done" ? "✓ " : tg.state === "skipped" ? "✕ " : ""}
-                      {e.title}
-                    </span>
-                    {tg.cat && <b className="ev-cat" style={{ background: tg.cat }} />}
-                  </button>
-                );
-              })}
-              {list.length > shown.length && <div className="month-more">{t("cal.more", { n: list.length - shown.length })}</div>}
+                    <div className="month-date">{d.getDate()}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="month-lanes">
+                {bars
+                  .filter((b) => b.lane < MONTH_LANES)
+                  .map((b) => {
+                    const tg = tag(b.ev);
+                    const bar = b.c1 - b.c0 > 1 || b.contL || b.contR || b.ev.allDay;
+                    return (
+                      <button
+                        key={`${b.ev.calendarId}:${b.ev.id}`}
+                        className={`month-ev ${bar ? "all-day bar" : ""} ${b.contL ? "cont-l" : ""} ${b.contR ? "cont-r" : ""} ev-${tg.state}`}
+                        style={{ gridColumn: `${b.c0 + 1} / ${b.c1 + 1}`, gridRow: b.lane + 1, ...(bar ? { background: b.ev.color } : { "--c": b.ev.color }) } as CSSProperties}
+                        onClick={() => onEvent(b.ev)}
+                        title={b.ev.title}
+                      >
+                        {bar ? (
+                          <span className="n">{barLabel(b, tg.state)}</span>
+                        ) : (
+                          <>
+                            <i />
+                            <span className="t">{hm(parseEventTime(b.ev.start))}</span>
+                            <span className="n">
+                              {tg.state === "done" ? "✓ " : tg.state === "skipped" ? "✕ " : ""}
+                              {b.ev.title}
+                            </span>
+                          </>
+                        )}
+                        {tg.cat && <b className="ev-cat" style={{ background: tg.cat }} />}
+                      </button>
+                    );
+                  })}
+                {hidden.map((h, c) =>
+                  h > 0 ? (
+                    <div key={`more-${c}`} className="month-more" style={{ gridColumn: c + 1, gridRow: MONTH_LANES + 1 }}>
+                      {t("cal.more", { n: h })}
+                    </div>
+                  ) : null,
+                )}
+              </div>
             </div>
           );
         })}
@@ -323,7 +469,7 @@ interface Placed {
 function layoutDay(events: CalEvent[], day: Date): Placed[] {
   const ds = startOfDay(day);
   const items = events
-    .filter((e) => !e.allDay && onDay(e, day))
+    .filter((e) => !e.allDay && !isLongTimed(e) && onDay(e, day))
     .map((ev) => {
       const s = Math.max(0, differenceInMinutes(parseEventTime(ev.start), ds));
       const e = Math.min(24 * 60, differenceInMinutes(parseEventTime(ev.end), ds));
@@ -365,15 +511,24 @@ function WeekGrid({
   tag,
   onEvent,
   onSlot,
+  onRange,
 }: {
   start: Date;
   events: CalEvent[];
   tag: EvTag;
   onEvent: (e: CalEvent) => void;
   onSlot: (d: Date) => void;
+  onRange: (a: Date, b: Date) => void;
 }) {
   const { t, fmt } = useI18n();
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const { handlers, inSel } = useDaySelect(onRange);
+  // All-day events and timed ones of a day or more: bars across the days they cover.
+  const bars = laneLayout(
+    events.filter((e) => (e.allDay || isLongTimed(e)) && days.some((d) => onDay(e, d))),
+    days,
+  );
+  const lanes = Math.max(1, ...bars.map((b) => b.lane + 1));
   const scroller = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(new Date());
 
@@ -407,18 +562,31 @@ function WeekGrid({
       </div>
       <div className="week-allday">
         <div className="gutter">{t("cal.allDay")}</div>
-        {days.map((d) => (
-          <div key={ymd(d)} className="week-allday-cell">
-            {events
-              .filter((e) => e.allDay && onDay(e, d))
-              .map((e) => (
-                <button key={`${e.calendarId}:${e.id}`} className={`allday-ev ev-${tag(e).state}`} style={{ background: e.color }} onClick={() => onEvent(e)}>
-                  {tag(e).state === "done" ? "✓ " : tag(e).state === "skipped" ? "✕ " : ""}
-                  {e.title}
-                </button>
-              ))}
-          </div>
-        ))}
+        <div className="week-allday-area" style={{ gridTemplateRows: `repeat(${lanes}, 22px)` }} title={t("cal.dragDays")} {...handlers}>
+          {days.map((d, i) => (
+            <div
+              key={ymd(d)}
+              data-day={ymd(d)}
+              className={`week-allday-cell ${inSel(d) ? "selecting" : ""}`}
+              style={{ gridColumn: i + 1, gridRow: `1 / ${lanes + 1}` }}
+              onDoubleClick={() => onRange(d, d)}
+            />
+          ))}
+          {bars.map((b) => {
+            const tg = tag(b.ev);
+            return (
+              <button
+                key={`${b.ev.calendarId}:${b.ev.id}`}
+                className={`allday-ev ev-${tg.state} ${b.contL ? "cont-l" : ""} ${b.contR ? "cont-r" : ""}`}
+                style={{ background: b.ev.color, gridColumn: `${b.c0 + 1} / ${b.c1 + 1}`, gridRow: b.lane + 1 }}
+                onClick={() => onEvent(b.ev)}
+                title={b.ev.title}
+              >
+                {barLabel(b, tg.state)}
+              </button>
+            );
+          })}
+        </div>
       </div>
       <div className="week-body" ref={scroller}>
         <div className="week-hours" style={{ height: HOUR_PX * 24 }}>
@@ -490,13 +658,15 @@ function EventDetail({
   const cal = calendars.find((c) => c.account === ev.account && c.id === ev.calendarId);
   const s = parseEventTime(ev.start);
   const e = parseEventTime(ev.end);
+  const nDays = eventDayCount(ev);
+  const span = nDays > 1 ? ` · ${t("cal.nDays", { n: nDays })}` : "";
   const when = ev.allDay
     ? isSameDay(addDays(e, -1), s)
       ? `${fmt.date(s)} · ${t("cal.allDay")}`
-      : `${fmt.monthDay(s)} – ${fmt.monthDay(addDays(e, -1))} · ${t("cal.allDay")}`
+      : `${fmt.monthDay(s)} – ${fmt.monthDay(addDays(e, -1))} · ${t("cal.allDay")}${span}`
     : isSameDay(s, e)
       ? `${fmt.date(s)} ${fmt.weekdayShort(s)} ${hm(s)} – ${hm(e)}`
-      : `${fmt.monthDay(s)} ${hm(s)} – ${fmt.monthDay(e)} ${hm(e)}`;
+      : `${fmt.monthDay(s)} ${hm(s)} – ${fmt.monthDay(e)} ${hm(e)}${span}`;
   return (
     <div className="overlay" onMouseDown={onClose}>
       <div className="modal" onMouseDown={(x) => x.stopPropagation()}>
@@ -536,7 +706,7 @@ function EventDraft({
   onClose,
   onCreated,
 }: {
-  initial: { start: Date; allDay: boolean };
+  initial: DraftInit;
   calendars: CalendarInfo[];
   onClose: () => void;
   onCreated: () => void;
@@ -546,27 +716,43 @@ function EventDraft({
   const [calKey, setCalKey] = useState(defaultCal ? `${defaultCal.account}|${defaultCal.id}` : "");
   const [title, setTitle] = useState("");
   const [allDay, setAllDay] = useState(initial.allDay);
-  const [date, setDate] = useState(ymd(initial.start));
+  const [startDate, setStartDate] = useState(ymd(initial.start));
+  const [endDate, setEndDate] = useState(ymd(initial.end ?? initial.start));
   const [startT, setStartT] = useState(format(initial.start, "HH:mm"));
   const [endT, setEndT] = useState(format(new Date(initial.start.getTime() + 60 * 60_000), "HH:mm"));
   const [location, setLocation] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Moving the start moves the end with it (same number of days).
+  const changeStart = (v: string) => {
+    const shift = differenceInCalendarDays(fromYmd(v), fromYmd(startDate));
+    setStartDate(v);
+    setEndDate(ymd(addDays(fromYmd(endDate), shift)));
+  };
+  const days = Math.max(1, differenceInCalendarDays(fromYmd(endDate), fromYmd(startDate)) + 1);
+  // One day, end time not after the start time: it ends the next day (a night shift, a late flight).
+  const overnight = !allDay && startDate === endDate && endT <= startT;
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const cal = calendars.find((c) => `${c.account}|${c.id}` === calKey);
     if (!cal) return setError(t("cal.pickCalendar"));
     if (!title.trim()) return setError(t("cal.needTitle"));
+    if (endDate < startDate) return setError(t("cal.endBeforeStart"));
     let start: string;
     let end: string;
     if (allDay) {
-      start = date;
-      end = ymd(addDays(new Date(`${date}T00:00`), 1));
+      // Google's end date is exclusive: the day after the last day.
+      start = startDate;
+      end = ymd(addDays(fromYmd(endDate), 1));
     } else {
-      const s = new Date(`${date}T${startT}`);
-      let en = new Date(`${date}T${endT}`);
-      if (en <= s) en = addDays(en, 1);
+      const s = new Date(`${startDate}T${startT}`);
+      let en = new Date(`${endDate}T${endT}`);
+      if (en <= s) {
+        if (startDate !== endDate) return setError(t("cal.endBeforeStart"));
+        en = addDays(en, 1);
+      }
       start = toRfc3339(s);
       end = toRfc3339(en);
     }
@@ -599,27 +785,36 @@ function EventDraft({
             ))}
           </select>
         </label>
-        <div className="field-row">
+        <div className="field-row event-when">
           <label className="field">
-            <span>{t("cal.fieldDate")}</span>
-            <DateField value={date} onChange={(v) => setDate(v)} />
+            <span>{t("cal.startDate")}</span>
+            <DateField value={startDate} clearable={false} onChange={changeStart} />
           </label>
           {!allDay && (
-            <>
-              <label className="field">
-                <span>{t("cal.fieldStart")}</span>
-                <input type="time" value={startT} onChange={(e) => setStartT(e.target.value)} />
-              </label>
-              <label className="field">
-                <span>{t("cal.fieldEnd")}</span>
-                <input type="time" value={endT} onChange={(e) => setEndT(e.target.value)} />
-              </label>
-            </>
+            <label className="field">
+              <span>{t("cal.fieldStart")}</span>
+              <input type="time" value={startT} onChange={(e) => setStartT(e.target.value)} />
+            </label>
           )}
         </div>
-        <label className="check">
-          <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> {t("cal.allDay")}
-        </label>
+        <div className="field-row event-when">
+          <label className="field">
+            <span>{t("cal.endDate")}</span>
+            <DateField value={endDate} clearable={false} min={startDate} onChange={setEndDate} />
+          </label>
+          {!allDay && (
+            <label className="field">
+              <span>{t("cal.fieldEnd")}</span>
+              <input type="time" value={endT} onChange={(e) => setEndT(e.target.value)} />
+            </label>
+          )}
+        </div>
+        <div className="inline-row event-when-foot">
+          <label className="check">
+            <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> {t("cal.allDay")}
+          </label>
+          <span className="muted small">{overnight ? t("cal.endsNextDay") : days > 1 ? t("cal.nDays", { n: days }) : ""}</span>
+        </div>
         <label className="field">
           <span>{t("cal.fieldLocation")}</span>
           <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder={t("common.optional")} />

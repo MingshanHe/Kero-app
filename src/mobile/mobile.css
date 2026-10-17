@@ -1408,3 +1408,16 @@ a {
   font: 800 44px/76px -apple-system, system-ui, sans-serif;
   margin: 0 auto;
 }
+.m-field-note {
+  font-style: normal;
+  color: var(--m-secondary);
+  font-size: 13px;
+}
+.m-entry-span {
+  color: var(--m-secondary);
+}
+.m-allday-span {
+  margin-left: 4px;
+  color: var(--m-secondary);
+  font-size: 12px;
+}

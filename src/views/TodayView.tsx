@@ -10,6 +10,7 @@ import { useI18n } from "../i18n";
 import { MarkdownEditor } from "../components/MarkdownEditor";
 import { STATUS_KEY } from "./submissions/SubmissionsView";
 import { classify, loadGroups } from "../lib/mailGroups";
+import { eventWhen } from "../lib/eventLabel";
 
 interface Props {
   info: AppInfo;
@@ -177,7 +178,7 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
                   <div>
                     <div className="day-event-title">{e.title}</div>
                     <div className="muted small">
-                      {e.allDay ? t("cal.allDay") : `${hm(parseEventTime(e.start))} – ${hm(parseEventTime(e.end))}`}
+                      {eventWhen(e, new Date(), t)}
                       {e.location ? ` · ${e.location}` : ""}
                     </div>
                   </div>

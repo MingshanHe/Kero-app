@@ -11299,3 +11299,92 @@ input[type="date"].date-invalid:focus {
   color: var(--error);
   outline-color: var(--error);
 }
+
+/* Calendar: rows of weeks with events laid out in lanes, so an event over several days is one bar. */
+.month-weeks {
+  flex: 1;
+  display: grid;
+  min-height: 0;
+  user-select: none;
+}
+.month-week {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+.month-week-cells {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+.month-cell.selecting,
+.week-allday-cell.selecting {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.month-lanes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 26px;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: 20px;
+  row-gap: 2px;
+  align-content: start;
+  pointer-events: none;
+}
+.month-lanes > * {
+  pointer-events: auto;
+  min-width: 0;
+  margin: 0 3px;
+}
+.month-lanes .month-ev {
+  width: auto;
+  margin-bottom: 0;
+  line-height: 18px;
+}
+.month-ev.bar .n {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.month-ev.cont-l,
+.allday-ev.cont-l {
+  margin-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.month-ev.cont-r,
+.allday-ev.cont-r {
+  margin-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.week-allday-area {
+  grid-column: 2 / 9;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 2px;
+  padding: 2px 0;
+  min-height: 26px;
+  user-select: none;
+}
+.week-allday-area .week-allday-cell {
+  min-height: 0;
+  padding: 0;
+  margin: -2px 0;
+}
+.week-allday-area .allday-ev {
+  min-width: 0;
+  margin: 0 2px;
+  line-height: 18px;
+  padding: 0 6px;
+}
+.event-when .field {
+  flex: 1;
+}
+.event-when-foot {
+  justify-content: space-between;
+  margin: -2px 0 10px;
+}

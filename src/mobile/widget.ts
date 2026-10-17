@@ -21,12 +21,12 @@ export function buildWidget(data: MobileData, t: TFn, fmt: Fmt, now = new Date()
     .slice(0, 8)
     .map((e) => ({
       title: e.title,
-      time: e.allDay ? t("m.allDay") : hm(e.start),
-      sub: e.sub || undefined,
+      time: e.allDay ? t("m.allDay") : e.span && e.span.n > 1 ? `→${hm(e.end)}` : hm(e.start),
+      sub: [e.span ? t("cal.dayOf", { n: e.span.n, total: e.span.total }) : "", e.sub].filter(Boolean).join(" · ") || undefined,
       color: e.color,
       kind: e.kind,
       startMs: e.allDay ? undefined : e.start.getTime(),
-      endMs: e.allDay ? startOfDay(addDays(now, 1)).getTime() : e.end.getTime(),
+      endMs: e.allDay ? startOfDay(addDays(now, 1)).getTime() : Math.min(e.end.getTime(), startOfDay(addDays(now, 1)).getTime()),
     }));
   const due = data.due
     .filter((d) => d.due && (dueInDays(d, now) ?? 99) <= 7)

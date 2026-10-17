@@ -59,10 +59,15 @@ export function EntryRow({ e, settings, marks, now, onOpen }: { e: DayEntry; set
       <span className="m-entry-time">
         {e.allDay ? (
           <span>{t("m.allDay")}</span>
+        ) : e.span && e.span.n > 1 ? (
+          <>
+            <span>→</span>
+            <small>{hm(e.end)}</small>
+          </>
         ) : (
           <>
             <span>{hm(e.start)}</span>
-            <small>{hm(e.end)}</small>
+            <small>{e.span ? "→" : hm(e.end)}</small>
           </>
         )}
       </span>
@@ -73,6 +78,7 @@ export function EntryRow({ e, settings, marks, now, onOpen }: { e: DayEntry; set
           {e.title}
         </span>
         <span className="m-entry-sub">
+          {e.span && <span className="m-entry-span">{t("cal.dayOf", { n: e.span.n, total: e.span.total })}</span>}
           {e.sub && (
             <>
               <MapPin size={11} /> {e.sub}

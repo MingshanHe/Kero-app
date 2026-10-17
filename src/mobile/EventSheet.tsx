@@ -183,16 +183,29 @@ export function useNewEvent(title: string) {
     d.setHours(d.getHours() + 1);
     return d;
   };
-  const [date, setDate] = useState(() => ymd(nextHour()));
+  const [date, setDateRaw] = useState(() => ymd(nextHour()));
+  // Last day (several days: a conference, a trip); moves along with the start date.
+  const [endDate, setEndDate] = useState(() => ymd(nextHour()));
   const [allDay, setAllDay] = useState(false);
   const [start, setStart] = useState(() => hm(nextHour()));
   const [end, setEnd] = useState(() => hm(new Date(nextHour().getTime() + 3600_000)));
+  const setDate = (v: string) => {
+    if (!v) return;
+    const shift = Math.round((new Date(`${v}T00:00`).getTime() - new Date(`${date}T00:00`).getTime()) / 86400e3);
+    const e = new Date(`${endDate}T00:00`);
+    e.setDate(e.getDate() + shift);
+    setDateRaw(v);
+    setEndDate(ymd(e));
+  };
   const calendar: CalendarInfo | undefined = writable.find((c) => calKey(c) === cal);
-  const ready = !!calendar && !!date && (allDay || (!!start && !!end && end > start));
+  const ready =
+    !!calendar && !!date && !!endDate && endDate >= date && (allDay || (!!start && !!end && new Date(`${endDate}T${end}`) > new Date(`${date}T${start}`)));
+  const days = Math.round((new Date(`${endDate}T00:00`).getTime() - new Date(`${date}T00:00`).getTime()) / 86400e3) + 1;
   const input = (text: string): NewEvent => {
     const c = calendar!;
     if (allDay) {
-      const next = new Date(`${date}T00:00`);
+      // Google's end date is the day after the last day.
+      const next = new Date(`${endDate}T00:00`);
       next.setDate(next.getDate() + 1);
       return { account: c.account, calendarId: c.id, title: text || title, start: date, end: ymd(next), allDay: true };
     }
@@ -201,37 +214,44 @@ export function useNewEvent(title: string) {
       calendarId: c.id,
       title: text || title,
       start: new Date(`${date}T${start}`).toISOString(),
-      end: new Date(`${date}T${end}`).toISOString(),
+      end: new Date(`${endDate}T${end}`).toISOString(),
       allDay: false,
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     };
   };
-  return { writable, cal, setCal, date, setDate, allDay, setAllDay, start, setStart, end, setEnd, ready, input };
+  return { writable, cal, setCal, date, setDate, endDate, setEndDate, days, allDay, setAllDay, start, setStart, end, setEnd, ready, input };
 }
 
 export function NewEventFields({ ev }: { ev: ReturnType<typeof useNewEvent> }) {
   const { t } = useI18n();
   return (
     <div className="m-card">
-      <label className="m-field">
-        <span>{t("m.new.date")}</span>
-        <input type="date" value={ev.date} onChange={(e) => ev.setDate(e.target.value)} />
-      </label>
       <div className="m-field">
         <span>{t("m.allDay")}</span>
         <Toggle checked={ev.allDay} onChange={ev.setAllDay} />
       </div>
+      <label className="m-field">
+        <span>{t("m.new.startDate")}</span>
+        <input type="date" value={ev.date} onChange={(e) => ev.setDate(e.target.value)} />
+      </label>
       {!ev.allDay && (
-        <>
-          <label className="m-field">
-            <span>{t("m.new.start")}</span>
-            <input type="time" value={ev.start} onChange={(e) => ev.setStart(e.target.value)} />
-          </label>
-          <label className="m-field">
-            <span>{t("m.new.end")}</span>
-            <input type="time" value={ev.end} onChange={(e) => ev.setEnd(e.target.value)} />
-          </label>
-        </>
+        <label className="m-field">
+          <span>{t("m.new.start")}</span>
+          <input type="time" value={ev.start} onChange={(e) => ev.setStart(e.target.value)} />
+        </label>
+      )}
+      <label className="m-field">
+        <span>
+          {t("m.new.endDate")}
+          {ev.days > 1 && <em className="m-field-note"> · {t("cal.nDays", { n: ev.days })}</em>}
+        </span>
+        <input type="date" value={ev.endDate} min={ev.date} onChange={(e) => e.target.value && ev.setEndDate(e.target.value)} />
+      </label>
+      {!ev.allDay && (
+        <label className="m-field">
+          <span>{t("m.new.end")}</span>
+          <input type="time" value={ev.end} onChange={(e) => ev.setEnd(e.target.value)} />
+        </label>
       )}
       <label className="m-field">
         <span>{t("m.new.calendar")}</span>

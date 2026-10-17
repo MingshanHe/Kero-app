@@ -14,6 +14,9 @@ export interface TimeCategory {
   name: string;
   color: string;
   emoji?: string;
+  /** All-day events of this category count this many hours per weekday (a conference, a trip);
+   *  absent / 0 = all-day events don't count. */
+  allDayHours?: number;
 }
 
 export interface TimeRule {
@@ -159,8 +162,37 @@ export interface TimeTotals {
 /** Add up the done events between `from` (inclusive) and `to` (exclusive), by start time. */
 export function totals(events: CalEvent[], s: TimeSettings, marks: Marks, from: Date, to: Date, now = new Date()): TimeTotals {
   const out: TimeTotals = { byCat: new Map(), byDay: new Map(), done: 0, planned: 0, doneCount: 0, pendingCount: 0, plannedCount: 0, items: [] };
+  const add = (cat: string, day: string, min: number) => {
+    out.done += min;
+    out.byCat.set(cat, (out.byCat.get(cat) ?? 0) + min);
+    const dm = out.byDay.get(day) ?? new Map<string, number>();
+    dm.set(cat, (dm.get(cat) ?? 0) + min);
+    out.byDay.set(day, dm);
+  };
   for (const ev of events) {
     const start = parseEventTime(ev.start);
+    // All-day events of a category that counts them: each weekday that is over, inside the range.
+    if (ev.allDay) {
+      const cat = categoryOf(ev, s, marks).id;
+      const hours = s.categories.find((c) => c.id === cat)?.allDayHours ?? 0;
+      if (hours > 0) {
+        if (marks[eventKey(ev)]?.done === false) continue;
+        const end = parseEventTime(ev.end);
+        let total = 0;
+        for (let d = start < from ? startOfDay(from) : start; d < end && d < to; d = addDays(d, 1)) {
+          if (addDays(d, 1) > now) break;
+          const wd = d.getDay();
+          if (wd === 0 || wd === 6) continue;
+          add(cat, ymd(d), hours * 60);
+          total += hours * 60;
+        }
+        if (total > 0) {
+          out.doneCount++;
+          out.items.push({ ev, cat, minutes: total });
+        }
+        continue;
+      }
+    }
     if (start < from || start >= to) continue;
     const st = stateOf(ev, s, marks, now);
     if (st === "upcoming") continue;
@@ -173,12 +205,7 @@ export function totals(events: CalEvent[], s: TimeSettings, marks: Marks, from: 
     const cat = categoryOf(ev, s, marks).id;
     const min = minutesOf(ev, marks);
     out.doneCount++;
-    out.done += min;
-    out.byCat.set(cat, (out.byCat.get(cat) ?? 0) + min);
-    const day = ymd(start);
-    const dm = out.byDay.get(day) ?? new Map<string, number>();
-    dm.set(cat, (dm.get(cat) ?? 0) + min);
-    out.byDay.set(day, dm);
+    add(cat, ymd(start), min);
     out.items.push({ ev, cat, minutes: min });
   }
   out.items.sort((a, b) => b.minutes - a.minutes);

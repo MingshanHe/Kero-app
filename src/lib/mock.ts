@@ -93,6 +93,9 @@ let events: CalEvent[] = [
   { id: "5", account: calendars[2].account, calendarId: "primary-b", title: L("实验平台维护", "Robot platform maintenance", "実験装置メンテナンス"), start: at(2, 9), end: at(2, 12), allDay: false, color: "#2fa36b" },
   { id: "6", account: calendars[1].account, calendarId: "ja.japanese#holiday@group.v.calendar.google.com", title: "体育の日", start: d(-6), end: d(-5), allDay: true, color: "#9aa0a6" },
   { id: "7", account: calendars[0].account, calendarId: "primary-a", title: L("论文修改", "Paper revision", "論文修正"), start: at(0, 10, 30), end: at(0, 12), allDay: false, color: "#4f7cff" },
+  // Over several days: a conference (all day) and a trip with times.
+  { id: "8", account: calendars[0].account, calendarId: "primary-a", title: L("学会 · ICRA 2027", "Conference · ICRA 2027", "学会 · ICRA 2027", "학회 · ICRA 2027"), start: d(9), end: d(12), allDay: true, color: "#8b5cf6" },
+  { id: "9", account: calendars[2].account, calendarId: "primary-b", title: L("合作实验出差", "Trip: joint experiment", "共同実験の出張", "공동 실험 출장"), start: at(-1, 13), end: at(1, 17), allDay: false, color: "#2fa36b", location: "Kyoto" },
   // Earlier this week, for the time statistics.
   ...[-1, -2, -3, -4, -5, -6, -7, -8].flatMap((o): CalEvent[] => [
     { id: `w${o}`, account: calendars[2].account, calendarId: "primary-b", title: L("实验：抓取数据采集", "Experiment: grasp data", "実験：把持データ収集", "실험: 파지 데이터 수집"), start: at(o, 9, 30), end: at(o, 12 - (o % 2)), allDay: false, color: "#2fa36b" },

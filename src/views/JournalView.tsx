@@ -6,7 +6,7 @@ import { briefContext } from "./TodayView";
 import { MarkdownEditor } from "../components/MarkdownEditor";
 import { MiniCalendar } from "../components/MiniCalendar";
 import { api, errorText } from "../lib/api";
-import { fromYmd, hm, journalRel, parseEventTime, weekDays, weekKey, weeklyRel, weekStartFromKey, ym, ymd } from "../lib/dates";
+import { fromYmd, journalRel, parseEventTime, weekDays, weekKey, weeklyRel, weekStartFromKey, ym, ymd } from "../lib/dates";
 import type { AppInfo, CalEvent, ConflictFile, DayDoc, JumpTarget } from "../lib/types";
 import { statusLabel, useVaultDoc } from "../lib/useVaultDoc";
 import { useI18n } from "../i18n";
@@ -20,6 +20,7 @@ import { ReportExport } from "../components/ReportExport";
 import { FocusButton } from "../components/FocusMode";
 import { categoryOf, eventsBetween, fmtMinutes, monthsBetween, stateOf, totals, totalsCsv, totalsText, useTimeData, type TimeTotals } from "../lib/timeStats";
 import { catInfo, CategorySelect, DayStacks, TimeBars } from "../components/TimeStats";
+import { eventWhen } from "../lib/eventLabel";
 
 interface Props {
   info: AppInfo;
@@ -713,8 +714,6 @@ function DayEvents({ date, info, onOpenSettings }: { date: Date; info: AppInfo; 
       {hasAccounts && !error && events === null && <div className="muted small">{t("common.loading")}</div>}
       {hasAccounts && events?.length === 0 && <div className="muted small">{t("journal.noEvents")}</div>}
       {events?.map((e) => {
-        const s = parseEventTime(e.start);
-        const en = parseEventTime(e.end);
         const st = stateOf(e, time.settings, time.marks);
         const cat = categoryOf(e, time.settings, time.marks).id;
         return (
@@ -730,7 +729,7 @@ function DayEvents({ date, info, onOpenSettings }: { date: Date; info: AppInfo; 
             <div className="grow">
               <div className="day-event-title">{e.title}</div>
               <div className="muted small">
-                {e.allDay ? t("cal.allDay") : `${hm(s)} – ${hm(en)}`}
+                {eventWhen(e, date, t)}
                 {e.location ? ` · ${e.location}` : ""}
               </div>
               <span className="day-event-cat">

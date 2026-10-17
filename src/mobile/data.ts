@@ -8,7 +8,7 @@ import { COURSES_DIR, courseTasksDir, fromTask, sessions, toCourse, toTask, type
 import { fromPage, IDEAS_DIR, pagesDir, toIdea, toPage } from "../lib/notebook";
 import { openActions } from "../lib/meetings";
 import { anniversaries, loadMarks, type Anniversary } from "../lib/marks";
-import { fromYmd, parseEventTime, ymd } from "../lib/dates";
+import { dayOfEvent, fromYmd, parseEventTime, ymd } from "../lib/dates";
 
 export type DueKind = "submission" | "assignment" | "card" | "action";
 
@@ -208,6 +208,8 @@ export interface DayEntry {
   color: string;
   event?: CalEvent;
   cls?: ClassItem;
+  /** An event over several days: which day of how many this is. */
+  span?: { n: number; total: number };
 }
 
 /** Events and classes of one day, all-day ones first, then by start time. */
@@ -220,7 +222,10 @@ export function dayEntries(data: MobileData, day: Date): DayEntry[] {
     const s = parseEventTime(e.start);
     const en = parseEventTime(e.end);
     if (e.allDay ? !(e.start <= key && key < e.end) : !(s < d1 && en > d0)) continue;
-    out.push({ key: `e|${e.account}|${e.calendarId}|${e.id}`, kind: "event", title: e.title, sub: e.location ?? "", start: s, end: en, allDay: e.allDay, color: e.color, event: e });
+    const span = dayOfEvent(e, d0) ?? undefined;
+    // The middle days of a timed event over several days read as all day.
+    const allDay = e.allDay || (!!span && span.n > 1 && span.n < span.total);
+    out.push({ key: `e|${e.account}|${e.calendarId}|${e.id}`, kind: "event", title: e.title, sub: e.location ?? "", start: s, end: en, allDay, color: e.color, event: e, span });
   }
   for (const c of data.classes) {
     if (c.date !== key) continue;

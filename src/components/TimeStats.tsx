@@ -358,6 +358,28 @@ export function CategoryManager({
           </button>
         </div>
 
+        <h3 className="cat-h">{t("time.allDayTitle")}</h3>
+        <p className="muted small">{t("time.allDayHint")}</p>
+        <div className="cat-cal-list">
+          {d.categories.map((c, i) => (
+            <label key={c.id} className="cat-cal">
+              <i className="cat-dot" style={{ background: catColor(c.color) }} />
+              <span className="grow">
+                {c.emoji ? `${c.emoji} ` : ""}
+                {c.name || t("time.categoryName")}
+              </span>
+              <select value={c.allDayHours ?? 0} onChange={(e) => setCat(i, { allDayHours: Number(e.target.value) || undefined })}>
+                <option value={0}>{t("time.allDayOff")}</option>
+                {[2, 4, 6, 8].map((h) => (
+                  <option key={h} value={h}>
+                    {t("time.allDayHours", { h })}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+
         <label className="cat-auto">
           <input type="checkbox" checked={d.autoDone} onChange={(e) => setD({ ...d, autoDone: e.target.checked })} />
           <span>
