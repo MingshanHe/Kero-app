@@ -326,13 +326,7 @@ const records = new Map<string, RecordFile[]>([
     // A folder of ablation runs, and a custom category "Writing" with a draft and a folder.
     page("fd-abl", { title: L("消融实验", "Ablations", "アブレーション", "어블레이션"), order: 25, type: "folder", section: "experiments" }),
     page("fd-paper", { title: L("IROS 投稿", "IROS paper", "IROS 投稿", "IROS 투고"), order: 0, type: "folder", icon: "📝", section: "g-write" }),
-    page("pg-intro", { title: L("引言草稿", "Introduction draft", "序論の草稿", "서론 초안"), parent: "fd-paper", order: 0, status: "active" }, L("## 引言
-
-家用机器人需要稳稳抓住各种日常物品……", "## Introduction
-
-Home robots need to hold everyday objects firmly…", "## 序論
-
-家庭用ロボットは日用品をしっかりつかむ必要がある…")),
+    page("pg-intro", { title: L("引言草稿", "Introduction draft", "序論の草稿", "서론 초안"), parent: "fd-paper", order: 0, status: "active" }, L("## 引言\n\n家用机器人需要稳稳抓住各种日常物品……", "## Introduction\n\nHome robots need to hold everyday objects firmly…", "## 序論\n\n家庭用ロボットは日用品をしっかりつかむ必要がある…")),
     page("pg-fig", { title: L("图表清单", "Figure list", "図表リスト", "그림 목록"), parent: "fd-paper", order: 10 }),
     page("pg-related", { title: L("相关工作笔记", "Related work notes", "関連研究メモ", "관련 연구 메모"), order: 10, section: "g-write" }),
     page("ex-5", { title: L("摩擦系数消融", "Friction ablation", "摩擦係数のアブレーション", "마찰 계수 어블레이션"), parent: "fd-abl", order: 30, type: "experiment", icon: "🧪",
