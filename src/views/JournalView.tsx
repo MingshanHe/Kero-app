@@ -21,6 +21,7 @@ import { FocusButton } from "../components/FocusMode";
 import { categoryOf, eventsBetween, fmtMinutes, monthsBetween, stateOf, totals, totalsCsv, totalsText, useTimeData, type TimeTotals } from "../lib/timeStats";
 import { catInfo, CategorySelect, DayStacks, TimeBars } from "../components/TimeStats";
 import { eventWhen } from "../lib/eventLabel";
+import { withFocusEvents } from "../lib/focusCalendar";
 
 interface Props {
   info: AppInfo;
@@ -673,6 +674,7 @@ function DayEvents({ date, info, onOpenSettings }: { date: Date; info: AppInfo; 
     const s = startOfDay(date);
     api
       .calendarEvents(s.toISOString(), addDays(s, 1).toISOString())
+      .then((ev) => withFocusEvents(ev, s, addDays(s, 1)))
       .then(
         (ev) =>
           alive && setEvents([...ev].sort((a, b) => parseEventTime(a.start).getTime() - parseEventTime(b.start).getTime())),

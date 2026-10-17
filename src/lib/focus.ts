@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { chime, playMusic, playSound, setVolume, stopSound, type SoundId } from "./sounds";
 import type { FocusSession } from "./types";
+import { applyFocus, flushFocus, planFocus, type FocusOutcome } from "./focusCalendar";
 
 export type Phase = "idle" | "focus" | "break";
 
@@ -12,6 +13,10 @@ export interface FocusTarget {
   projectId: string;
   kind: "" | "project" | "page" | "paper" | "card" | "idea";
   ref: string;
+  /** Calendar category the finished session goes into. */
+  category?: string;
+  /** Count it in this event instead of making a new one (an event going on now). */
+  attach?: { key: string; month: string; title: string; end: string } | null;
 }
 
 export interface FocusConfig {
@@ -26,6 +31,14 @@ export interface FocusConfig {
   musicDir: string;
   shuffle: boolean;
   logJournal: boolean;
+  /** Finished sessions become done events in the calendar. */
+  toCalendar: boolean;
+  /** "kero" = Kero's own Google calendar, "local" = only in Kero, else "account|calendarId". */
+  calTarget: string;
+  /** Sessions right after each other (same task and category) become one event. */
+  merge: boolean;
+  /** Category per project (remembered when picked with that project). */
+  projectCats: Record<string, string>;
 }
 
 export interface FocusState {
@@ -57,6 +70,10 @@ export const DEFAULT_CONFIG: FocusConfig = {
   musicDir: "",
   shuffle: true,
   logJournal: true,
+  toCalendar: true,
+  calTarget: "kero",
+  merge: true,
+  projectCats: {},
 };
 
 function initial(): FocusState {
@@ -282,20 +299,43 @@ function hm(d: Date) {
 }
 
 async function logSession(s: FocusState, minutes: number) {
-  const start = new Date(s.startedAt || Date.now() - minutes * 60_000);
-  const end = new Date(start.getTime() + minutes * 60_000);
-  const entry: FocusSession = { start: start.toISOString(), minutes, label: s.target.label, projectId: s.target.projectId, kind: s.target.kind, ref: s.target.ref };
+  // Real times: started when the button was pressed, ended now (pauses inside the range).
+  const end = new Date();
+  const start = new Date(s.startedAt || end.getTime() - minutes * 60_000);
+  const c = s.config;
+  const calCfg = { toCalendar: c.toCalendar, calTarget: c.calTarget, merge: c.merge, breakMin: c.breakMin };
+  const attach = s.target.attach && new Date(s.target.attach.end) > start ? s.target.attach : null;
+  let entry: FocusSession = {
+    id: `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
+    start: start.toISOString(),
+    end: end.toISOString(),
+    minutes,
+    label: s.target.label,
+    projectId: s.target.projectId,
+    kind: s.target.kind,
+    ref: s.target.ref,
+    category: s.target.category || undefined,
+    attachedTo: attach?.key,
+    cal: !c.toCalendar ? "off" : c.calTarget === "local" ? "local" : "google",
+  };
+  entry = planFocus(entry, calCfg);
   const rel = `focus/${start.getFullYear()}/${String(start.getMonth() + 1).padStart(2, "0")}.jsonl`;
   try {
     await api.dataAppend(rel, JSON.stringify(entry));
   } catch {
     /* data folder not ready */
   }
-  if (s.config.logJournal) {
+  if (c.logJournal) {
     const label = s.target.label ? ` · ${s.target.label}` : "";
     await api.journalAppend(ymd(start), `- 🍅 ${hm(start)}–${hm(end)} ${minutes} min${label}`).catch(() => {});
   }
   for (const l of sessionListeners) l(entry);
+  try {
+    const outcome = await applyFocus(entry, calCfg, attach?.month ?? "");
+    if (outcome) window.dispatchEvent(new CustomEvent<FocusOutcome & { attachTitle: string }>("kero-focus-logged", { detail: { ...outcome, attachTitle: attach?.title ?? "" } }));
+  } catch {
+    /* the session is logged; the calendar can wait */
+  }
 }
 
 const sessionListeners = new Set<(s: FocusSession) => void>();
@@ -349,6 +389,13 @@ export function minutesByDay(sessions: FocusSession[]): Map<string, number> {
     m.set(day, (m.get(day) ?? 0) + s.minutes);
   }
   return m;
+}
+
+// Sessions recorded while offline go to Google once it can be reached.
+if (typeof window !== "undefined") {
+  const flush = () => void flushFocus(state.config.calTarget).catch(() => {});
+  window.setTimeout(flush, 8000);
+  window.setInterval(flush, 10 * 60_000);
 }
 
 // Resume ticking after a restart.

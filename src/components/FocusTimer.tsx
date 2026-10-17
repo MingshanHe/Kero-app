@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Coffee, FolderOpen, Music, Pause, Play, SkipForward, Square, Timer, Volume2, X } from "lucide-react";
 import { api } from "../lib/api";
 import {
@@ -20,8 +20,13 @@ import {
   useFocus,
 } from "../lib/focus";
 import { listMusic, nowPlaying, skipTrack, SOUNDS, type SoundId } from "../lib/sounds";
-import type { FocusSession, Project } from "../lib/types";
+import type { CalEvent, CalendarInfo, FocusSession, Project } from "../lib/types";
 import { useI18n, type TKey } from "../i18n";
+import { hm, parseEventTime } from "../lib/dates";
+import { eventKey, monthOf, parseSettings, SETTINGS_REL, type TimeSettings } from "../lib/timeStats";
+import { setFocusNames, updateMark, type FocusOutcome } from "../lib/focusCalendar";
+import { CategorySelect, catInfo } from "./TimeStats";
+import { showToast } from "./Toast";
 
 const SOUND_LABEL: Record<SoundId, TKey> = {
   white: "focus.sound.white",
@@ -43,7 +48,43 @@ export function FocusTimer() {
   const { t } = useI18n();
   const s = useFocus();
   const [open, setOpen] = useState(false);
+  const [recat, setRecat] = useState<{ key: string; month: string; cat: string } | null>(null);
+  const [settings, setSettings] = useState<TimeSettings | null>(null);
   const running = s.phase !== "idle";
+
+  useEffect(() => setFocusNames({ cal: t("focus.calName"), focus: t("focus.word") }), [t]);
+
+  // A finished session went into the calendar: say where, with Undo and "change category".
+  const loadSettings = useCallback(async () => {
+    const raw = await api.dataRead(SETTINGS_REL).catch(() => "");
+    const st = parseSettings(raw, t);
+    setSettings(st);
+    return st;
+  }, [t]);
+  useEffect(() => {
+    const on = (e: Event) => {
+      const o = (e as CustomEvent<FocusOutcome & { attachTitle: string }>).detail;
+      if (!o) return;
+      void loadSettings().then((st) => {
+        const cat = o.category ? catInfo(st, o.category, t) : null;
+        const when = `${hm(new Date(o.start))}–${hm(new Date(o.end))}`;
+        const text =
+          o.kind === "attach"
+            ? t("focus.cal.attached", { title: o.attachTitle })
+            : `${t(o.google ? "focus.cal.added" : "focus.cal.addedLocal")} ${o.title} ${when}${cat ? ` · ${cat.name}` : ""}`;
+        showToast({
+          text,
+          actions: [
+            { label: t("focus.cal.recat"), onClick: () => setRecat({ key: o.key, month: o.month, cat: o.category }) },
+            { label: t("common.undo"), onClick: () => void o.undo() },
+          ],
+        });
+      });
+    };
+    window.addEventListener("kero-focus-logged", on);
+    return () => window.removeEventListener("kero-focus-logged", on);
+  }, [loadSettings, t]);
+
   return (
     <>
       <button className={`nav-item focus-item ${running ? `on ${s.phase}` : ""} ${open ? "active" : ""}`} onClick={() => setOpen((o) => !o)}>
@@ -52,6 +93,21 @@ export function FocusTimer() {
         {running && s.paused && <em className="badge">⏸</em>}
       </button>
       {open && <FocusPanel onClose={() => setOpen(false)} />}
+      {recat && settings && (
+        <div className="overlay" onMouseDown={() => setRecat(null)}>
+          <div className="modal focus-recat" onMouseDown={(e) => e.stopPropagation()}>
+            <h3>{t("focus.cal.recat")}</h3>
+            <CategorySelect
+              value={recat.cat}
+              settings={settings}
+              onChange={(cat) => {
+                void updateMark(recat.key, recat.month, { cat: cat || "-" });
+                setRecat(null);
+              }}
+            />
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -70,6 +126,34 @@ export function FocusPanel({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     api.projectsList().then(setProjects).catch(() => {});
+  }, []);
+
+  // Calendar side: categories, an event going on now (to count the session in), writable calendars.
+  const [timeSettings, setTimeSettings] = useState<TimeSettings | null>(null);
+  const [current, setCurrent] = useState<CalEvent | null>(null);
+  const [writable, setWritable] = useState<CalendarInfo[]>([]);
+  useEffect(() => {
+    api
+      .dataRead(SETTINGS_REL)
+      .catch(() => "")
+      .then((raw) => setTimeSettings(parseSettings(raw, t)));
+    const now = Date.now();
+    api
+      .calendarEvents(new Date(now - 12 * 3600_000).toISOString(), new Date(now + 20 * 60_000).toISOString())
+      .then((evs) => {
+        const live = evs
+          .filter((e) => !e.allDay && !e.title.startsWith("🍅"))
+          .filter((e) => parseEventTime(e.start).getTime() <= now + 15 * 60_000 && parseEventTime(e.end).getTime() > now)
+          .filter((e) => parseEventTime(e.end).getTime() - parseEventTime(e.start).getTime() < 12 * 3600_000)
+          .sort((a, b) => parseEventTime(a.start).getTime() - parseEventTime(b.start).getTime());
+        setCurrent(live[0] ?? null);
+      })
+      .catch(() => setCurrent(null));
+    api
+      .calendarList()
+      .then((cs) => setWritable(cs.filter((x) => x.accessRole === "owner" || x.accessRole === "writer")))
+      .catch(() => setWritable([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -228,7 +312,10 @@ export function FocusPanel({ onClose }: { onClose: () => void }) {
           value={s.target.projectId}
           onChange={(e) => {
             const p = projects.find((x) => x.id === e.target.value);
-            setTarget({ projectId: e.target.value, kind: p ? "project" : "", ref: p?.id ?? "", label: getFocus().target.label || p?.name || "" });
+            // The category last used with this project, else 研究 when nothing is picked yet.
+            const remembered = p ? c.projectCats[p.id] : undefined;
+            const fallback = !getFocus().target.category && timeSettings?.categories.some((x) => x.id === "research") ? "research" : getFocus().target.category;
+            setTarget({ projectId: e.target.value, kind: p ? "project" : "", ref: p?.id ?? "", label: getFocus().target.label || p?.name || "", category: remembered ?? (p ? fallback : getFocus().target.category) });
           }}
         >
           <option value="">—</option>
@@ -239,6 +326,34 @@ export function FocusPanel({ onClose }: { onClose: () => void }) {
           ))}
         </select>
       </label>
+
+      {c.toCalendar && timeSettings && (
+        <label className="focus-field">
+          <span>{t("focus.category")}</span>
+          <CategorySelect
+            value={s.target.category ?? ""}
+            settings={timeSettings}
+            onChange={(id) => {
+              setTarget({ category: id });
+              if (s.target.projectId) setConfig({ projectCats: { ...c.projectCats, [s.target.projectId]: id } });
+            }}
+          />
+        </label>
+      )}
+      {c.toCalendar && current && (
+        <label className="focus-attach check small">
+          <input
+            type="checkbox"
+            checked={s.target.attach?.key === eventKey(current)}
+            onChange={(e) =>
+              setTarget({ attach: e.target.checked ? { key: eventKey(current), month: monthOf(current), title: current.title, end: parseEventTime(current.end).toISOString() } : null })
+            }
+          />
+          <span>
+            {t("focus.attach", { title: current.title, time: `${hm(parseEventTime(current.start))}–${hm(parseEventTime(current.end))}` })}
+          </span>
+        </label>
+      )}
 
       <div className="focus-sounds">
         <div className="focus-sub">
@@ -305,6 +420,30 @@ export function FocusPanel({ onClose }: { onClose: () => void }) {
         <label className="check small">
           <input type="checkbox" checked={c.logJournal} onChange={(e) => setConfig({ logJournal: e.target.checked })} /> {t("focus.logJournal")}
         </label>
+        <label className="check small">
+          <input type="checkbox" checked={c.toCalendar} onChange={(e) => setConfig({ toCalendar: e.target.checked })} /> {t("focus.toCalendar")}
+        </label>
+        {c.toCalendar && (
+          <>
+            <label className="focus-field small focus-cal-target">
+              <span>{t("focus.calTarget")}</span>
+              <select value={c.calTarget} onChange={(e) => setConfig({ calTarget: e.target.value })}>
+                <option value="kero">{t("focus.cal.kero")}</option>
+                {writable
+                  .filter((x) => !x.summary.startsWith("Kero "))
+                  .map((x) => (
+                    <option key={`${x.account}|${x.id}`} value={`${x.account}|${x.id}`}>
+                      {x.summary} — {x.account}
+                    </option>
+                  ))}
+                <option value="local">{t("focus.cal.local")}</option>
+              </select>
+            </label>
+            <label className="check small">
+              <input type="checkbox" checked={c.merge} onChange={(e) => setConfig({ merge: e.target.checked })} /> {t("focus.merge")}
+            </label>
+          </>
+        )}
       </details>
 
       <div className="focus-stats">

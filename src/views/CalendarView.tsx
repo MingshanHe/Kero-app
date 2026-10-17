@@ -22,6 +22,7 @@ import { PaneResizer } from "../components/PaneResizer";
 import { categoryOf, monthsBetween, stateOf, useTimeData, type Marks, type TimeSettings } from "../lib/timeStats";
 import { catInfo, CategoryManager, EventMarkEditor } from "../components/TimeStats";
 import { DateField } from "../components/DateField";
+import { withFocusEvents } from "../lib/focusCalendar";
 
 interface Props {
   info: AppInfo;
@@ -75,6 +76,7 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
     setLoading(true);
     api
       .calendarEvents(range.start.toISOString(), range.end.toISOString())
+      .then((ev) => withFocusEvents(ev, range.start, range.end))
       .then((ev) => {
         setEvents([...ev].sort((a, b) => parseEventTime(a.start).getTime() - parseEventTime(b.start).getTime()));
         setError(null);
@@ -83,6 +85,12 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
       .finally(() => setLoading(false));
   }, [hasAccounts, range.start.getTime(), range.end.getTime(), info.hiddenCalendars.join(",")]);
   useEffect(loadEvents, [loadEvents]);
+  // A focus session just went into the calendar.
+  useEffect(() => {
+    const on = () => window.setTimeout(loadEvents, 400);
+    window.addEventListener("kero-focus-logged", on);
+    return () => window.removeEventListener("kero-focus-logged", on);
+  }, [loadEvents]);
 
   const toggleCalendar = async (c: CalendarInfo) => {
     const key = `${c.account}|${c.id}`;
@@ -683,9 +691,7 @@ function EventDetail({
             <MapPin size={14} /> {ev.location}
           </p>
         )}
-        <p className="muted small">
-          {cal?.summary ?? ev.calendarId} · {ev.account}
-        </p>
+        <p className="muted small">{ev.account === "kero" ? t("focus.cal.localName") : `${cal?.summary ?? ev.calendarId} · ${ev.account}`}</p>
         {ev.description && <div className="event-desc">{ev.description}</div>}
         <EventMarkEditor ev={ev} settings={time.settings} marks={time.marks} onMark={time.onMark} onSeries={time.onSeries} />
         <div className="modal-actions">

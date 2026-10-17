@@ -79,6 +79,11 @@ export interface Api {
   calendarList(): Promise<CalendarInfo[]>;
   calendarEvents(timeMin: string, timeMax: string): Promise<CalEvent[]>;
   calendarCreateEvent(input: NewEvent): Promise<CalEvent>;
+  /** Change some fields of an event (timed: RFC 3339 start / end). */
+  calendarPatchEvent(input: { account: string; calendarId: string; eventId: string; title?: string; start?: string; end?: string; description?: string }): Promise<void>;
+  calendarDeleteEvent(account: string, calendarId: string, eventId: string): Promise<void>;
+  /** Make a new calendar in an account; returns its id. */
+  calendarCreateCalendar(account: string, summary: string, timeZone?: string): Promise<string>;
 
   libraryList(): Promise<PaperMeta[]>;
   libraryImport(paths: string[]): Promise<ImportResult>;
@@ -286,6 +291,9 @@ const tauriApi: Api = {
   calendarList: () => invoke("calendar_list"),
   calendarEvents: (timeMin, timeMax) => invoke("calendar_events", { timeMin, timeMax }),
   calendarCreateEvent: (input) => invoke("calendar_create_event", { input }),
+  calendarPatchEvent: (input) => invoke("calendar_patch_event", { input }),
+  calendarDeleteEvent: (account, calendarId, eventId) => invoke("calendar_delete_event", { account, calendarId, eventId }),
+  calendarCreateCalendar: (account, summary, timeZone) => invoke("calendar_create_calendar", { account, summary, timeZone }),
 
   libraryList: () => invoke("library_list"),
   libraryImport: (paths) => invoke("library_import", { paths }),

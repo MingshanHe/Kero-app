@@ -12059,3 +12059,25 @@ body.dragging-notes * {
 .story-inspector.docked .story-picker-list {
   max-height: 260px;
 }
+
+/* Focus panel: category, "count it in this event", calendar target. */
+.focus-attach {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 2px 0 8px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  line-height: 1.4;
+}
+.focus-attach input {
+  margin-top: 2px;
+}
+.focus-cal-target select {
+  max-width: 100%;
+}
+.focus-recat {
+  width: 300px;
+}

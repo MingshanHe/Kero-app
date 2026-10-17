@@ -552,6 +552,23 @@ export const mockApi: Api = {
           new Date(e.start.length === 10 ? e.start + "T00:00" : e.start) < new Date(timeMax),
       ),
     ),
+  calendarPatchEvent: async (input) => {
+    events = events.map((e) =>
+      e.id === input.eventId && e.calendarId === input.calendarId
+        ? { ...e, ...(input.title ? { title: input.title } : {}), ...(input.start ? { start: input.start } : {}), ...(input.end ? { end: input.end } : {}), ...(input.description ? { description: input.description } : {}) }
+        : e,
+    );
+    return delay(undefined);
+  },
+  calendarDeleteEvent: async (_account, calendarId, eventId) => {
+    events = events.filter((e) => !(e.id === eventId && e.calendarId === calendarId));
+    return delay(undefined);
+  },
+  calendarCreateCalendar: async (account, summary) => {
+    const id = `cal-${Math.random().toString(36).slice(2, 8)}`;
+    calendars.push({ account, id, summary, color: "#e87ba4", primary: false, accessRole: "owner", hidden: false });
+    return delay(id);
+  },
   calendarCreateEvent: async (input) => {
     const cal = calendars.find((c) => c.id === input.calendarId);
     const ev: CalEvent = { ...input, id: String(Math.random()), color: cal?.color ?? "#4f7cff" };

@@ -578,6 +578,98 @@ pub async fn calendar_create_event(state: State<'_, AppState>, input: NewEvent) 
     create_event(&state, input).await.map_err(to_err)
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EventPatch {
+    pub account: String,
+    pub calendar_id: String,
+    pub event_id: String,
+    pub title: Option<String>,
+    /// RFC 3339 (timed events only).
+    pub start: Option<String>,
+    pub end: Option<String>,
+    pub description: Option<String>,
+}
+
+/// Change some fields of an event (a focus block that grew longer, a title).
+#[tauri::command]
+pub async fn calendar_patch_event(state: State<'_, AppState>, input: EventPatch) -> CmdResult<()> {
+    patch_event(&state, input).await.map_err(to_err)
+}
+
+async fn patch_event(state: &AppState, input: EventPatch) -> Result<()> {
+    let mut body = json!({});
+    if let Some(t) = &input.title {
+        body["summary"] = json!(t);
+    }
+    if let Some(s) = &input.start {
+        body["start"] = json!({ "dateTime": s });
+    }
+    if let Some(e) = &input.end {
+        body["end"] = json!({ "dateTime": e });
+    }
+    if let Some(d) = &input.description {
+        body["description"] = json!(d);
+    }
+    let token = access_token(state, &input.account).await?;
+    let url = format!(
+        "{CAL_BASE}/calendars/{}/events/{}",
+        urlencoding::encode(&input.calendar_id),
+        urlencoding::encode(&input.event_id)
+    );
+    let resp = state.http.patch(&url).bearer_auth(token).json(&body).send().await?;
+    let status = resp.status();
+    if !status.is_success() {
+        let v: Value = resp.json().await.unwrap_or(Value::Null);
+        bail!("修改日程失败 {status}: {}", api_error_message(&v));
+    }
+    Ok(())
+}
+
+/// Delete an event (undoing a focus block written a moment ago).
+#[tauri::command]
+pub async fn calendar_delete_event(state: State<'_, AppState>, account: String, calendar_id: String, event_id: String) -> CmdResult<()> {
+    async {
+        let token = access_token(&state, &account).await?;
+        let url = format!(
+            "{CAL_BASE}/calendars/{}/events/{}",
+            urlencoding::encode(&calendar_id),
+            urlencoding::encode(&event_id)
+        );
+        let resp = state.http.delete(&url).bearer_auth(token).send().await?;
+        let status = resp.status();
+        // 410: already gone.
+        if !status.is_success() && status.as_u16() != 410 {
+            let v: Value = resp.json().await.unwrap_or(Value::Null);
+            bail!("删除日程失败 {status}: {}", api_error_message(&v));
+        }
+        Ok(())
+    }
+    .await
+    .map_err(to_err)
+}
+
+/// Make a calendar in an account (Kero's own "focus" calendar); returns its id.
+#[tauri::command]
+pub async fn calendar_create_calendar(state: State<'_, AppState>, account: String, summary: String, time_zone: Option<String>) -> CmdResult<String> {
+    async {
+        let token = access_token(&state, &account).await?;
+        let mut body = json!({ "summary": summary });
+        if let Some(tz) = time_zone.filter(|s| !s.trim().is_empty()) {
+            body["timeZone"] = json!(tz);
+        }
+        let resp = state.http.post(format!("{CAL_BASE}/calendars")).bearer_auth(token).json(&body).send().await?;
+        let status = resp.status();
+        let v: Value = resp.json().await.unwrap_or(Value::Null);
+        if !status.is_success() {
+            bail!("新建日历失败 {status}: {}", api_error_message(&v));
+        }
+        v.get("id").and_then(|x| x.as_str()).map(|s| s.to_string()).ok_or_else(|| anyhow!("新建日历失败：没有返回 id"))
+    }
+    .await
+    .map_err(to_err)
+}
+
 async fn create_event(state: &AppState, input: NewEvent) -> Result<CalEvent> {
     let time_key = if input.all_day { "date" } else { "dateTime" };
     let mut body = json!({

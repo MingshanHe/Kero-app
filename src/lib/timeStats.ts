@@ -42,6 +42,8 @@ export interface EventMark {
   done?: boolean;
   /** Actual minutes (defaults to end − start). */
   minutes?: number;
+  /** Of those, minutes from focus sessions attached to this event. */
+  focus?: number;
 }
 
 export type Marks = Record<string, EventMark>;
@@ -352,9 +354,13 @@ export function useTimeData(t: (k: TKey) => string, months: string[]) {
 
 /** Events of a range from every connected calendar ([] without accounts). */
 export async function eventsBetween(from: Date, to: Date): Promise<CalEvent[]> {
+  let events: CalEvent[] = [];
   try {
-    return await api.calendarEvents(from.toISOString(), to.toISOString());
+    events = await api.calendarEvents(from.toISOString(), to.toISOString());
   } catch {
-    return [];
+    /* no accounts / offline */
   }
+  // Focus blocks not in Google yet count too.
+  const { withFocusEvents } = await import("./focusCalendar");
+  return withFocusEvents(events, from, to);
 }

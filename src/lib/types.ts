@@ -467,12 +467,25 @@ export interface Mention {
 }
 
 export interface FocusSession {
+  /** Older entries have none. */
+  id?: string;
   start: string;
+  /** Real end time (pauses included); older entries: start + minutes. */
+  end?: string;
+  /** Minutes actually focused (pauses not counted). */
   minutes: number;
   label: string;
   projectId: string;
   kind: string;
   ref: string;
+  /** Calendar category chosen for it. */
+  category?: string;
+  /** Marked an existing event done instead of making one ("account|calendar|event"). */
+  attachedTo?: string;
+  /** Continues an earlier session (one calendar event for both). */
+  mergedInto?: string;
+  /** Where it goes in the calendar: Google, Kero only, or nowhere. */
+  cal?: "google" | "local" | "off";
 }
 
 export type PaperStatus = "unread" | "reading" | "read";
