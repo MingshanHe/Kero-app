@@ -1,3 +1,33 @@
+## Kero 0.15.0 — 笔记文件夹、独立窗口、专注记入日历、跨天日程
+
+**中文**
+- **笔记本：自定义分类和多层文件夹**：除了「页面 / 实验 / 会议」，可以新建自己的分类（里面可以混放页面、实验和会议），分类里可以一层层建文件夹；内置的三个分类可以改名、隐藏（笔记不会删除）。左侧树可以按标题筛选，⇧ / ⌘ 多选后一起移动。
+- **拖动笔记（桌面版终于能拖了）**：拖到一条笔记的上 / 下边缘调整顺序，拖到中间变成它的子页面；拖到左侧项目列表里的某个项目，就移到那个项目的笔记本顶层（图片和附件一起复制、链接自动改好，可以撤销）。右键「移动到…」可以选具体位置。答辩准备的拖动排序也修好了。
+- **任意笔记在独立窗口打开**：会议页标题栏的「新窗口」按钮（其他笔记在右键菜单和标题栏），开会时主窗口查实验数据、图和论文，小窗口记要点。小窗口可以置顶、一键插入主窗口正在看的笔记或论文页的链接、显示会议进行了多久、「收回主窗口」；里面点的链接在主窗口打开。笔记在小窗口里编辑时，主窗口显示实时更新的只读预览。窗口大小和位置按笔记类型记住。
+- **会议快捷键**：⌘↵ / Ctrl+Enter 新增一条待办，⌘⇧D / Ctrl+Shift+D 新增一条决定。
+- **研究故事线**：方框四边都能连箭头、数量不限；箭头默认是自动避开方框的圆角折线（可切换曲线 / 直线），可以设虚线（待验证）、双向或无箭头，拖动箭头两端改接到别的方框。一个方框可以关联多条笔记、整个文件夹和文献库里的论文，还可以加自己的标签（如「第 3 章」「待验证」），点标签只突出带这个标签的方框。「自动排列」沿箭头从左到右排好（可撤销）。笔记顶部会显示它出现在故事线的哪个方框，点一下跳过去。
+- **专注结束后自动记入日历**：开始专注前选好分类，结束后日历里多一条带 🍅 的「已完成」日程，计入时间统计；连续的番茄合并成一条，也可以「记到正在进行的日程里」不新建。默认写进 Google 里单独的「Kero 专注」日历（离线时先在 Kero 里显示，联网后补写），也可以只在 Kero 里显示。结束时的提示里可以改分类或撤销。
+- **跨多天的日程**：新建日程时可以选结束日期（休假、学会、出差），月视图里画成跨天的横条，周视图在全天栏，「今天」页显示「第 2 天 / 共 3 天」；在月视图拖选几天直接新建。跨天的全天日程默认不计入时间统计，可以在分类设置里按分类打开。
+- **修复：日期输入**：投稿时间线等处输入日期时，打第一个数字后输入框失去焦点、日期乱跳的问题已修好（全应用的日期框都换成了新的输入方式：输完或停顿后才保存，Esc 恢复原值）。
+- **招聘（实验功能，默认关闭）**：在「设置 → 通用 → 实验功能」打开后，侧栏多一个「招聘」：记录博后、博士、RA 职位的单位、方向、截止日期、要求和申请进度（新发现 → 感兴趣 → 准备材料 → 已申请 → 面试 → offer / 被拒 / 放弃），按类型、国家、状态、「两周内截止」筛选，截止日期一键加进日历，「今天」页列出两周内截止的职位。还在测试，可以先加几条示例职位（虚构的单位）试用。
+- **iPhone**：识别笔记本里的文件夹，能新建和显示跨天日程，也显示电脑上记录的专注日程。
+
+**English**
+- **Notebook categories and folders**: besides Pages / Experiments / Meetings, make your own categories (any kind of note can go in) with folders nested as deep as you like; the three built-in categories can be renamed or hidden (nothing is deleted). Filter the tree by title; ⇧ / ⌘ to pick several notes and move them together.
+- **Drag notes — now in the desktop app too**: drop on the top / bottom edge of a note to reorder, in the middle to make it a sub-page, or on a project in the project list to move it there (images and attachments are copied, links rewritten, with undo). Right-click → Move to… picks an exact place. Dragging in Defense prep works again too.
+- **Any note in its own window**: the Window button on a meeting (and in the menu and header of any note) keeps your notes beside the main window, which stays free for data, figures and papers. Keep it on top, insert a link to the note or paper page the main window shows, see how long the meeting has run, hand it back; links clicked there open in the main window, which shows a live read-only preview meanwhile. Window size and place are remembered per kind of note.
+- **Meeting shortcuts**: ⌘↵ / Ctrl+Enter adds an action item, ⌘⇧D / Ctrl+Shift+D a decision.
+- **Research story**: arrows from any side of a box, as many as you like; rounded right-angle arrows that route around boxes by default (or curves / straight), dashed for "to verify", two-way or no arrowhead, and drag an arrow's ends to reattach it. A box can link several notes, whole folders and papers from the library, and carry your own tags ("chapter 3", "to verify") — click a tag to highlight its boxes. Arrange lays the story out left to right along the arrows (with undo). A note shows which boxes it appears in; click to jump there.
+- **Focus sessions become done events**: pick a category before you start; when the session ends a 🍅 event marked done appears in the calendar and counts in your time stats. Back-to-back sessions merge into one, or count a session in the event that's going on instead. Written to a separate "Kero 专注" Google calendar (shown in Kero while offline, written later) or kept in Kero only; change the category or undo from the notice.
+- **Events over several days**: give a new event an end date (holidays, conferences, trips); the month view draws a bar across the days, the week view puts it in the all-day row, Today shows "day 2 of 3", and you can drag across days in the month view to create one. Multi-day all-day events don't count in time stats unless you turn that on for a category.
+- **Fixed: typing dates**: date fields (submission timeline and everywhere else) no longer lose focus or jump after the first digit; a date is saved when you finish or pause, and Esc puts the old one back.
+- **Jobs (Labs, off by default)**: Settings → General → Labs adds Jobs to the sidebar: postdoc, PhD and RA positions with institution, fields, deadline, requirements and where you are in applying (new → interested → preparing → applied → interview → offer / rejected / dropped), filters by kind, country, status and "closing within 2 weeks", deadlines to the calendar, and positions closing soon on Today. Still a test — try it with a few sample postings (fictional institutions).
+- **iPhone**: understands notebook folders, creates and shows multi-day events, and shows focus sessions recorded on the computer.
+
+**日本語**：ノートの独自カテゴリと多階層フォルダ（既定カテゴリの名前変更・非表示、絞り込み、複数選択）、ノートのドラッグ（デスクトップ版でも動作。並べ替え・サブページ化・別プロジェクトへ移動、画像も一緒に、元に戻せる）、どのノートも別ウィンドウで開ける（常に手前、メインウィンドウの表示内容をリンク挿入、会議の経過時間、メインに戻す）、会議のショートカット（⌘↵ アクション、⌘⇧D 決定事項）、研究ストーリーの改良（四辺から何本でも矢印、ボックスを避ける折れ線、破線・双方向、端をドラッグで付け替え、複数ノート・フォルダ・論文のリンク、タグ、自動配置）、集中セッションを完了した予定としてカレンダーに記録（分類、連続セッションの統合、「Kero 集中」カレンダー）、複数日にわたる予定（月表示の帯、「2 日目 / 3 日間」）、日付入力の不具合修正、試験機能の求人ボード（ポスドク・博士・RA、既定オフ）、iPhone 版のフォルダ・複数日予定・集中予定の表示を追加しました。
+
+**한국어**: 노트의 사용자 분류와 다단계 폴더(기본 분류 이름 바꾸기·숨기기, 필터, 여러 개 선택), 노트 드래그(데스크톱 앱에서도 동작. 순서 변경·하위 페이지·다른 프로젝트로 이동, 이미지 포함, 되돌리기), 모든 노트를 별도 창으로 열기(항상 위, 메인 창에 보이는 것 링크 삽입, 회의 경과 시간, 메인으로 돌려보내기), 회의 단축키(⌘↵ 실행 항목, ⌘⇧D 결정 사항), 연구 스토리 개선(네 변에서 개수 제한 없는 화살표, 상자를 피하는 꺾은선, 점선·양방향, 끝을 드래그해 다시 연결, 여러 노트·폴더·논문 연결, 태그, 자동 정렬), 집중 세션을 완료된 일정으로 캘린더에 기록(분류, 연속 세션 합치기, 'Kero 집중' 캘린더), 여러 날에 걸친 일정(월 보기의 막대, '2일째 / 3일'), 날짜 입력 버그 수정, 실험 기능 채용 게시판(박사후·박사·RA, 기본값 꺼짐), iPhone 앱의 폴더·여러 날 일정·집중 일정 표시를 추가했습니다.
+
 ## Kero 0.14.0 — 时间统计、子收藏夹、OneDrive / Dropbox 同步
 
 **中文**

@@ -21,6 +21,17 @@
   - 内测用户：通过 AltStore Classic / SideStore 从网页安装。安装包放在内测许可证服务器，每个许可证有自己的源链接。
 - **许可证**：一个内测许可证可以同时用在一台电脑和一台手机上。
 
+## v0.15 笔记文件夹、独立窗口、专注记入日历、跨天日程
+
+- **笔记本分类与文件夹**（`src/lib/nbTree.ts`、`src/views/projects/NotebookTree.tsx`）：`NotePage.type` 增加 `folder`；只有顶层条目带 `section`（内置 `page` / `experiment` / `meeting` 或自定义分类 id），子条目跟随父级。`project.json` 增加 `nbSections`（顺序）、`nbGroups`（自定义分类）、`nbNames`（内置分类改名）、`nbHidden`。内置分类只放自己的类型和文件夹，自定义分类可以混放。旧数据不用迁移。
+- **指针拖动与跨项目移动**（`planMove`、`src/lib/nbMove.ts`）：Tauri 的文件拖入会吞掉 HTML5 拖放，笔记本和答辩准备都改成指针拖动（上 / 下 28% 调整顺序，中间变子页面）。移到别的项目时复制引用的 `assets/`、改写正文里的链接、取消原项目故事线的关联，返回撤销函数。
+- **独立笔记窗口**（`src-tauri/src/notewin.rs`、`note.html`、`src/note/`、`src/lib/noteWindows.ts`）：`open_note_window` 创建 label 为 `note-<id>` 的窗口，用 initialization_script 传入 `window.__KERO_NOTE__`；窗口之间用 Tauri 事件 `kero-note-msg` 通信（预览里用 BroadcastChannel）。主窗口对独立窗口里打开的笔记只读显示，靠 `vault-changed` 实时刷新。`capabilities/default.json` 的 windows 加了 `note-*`。
+- **研究故事线**（`src/lib/storyGeo.ts`）：`StoryNode.pages` / `papers` / `tags`，`StoryEdge.fromSide` / `toSide` / `style` / `dir`，`StoryGraph.line`。折线在两侧各留一段直线后走正交路线，先试备选的边，再绕上 / 下；同一边的端点分散，重叠的通道错开 8 / 16 px。自动排列：深度优先去掉回边后分层，每行最多 4 个。旧数据的 `page` 继续读。
+- **专注 → 日程**（`src/lib/focusCalendar.ts`、Rust `calendar_patch_event` / `calendar_delete_event` / `calendar_create_calendar`）：`FocusSession` 增加 `id` / `end` / `category` / `attachedTo` / `mergedInto` / `cal`；`focus/events.json` 记录会话对应的 Google 日程。只有记录会话的电脑写 Google（待写入列表在本机）。没写进 Google 的会话以 `kero|focus|<id>` 伪日程显示在日历、日报和时间统计里（手机也显示）。
+- **跨天日程**（`src/lib/dates.ts` 的 `eventDayRange` 等）：月视图按周排横条（每周最多 4 条，其余「+N」），周视图全天栏也放超过 24 小时的定时日程。`TimeCategory.allDayHours` 打开后，跨天全天日程按每个工作日 8 小时计入。
+- **日期输入**（`src/components/DateField.tsx`）：本地草稿，失焦、回车或停顿 700 ms 后才提交，年份 1900–2100 之外和超出 min / max 的不提交；Esc 恢复。全应用的日期框都换成它。
+- **招聘（实验功能）**（`src/lib/jobs.ts`、`src/views/jobs/JobsView.tsx`）：`jobs/<id>.md`，`UiPrefs.labsJobs` 默认关闭。示例职位带 `sample: true`，可一键删除。
+
 ## v0.14 时间统计、子收藏夹、网盘同步
 
 - **日程分类与时间统计**（`src/lib/timeStats.ts`、`src/components/TimeStats.tsx`）：分类定义、每个日历的默认分类、关键词规则、重复日程系列在 `calendar/categories.json`；每条日程的分类、完成、实际分钟数在 `calendar/marks/<yyyy-mm>.json`（键为 账号|日历|日程 ID）。只统计完成的日程；日报侧栏、周报（本周 vs 上周、每天堆叠图、完成率、CSV）、研究回顾（按周 / 按月）。专注计时不计入。默认分类颜色用通过色盲检查的固定顺序，深色主题换成对应的深色色阶。
