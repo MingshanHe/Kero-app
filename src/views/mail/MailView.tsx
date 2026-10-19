@@ -15,7 +15,7 @@ import {
   PenSquare,
   Receipt,
   RefreshCw,
-  Reply,
+  Forward, Reply,
   Search,
   ListChecks,
   Send,
@@ -30,10 +30,10 @@ import { ExtractTasksModal } from "./ExtractTasksModal";
 import { htmlToText, threadText } from "../../lib/mailText";
 import { isSameDay, isSameYear } from "date-fns";
 import { api, errorText } from "../../lib/api";
-import { GMAIL_SCOPE, type AppInfo, type MailMessage, type SendInput, type ThreadSummary } from "../../lib/types";
+import { GMAIL_SCOPE, type AppInfo, type MailMessage, type ThreadSummary } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
 import { countRemoteImages, MailHtml } from "./MailHtml";
-import { ComposeModal } from "./ComposeModal";
+import { clearDraft, ComposeModal, readDraft, type ComposeInit } from "./ComposeModal";
 import { ToTaskModal } from "./ToTaskModal";
 import { ToExpenseModal } from "./ToExpenseModal";
 import { cachedList, cachedThread, dropCached, initMailCache, keepAccounts, listKey, patchCached, prefetchThreads, storeList, storeThread } from "../../lib/mailCache";
@@ -75,7 +75,7 @@ export function MailView({ info, onInfo, onOpenSettings }: Props) {
   const [errors, setErrors] = useState<string[]>([]);
   const [selected, setSelected] = useState<ThreadSummary | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
-  const [compose, setCompose] = useState<Partial<SendInput> | null>(null);
+  const [compose, setCompose] = useState<ComposeInit | null>(null);
   const [toTask, setToTask] = useState<ThreadSummary | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -100,7 +100,7 @@ export function MailView({ info, onInfo, onOpenSettings }: Props) {
     };
   }, []);
 
-  const makeReply = (th: ThreadSummary, msg: MailMessage, all: boolean, body: string): Partial<SendInput> => {
+  const makeReply = (th: ThreadSummary, msg: MailMessage, all: boolean, body: string): ComposeInit => {
     const me = th.account.toLowerCase();
     const fromMe = msg.fromEmail.toLowerCase() === me;
     const to = fromMe ? msg.to : msg.fromEmail;
@@ -118,11 +118,40 @@ export function MailView({ info, onInfo, onOpenSettings }: Props) {
       to,
       cc,
       subject: /^re:/i.test(msg.subject) ? msg.subject : `Re: ${msg.subject}`,
-      body: `${body}\n\n${t("mail.quoteHeader", { date: `${fmt.date(new Date(msg.date))} ${fmt.time(new Date(msg.date))}`, from: msg.from })}\n${quoted}`,
+      body,
+      quote: `${t("mail.quoteHeader", { date: `${fmt.date(new Date(msg.date))} ${fmt.time(new Date(msg.date))}`, from: msg.from })}\n${quoted}`,
       threadId: th.id,
       inReplyTo: msg.messageId,
       references: msg.references,
     };
+  };
+  /** Forward a message: its text below a header, its attachments along. */
+  const makeForward = (th: ThreadSummary, msg: MailMessage): ComposeInit => {
+    const text = msg.text ?? htmlToText(msg.html ?? "");
+    const head = [
+      t("mail.fwdHeader"),
+      `${t("mail.fwdFrom")}: ${msg.from}`,
+      `${t("mail.fwdDate")}: ${fmt.date(new Date(msg.date))} ${fmt.time(new Date(msg.date))}`,
+      `${t("mail.subject")}: ${msg.subject}`,
+      msg.to ? `${t("mail.to")}: ${msg.to}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    return {
+      account: th.account,
+      to: "",
+      subject: /^(fwd?|转发):/i.test(msg.subject) ? msg.subject : `Fwd: ${msg.subject}`,
+      body: "",
+      quote: `${head}\n\n${text}`,
+      forwardFiles: { messageId: msg.id, files: (msg.attachments ?? []).map((a) => ({ id: a.id, filename: a.filename, mimeType: a.mimeType, size: a.size })) },
+    };
+  };
+  /** A new mail; offers the draft left unsent last time. */
+  const newMail = async () => {
+    const d = readDraft();
+    if (d && (await api.confirm(t("mail.restoreDraft", { subject: d.subject || t("mail.noSubject") })))) return setCompose(d);
+    if (d) clearDraft();
+    setCompose({ account: account ?? ready[0]?.email });
   };
   const colorOf = useMemo(() => Object.fromEntries(info.accounts.map((a) => [a.email, a.color])), [info.accounts]);
 
@@ -433,7 +462,7 @@ export function MailView({ info, onInfo, onOpenSettings }: Props) {
     <div className="mail">
       <aside className="mail-side">
         <div className="side-top" data-tauri-drag-region />
-        <button className="btn primary block" onClick={() => setCompose({ account: account ?? ready[0]?.email })} disabled={!ready.length}>
+        <button className="btn primary block" onClick={() => void newMail()} disabled={!ready.length}>
           <PenSquare size={15} /> {t("mail.compose")}
         </button>
         <div className="lib-side-section">
@@ -607,6 +636,7 @@ export function MailView({ info, onInfo, onOpenSettings }: Props) {
             groupId={gid(selected)}
             onMoveSender={(groupId, whole) => void moveSender(selected, groupId, whole)}
             onReply={(msg, all) => setCompose(makeReply(selected, msg, all, ""))}
+            onForward={(msg) => setCompose(makeForward(selected, msg))}
             aiReady={info.ai.hasKey}
             onAiReply={(msgs) => setAiReply({ thread: selected, messages: msgs })}
             onExtract={(msgs) => setExtract({ thread: selected, messages: msgs })}
@@ -765,6 +795,7 @@ function ThreadReader({
   groupId,
   onMoveSender,
   onReply,
+  onForward,
   onArchive,
   onTrash,
   onToggleStar,
@@ -783,6 +814,7 @@ function ThreadReader({
   onAiReply: (msgs: MailMessage[]) => void;
   onExtract: (msgs: MailMessage[]) => void;
   onReply: (m: MailMessage, all: boolean) => void;
+  onForward: (m: MailMessage) => void;
   onArchive: () => void;
   onTrash: () => void;
   onToggleStar: () => void;
@@ -941,6 +973,9 @@ function ThreadReader({
                     </button>
                     <button className="btn small ghost" onClick={() => onReply(m, true)}>
                       {t("mail.replyAll")}
+                    </button>
+                    <button className="btn small ghost" onClick={() => onForward(m)}>
+                      <Forward size={13} /> {t("mail.forward")}
                     </button>
                   </div>
                 </div>

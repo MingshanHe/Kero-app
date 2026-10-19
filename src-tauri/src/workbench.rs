@@ -82,6 +82,8 @@ fn data_file(root: &Path, rel: &str) -> Result<PathBuf> {
         || rel == "expenses/settings.json"
         || rel == "templates/meetings.json"
         || rel == "submissions/leaderboards.json"
+        || rel == "submissions/watch.json"
+        || rel == "library/venues.json"
         || course_ann;
     let safe = rel
         .split('/')
@@ -469,18 +471,21 @@ fn spacing(host: &str) -> Duration {
     match host {
         // arXiv asks for at most one request every 3 seconds.
         "export.arxiv.org" => Duration::from_millis(3100),
+        // OpenAlex allows 10 requests a second.
+        "api.openalex.org" => Duration::from_millis(150),
         _ => Duration::from_millis(1100),
     }
 }
 
-/// GET from arXiv / Semantic Scholar (they don't allow browser CORS).
+/// GET from arXiv / Semantic Scholar / OpenAlex (journal metrics) — they don't allow browser CORS.
+/// Nothing personal is sent: no e-mail address, no account.
 /// Requests to the same host are spaced out as the services ask.
 #[tauri::command]
 pub async fn research_fetch(url: String, api_key: Option<String>) -> CmdResult<String> {
     let run = async {
         let parsed = url::Url::parse(&url)?;
         let host = parsed.host_str().unwrap_or("").to_string();
-        if parsed.scheme() != "https" || !["export.arxiv.org", "api.semanticscholar.org"].contains(&host.as_str()) {
+        if parsed.scheme() != "https" || !["export.arxiv.org", "api.semanticscholar.org", "api.openalex.org"].contains(&host.as_str()) {
             bail!("不支持的地址：{host}");
         }
         // Wait for this host's turn.
@@ -519,6 +524,28 @@ pub async fn research_fetch(url: String, api_key: Option<String>) -> CmdResult<S
             bail!("{host} HTTP {status}");
         }
         Ok::<String, anyhow::Error>(text)
+    };
+    run.await.map_err(|e| format!("{e:#}"))
+}
+
+/// Conference deadlines from ccf-deadlines (MIT licence, community maintained: submission /
+/// abstract deadlines with their time zones, conference dates and places), as JSON.
+#[tauri::command]
+pub async fn conf_deadlines_fetch() -> CmdResult<String> {
+    let run = async {
+        let text = reqwest::Client::builder()
+            .user_agent(concat!("Kero/", env!("CARGO_PKG_VERSION"), " (research desktop app)"))
+            .timeout(Duration::from_secs(60))
+            .build()?
+            .get("https://ccfddl.github.io/conference/allconf.yml")
+            .send()
+            .await
+            .context("无法连接 ccf-deadlines")?
+            .error_for_status()?
+            .text()
+            .await?;
+        let v: serde_json::Value = serde_yaml::from_str(&text).context("ccf-deadlines 的数据格式无法识别")?;
+        Ok::<String, anyhow::Error>(serde_json::to_string(&v)?)
     };
     run.await.map_err(|e| format!("{e:#}"))
 }

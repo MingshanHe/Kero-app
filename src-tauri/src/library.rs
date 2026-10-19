@@ -38,6 +38,8 @@ pub struct PaperMeta {
     pub issue: String,
     pub pages: String,
     pub publisher: String,
+    /// The journal's ISSN (from Crossref), for matching its metrics.
+    pub issn: String,
     pub doi: String,
     pub arxiv: String,
     pub url: String,
@@ -561,6 +563,7 @@ pub fn parse_crossref(m: &Value, doi: &str) -> PaperMeta {
         issue: s("issue"),
         pages: s("page"),
         publisher: s("publisher"),
+        issn: first("ISSN"),
         doi: doi.to_string(),
         url: s("URL"),
         abstract_text: strip_tags(&s("abstract")),

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CheckSquare, ExternalLink, FileText, FolderOpen, Paperclip, Plus, Square, Trash2, Trophy, X } from "lucide-react";
+import { BookOpen, CheckSquare, ExternalLink, Eye, FileText, FolderOpen, Paperclip, Plus, Square, Trash2, Trophy, X } from "lucide-react";
 import { api, errorText, isMac } from "../../lib/api";
 import { daysUntil, fromSubmission, newHistoryId, newId, STATUSES, SUBMISSIONS_DIR, today, toSubmission } from "../../lib/records";
 import type { AppInfo, FileEntry, HistoryEntry, JumpTarget, PaperMeta, Project, ReviewItem, Submission, SubmissionStatus } from "../../lib/types";
@@ -11,6 +11,7 @@ import { PaperPicker } from "../../components/PaperPicker";
 import { PaneResizer } from "../../components/PaneResizer";
 import { DateField } from "../../components/DateField";
 import { Leaderboards } from "./Leaderboards";
+import { WatchView } from "./WatchView";
 
 export const STATUS_KEY: Record<SubmissionStatus, TKey> = {
   drafting: "sub.status.drafting",
@@ -89,14 +90,15 @@ export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarge
   const [error, setError] = useState<string | null>(null);
   const [papers, setPapers] = useState<PaperMeta[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [mode, setModeState] = useState<"list" | "board">(() => {
+  const [mode, setModeState] = useState<"list" | "board" | "watch">(() => {
     try {
-      return localStorage.getItem("kero.subs.mode") === "board" ? "board" : "list";
+      const m = localStorage.getItem("kero.subs.mode");
+      return m === "board" || m === "watch" ? m : "list";
     } catch {
       return "list";
     }
   });
-  const setMode = (m: "list" | "board") => {
+  const setMode = (m: "list" | "board" | "watch") => {
     setModeState(m);
     try {
       localStorage.setItem("kero.subs.mode", m);
@@ -151,16 +153,16 @@ export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarge
     }
   }, []);
 
-  const create = async () => {
+  const create = async (init: { venue?: string; deadline?: string } = {}) => {
     const now = new Date().toISOString();
     const s: Submission = {
       id: newId("s"),
       title: t("sub.untitled"),
-      venue: "",
+      venue: init.venue ?? "",
       status: "drafting",
       manuscriptId: "",
       submittedAt: "",
-      deadline: "",
+      deadline: init.deadline ?? "",
       decisionAt: "",
       papers: [],
       projectId: "",
@@ -174,6 +176,7 @@ export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarge
     await save(s);
     setFilter("active");
     setSelectedId(s.id);
+    setMode("list");
   };
 
   const remove = async (s: Submission) => {
@@ -223,6 +226,9 @@ export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarge
             <button className={mode === "list" ? "on" : ""} onClick={() => setMode("list")}>
               {t("lb.tabSubs")}
             </button>
+            <button className={mode === "watch" ? "on" : ""} onClick={() => setMode("watch")}>
+              <Eye size={12} /> {t("watch.tab")}
+            </button>
             <button className={mode === "board" ? "on" : ""} onClick={() => setMode("board")}>
               <Trophy size={12} /> {t("lb.tab")}
             </button>
@@ -244,12 +250,13 @@ export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarge
           )}
           <span className="spacer" />
           {mode === "list" && (
-            <button className="btn primary" onClick={create}>
+            <button className="btn primary" onClick={() => void create()}>
               <Plus size={15} /> {t("sub.new")}
             </button>
           )}
         </header>
         {mode === "board" && <Leaderboards />}
+        {mode === "watch" && <WatchView info={info} onStart={(venue, deadline) => void create({ venue, deadline })} />}
         {error && (
           <div className="banner error board-banner">
             <span>{error}</span>

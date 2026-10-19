@@ -40,6 +40,7 @@ sha1 = "0.10"
 gethostname = "0.5"
 keyring = { version = "3", features = ["apple-native", "windows-native"] }
 # Shrinking images put into notes (decoded natively, not in the web view).
+serde_yaml = "0.9"
 image = { version = "0.25.6", default-features = false, features = ["jpeg", "png", "webp", "bmp", "tiff"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]

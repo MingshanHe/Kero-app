@@ -12,6 +12,7 @@ import { STATUS_KEY } from "./submissions/SubmissionsView";
 import { classify, loadGroups } from "../lib/mailGroups";
 import { eventWhen } from "../lib/eventLabel";
 import { JOBS_DIR, toJob, type Job } from "../lib/jobs";
+import { loadWatch } from "../lib/watch";
 
 interface Props {
   info: AppInfo;
@@ -55,6 +56,21 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
   const [briefError, setBriefError] = useState<string | null>(null);
   const runRef = useRef<AiRun | null>(null);
   const autoTried = useRef(false);
+
+  // Deadlines of the journals / conferences you follow, in the next three weeks.
+  const [watchDl, setWatchDl] = useState<{ key: string; name: string; label: string; at: string }[]>([]);
+  useEffect(() => {
+    void loadWatch().then((st) => {
+      const now = Date.now();
+      const out: { key: string; name: string; label: string; at: string }[] = [];
+      for (const it of st.items)
+        for (const d of it.deadlines) {
+          const ms = new Date(d.at).getTime() - now;
+          if (ms >= 0 && ms <= 21 * 86400e3) out.push({ key: `${it.id}-${d.id}`, name: `${it.short || it.name}${it.year ? ` ${it.year}` : ""}`, label: d.label || t(`watch.kind.${d.kind}` as TKey), at: d.at });
+        }
+      setWatchDl(out.sort((a, b) => a.at.localeCompare(b.at)));
+    });
+  }, [t]);
 
   // Job postings closing in the next two weeks that you haven't applied to yet.
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -288,6 +304,42 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
                 );
               })}
             </section>
+
+            {watchDl.length > 0 && (
+              <section className="card">
+                <div className="card-head">
+                  <h3>
+                    <CalendarClock size={15} /> {t("today.watch")}
+                  </h3>
+                  <span className="spacer" />
+                  <button
+                    className="link"
+                    onClick={() => {
+                      try {
+                        localStorage.setItem("kero.subs.mode", "watch");
+                      } catch {
+                        /* storage unavailable */
+                      }
+                      onNavigate("submissions");
+                    }}
+                  >
+                    {t("today.open")}
+                  </button>
+                </div>
+                {watchDl.map((d) => {
+                  const n = Math.ceil((new Date(d.at).getTime() - Date.now()) / 86400e3);
+                  return (
+                    <div className="today-row" key={d.key}>
+                      <span className="grow ellipsis">
+                        <b>{d.name}</b> {d.label}
+                      </span>
+                      <span className="muted small">{fmt.monthDay(new Date(d.at))}</span>
+                      <span className={`due ${n <= 7 ? "soon" : ""}`}>{n === 0 ? t("sub.dueToday") : t("sub.dueIn", { n })}</span>
+                    </div>
+                  );
+                })}
+              </section>
+            )}
 
             {jobs.length > 0 && (
               <section className="card">

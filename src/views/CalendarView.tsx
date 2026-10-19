@@ -16,7 +16,7 @@ import {
 import { ChevronLeft, ChevronRight, ExternalLink, MapPin, Plus, RefreshCw, Tags, Trash2, X } from "lucide-react";
 import { api, errorText } from "../lib/api";
 import { eventDayCount, eventDayRange, fromYmd, hm, isLongTimed, parseEventTime, ymd } from "../lib/dates";
-import { useI18n } from "../i18n";
+import { useI18n, type TKey } from "../i18n";
 import type { AppInfo, CalEvent, CalendarInfo, NewEvent } from "../lib/types";
 import { firstOccurrence, noRepeat, toRRule, type Repeat } from "../lib/rrule";
 import { RepeatPicker, useRepeatText } from "../components/RepeatPicker";
@@ -26,6 +26,7 @@ import { categoryOf, monthsBetween, stateOf, useTimeData, type Marks, type TimeS
 import { catInfo, CategoryManager, EventMarkEditor } from "../components/TimeStats";
 import { DateField } from "../components/DateField";
 import { withFocusEvents } from "../lib/focusCalendar";
+import { DEADLINE_COLOR, deadlineLayerOn, setDeadlineLayer, withDeadlineEvents } from "../lib/watch";
 
 interface Props {
   info: AppInfo;
@@ -53,6 +54,7 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
     setDraft(d);
   };
   const [managing, setManaging] = useState(false);
+  const [deadlinesOn, setDeadlinesOn] = useState(deadlineLayerOn());
 
   const range = useMemo(() => {
     if (mode === "week") {
@@ -86,13 +88,14 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
     api
       .calendarEvents(range.start.toISOString(), range.end.toISOString())
       .then((ev) => withFocusEvents(ev, range.start, range.end))
+      .then((ev) => withDeadlineEvents(ev, range.start, range.end, (k) => t(`watch.kind.${k}` as TKey), t("sub.deadlineEvent")))
       .then((ev) => {
         setEvents([...ev].sort((a, b) => parseEventTime(a.start).getTime() - parseEventTime(b.start).getTime()));
         setError(null);
       })
       .catch((e) => setError(errorText(e)))
       .finally(() => setLoading(false));
-  }, [hasAccounts, range.start.getTime(), range.end.getTime(), info.hiddenCalendars.join(",")]);
+  }, [hasAccounts, range.start.getTime(), range.end.getTime(), info.hiddenCalendars.join(","), deadlinesOn]);
   useEffect(loadEvents, [loadEvents]);
   // A focus session just went into the calendar.
   useEffect(() => {
@@ -167,6 +170,24 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
               ))}
           </div>
         ))}
+        <div className="cal-account">
+          <div className="cal-account-name">
+            <i style={{ background: DEADLINE_COLOR }} />
+            Kero
+          </div>
+          <label className="cal-item">
+            <input
+              type="checkbox"
+              checked={deadlinesOn}
+              onChange={(e) => {
+                setDeadlineLayer(e.target.checked);
+                setDeadlinesOn(e.target.checked);
+              }}
+              style={{ accentColor: DEADLINE_COLOR }}
+            />
+            <span>{t("watch.cal.layer")}</span>
+          </label>
+        </div>
       </aside>
       <PaneResizer id="calendar-side" />
 

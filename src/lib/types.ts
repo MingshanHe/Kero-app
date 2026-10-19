@@ -501,6 +501,8 @@ export interface PaperMeta {
   issue: string;
   pages: string;
   publisher: string;
+  /** Journal ISSN (from Crossref), for matching its metrics. */
+  issn?: string;
   doi: string;
   arxiv: string;
   url: string;
@@ -620,11 +622,16 @@ export interface SendInput {
   account: string;
   to: string;
   cc: string;
+  bcc?: string;
   subject: string;
   body: string;
   threadId?: string;
   inReplyTo?: string;
   references?: string;
+  /** Files from disk (absolute paths). */
+  attachments?: string[];
+  /** Forwarding: the original message's attachments to send along. */
+  forward?: { messageId: string; attachments: { id: string; filename: string; mimeType: string }[] };
 }
 
 // ---------------------------------------------------------------- records

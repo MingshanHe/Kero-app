@@ -25,6 +25,7 @@ import {
 import { api, errorText, isMac, type TemplateKind } from "../lib/api";
 import { GMAIL_SCOPE, type AccountStatus, type AppInfo, type DeviceCode, type LatestRelease, type RepoInfo, type SyncProvider, type SyncStatus, type UpdateStatus, type ViewId } from "../lib/types";
 import { MailNotifyPrefs } from "./mail/MailGroupsModal";
+import { SignatureSettings } from "./mail/SignatureSettings";
 import { LANGS, useI18n, type TKey } from "../i18n";
 import { ACCENTS, FONT_SIZES, THEMES, usePrefs, type ThemeId } from "../lib/prefs";
 import { MarkdownEditor } from "../components/MarkdownEditor";
@@ -640,6 +641,13 @@ function GoogleSection({ info, onInfo }: Props) {
         <section className="card">
           <h3>{t("mailnotif.title")}</h3>
           <MailNotifyPrefs info={info} onInfo={onInfo} />
+        </section>
+      )}
+
+      {info.accounts.some((a) => a.scopes?.includes(GMAIL_SCOPE)) && (
+        <section className="card">
+          <h3>{t("sig.title")}</h3>
+          <SignatureSettings accounts={info.accounts.filter((a) => a.scopes?.includes(GMAIL_SCOPE)).map((a) => a.email)} />
         </section>
       )}
 

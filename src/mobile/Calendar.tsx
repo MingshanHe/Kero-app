@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { addDays, addWeeks, isSameDay, startOfDay, startOfISOWeek } from "date-fns";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { useI18n } from "../i18n";
+import { useI18n, type TKey } from "../i18n";
 import { api } from "../lib/api";
 import type { CalEvent } from "../lib/types";
 import { useTimeData } from "../lib/timeStats";
@@ -13,6 +13,7 @@ import { EntryRow } from "./rows";
 import { LargeTitle, Section } from "./ui";
 import { SampleBanner } from "./Today";
 import { withFocusEvents } from "../lib/focusCalendar";
+import { withDeadlineEvents } from "../lib/watch";
 
 export function CalendarScreen() {
   const { t, fmt } = useI18n();
@@ -37,6 +38,7 @@ export function CalendarScreen() {
     api
       .calendarEvents(week0.toISOString(), addDays(week0, 7).toISOString())
       .then((evs) => withFocusEvents(evs, week0, addDays(week0, 7)))
+      .then((evs) => withDeadlineEvents(evs, week0, addDays(week0, 7), (k) => t(`watch.kind.${k}` as TKey), t("sub.deadlineEvent")))
       .then((evs) => alive && setExtra((x) => ({ ...x, [weekKey]: evs })))
       .catch(() => {});
     return () => {

@@ -85,6 +85,29 @@ function at(offset: number, h: number, m = 0) {
   return t.toISOString();
 }
 
+// Preview-only stand-ins for OpenAlex sources (sample numbers, not real metrics).
+const oaSrc = (id: string, name: string, type: string, citedness: number, h: number, homepage = "") => ({
+  id: `https://openalex.org/${id}`,
+  display_name: name,
+  issn_l: null,
+  type,
+  homepage_url: homepage || null,
+  host_organization_name: type === "journal" ? "Sample Publisher" : null,
+  works_count: 1000,
+  summary_stats: { "2yr_mean_citedness": citedness, h_index: h },
+});
+const MOCK_SOURCES: { keys: string[]; src: ReturnType<typeof oaSrc> }[] = [
+  { keys: ["ijrr", "international journal of robotics research"], src: oaSrc("S1", "The International Journal of Robotics Research", "journal", 7.1, 190) },
+  { keys: ["ra-l", "ra l", "robotics and automation letters"], src: oaSrc("S2", "IEEE Robotics and Automation Letters", "journal", 4.6, 120) },
+  { keys: ["jmlr", "journal of machine learning research"], src: oaSrc("S3", "Journal of Machine Learning Research", "journal", 5.2, 240) },
+  { keys: ["nature"], src: oaSrc("S4", "Nature", "journal", 38.5, 1300) },
+  { keys: ["neurips", "neural information processing"], src: oaSrc("S5", "Neural Information Processing Systems", "conference", 9.8, 400) },
+  { keys: ["icml", "international conference on machine learning"], src: oaSrc("S6", "International Conference on Machine Learning", "conference", 8.3, 380) },
+  { keys: ["corl", "conference on robot learning"], src: oaSrc("S7", "Conference on Robot Learning", "conference", 6.4, 90) },
+  { keys: ["t-ro", "transactions on robotics"], src: oaSrc("S8", "IEEE Transactions on Robotics", "journal", 8.9, 210) },
+  { keys: ["science robotics"], src: oaSrc("S9", "Science Robotics", "journal", 24.1, 120) },
+];
+
 /** Sample events; a repeating one keeps its rule and is expanded when listed, as Google does. */
 type MockEvent = CalEvent & { recurrence?: string[]; timeZone?: string; exdates?: string[] };
 function expandSeries(e: MockEvent, until: Date): CalEvent[] {
@@ -661,6 +684,7 @@ export const mockApi: Api = {
   },
   gmailTrash: async (_a, id) => void (threads = threads.filter((t) => t.id !== id)),
   gmailSend: async () => delay(undefined, 300),
+  gmailSignature: async () => delay("<div>Mingshan He<br>PhD student, Intelligent Robotics Lab<br>Example University</div>", 300),
   gmailSaveAttachment: async () => {},
   gmailAttachmentToAsset: async (_a, _m, _id, _dir, filename) => delay(`assets/${filename}`, 200),
 
@@ -720,7 +744,35 @@ export const mockApi: Api = {
   dataAppend: async (rel, line) => void (dataFiles[rel] = (dataFiles[rel] ?? "") + line + "\n"),
   cacheRead: async (name) => delay(dataFiles[`cache:${name}`] ?? ""),
   cacheWrite: async (name, content) => void (dataFiles[`cache:${name}`] = content),
-  researchFetch: async () => {
+  confDeadlinesFetch: async () => {
+    // Preview: a few sample entries in ccf-deadlines' shape (dates are examples).
+    const c = (title: string, description: string, dblp: string, ccf: string, core: string, year: number, tz: string, date: string, place: string, timeline: Record<string, string>[]) => ({
+      title,
+      description,
+      sub: "AI",
+      dblp,
+      rank: { ccf, core },
+      confs: [{ year, id: `${dblp}${year}`, link: `https://example.org/${dblp}${year}`, timezone: tz, date, place, timeline }],
+    });
+    return delay(
+      JSON.stringify([
+        c("ICRA", "IEEE International Conference on Robotics and Automation", "icra", "B", "A*", 2027, "UTC-8", "May 24-28, 2027", "Seoul, South Korea", [{ deadline: "2026-09-16 23:59:59" }]),
+        c("IROS", "IEEE/RSJ International Conference on Intelligent Robots and Systems", "iros", "C", "A", 2027, "UTC-8", "October 2027", "Example City", [{ deadline: "2027-03-01 23:59:59" }]),
+        c("CoRL", "Conference on Robot Learning", "corl", "N", "A", 2027, "AoE", "November 2027", "Example City", [{ abstract_deadline: "2027-05-28 23:59:59", deadline: "2027-06-04 23:59:59" }]),
+        c("RSS", "Robotics: Science and Systems", "rss", "N", "A*", 2027, "AoE", "July 2027", "Example City", [{ deadline: "2027-01-31 23:59:59" }]),
+        c("NeurIPS", "Conference on Neural Information Processing Systems", "nips", "A", "A*", 2027, "AoE", "December 2027", "Example City", [{ abstract_deadline: "2027-05-11 23:59:59", deadline: "2027-05-18 23:59:59" }]),
+        c("ICML", "International Conference on Machine Learning", "icml", "A", "A*", 2027, "AoE", "July 2027", "Example City", [{ deadline: "2027-01-29 23:59:59" }]),
+      ]),
+      300,
+    );
+  },
+  researchFetch: async (url) => {
+    // Preview: a few made-up OpenAlex answers so the venue metrics can be tried.
+    if (url.startsWith("https://api.openalex.org/sources")) {
+      const q = decodeURIComponent(/search=([^&]*)/.exec(url)?.[1] ?? /issn:([^?]*)/.exec(url)?.[1] ?? "").toLowerCase();
+      const hits = MOCK_SOURCES.filter((x) => x.keys.some((k) => q.includes(k) || k.includes(q))).map((x) => x.src);
+      return delay(JSON.stringify(url.includes("/issn:") ? hits[0] ?? {} : { results: hits }), 250);
+    }
     throw "（预览模式）不能联网获取";
   },
   notify: async (title, body) => void console.info("[notify]", title, body),

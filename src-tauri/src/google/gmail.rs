@@ -554,11 +554,96 @@ pub struct SendInput {
     pub to: String,
     #[serde(default)]
     pub cc: String,
+    #[serde(default)]
+    pub bcc: String,
     pub subject: String,
     pub body: String,
     pub thread_id: Option<String>,
     pub in_reply_to: Option<String>,
     pub references: Option<String>,
+    /// Files from disk to attach (absolute paths).
+    #[serde(default)]
+    pub attachments: Vec<String>,
+    /// Attachments of another message to send along (forwarding).
+    #[serde(default)]
+    pub forward: Option<ForwardRef>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ForwardRef {
+    pub message_id: String,
+    #[serde(default)]
+    pub attachments: Vec<ForwardAttachment>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ForwardAttachment {
+    pub id: String,
+    pub filename: String,
+    pub mime_type: String,
+}
+
+/// A file attached to an outgoing message.
+pub struct Part {
+    pub filename: String,
+    pub mime: String,
+    pub bytes: Vec<u8>,
+}
+
+/// Gmail refuses messages with more than 25 MB of attachments.
+const MAX_SEND_BYTES: usize = 25 * 1024 * 1024;
+
+/// The usual type for a file name's extension.
+fn mime_for(name: &str) -> &'static str {
+    let ext = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
+    match ext.as_str() {
+        "pdf" => "application/pdf",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "svg" => "image/svg+xml",
+        "txt" | "md" => "text/plain",
+        "csv" => "text/csv",
+        "html" | "htm" => "text/html",
+        "zip" => "application/zip",
+        "doc" => "application/msword",
+        "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "xls" => "application/vnd.ms-excel",
+        "xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "ppt" => "application/vnd.ms-powerpoint",
+        "pptx" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "tex" => "application/x-tex",
+        "bib" => "text/x-bibtex",
+        "mp4" => "video/mp4",
+        "mov" => "video/quicktime",
+        "mp3" => "audio/mpeg",
+        "m4a" => "audio/mp4",
+        "wav" => "audio/wav",
+        _ => "application/octet-stream",
+    }
+}
+
+/// filename="…" for ASCII names; RFC 2231 filename*=UTF-8''… for others (plus an RFC 2047
+/// fallback that older mail apps read).
+fn filename_params(name: &str) -> String {
+    let clean: String = name.chars().filter(|c| !c.is_control() && *c != '"' && *c != '\\').collect();
+    if clean.is_ascii() {
+        return format!("filename=\"{clean}\"");
+    }
+    let enc: String = clean
+        .bytes()
+        .map(|b| {
+            if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+                (b as char).to_string()
+            } else {
+                format!("%{b:02X}")
+            }
+        })
+        .collect();
+    format!("filename=\"{}\"; filename*=UTF-8''{enc}", encode_header(&clean))
 }
 
 fn encode_header(s: &str) -> String {
@@ -579,6 +664,11 @@ fn wrap76(s: &str) -> String {
 
 /// Build a minimal RFC 2822 text/plain message.
 pub fn build_mime(input: &SendInput) -> String {
+    build_mime_with(input, &[])
+}
+
+/// The message: text/plain, or multipart/mixed with the attachments after the text.
+pub fn build_mime_with(input: &SendInput, parts: &[Part]) -> String {
     let clean = |s: &str| s.replace(['\r', '\n'], " ");
     let mut headers = vec![
         format!("From: {}", clean(&input.account)),
@@ -586,6 +676,10 @@ pub fn build_mime(input: &SendInput) -> String {
     ];
     if !input.cc.trim().is_empty() {
         headers.push(format!("Cc: {}", clean(&input.cc)));
+    }
+    // Gmail takes Bcc from the header and removes it before delivery.
+    if !input.bcc.trim().is_empty() {
+        headers.push(format!("Bcc: {}", clean(&input.bcc)));
     }
     headers.push(format!("Subject: {}", encode_header(&clean(&input.subject))));
     if let Some(r) = input.in_reply_to.as_deref().filter(|s| !s.is_empty()) {
@@ -597,20 +691,106 @@ pub fn build_mime(input: &SendInput) -> String {
         ));
     }
     headers.push("MIME-Version: 1.0".into());
-    headers.push("Content-Type: text/plain; charset=\"UTF-8\"".into());
-    headers.push("Content-Transfer-Encoding: base64".into());
     let body = input.body.replace("\r\n", "\n").replace('\n', "\r\n");
-    format!(
-        "{}\r\n\r\n{}\r\n",
-        headers.join("\r\n"),
-        wrap76(&STANDARD.encode(body.as_bytes()))
-    )
+    let text = wrap76(&STANDARD.encode(body.as_bytes()));
+    if parts.is_empty() {
+        headers.push("Content-Type: text/plain; charset=\"UTF-8\"".into());
+        headers.push("Content-Transfer-Encoding: base64".into());
+        return format!("{}\r\n\r\n{}\r\n", headers.join("\r\n"), text);
+    }
+    let boundary = format!("kero-{:016x}", rand::random::<u64>());
+    headers.push(format!("Content-Type: multipart/mixed; boundary=\"{boundary}\""));
+    let mut out = format!("{}\r\n\r\n", headers.join("\r\n"));
+    out.push_str(&format!(
+        "--{boundary}\r\nContent-Type: text/plain; charset=\"UTF-8\"\r\nContent-Transfer-Encoding: base64\r\n\r\n{text}\r\n"
+    ));
+    for p in parts {
+        let params = filename_params(&p.filename);
+        out.push_str(&format!(
+            "--{boundary}\r\nContent-Type: {}; {}\r\nContent-Disposition: attachment; {}\r\nContent-Transfer-Encoding: base64\r\n\r\n{}\r\n",
+            clean(&p.mime),
+            params.replace("filename", "name"),
+            params,
+            wrap76(&STANDARD.encode(&p.bytes))
+        ));
+    }
+    out.push_str(&format!("--{boundary}--\r\n"));
+    out
+}
+
+/// The attachments to send: files from disk, then the forwarded message's attachments.
+async fn collect_parts(state: &AppState, input: &SendInput) -> Result<Vec<Part>> {
+    let mut parts = Vec::new();
+    let mut total = 0usize;
+    for path in &input.attachments {
+        let p = std::path::PathBuf::from(path);
+        let filename = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "file".into());
+        let bytes = std::fs::read(&p).map_err(|e| anyhow!("无法读取附件「{filename}」：{e}"))?;
+        total += bytes.len();
+        if total > MAX_SEND_BYTES {
+            bail!("附件太大：Gmail 每封邮件的附件最多 25 MB");
+        }
+        let mime = mime_for(&filename).to_string();
+        parts.push(Part { filename, mime, bytes });
+    }
+    if let Some(f) = &input.forward {
+        for a in &f.attachments {
+            let v = get_json(state, &input.account, &format!("{GMAIL}/messages/{}/attachments/{}", f.message_id, a.id), &[]).await?;
+            let data = v.get("data").and_then(|d| d.as_str()).ok_or_else(|| anyhow!("附件为空：{}", a.filename))?;
+            let bytes = B64URL.decode(data).map_err(|e| anyhow!("附件解码失败：{e}"))?;
+            total += bytes.len();
+            if total > MAX_SEND_BYTES {
+                bail!("附件太大：Gmail 每封邮件的附件最多 25 MB");
+            }
+            let mime = if a.mime_type.trim().is_empty() { mime_for(&a.filename).to_string() } else { a.mime_type.clone() };
+            parts.push(Part { filename: a.filename.clone(), mime, bytes });
+        }
+    }
+    Ok(parts)
+}
+
+/// Send through Gmail's upload endpoint (no JSON size limit, the thread id as metadata).
+async fn send_upload(state: &AppState, account: &str, mime: String, thread_id: Option<&str>) -> Result<()> {
+    let token = access_token(state, account).await?;
+    let boundary = format!("kero-up-{:016x}", rand::random::<u64>());
+    let meta = match thread_id {
+        Some(t) => json!({ "threadId": t }),
+        None => json!({}),
+    };
+    let mut body = Vec::with_capacity(mime.len() + 512);
+    body.extend_from_slice(format!("--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{meta}\r\n--{boundary}\r\nContent-Type: message/rfc822\r\n\r\n").as_bytes());
+    body.extend_from_slice(mime.as_bytes());
+    body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+    let resp = state
+        .http
+        .post("https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=multipart")
+        .bearer_auth(token)
+        .header("Content-Type", format!("multipart/related; boundary={boundary}"))
+        .timeout(std::time::Duration::from_secs(300))
+        .body(body)
+        .send()
+        .await?;
+    let status = resp.status();
+    let v: Value = resp.json().await.unwrap_or(Value::Null);
+    if !status.is_success() {
+        bail!("Gmail API 错误 {status}: {}", api_error_message(&v));
+    }
+    Ok(())
 }
 
 #[tauri::command]
 pub async fn gmail_send(state: State<'_, AppState>, input: SendInput) -> CmdResult<()> {
     if input.to.trim().is_empty() {
         return Err("请填写收件人".into());
+    }
+    let has_files = !input.attachments.is_empty() || input.forward.as_ref().is_some_and(|f| !f.attachments.is_empty());
+    if has_files {
+        let run = async {
+            let parts = collect_parts(&state, &input).await?;
+            let mime = build_mime_with(&input, &parts);
+            send_upload(&state, &input.account, mime, input.thread_id.as_deref().filter(|s| !s.is_empty())).await
+        };
+        return run.await.map_err(to_err);
     }
     let raw = URL_SAFE_NO_PAD.encode(build_mime(&input).as_bytes());
     let mut body = json!({ "raw": raw });
@@ -621,6 +801,19 @@ pub async fn gmail_send(state: State<'_, AppState>, input: SendInput) -> CmdResu
         .await
         .map(|_| ())
         .map_err(to_err)
+}
+
+/// The signature set in Gmail for this address (HTML), for importing into Kero's signature.
+#[tauri::command]
+pub async fn gmail_signature(state: State<'_, AppState>, account: String) -> CmdResult<String> {
+    let v = get_json(&state, &account, &format!("{GMAIL}/settings/sendAs"), &[]).await.map_err(to_err)?;
+    let list = v.get("sendAs").and_then(|x| x.as_array()).cloned().unwrap_or_default();
+    let pick = list
+        .iter()
+        .find(|s| s.get("sendAsEmail").and_then(|e| e.as_str()).is_some_and(|e| e.eq_ignore_ascii_case(&account)))
+        .or_else(|| list.iter().find(|s| s.get("isPrimary").and_then(|p| p.as_bool()).unwrap_or(false)))
+        .or(list.first());
+    Ok(pick.and_then(|s| s.get("signature")).and_then(|s| s.as_str()).unwrap_or("").to_string())
 }
 
 /// Download an attachment to a path the user picked.
@@ -740,15 +933,27 @@ mod tests {
             account: "me@x.org".into(),
             to: "you@y.org".into(),
             cc: String::new(),
+            bcc: "boss@z.org".into(),
             subject: "论文修改".into(),
             body: "你好\n谢谢".into(),
             thread_id: None,
             in_reply_to: Some("<abc@mail>".into()),
             references: None,
+            attachments: vec![],
+            forward: None,
         };
         let mime = build_mime(&input);
         assert!(mime.contains("Subject: =?UTF-8?B?"));
         assert!(mime.contains("In-Reply-To: <abc@mail>"));
         assert!(mime.contains("References: <abc@mail>"));
+        assert!(mime.contains("Bcc: boss@z.org"));
+        assert!(mime.contains("Content-Type: text/plain"));
+
+        let parts = vec![Part { filename: "实验数据.pdf".into(), mime: "application/pdf".into(), bytes: b"%PDF-1.4".to_vec() }];
+        let mixed = build_mime_with(&input, &parts);
+        assert!(mixed.contains("Content-Type: multipart/mixed; boundary="));
+        assert!(mixed.contains("Content-Disposition: attachment; filename=\"=?UTF-8?B?"));
+        assert!(mixed.contains("filename*=UTF-8''%E5%AE%9E"));
+        assert!(mixed.trim_end().ends_with("--"));
     }
 }

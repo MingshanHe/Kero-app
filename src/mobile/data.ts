@@ -10,6 +10,9 @@ import { openActions } from "../lib/meetings";
 import { anniversaries, loadMarks, type Anniversary } from "../lib/marks";
 import { dayOfEvent, fromYmd, parseEventTime, ymd } from "../lib/dates";
 import { withFocusEvents } from "../lib/focusCalendar";
+import { withDeadlineEvents, type DeadlineKind } from "../lib/watch";
+import { translate, type TKey } from "../i18n";
+import { readPrefs } from "../lib/prefs";
 
 export type DueKind = "submission" | "assignment" | "card" | "action";
 
@@ -79,6 +82,8 @@ const AHEAD = 15;
 const sameMinute = (a: Date, b: Date) => Math.abs(a.getTime() - b.getTime()) < 60_000;
 
 export async function loadAll(info: AppInfo): Promise<MobileData> {
+  const lang = readPrefs(info).lang;
+  const dlLabel = (k: DeadlineKind) => translate(lang, `watch.kind.${k}` as TKey);
   const today0 = startOfDay(new Date());
   const from = addDays(today0, -BACK);
   const to = addDays(today0, AHEAD);
@@ -105,7 +110,7 @@ export async function loadAll(info: AppInfo): Promise<MobileData> {
           .then((events) => ({ events, error: null as string | null }))
           .catch((e) => ({ events: [] as CalEvent[], error: errorText(e) }))
       : Promise.resolve({ events: [] as CalEvent[], error: null as string | null })
-    ).then(async (r) => ({ ...r, events: await withFocusEvents(r.events, from, to) })),
+    ).then(async (r) => ({ ...r, events: await withDeadlineEvents(await withFocusEvents(r.events, from, to), from, to, dlLabel, translate(lang, "sub.deadlineEvent")) })),
     google ? api.calendarList().catch(() => [] as CalendarInfo[]) : Promise.resolve([] as CalendarInfo[]),
   ]);
 

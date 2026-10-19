@@ -25,6 +25,7 @@ const TYPE_LABEL: Record<string, TKey> = {
 };
 
 const LOOKUP_FIELDS: (keyof PaperMeta)[] = [
+  "issn",
   "title",
   "authors",
   "year",

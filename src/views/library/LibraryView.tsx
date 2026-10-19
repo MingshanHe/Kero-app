@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronRight,
   FolderTree,
+  Gauge,
   SortAsc,
   ClipboardCopy,
   Clock,
@@ -37,6 +38,8 @@ import { findIdentifier, openPdf, pagesText } from "../../lib/pdf";
 import type { BulkPatch, Collection, JumpTarget, PaperMeta } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
 import { mergeLookup, PaperDetails, STATUS_LABEL } from "./PaperDetails";
+import { findVenue, fmtMetric, skipVenue, useVenues, venueMetric } from "../../lib/venues";
+import { VenuesDialog } from "./VenuesDialog";
 import { Reader } from "./Reader";
 import { AddPapersModal, CollectionMenu, MenuItem, Popover } from "./CollectionMenu";
 import { FeedsPane } from "./FeedsPane";
@@ -57,15 +60,15 @@ type Menu =
 const STATUSES = ["unread", "reading", "read"] as const;
 
 type Group = "all" | "favorite" | "unread" | "reading" | "read" | "recent" | `c:${string}` | `t:${string}`;
-type SortKey = "added" | "updated" | "opened" | "year" | "title" | "author" | "venue" | "status" | "manual";
+type SortKey = "added" | "updated" | "opened" | "year" | "title" | "author" | "venue" | "impact" | "status" | "manual";
 type Dir = "asc" | "desc";
 interface SortPref {
   k: SortKey;
   d: Dir;
 }
-const SORT_KEYS: SortKey[] = ["added", "updated", "opened", "year", "title", "author", "venue", "status", "manual"];
+const SORT_KEYS: SortKey[] = ["added", "updated", "opened", "year", "title", "author", "venue", "impact", "status", "manual"];
 /** Newest / biggest first for dates and years, A→Z for text. */
-const DEFAULT_DIR: Record<SortKey, Dir> = { added: "desc", updated: "desc", opened: "desc", year: "desc", title: "asc", author: "asc", venue: "asc", status: "asc", manual: "asc" };
+const DEFAULT_DIR: Record<SortKey, Dir> = { added: "desc", updated: "desc", opened: "desc", year: "desc", title: "asc", author: "asc", venue: "asc", impact: "desc", status: "asc", manual: "asc" };
 const SORT_LABEL: Record<SortKey, TKey> = {
   added: "lib.sort.added",
   updated: "lib.sort.updated",
@@ -74,6 +77,7 @@ const SORT_LABEL: Record<SortKey, TKey> = {
   title: "lib.sort.title",
   author: "lib.sort.author",
   venue: "lib.sort.venue",
+  impact: "lib.sort.impact",
   status: "lib.sort.status",
   manual: "lib.sort.manual",
 };
@@ -121,6 +125,9 @@ export function LibraryView({
   const [collections, setCollections] = useState<Collection[]>([]);
   const [group, setGroup] = useState<Group>("all");
   const [query, setQuery] = useState("");
+  const venues = useVenues();
+  const [venuesOpen, setVenuesOpen] = useState(false);
+  const metricOf = useCallback((p: PaperMeta) => (p.venue && !skipVenue(p.venue) ? venueMetric(findVenue(venues.store, p.venue)) : null), [venues.store]);
   // Sort per group (each collection remembers its own), on this computer.
   const [sortPrefs, setSortPrefs] = useState<Record<string, SortPref>>(() => readLocal("kero.lib.sort", {}));
   const [opened, setOpened] = useState<Record<string, string>>(() => readLocal("kero.lib.opened", {}));
@@ -539,6 +546,13 @@ export function LibraryView({
       switch (k) {
         case "year":
           return (a.year ?? 0) - (b.year ?? 0);
+        case "impact": {
+          // Without a value: last, whichever the direction.
+          const x = metricOf(a)?.value;
+          const y = metricOf(b)?.value;
+          if (x === undefined || y === undefined) return x !== undefined ? -1 : y !== undefined ? 1 : 0;
+          return x - y;
+        }
         case "status":
           return (STATUS_RANK[a.status || "unread"] ?? 0) - (STATUS_RANK[b.status || "unread"] ?? 0);
         case "title":
@@ -565,9 +579,10 @@ export function LibraryView({
     const emptyLast = k === "title" || k === "author" || k === "venue";
     return [...list].sort((a, b) => {
       if (emptyLast && (!text(a) || !text(b))) return cmp(a, b);
+      if (k === "impact" && (!metricOf(a) || !metricOf(b))) return cmp(a, b) || b.addedAt.localeCompare(a.addedAt);
       return cmp(a, b) * flip || b.addedAt.localeCompare(a.addedAt);
     });
-  }, [papers, group, query, sortPref.k, sortPref.d, inGroup, opened, currentCollection]);
+  }, [papers, group, query, sortPref.k, sortPref.d, inGroup, opened, currentCollection, metricOf]);
 
   const count = (g: Group) => papers.filter((p) => inGroup(p, g)).length;
   const selected = papers.find((p) => p.id === selectedId) ?? null;
@@ -1087,6 +1102,9 @@ export function LibraryView({
           )}
           {manualMode && <span className="muted small lib-manual-hint">{t("lib.sort.manualHint")}</span>}
           <span className="spacer" />
+          <button className="btn ghost" onClick={() => setVenuesOpen(true)} title={t("venue.manageHint")}>
+            <Gauge size={15} /> {t("venue.manage")}
+          </button>
           {currentCollection && (
             <button className="btn" onClick={() => setAddPapersOpen(true)}>
               <Plus size={15} /> {t("lib.addPapers")}
@@ -1243,7 +1261,17 @@ export function LibraryView({
                         </div>
                       </td>
                       <td className="c-year">{p.year ?? ""}</td>
-                      <td className="c-venue">{p.venue}</td>
+                      <td className="c-venue">
+                        {p.venue}
+                        {(() => {
+                          const m = metricOf(p);
+                          return m ? (
+                            <em className={`venue-if ${m.approx ? "approx" : ""}`} title={m.approx ? t("venue.approxHint") : t("venue.ifHint")}>
+                              {fmtMetric(m)}
+                            </em>
+                          ) : null;
+                        })()}
+                      </td>
                       <td className="c-status">
                         <span className={`status-pill ${p.status || "unread"}`}>{t(STATUS_LABEL[p.status] ?? "lib.status.unread")}</span>
                       </td>
@@ -1477,6 +1505,7 @@ export function LibraryView({
           )}
         </Popover>
       )}
+      {venuesOpen && <VenuesDialog papers={papers} venues={venues} onClose={() => setVenuesOpen(false)} />}
       {addPapersOpen && currentCollection && (
         <AddPapersModal
           papers={papers}

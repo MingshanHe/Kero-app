@@ -108,6 +108,8 @@ export interface Api {
   gmailModify(account: string, threadId: string, add: string[], remove: string[]): Promise<void>;
   gmailTrash(account: string, threadId: string): Promise<void>;
   gmailSend(input: SendInput): Promise<void>;
+  /** The signature set in Gmail for an address (HTML). */
+  gmailSignature(account: string): Promise<string>;
   gmailSaveAttachment(account: string, messageId: string, attachmentId: string, path: string): Promise<void>;
   /** Save a mail attachment into an attachment folder of the data folder; returns "assets/<file>". */
   gmailAttachmentToAsset(account: string, messageId: string, attachmentId: string, dir: string, filename: string): Promise<string>;
@@ -145,6 +147,8 @@ export interface Api {
   cacheRead(name: string): Promise<string>;
   cacheWrite(name: string, content: string): Promise<void>;
   researchFetch(url: string, apiKey?: string): Promise<string>;
+  /** ccf-deadlines' conference list as JSON. */
+  confDeadlinesFetch(): Promise<string>;
   notify(title: string, body: string): Promise<void>;
   trayStatus(text: string): Promise<void>;
   audioList(dir: string): Promise<{ name: string; path: string }[]>;
@@ -323,6 +327,7 @@ const tauriApi: Api = {
   gmailModify: (account, threadId, add, remove) => invoke("gmail_modify", { account, threadId, add, remove }),
   gmailTrash: (account, threadId) => invoke("gmail_trash", { account, threadId }),
   gmailSend: (input) => invoke("gmail_send", { input }),
+  gmailSignature: (account) => invoke("gmail_signature", { account }),
   gmailSaveAttachment: (account, messageId, attachmentId, path) =>
     invoke("gmail_save_attachment", { account, messageId, attachmentId, path }),
   gmailAttachmentToAsset: (account, messageId, attachmentId, dir, filename) =>
@@ -354,6 +359,7 @@ const tauriApi: Api = {
   cacheRead: (name) => invoke("cache_read", { name }),
   cacheWrite: (name, content) => invoke("cache_write", { name, content }),
   researchFetch: (url, apiKey) => invoke("research_fetch", { url, apiKey: apiKey ?? null }),
+  confDeadlinesFetch: () => invoke("conf_deadlines_fetch"),
   notify: (title, body) => invoke("notify", { title, body }),
   trayStatus: (text) => invoke("tray_status", { text }),
   audioList: (dir) => invoke("audio_list", { dir }),
