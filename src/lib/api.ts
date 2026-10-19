@@ -151,6 +151,8 @@ export interface Api {
   confDeadlinesFetch(): Promise<string>;
   notify(title: string, body: string): Promise<void>;
   trayStatus(text: string): Promise<void>;
+  focusSoundsDir(): Promise<string>;
+  focusSoundImport(path: string): Promise<string>;
   audioList(dir: string): Promise<{ name: string; path: string }[]>;
   onQuickCapture(cb: () => void): Promise<Unlisten>;
   /** URL the web view can load for a local file (images, music). */
@@ -363,6 +365,8 @@ const tauriApi: Api = {
   notify: (title, body) => invoke("notify", { title, body }),
   trayStatus: (text) => invoke("tray_status", { text }),
   audioList: (dir) => invoke("audio_list", { dir }),
+  focusSoundsDir: () => invoke("focus_sounds_dir"),
+  focusSoundImport: (path) => invoke("focus_sound_import", { path }),
   onQuickCapture: (cb) => listen("quick-capture", () => cb()),
   fileUrl: (path) => convertFileSrc(path),
   pickImages: async (title) => {

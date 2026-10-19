@@ -19,7 +19,8 @@ import {
   stop,
   useFocus,
 } from "../lib/focus";
-import { listMusic, nowPlaying, skipTrack, SOUNDS, type SoundId } from "../lib/sounds";
+import { BUILTIN, CHIMES, chime, listMusic, nowPlaying, previewSound, skipTrack, SOUND_ICON, type BuiltinId, type ChimeId, type CustomSound } from "../lib/sounds";
+import { addSoundFile, addSoundLink, customSounds, onCustomSounds, removeCustomSound } from "../lib/focusSounds";
 import type { CalEvent, CalendarInfo, FocusSession, Project } from "../lib/types";
 import { useI18n, type TKey } from "../i18n";
 import { hm, parseEventTime } from "../lib/dates";
@@ -28,15 +29,7 @@ import { setFocusNames, updateMark, type FocusOutcome } from "../lib/focusCalend
 import { CategorySelect, catInfo } from "./TimeStats";
 import { showToast } from "./Toast";
 
-const SOUND_LABEL: Record<SoundId, TKey> = {
-  white: "focus.sound.white",
-  pink: "focus.sound.pink",
-  brown: "focus.sound.brown",
-  rain: "focus.sound.rain",
-  waves: "focus.sound.waves",
-  cafe: "focus.sound.cafe",
-};
-const SOUND_ICON: Record<SoundId, string> = { white: "〰️", pink: "🌫️", brown: "🟤", rain: "🌧️", waves: "🌊", cafe: "☕" };
+const soundLabel = (id: BuiltinId) => `focus.sound.${id}` as TKey;
 const PRESETS = [25, 50, 90];
 
 function ymd(d: Date) {
@@ -355,48 +348,7 @@ export function FocusPanel({ onClose }: { onClose: () => void }) {
         </label>
       )}
 
-      <div className="focus-sounds">
-        <div className="focus-sub">
-          <Volume2 size={13} /> {t("focus.sounds")}
-        </div>
-        <div className="sound-grid">
-          <button className={`sound ${c.sound === "" ? "on" : ""}`} onClick={() => setConfig({ sound: "" })}>
-            <span>🔇</span>
-            {t("focus.sound.none")}
-          </button>
-          {SOUNDS.map((id) => (
-            <button key={id} className={`sound ${c.sound === id ? "on" : ""}`} onClick={() => setConfig({ sound: id })}>
-              <span>{SOUND_ICON[id]}</span>
-              {t(SOUND_LABEL[id])}
-            </button>
-          ))}
-          <button className={`sound ${c.sound === "music" ? "on" : ""}`} onClick={() => (c.musicDir ? setConfig({ sound: "music" }) : void pickMusic())}>
-            <span>🎵</span>
-            {t("focus.sound.music")}
-          </button>
-        </div>
-        {c.sound === "music" && (
-          <div className="music-row small">
-            <Music size={13} />
-            <span className="grow ellipsis" title={c.musicDir}>
-              {tracks.length ? nowPlaying() || t("focus.tracks", { n: tracks.length }) : t("focus.noTracks")}
-            </span>
-            {tracks.length > 1 && (
-              <button className="icon-btn" onClick={skipTrack} title={t("focus.nextTrack")}>
-                <SkipForward size={13} />
-              </button>
-            )}
-            <button className="icon-btn" onClick={() => void pickMusic()} title={t("focus.pickMusic")}>
-              <FolderOpen size={13} />
-            </button>
-          </div>
-        )}
-        <input type="range" min={0} max={1} step={0.01} value={c.volume} onChange={(e) => setConfig({ volume: Number(e.target.value) })} className="volume" />
-        {!running && c.sound && <p className="muted small">{t("focus.soundHint")}</p>}
-        <label className="check small">
-          <input type="checkbox" checked={c.soundInBreak} onChange={(e) => setConfig({ soundInBreak: e.target.checked })} /> {t("focus.soundInBreak")}
-        </label>
-      </div>
+      <FocusSounds running={running} tracks={tracks.length} onPickMusic={() => void pickMusic()} />
 
       <details className="focus-more">
         <summary className="small">{t("focus.settings")}</summary>
@@ -459,6 +411,172 @@ export function FocusPanel({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The sound part of the focus panel: built-in sounds and your own as tiles that can play together
+ *  (each with its level), the music folder, links, the volume and the end chime. */
+function FocusSounds({ running, tracks, onPickMusic }: { running: boolean; tracks: number; onPickMusic: () => void }) {
+  const { t } = useI18n();
+  const s = useFocus();
+  const c = s.config;
+  const [custom, setCustom] = useState<CustomSound[]>(customSounds());
+  const [adding, setAdding] = useState<"" | "link">("");
+  const [url, setUrl] = useState("");
+  const [name, setName] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => onCustomSounds(setCustom), []);
+  const mixOn = c.sound === "mix";
+  const level = (key: string) => (mixOn ? c.mix[key] ?? 0 : 0);
+  const toggle = (key: string) => {
+    const on = level(key) > 0;
+    const mix = { ...(mixOn ? c.mix : {}) };
+    if (on) delete mix[key];
+    else mix[key] = 0.7;
+    const any = Object.values(mix).some((v) => v > 0);
+    setConfig({ mix, sound: any ? "mix" : "" });
+    if (!on && !running) previewSound(key, 0.7, custom);
+  };
+  const setLevel = (key: string, v: number) => setConfig({ mix: { ...c.mix, [key]: v }, sound: "mix" });
+  const active = mixOn ? Object.entries(c.mix).filter(([, v]) => v > 0) : [];
+  const nameOf = (key: string) => (key.startsWith("c:") ? custom.find((x) => `c:${x.id}` === key)?.name ?? key : t(soundLabel(key as BuiltinId)));
+  const addFile = async () => {
+    setErr(null);
+    try {
+      const paths = await api.pickFiles(t("focus.addSoundPick"));
+      for (const p of paths) {
+        const snd = await addSoundFile(p);
+        setConfig({ mix: { ...(mixOn ? c.mix : {}), [`c:${snd.id}`]: 0.7 }, sound: "mix" });
+      }
+    } catch (e) {
+      setErr(String(e));
+    }
+  };
+  const addLink = async () => {
+    if (!/^https?:\/\//i.test(url.trim())) return setErr(t("focus.linkInvalid"));
+    const snd = await addSoundLink(url.trim(), name);
+    setAdding("");
+    setUrl("");
+    setName("");
+    if (snd.kind === "url") setConfig({ mix: { ...(mixOn ? c.mix : {}), [`c:${snd.id}`]: 0.7 }, sound: "mix" });
+  };
+  return (
+    <div className="focus-sounds">
+      <div className="focus-sub">
+        <Volume2 size={13} /> {t("focus.sounds")}
+        <span className="spacer" />
+        {(mixOn || c.sound === "music") && (
+          <button className="link small" onClick={() => setConfig({ sound: "" })}>
+            🔇 {t("focus.sound.none")}
+          </button>
+        )}
+      </div>
+      <div className="sound-grid">
+        {BUILTIN.map((id) => (
+          <button key={id} className={`sound ${level(id) > 0 ? "on" : ""}`} onClick={() => toggle(id)}>
+            <span>{SOUND_ICON[id]}</span>
+            {t(soundLabel(id))}
+          </button>
+        ))}
+        {custom.map((snd) =>
+          snd.kind === "playlist" ? (
+            <span key={snd.id} className="sound custom playlist" title={snd.src}>
+              <button className="sound-main" onClick={() => void api.openUrl(snd.src)}>
+                <span>🎧</span>
+                {snd.name}
+              </button>
+              <button className="sound-x" title={t("common.delete")} onClick={() => void removeCustomSound(snd.id)}>
+                <X size={10} />
+              </button>
+            </span>
+          ) : (
+            <span key={snd.id} className={`sound custom ${level(`c:${snd.id}`) > 0 ? "on" : ""}`} title={snd.kind === "url" ? snd.src : snd.name}>
+              <button className="sound-main" onClick={() => toggle(`c:${snd.id}`)}>
+                <span>{snd.kind === "url" ? "📻" : "🎵"}</span>
+                {snd.name}
+              </button>
+              <button className="sound-x" title={t("common.delete")} onClick={() => void removeCustomSound(snd.id)}>
+                <X size={10} />
+              </button>
+            </span>
+          ),
+        )}
+        <button className={`sound ${c.sound === "music" ? "on" : ""}`} onClick={() => (c.musicDir ? setConfig({ sound: "music" }) : onPickMusic())}>
+          <span>📁</span>
+          {t("focus.sound.music")}
+        </button>
+        <button className="sound add" onClick={() => void addFile()} title={t("focus.addSoundHint")}>
+          <span>＋</span>
+          {t("focus.addSound")}
+        </button>
+        <button className="sound add" onClick={() => setAdding(adding ? "" : "link")} title={t("focus.addLinkHint")}>
+          <span>🔗</span>
+          {t("focus.addLink")}
+        </button>
+      </div>
+      {adding === "link" && (
+        <div className="sound-link-form">
+          <input value={url} placeholder={t("focus.linkPh")} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void addLink()} />
+          <input value={name} placeholder={t("focus.linkNamePh")} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void addLink()} />
+          <button className="btn tiny primary" onClick={() => void addLink()}>
+            {t("common.add")}
+          </button>
+          <p className="muted small">{t("focus.linkHint")}</p>
+        </div>
+      )}
+      {err && <div className="banner error small">{err}</div>}
+      {active.length > 0 && (
+        <div className="sound-levels">
+          {active.map(([key, v]) => (
+            <label key={key} className="sound-level small">
+              <span className="ellipsis">{nameOf(key)}</span>
+              <input type="range" min={0.05} max={1} step={0.01} value={v} onChange={(e) => setLevel(key, Number(e.target.value))} />
+            </label>
+          ))}
+        </div>
+      )}
+      {c.sound === "music" && (
+        <div className="music-row small">
+          <Music size={13} />
+          <span className="grow ellipsis" title={c.musicDir}>
+            {tracks ? nowPlaying() || t("focus.tracks", { n: tracks }) : t("focus.noTracks")}
+          </span>
+          {tracks > 1 && (
+            <button className="icon-btn" onClick={skipTrack} title={t("focus.nextTrack")}>
+              <SkipForward size={13} />
+            </button>
+          )}
+          <button className="icon-btn" onClick={onPickMusic} title={t("focus.pickMusic")}>
+            <FolderOpen size={13} />
+          </button>
+        </div>
+      )}
+      <label className="sound-level small master">
+        <span>{t("focus.volume")}</span>
+        <input type="range" min={0} max={1} step={0.01} value={c.volume} onChange={(e) => setConfig({ volume: Number(e.target.value) })} className="volume" />
+      </label>
+      {!running && c.sound && <p className="muted small">{t("focus.soundHint")}</p>}
+      <label className="check small">
+        <input type="checkbox" checked={c.soundInBreak} onChange={(e) => setConfig({ soundInBreak: e.target.checked })} /> {t("focus.soundInBreak")}
+      </label>
+      <label className="sound-level small">
+        <span>{t("focus.chime")}</span>
+        <select
+          value={c.chime}
+          onChange={(e) => {
+            const v = e.target.value as ChimeId;
+            setConfig({ chime: v });
+            chime(v);
+          }}
+        >
+          {CHIMES.map((k) => (
+            <option key={k} value={k}>
+              {t(`focus.chime.${k}` as TKey)}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
   );
 }

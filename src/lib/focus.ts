@@ -2,7 +2,8 @@
 // Finished focus sessions are logged to focus/YYYY/MM.jsonl in the data folder and to the journal.
 import { useEffect, useState } from "react";
 import { api } from "./api";
-import { chime, playMusic, playSound, setVolume, stopSound, type SoundId } from "./sounds";
+import { BUILTIN, chime, playMix, playMusic, setVolume, stopSound, type ChimeId } from "./sounds";
+import { customSounds, initCustomSounds, onCustomSounds } from "./focusSounds";
 import type { FocusSession } from "./types";
 import { applyFocus, flushFocus, planFocus, type FocusOutcome } from "./focusCalendar";
 
@@ -25,7 +26,12 @@ export interface FocusConfig {
   longBreakMin: number;
   longEvery: number;
   autoBreak: boolean;
-  sound: SoundId | "music" | "";
+  /** "mix" = the sounds in `mix`, "music" = the music folder, "" = silence. */
+  sound: "mix" | "music" | "";
+  /** Sounds playing together: built-in id or "c:<custom id>" → level 0–1. */
+  mix: Record<string, number>;
+  /** The sound at the end of a session. */
+  chime: ChimeId;
   volume: number;
   soundInBreak: boolean;
   musicDir: string;
@@ -65,6 +71,8 @@ export const DEFAULT_CONFIG: FocusConfig = {
   longEvery: 4,
   autoBreak: true,
   sound: "",
+  mix: {},
+  chime: "bell",
   volume: 0.5,
   soundInBreak: false,
   musicDir: "",
@@ -75,6 +83,18 @@ export const DEFAULT_CONFIG: FocusConfig = {
   merge: true,
   projectCats: {},
 };
+
+/** Before 0.16 one sound was picked by id ("rain"…); now sounds are mixed. */
+function migrateConfig(c: FocusConfig): FocusConfig {
+  const old = c.sound as string;
+  if (old && old !== "mix" && old !== "music") {
+    const id = old === "cafe" ? "" : old;
+    return { ...c, sound: id ? "mix" : "", mix: id && (BUILTIN as readonly string[]).includes(id) ? { [id]: 0.8 } : {} };
+  }
+  if (!c.mix || typeof c.mix !== "object") return { ...c, mix: {} };
+  if (!["bell", "wood", "birds", "none"].includes(c.chime)) return { ...c, chime: "bell" };
+  return c;
+}
 
 function initial(): FocusState {
   const base: FocusState = {
@@ -91,7 +111,7 @@ function initial(): FocusState {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "null") as Partial<FocusState> | null;
     if (!v) return base;
-    const s = { ...base, ...v, config: { ...DEFAULT_CONFIG, ...(v.config ?? {}) }, target: { ...base.target, ...(v.target ?? {}) } };
+    const s = { ...base, ...v, config: migrateConfig({ ...DEFAULT_CONFIG, ...(v.config ?? {}) }), target: { ...base.target, ...(v.target ?? {}) } };
     // Don't resume sounds or a stale timer after a long time away.
     if (s.phase !== "idle" && !s.paused && s.endsAt < Date.now() - 6 * 3600_000) return { ...s, phase: "idle", endsAt: 0, remaining: 0 };
     return s;
@@ -172,9 +192,9 @@ function applySound() {
     stopSound();
   } else if (want === "music") {
     if (musicPaths.length) playMusic(musicPaths, 0, c.shuffle);
-  } else {
-    playSound(want);
-  }
+  } else if (Object.values(c.mix).some((v) => v > 0)) {
+    playMix(c.mix, customSounds());
+  } else stopSound();
 }
 
 function startTicking() {
@@ -204,7 +224,7 @@ export function setMusicPaths(paths: string[]) {
 export function setConfig(patch: Partial<FocusConfig>) {
   set({ config: { ...state.config, ...patch } });
   if ("volume" in patch) setVolume(state.config.volume);
-  if ("sound" in patch || "soundInBreak" in patch || "musicDir" in patch || "shuffle" in patch) applySound();
+  if ("sound" in patch || "mix" in patch || "soundInBreak" in patch || "musicDir" in patch || "shuffle" in patch) applySound();
 }
 
 export function setTarget(target: Partial<FocusTarget>) {
@@ -269,7 +289,7 @@ export async function skip() {
 
 async function finishSegment() {
   const s = state;
-  chime();
+  chime(state.config.chime);
   if (s.phase === "focus") {
     const minutes = Math.round(s.total / 60_000);
     const streak = s.streak + 1;
@@ -389,6 +409,14 @@ export function minutesByDay(sessions: FocusSession[]): Map<string, number> {
     m.set(day, (m.get(day) ?? 0) + s.minutes);
   }
   return m;
+}
+
+// Your own sounds: where the files are, and the list (re-applied if it changes while playing).
+if (typeof window !== "undefined") {
+  window.setTimeout(() => void initCustomSounds(), 1500);
+  onCustomSounds(() => {
+    if (state.phase !== "idle") applySound();
+  });
 }
 
 // Sessions recorded while offline go to Google once it can be reached.

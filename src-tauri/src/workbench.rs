@@ -610,6 +610,45 @@ pub fn audio_list(app: AppHandle, dir: String) -> CmdResult<Vec<AudioFile>> {
     .map_err(to_err)
 }
 
+/// The folder of your own focus sounds (focus/sounds/ in the data folder, synced), playable by the
+/// web view; "" when no data folder is set.
+#[tauri::command(async)]
+pub fn focus_sounds_dir(app: AppHandle, state: State<'_, AppState>) -> CmdResult<String> {
+    (|| -> Result<String> {
+        let Ok(root) = state.require_root() else { return Ok(String::new()) };
+        let d = root.join("focus").join("sounds");
+        std::fs::create_dir_all(&d)?;
+        allow_folder(&app, &d);
+        Ok(d.display().to_string())
+    })()
+    .map_err(to_err)
+}
+
+/// Copy a sound file into focus/sounds/; returns its new file name.
+#[tauri::command(async)]
+pub fn focus_sound_import(app: AppHandle, state: State<'_, AppState>, path: String) -> CmdResult<String> {
+    (|| -> Result<String> {
+        let root = state.require_root()?;
+        let src = PathBuf::from(&path);
+        let name = src.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "sound".into());
+        let ext = src.extension().and_then(|x| x.to_str()).unwrap_or("").to_lowercase();
+        if !["mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "webm"].contains(&ext.as_str()) {
+            bail!("只支持音频文件（mp3、m4a、wav、ogg、flac…）：{name}");
+        }
+        let meta = std::fs::metadata(&src).with_context(|| format!("找不到文件：{name}"))?;
+        if meta.len() > MAX_ATTACHMENT {
+            bail!("「{name}」太大（超过 50 MB）");
+        }
+        let d = root.join("focus").join("sounds");
+        std::fs::create_dir_all(&d)?;
+        allow_folder(&app, &d);
+        let file = new_asset_path(&d, &name, "mp3");
+        std::fs::copy(&src, &file).with_context(|| format!("无法复制「{name}」"))?;
+        Ok(file.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default())
+    })()
+    .map_err(to_err)
+}
+
 // ---------------------------------------------------------------- quick capture
 
 /// Global shortcut (⌘⇧I / Ctrl+Shift+I): bring Kero up with the idea box.

@@ -272,7 +272,7 @@ export function SubmissionsView({ info, jump }: { info: AppInfo; jump: JumpTarge
                 <div className="empty-icon">📝</div>
                 <h2>{t("sub.emptyTitle")}</h2>
                 <p className="muted">{t("sub.emptyDesc")}</p>
-                <button className="btn primary" onClick={create}>
+                <button className="btn primary" onClick={() => void create()}>
                   <Plus size={15} /> {t("sub.new")}
                 </button>
               </div>

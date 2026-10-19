@@ -12841,3 +12841,86 @@ body.dragging-notes * {
   color: var(--text);
   resize: vertical;
 }
+
+/* ---------------------------------------------------------------- 0.16: focus sound mixer */
+.sound.custom {
+  position: relative;
+  padding: 0;
+}
+.sound.custom .sound-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  color: inherit;
+  padding: 6px 2px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sound.custom .sound-x {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  padding: 1px;
+  cursor: pointer;
+  display: none;
+}
+.sound.custom:hover .sound-x {
+  display: block;
+}
+.sound.add {
+  border-style: dashed;
+  color: var(--muted);
+}
+.sound-link-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.sound-link-form input {
+  flex: 1 1 140px;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--panel);
+  color: var(--text);
+}
+.sound-link-form p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.sound-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+}
+.sound-level {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.sound-level input[type="range"] {
+  width: 100%;
+}
+.sound-level select {
+  font: inherit;
+  font-size: 12px;
+}
+.sound-level.master {
+  margin-top: 6px;
+}

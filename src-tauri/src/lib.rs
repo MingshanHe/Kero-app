@@ -168,6 +168,8 @@ pub fn run() {
             workbench::notify,
             workbench::tray_status,
             workbench::audio_list,
+            workbench::focus_sounds_dir,
+            workbench::focus_sound_import,
             records::submission_files,
             records::submission_attach,
             records::submission_open_file,

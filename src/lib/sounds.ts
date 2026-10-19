@@ -1,19 +1,50 @@
-// Focus sounds generated with Web Audio (no downloads, works offline), plus local music files.
+// Focus sounds. The built-in ones are recordings-like soundscapes rendered offline (rain, storm,
+// waves, stream, fire, wind, summer night, brown / pink / white noise) and shipped with the app as
+// seamless loops; several can play at once, each at its own level. Plus your own sound files (in
+// the data folder's focus/sounds/), audio / radio stream URLs, a local music folder, and the chime
+// at the end of a session.
 import { api } from "./api";
 
-export type SoundId = "white" | "pink" | "brown" | "rain" | "waves" | "cafe";
-export const SOUNDS: SoundId[] = ["white", "pink", "brown", "rain", "waves", "cafe"];
+export const BUILTIN = ["rain", "storm", "waves", "stream", "fire", "wind", "night", "brown", "pink", "white"] as const;
+export type BuiltinId = (typeof BUILTIN)[number];
+/** Legacy single-sound ids (before 0.16). */
+export type SoundId = BuiltinId | "cafe";
+export const SOUND_ICON: Record<BuiltinId, string> = {
+  rain: "🌧️",
+  storm: "⛈️",
+  waves: "🌊",
+  stream: "🏞️",
+  fire: "🔥",
+  wind: "🍃",
+  night: "🦗",
+  brown: "🟤",
+  pink: "🌸",
+  white: "〰️",
+};
+
+export interface CustomSound {
+  id: string;
+  name: string;
+  /** file: in focus/sounds/; url: an audio file or stream; playlist: a page opened in the browser. */
+  kind: "file" | "url" | "playlist";
+  /** File name (file) or address (url / playlist). */
+  src: string;
+}
+
+/** Loop region of the built-in files: they carry `pad` seconds of overlap at each end. */
+const MANIFEST = { pad: 0.25, loop: 60 };
+const isBuiltin = (k: string): k is BuiltinId => (BUILTIN as readonly string[]).includes(k);
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
-let nodes: AudioNode[] = [];
-let timers: number[] = [];
-let current: SoundId | null = null;
+let volume = 0.5;
+const buffers = new Map<string, Promise<AudioBuffer>>();
+type Voice = { gain: GainNode; src?: AudioBufferSourceNode; el?: HTMLAudioElement; level: number };
+const voices = new Map<string, Voice>();
 let music: HTMLAudioElement | null = null;
 let playlist: string[] = [];
 let trackIndex = 0;
-let volume = 0.5;
-const cache = new Map<string, AudioBuffer>();
+let soundsDir = "";
 
 function audio(): AudioContext {
   if (!ctx) {
@@ -27,179 +58,137 @@ function audio(): AudioContext {
   return ctx;
 }
 
-function noiseBuffer(kind: "white" | "pink" | "brown"): AudioBuffer {
-  const hit = cache.get(kind);
-  if (hit) return hit;
+/** Absolute folder of the custom sound files (set once the data folder is known). */
+export function setSoundsDir(dir: string) {
+  soundsDir = dir;
+}
+
+function fileUrlFor(key: string, custom: CustomSound[]): string | null {
+  if (isBuiltin(key)) return `/sounds/${key}.m4a`;
+  const c = custom.find((x) => `c:${x.id}` === key);
+  if (!c) return null;
+  if (c.kind === "file") {
+    if (!soundsDir) return null;
+    const sep = soundsDir.includes("\\") ? "\\" : "/";
+    return api.fileUrl(`${soundsDir}${sep}${c.src}`);
+  }
+  return c.kind === "url" ? c.src : null;
+}
+
+function load(url: string): Promise<AudioBuffer> {
+  let p = buffers.get(url);
+  if (!p) {
+    p = fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.arrayBuffer();
+      })
+      .then((b) => audio().decodeAudioData(b));
+    p.catch(() => buffers.delete(url));
+    buffers.set(url, p);
+  }
+  return p;
+}
+
+const FADE = 0.8;
+
+async function startVoice(key: string, level: number, custom: CustomSound[]) {
   const c = audio();
-  const len = c.sampleRate * 6;
-  const buf = c.createBuffer(2, len, c.sampleRate);
-  for (let ch = 0; ch < 2; ch++) {
-    const d = buf.getChannelData(ch);
-    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, last = 0;
-    for (let i = 0; i < len; i++) {
-      const w = Math.random() * 2 - 1;
-      if (kind === "white") d[i] = w * 0.35;
-      else if (kind === "pink") {
-        b0 = 0.99886 * b0 + w * 0.0555179;
-        b1 = 0.99332 * b1 + w * 0.0750759;
-        b2 = 0.969 * b2 + w * 0.153852;
-        b3 = 0.8665 * b3 + w * 0.3104856;
-        b4 = 0.55 * b4 + w * 0.5329522;
-        b5 = -0.7616 * b5 - w * 0.016898;
-        d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.09;
-        b6 = w * 0.115926;
-      } else {
-        last = (last + 0.02 * w) / 1.02;
-        d[i] = last * 3.2;
+  const url = fileUrlFor(key, custom);
+  if (!url) return;
+  const gain = c.createGain();
+  gain.gain.value = 0;
+  gain.connect(master!);
+  const voice: Voice = { gain, level };
+  voices.set(key, voice);
+  const cs = custom.find((x) => `c:${x.id}` === key);
+  if (cs?.kind === "url") {
+    // A stream from another site: played by the element itself (its audio can't go through Web Audio).
+    const el = new Audio(url);
+    el.loop = true;
+    el.volume = level * volume;
+    voice.el = el;
+    void el.play().catch(() => {});
+    return;
+  }
+  try {
+    const buf = await load(url);
+    if (voices.get(key) !== voice) return; // stopped meanwhile
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    if (isBuiltin(key) && buf.duration > MANIFEST.loop) {
+      src.loopStart = MANIFEST.pad;
+      src.loopEnd = MANIFEST.pad + MANIFEST.loop;
+      src.start(0, MANIFEST.pad + Math.random() * (MANIFEST.loop - 1));
+    } else src.start(0, Math.random() * Math.max(0, buf.duration - 1));
+    src.connect(gain);
+    voice.src = src;
+    gain.gain.setTargetAtTime(level, c.currentTime, FADE / 3);
+  } catch {
+    voices.delete(key);
+    gain.disconnect();
+  }
+}
+
+function stopVoice(key: string) {
+  const v = voices.get(key);
+  if (!v) return;
+  voices.delete(key);
+  if (v.el) {
+    v.el.pause();
+    v.el.src = "";
+  }
+  const c = ctx;
+  if (c && v.src) {
+    v.gain.gain.setTargetAtTime(0, c.currentTime, FADE / 4);
+    const src = v.src;
+    window.setTimeout(() => {
+      try {
+        src.stop();
+      } catch {
+        /* already stopped */
       }
-    }
-    // Cross-fade the loop point so it doesn't click.
-    const fade = Math.floor(c.sampleRate * 0.05);
-    for (let i = 0; i < fade; i++) {
-      const a = i / fade;
-      d[i] = d[i] * a + d[len - fade + i] * (1 - a);
-    }
-  }
-  cache.set(kind, buf);
-  return buf;
+      v.gain.disconnect();
+    }, FADE * 1500);
+  } else v.gain.disconnect();
 }
 
-function loop(kind: "white" | "pink" | "brown"): AudioBufferSourceNode {
-  const c = audio();
-  const src = c.createBufferSource();
-  src.buffer = noiseBuffer(kind);
-  src.loop = true;
-  src.start(0, Math.random() * 5);
-  nodes.push(src);
-  return src;
-}
-
-function stopNodes() {
-  for (const t of timers) window.clearInterval(t);
-  timers = [];
-  for (const n of nodes) {
-    try {
-      if (n instanceof AudioScheduledSourceNode) n.stop();
-      n.disconnect();
-    } catch {
-      /* already stopped */
-    }
-  }
-  nodes = [];
-}
-
-export function playSound(id: SoundId) {
+/** Play this mix (sound key → level 0–1), fading sounds in and out as it changes. */
+export function playMix(mix: Record<string, number>, custom: CustomSound[]) {
   stopMusic();
-  if (current === id && nodes.length) return;
-  stopNodes();
-  current = id;
-  const c = audio();
-  const out = master!;
-  if (id === "white" || id === "pink" || id === "brown") {
-    loop(id).connect(out);
-    return;
+  for (const key of [...voices.keys()]) if (!(mix[key] > 0)) stopVoice(key);
+  for (const [key, level] of Object.entries(mix)) {
+    if (!(level > 0)) continue;
+    const v = voices.get(key);
+    if (!v) void startVoice(key, level, custom);
+    else if (v.level !== level) {
+      v.level = level;
+      if (v.el) v.el.volume = level * volume;
+      else if (ctx) v.gain.gain.setTargetAtTime(level, ctx.currentTime, 0.08);
+    }
   }
-  if (id === "rain") {
-    // Steady hiss (filtered pink) + soft rumble + randomly flickering drops.
-    const hiss = loop("pink");
-    const hp = c.createBiquadFilter();
-    hp.type = "highpass";
-    hp.frequency.value = 900;
-    const g = c.createGain();
-    g.gain.value = 0.55;
-    hiss.connect(hp).connect(g).connect(out);
-    const rumble = loop("brown");
-    const lp = c.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.value = 400;
-    const g2 = c.createGain();
-    g2.gain.value = 0.35;
-    rumble.connect(lp).connect(g2).connect(out);
-    const drops = loop("white");
-    const bp = c.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.value = 3000;
-    bp.Q.value = 0.8;
-    const dg = c.createGain();
-    dg.gain.value = 0;
-    drops.connect(bp).connect(dg).connect(out);
-    nodes.push(hp, g, lp, g2, bp, dg);
-    timers.push(
-      window.setInterval(() => {
-        const now = c.currentTime;
-        dg.gain.cancelScheduledValues(now);
-        dg.gain.setValueAtTime(0.05 + Math.random() * 0.25, now);
-        dg.gain.exponentialRampToValueAtTime(0.01, now + 0.05 + Math.random() * 0.1);
-      }, 70),
-    );
-    return;
-  }
-  if (id === "waves") {
-    const src = loop("brown");
-    const lp = c.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.value = 700;
-    const g = c.createGain();
-    g.gain.value = 0.4;
-    const lfo = c.createOscillator();
-    lfo.frequency.value = 0.085;
-    const depth = c.createGain();
-    depth.gain.value = 0.35;
-    lfo.connect(depth).connect(g.gain);
-    const lfo2 = c.createOscillator();
-    lfo2.frequency.value = 0.085;
-    const fdepth = c.createGain();
-    fdepth.gain.value = 450;
-    lfo2.connect(fdepth).connect(lp.frequency);
-    lfo.start();
-    lfo2.start();
-    src.connect(lp).connect(g).connect(out);
-    nodes.push(lp, g, lfo, depth, lfo2, fdepth);
-    return;
-  }
-  // Café: murmur band of pink noise with slow swells + occasional cup clinks.
-  const src = loop("pink");
-  const bp = c.createBiquadFilter();
-  bp.type = "bandpass";
-  bp.frequency.value = 600;
-  bp.Q.value = 0.6;
-  const g = c.createGain();
-  g.gain.value = 0.9;
-  src.connect(bp).connect(g).connect(out);
-  const lfo = c.createOscillator();
-  lfo.frequency.value = 0.21;
-  const depth = c.createGain();
-  depth.gain.value = 0.25;
-  lfo.connect(depth).connect(g.gain);
-  lfo.start();
-  nodes.push(bp, g, lfo, depth);
-  timers.push(
-    window.setInterval(() => {
-      if (Math.random() > 0.18) return;
-      const now = c.currentTime;
-      const o = c.createOscillator();
-      o.type = "sine";
-      o.frequency.value = 2200 + Math.random() * 2400;
-      const og = c.createGain();
-      og.gain.setValueAtTime(0.0001, now);
-      og.gain.exponentialRampToValueAtTime(0.05 + Math.random() * 0.05, now + 0.005);
-      og.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
-      o.connect(og).connect(out);
-      o.start(now);
-      o.stop(now + 0.4);
-    }, 900),
-  );
+}
+
+let previewTimer: number | undefined;
+/** A few seconds of a sound (picking sounds while no session is running). */
+export function previewSound(key: string, level: number, custom: CustomSound[]) {
+  window.clearTimeout(previewTimer);
+  for (const k of [...voices.keys()]) if (k !== key) stopVoice(k);
+  if (!voices.has(key)) void startVoice(key, level, custom);
+  previewTimer = window.setTimeout(() => stopVoice(key), 5000);
 }
 
 export function stopSound() {
-  stopNodes();
-  current = null;
+  window.clearTimeout(previewTimer);
+  for (const key of [...voices.keys()]) stopVoice(key);
   stopMusic();
 }
 
 export function setVolume(v: number) {
   volume = Math.max(0, Math.min(1, v));
   if (master && ctx) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.05);
+  for (const voice of voices.values()) if (voice.el) voice.el.volume = voice.level * volume;
   if (music) music.volume = volume;
 }
 
@@ -218,8 +207,7 @@ export async function listMusic(dir: string): Promise<{ name: string; path: stri
 }
 
 export function playMusic(paths: string[], start = 0, shuffle = false) {
-  stopNodes();
-  current = null;
+  for (const key of [...voices.keys()]) stopVoice(key);
   stopMusic();
   if (!paths.length) return;
   playlist = shuffle ? [...paths].sort(() => Math.random() - 0.5) : paths;
@@ -251,26 +239,68 @@ export function nowPlaying(): string {
 }
 
 export function isPlaying(): boolean {
-  return !!music || nodes.length > 0;
+  return !!music || voices.size > 0;
 }
 
-/** Short chime when a session ends. */
-export function chime() {
+// ---------------------------------------------------------------- end of a session
+
+export type ChimeId = "bell" | "wood" | "birds" | "none";
+export const CHIMES: ChimeId[] = ["bell", "wood", "birds", "none"];
+
+/** The sound at the end of a session, at the focus volume (a little above it, so it's heard). */
+export function chime(kind: ChimeId = "bell") {
+  if (kind === "none") return;
   try {
     const c = audio();
-    const now = c.currentTime;
-    [880, 1318.5].forEach((f, i) => {
+    const out = c.createGain();
+    out.gain.value = Math.min(1, 0.35 + volume * 0.9);
+    out.connect(c.destination);
+    const now = c.currentTime + 0.02;
+    const tone = (f: number, at: number, dur: number, peak: number, type: OscillatorType = "sine", attack = 0.005) => {
       const o = c.createOscillator();
-      o.type = "sine";
+      o.type = type;
       o.frequency.value = f;
       const g = c.createGain();
-      g.gain.setValueAtTime(0.0001, now + i * 0.18);
-      g.gain.exponentialRampToValueAtTime(0.25, now + i * 0.18 + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.18 + 1.2);
-      o.connect(g).connect(c.destination);
-      o.start(now + i * 0.18);
-      o.stop(now + i * 0.18 + 1.3);
-    });
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(peak, at + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      o.connect(g).connect(out);
+      o.start(at);
+      o.stop(at + dur + 0.05);
+      return o;
+    };
+    if (kind === "bell") {
+      // A soft bell: a few inharmonic partials decaying at different rates, struck twice.
+      for (const [i, t0] of [0, 0.9].entries()) {
+        const base = i === 0 ? 659.3 : 523.3;
+        [1, 2.01, 2.76, 4.07, 5.43].forEach((r, k) => tone(base * r, now + t0, 2.6 / (1 + k * 0.6), 0.22 / (1 + k * 1.4), "sine", 0.004));
+      }
+    } else if (kind === "wood") {
+      // Two knocks on a wooden block.
+      [0, 0.32].forEach((t0, i) => {
+        const f = i === 0 ? 880 : 740;
+        tone(f, now + t0, 0.18, 0.45, "sine", 0.002);
+        tone(f * 2.3, now + t0, 0.06, 0.12, "sine", 0.001);
+        tone(f * 0.5, now + t0, 0.12, 0.2, "triangle", 0.002);
+      });
+    } else {
+      // A little bird phrase: quick upward chirps.
+      [0, 0.16, 0.32, 0.62, 0.74].forEach((t0, i) => {
+        const o = c.createOscillator();
+        o.type = "sine";
+        const f0 = 2600 + (i % 2) * 500;
+        o.frequency.setValueAtTime(f0, now + t0);
+        o.frequency.exponentialRampToValueAtTime(f0 * 1.6, now + t0 + 0.07);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, now + t0);
+        g.gain.exponentialRampToValueAtTime(0.18, now + t0 + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + t0 + 0.09);
+        o.connect(g).connect(out);
+        o.start(now + t0);
+        o.stop(now + t0 + 0.12);
+      });
+    }
+    window.setTimeout(() => out.disconnect(), 4000);
   } catch {
     /* no audio */
   }

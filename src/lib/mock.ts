@@ -778,6 +778,8 @@ export const mockApi: Api = {
   notify: async (title, body) => void console.info("[notify]", title, body),
   trayStatus: async () => {},
   audioList: async () => delay([]),
+  focusSoundsDir: async () => "",
+  focusSoundImport: async (path) => delay(path.split(/[\\/]/).pop() ?? "sound.mp3"),
   onQuickCapture: async () => () => {},
   fileUrl: (path) => path,
   pickImages: async () => [],
