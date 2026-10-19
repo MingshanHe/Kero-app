@@ -12942,3 +12942,4 @@ body.dragging-notes * {
   white-space: nowrap;
   flex-shrink: 0;
 }
+.sound-dl-hint { margin: 6px 0 0; font-size: 11px; }

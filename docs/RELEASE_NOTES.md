@@ -9,7 +9,7 @@
 - **按影响因子排序**：文献排序多了「影响因子」，期刊名旁边显示 IF。官方 IF（JCR）不能自动获取，「期刊指标」里可以填官方数值；没填时显示 OpenAlex 的「2 年平均被引」（≈ IF，开放数据），可以一键补全、手动纠正匹配、合并同一期刊的不同写法。
 - **关注目标期刊 / 会议**：投稿页的新「关注」栏，搜索期刊（OpenAlex）或会议（ccf-deadlines）后关注，也可以粘贴官网链接。会议的摘要 / 投稿 / 通知等日期自动填好，按原时区换算成本地时间，每周更新、有变化会标出；期刊可以加特刊的截止日期；「开始投稿」直接新建投稿记录。所有截止日期显示在日历（单独的「投稿截止」图层）、「今天」页和手机里，也可以写进 Google 日历的「Kero 投稿」日历。
 - **邮件**：可以加附件（选择或拖进写信窗口），转发时带上原附件，加了密送；每个账号可以设签名（也可以从 Gmail 导入），新邮件自动加在最后、回复时放在引用的原文上面；写了一半关掉的邮件会存在本机，下次写信时可以恢复。
-- **专注的声音**：重新做了一套声音：小雨、大雨雷声、海浪、溪流、篝火、风声、夏夜虫鸣和棕 / 粉 / 白噪音，可以同时开几个、各自调音量，选的时候能试听；可以添加自己的音频文件（随同步）、网络音频 / 电台地址，或者歌单链接（在浏览器 / App 里打开）；结束提示音可选钟声、木鱼、鸟鸣或无。
+- **专注的声音**：重新做了一套声音（第一次播放时从 Kero 官网下载，每个约 0.7 MB，之后离线可用）：小雨、大雨雷声、海浪、溪流、篝火、风声、夏夜虫鸣和棕 / 粉 / 白噪音，可以同时开几个、各自调音量，选的时候能试听；可以添加自己的音频文件（随同步）、网络音频 / 电台地址，或者歌单链接（在浏览器 / App 里打开）；结束提示音可选钟声、木鱼、鸟鸣或无。
 
 **English**
 - **Fixed: crashes** when inserting a big image right after opening Kero, or changing an experiment's status repeatedly. Images are now decoded and shrunk natively (long side 2560 px, turned upright from the camera's orientation) instead of in the web view, one at a time; saves of a note run in order; searches and the graph panel wait for the index on their own threads; and only one Kero runs at a time.
@@ -20,7 +20,7 @@
 - **Sort by impact factor**: a new library sort, with the IF next to the venue. The official JCR value can't be fetched, so you can type it in "Journal metrics"; otherwise Kero shows OpenAlex's 2-year mean citedness (≈ IF, open data) — filled in one click, matches fixable by hand, spellings mergeable.
 - **Watch journals and conferences**: Submissions → Watching. Follow journals (OpenAlex) or conferences (ccf-deadlines), or paste a homepage link; conference deadlines fill in by themselves in your local time (original time zone shown), refresh weekly and flag changes; add special issues to journals; "Start a submission" from any of them. All deadlines show in the calendar (a "Submission deadlines" layer), on Today and on the iPhone, and can be copied to a "Kero 投稿" Google calendar.
 - **Mail**: attachments (pick or drag into the compose window), forwarding with the original attachments, Bcc, a signature per account (importable from Gmail) added to new mail and above the quote in replies, and an unsent draft kept on this computer.
-- **Focus sounds**: a new set — light rain, storm, waves, stream, fireplace, wind, summer night, brown / pink / white noise — that can play together at their own levels, with a preview while picking; add your own audio files (synced), audio / radio stream links, or playlist links (opened in the browser or their app); the end sound can be a bell, a wood block, birds or nothing.
+- **Focus sounds**: a new set (downloaded from Kero's website the first time each plays, about 0.7 MB each, then offline) — light rain, storm, waves, stream, fireplace, wind, summer night, brown / pink / white noise — that can play together at their own levels, with a preview while picking; add your own audio files (synced), audio / radio stream links, or playlist links (opened in the browser or their app); the end sound can be a bell, a wood block, birds or nothing.
 
 **日本語**：起動直後の大きな画像の挿入や実験ステータス変更でのクラッシュを修正（画像はネイティブ側で縮小、保存の順序化、二重起動の防止）、表のセル内の画像・動画が消える不具合を修正、画像・動画の横並び、繰り返し予定（毎週・毎月末・毎年など、終了日／回数、iPhone 版も）と予定の削除、カレンダーをクリック／ドラッグしてその場で予定を作成、インパクトファクター順の並べ替え（公式 IF は手入力、未入力なら OpenAlex の近似値）、投稿先ジャーナル・会議のフォロー（会議の締切を自動取得・現地時間で表示、カレンダーと「今日」に表示、Google カレンダーにも書き込み可）、メールの添付・転送・Bcc・署名・下書き、集中モードの新しい環境音（重ねて再生、自分の音声ファイルやネットラジオ、終了音の選択）を追加しました。
 

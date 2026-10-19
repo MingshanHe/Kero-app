@@ -63,8 +63,16 @@ export function setSoundsDir(dir: string) {
   soundsDir = dir;
 }
 
-function fileUrlFor(key: string, custom: CustomSound[]): string | null {
-  if (isBuiltin(key)) return `/sounds/${key}.m4a`;
+/** Built-in sounds live on Kero's website (the installer has to stay small): the app downloads
+ *  each once into its cache; the browser preview plays them from the site. */
+const SITE_SOUNDS = "https://mingshanhe.github.io/Kero-app/sounds/";
+async function builtinUrl(key: BuiltinId): Promise<string> {
+  const local = await api.focusSoundCached(key).catch(() => "");
+  return local ? api.fileUrl(local) : `${SITE_SOUNDS}${key}.m4a`;
+}
+
+async function fileUrlFor(key: string, custom: CustomSound[]): Promise<string | null> {
+  if (isBuiltin(key)) return builtinUrl(key);
   const c = custom.find((x) => `c:${x.id}` === key);
   if (!c) return null;
   if (c.kind === "file") {
@@ -94,13 +102,17 @@ const FADE = 0.8;
 
 async function startVoice(key: string, level: number, custom: CustomSound[]) {
   const c = audio();
-  const url = fileUrlFor(key, custom);
-  if (!url) return;
   const gain = c.createGain();
   gain.gain.value = 0;
   gain.connect(master!);
   const voice: Voice = { gain, level };
   voices.set(key, voice);
+  const url = await fileUrlFor(key, custom);
+  if (!url || voices.get(key) !== voice) {
+    if (voices.get(key) === voice) voices.delete(key);
+    gain.disconnect();
+    return;
+  }
   const cs = custom.find((x) => `c:${x.id}` === key);
   if (cs?.kind === "url") {
     // A stream from another site: played by the element itself (its audio can't go through Web Audio).

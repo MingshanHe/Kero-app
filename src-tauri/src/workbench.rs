@@ -624,6 +624,43 @@ pub fn focus_sounds_dir(app: AppHandle, state: State<'_, AppState>) -> CmdResult
     .map_err(to_err)
 }
 
+const BUILTIN_SOUNDS: [&str; 10] = ["rain", "storm", "waves", "stream", "fire", "wind", "night", "brown", "pink", "white"];
+
+/// A built-in focus sound, downloaded from Kero's website the first time and kept in the app's
+/// cache (they aren't in the installer, which has to stay small); returns the local path.
+#[tauri::command]
+pub async fn focus_sound_cached(app: AppHandle, name: String) -> CmdResult<String> {
+    let run = async {
+        if !BUILTIN_SOUNDS.contains(&name.as_str()) {
+            bail!("unknown sound {name}");
+        }
+        let dir = app.path().app_local_data_dir()?.join("cache").join("sounds");
+        std::fs::create_dir_all(&dir)?;
+        allow_folder(&app, &dir);
+        let file = dir.join(format!("{name}.m4a"));
+        if std::fs::metadata(&file).map(|m| m.len() > 10_000).unwrap_or(false) {
+            return Ok(file.display().to_string());
+        }
+        let bytes = reqwest::Client::builder()
+            .user_agent(concat!("Kero/", env!("CARGO_PKG_VERSION")))
+            .timeout(Duration::from_secs(90))
+            .build()?
+            .get(format!("https://mingshanhe.github.io/Kero-app/sounds/{name}.m4a"))
+            .send()
+            .await
+            .context("无法下载声音（需要联网一次）")?
+            .error_for_status()?
+            .bytes()
+            .await?;
+        if bytes.len() < 10_000 {
+            bail!("声音文件不完整");
+        }
+        crate::fsutil::write_atomic(&file, &bytes)?;
+        Ok::<String, anyhow::Error>(file.display().to_string())
+    };
+    run.await.map_err(|e| format!("{e:#}"))
+}
+
 /// Copy a sound file into focus/sounds/; returns its new file name.
 #[tauri::command(async)]
 pub fn focus_sound_import(app: AppHandle, state: State<'_, AppState>, path: String) -> CmdResult<String> {

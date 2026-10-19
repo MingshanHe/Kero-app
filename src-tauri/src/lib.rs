@@ -170,6 +170,7 @@ pub fn run() {
             workbench::audio_list,
             workbench::focus_sounds_dir,
             workbench::focus_sound_import,
+            workbench::focus_sound_cached,
             records::submission_files,
             records::submission_attach,
             records::submission_open_file,

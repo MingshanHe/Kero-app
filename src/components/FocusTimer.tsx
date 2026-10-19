@@ -515,6 +515,7 @@ function FocusSounds({ running, tracks, onPickMusic }: { running: boolean; track
           {t("focus.addLink")}
         </button>
       </div>
+      <p className="muted small sound-dl-hint">{t("focus.downloadHint")}</p>
       {adding === "link" && (
         <div className="sound-link-form">
           <input value={url} placeholder={t("focus.linkPh")} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void addLink()} />

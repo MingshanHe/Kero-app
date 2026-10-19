@@ -1025,6 +1025,7 @@ export const zh012 = {
   "focus.chime.wood": "木鱼",
   "focus.chime.birds": "鸟鸣",
   "focus.chime.none": "无",
+  "focus.downloadHint": "内置声音第一次播放时从 Kero 官网下载（每个约 0.7 MB），之后离线也能用。",
 };
 
 type Keys = Record<keyof typeof zh012, string>;
@@ -2054,6 +2055,7 @@ export const en012: Keys = {
   "focus.chime.wood": "Wood block",
   "focus.chime.birds": "Birds",
   "focus.chime.none": "None",
+  "focus.downloadHint": "Built-in sounds are downloaded from Kero's website the first time they play (about 0.7 MB each), then work offline.",
 };
 
 export const ja012: Keys = {
@@ -3081,6 +3083,7 @@ export const ja012: Keys = {
   "focus.chime.wood": "木魚",
   "focus.chime.birds": "鳥の声",
   "focus.chime.none": "なし",
+  "focus.downloadHint": "内蔵の音は初回再生時に Kero の公式サイトからダウンロードされ（1 つ約 0.7 MB）、以後はオフラインでも使えます。",
 };
 
 export const ko012: Keys = {
@@ -4108,4 +4111,5 @@ export const ko012: Keys = {
   "focus.chime.wood": "목탁",
   "focus.chime.birds": "새소리",
   "focus.chime.none": "없음",
+  "focus.downloadHint": "내장 소리는 처음 재생할 때 Kero 웹사이트에서 내려받으며(개당 약 0.7MB) 이후에는 오프라인에서도 쓸 수 있습니다.",
 };

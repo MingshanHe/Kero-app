@@ -30,7 +30,7 @@
 - **期刊指标**（`src/lib/venues.ts`、`VenuesDialog`）：`library/venues.json`（随同步），名称规范化 + 别名；OpenAlex `sources`（`research_fetch` 允许 `api.openalex.org`），按名称、缩写、首字母和 Crossref 的 ISSN（`PaperMeta.issn`）匹配。手填的 IF 优先，否则 `2yr_mean_citedness`（标 ≈）。
 - **关注**（`src/lib/watch.ts`、`WatchView`）：`submissions/watch.json`（随同步）；会议来自 ccf-deadlines 的 `allconf.yml`（Rust `conf_deadlines_fetch`，`serde_yaml` 转 JSON，前端缓存一周），按时区（AoE、UTC±N）换算成时刻保存。截止日期以 `kero|deadlines|…` 伪日程进日历、手机和「今天」；可选写进 Google「Kero 投稿」日历（只有打开开关的电脑写，事件 id 存在 watch.json，日期变了删掉重建）。
 - **邮件**（`gmail.rs`）：`SendInput` 加 `bcc` / `attachments`（路径）/ `forward`（原邮件的附件 id，Rust 取回后附上）；有附件时拼 `multipart/mixed`（RFC 2231 文件名）并走上传接口 `upload/gmail/v1/users/me/messages/send?uploadType=multipart`，单独 5 分钟超时，附件合计 ≤ 25 MB。签名在 `mail/signatures.json`，`gmail_signature` 读 Gmail 的 `settings/sendAs`（`gmail.modify` 就够）。草稿存在本机。
-- **专注声音**（`src/lib/sounds.ts`、`scripts/sounds/render.py`）：十个声音离线渲染（全部在循环缓冲区上生成，无接缝），存成两端各带 0.25 秒重叠的 60 秒 AAC（`public/sounds/`，CC0），用 `AudioBufferSourceNode` 的 `loopStart` / `loopEnd` 播放；可以混合，各自音量；自己的文件在 `focus/sounds/`（`focus_sound_import`），列表在 `focus/sounds.json`；网络音频用 `<audio>` 播放（跨站音频进不了 Web Audio），歌单链接在浏览器打开。
+- **专注声音**（`src/lib/sounds.ts`、`scripts/sounds/render.py`）：十个声音离线渲染（全部在循环缓冲区上生成，无接缝），存成两端各带 0.25 秒重叠的 60 秒 AAC（放在官网 `site/sounds/`，CC0；不打进安装包——内测服务器的单个文件上限是 25 MB——第一次播放时由 Rust `focus_sound_cached` 下载到应用缓存），用 `AudioBufferSourceNode` 的 `loopStart` / `loopEnd` 播放；可以混合，各自音量；自己的文件在 `focus/sounds/`（`focus_sound_import`），列表在 `focus/sounds.json`；网络音频用 `<audio>` 播放（跨站音频进不了 Web Audio），歌单链接在浏览器打开。
 
 ## v0.15 笔记文件夹、独立窗口、专注记入日历、跨天日程
 

@@ -153,6 +153,8 @@ export interface Api {
   trayStatus(text: string): Promise<void>;
   focusSoundsDir(): Promise<string>;
   focusSoundImport(path: string): Promise<string>;
+  /** A built-in focus sound, downloaded once and cached; its local path ("" in the preview). */
+  focusSoundCached(name: string): Promise<string>;
   audioList(dir: string): Promise<{ name: string; path: string }[]>;
   onQuickCapture(cb: () => void): Promise<Unlisten>;
   /** URL the web view can load for a local file (images, music). */
@@ -367,6 +369,7 @@ const tauriApi: Api = {
   audioList: (dir) => invoke("audio_list", { dir }),
   focusSoundsDir: () => invoke("focus_sounds_dir"),
   focusSoundImport: (path) => invoke("focus_sound_import", { path }),
+  focusSoundCached: (name) => invoke("focus_sound_cached", { name }),
   onQuickCapture: (cb) => listen("quick-capture", () => cb()),
   fileUrl: (path) => convertFileSrc(path),
   pickImages: async (title) => {

@@ -781,6 +781,7 @@ export const mockApi: Api = {
   trayStatus: async () => {},
   audioList: async () => delay([]),
   focusSoundsDir: async () => "",
+  focusSoundCached: async () => "",
   focusSoundImport: async (path) => delay(path.split(/[\\/]/).pop() ?? "sound.mp3"),
   onQuickCapture: async () => () => {},
   fileUrl: (path) => path,
