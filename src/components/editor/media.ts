@@ -147,7 +147,19 @@ export const MediaRow = Node.create({
           });
           state.closeBlock(node);
         },
-        parse: {},
+        parse: {
+          // tiptap-markdown lifts block images out of paragraphs before the editor sees them;
+          // turn "images only" paragraphs into rows first, so they stay together.
+          updateDOM(element: HTMLElement) {
+            for (const p of Array.from(element.querySelectorAll("p"))) {
+              if (!onlyImages(p) || p.closest("td, th")) continue;
+              const row = document.createElement("div");
+              row.className = "md-row";
+              for (const n of Array.from(p.childNodes)) if (n.nodeType === 1 && (n as HTMLElement).tagName === "IMG") row.appendChild(n);
+              p.replaceWith(row);
+            }
+          },
+        },
       },
     };
   },

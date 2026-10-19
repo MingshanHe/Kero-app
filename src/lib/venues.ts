@@ -93,6 +93,8 @@ export const fmtMetric = (m: { value: number; approx: boolean }) => `${m.approx 
 export interface OaSource {
   id: string;
   name: string;
+  /** Abbreviations and other names ("IEEE Trans. Robot.", "NeurIPS"). */
+  alt?: string[];
   issn?: string;
   homepage?: string;
   type?: string;
@@ -103,13 +105,14 @@ export interface OaSource {
 }
 
 const OA = "https://api.openalex.org";
-const SELECT = "id,display_name,issn_l,issn,homepage_url,type,summary_stats,host_organization_name,works_count";
+const SELECT = "id,display_name,abbreviated_title,alternate_titles,issn_l,issn,homepage_url,type,summary_stats,host_organization_name,works_count";
 
 function toSource(r: Record<string, unknown>): OaSource {
   const stats = (r.summary_stats ?? {}) as Record<string, number>;
   return {
     id: String(r.id ?? "").replace("https://openalex.org/", ""),
     name: String(r.display_name ?? ""),
+    alt: [r.abbreviated_title as string, ...((r.alternate_titles as string[] | null) ?? [])].filter((x): x is string => typeof x === "string" && !!x),
     issn: (r.issn_l as string) || ((r.issn as string[] | null) ?? [])[0] || undefined,
     homepage: (r.homepage_url as string) || undefined,
     type: (r.type as string) || undefined,
@@ -138,16 +141,33 @@ export async function searchSources(q: string, n = 8): Promise<OaSource[]> {
   return (data.results ?? []).map(toSource);
 }
 
-/** How sure a search hit is the venue: 1 = same name. */
+const STOP = new Set(["of", "on", "and", "the", "for", "in", "ieee", "acm", "international", "journal", "conference", "proceedings", "transactions", "letters"]);
+/** "International Journal of Robotics Research" → "ijrr"; "IEEE Robotics and Automation Letters" → "ral". */
+function acronyms(name: string): string[] {
+  const words = normVenue(name).split(" ").filter(Boolean);
+  const all = words.map((w) => w[0]).join("");
+  const key = words.filter((w) => !STOP.has(w)).map((w) => w[0]).join("");
+  return [all, key, words.filter((w) => w !== "the" && w !== "of" && w !== "and" && w !== "on" && w !== "for" && w !== "in").map((w) => w[0]).join("")];
+}
+
+/** How sure a search hit is the venue: 1 = same name (or abbreviation). */
 export function matchScore(name: string, s: OaSource): number {
   const a = normVenue(name);
-  const b = normVenue(s.name);
-  if (!a || !b) return 0;
-  if (a === b) return 1;
-  const ta = new Set(a.split(" "));
-  const tb = new Set(b.split(" "));
-  const common = [...ta].filter((x) => tb.has(x)).length;
-  return common / Math.max(ta.size, tb.size);
+  if (!a) return 0;
+  let best = 0;
+  for (const cand of [s.name, ...(s.alt ?? [])]) {
+    const b = normVenue(cand);
+    if (!b) continue;
+    if (a === b || a.replace(/ /g, "") === b.replace(/ /g, "")) return 1;
+    const ta = new Set(a.split(" "));
+    const tb = new Set(b.split(" "));
+    const common = [...ta].filter((x) => tb.has(x)).length;
+    best = Math.max(best, common / Math.max(ta.size, tb.size));
+  }
+  // An abbreviation written as initials ("IJRR", "RA-L", "T-RO" partly).
+  const compact = a.replace(/ /g, "");
+  if (compact.length >= 3 && compact.length <= 8 && acronyms(s.name).includes(compact)) best = Math.max(best, 0.9);
+  return best;
 }
 
 export function applySource(v: VenueInfo, s: OaSource): VenueInfo {

@@ -13,7 +13,7 @@ export function useRepeatText() {
   const { t, locale, fmt } = useI18n();
   const weekday = (d: number) => format(new Date(2026, 0, 4 + d), "EEE", { locale });
   const tt = (k: string, v?: Record<string, string | number>) => t(k as TKey, v);
-  return (r: Repeat, start: Date) => describeRepeat(r, start, tt, weekday, (d) => fmt.monthDay(d) + (d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : ""));
+  return (r: Repeat, start: Date) => describeRepeat(r, start, tt, weekday, (d) => (d.getFullYear() !== new Date().getFullYear() ? fmt.date(d) : fmt.monthDay(d)));
 }
 
 export function RepeatPicker({ value, start, onChange, compact }: { value: Repeat; start: Date; onChange: (r: Repeat) => void; compact?: boolean }) {

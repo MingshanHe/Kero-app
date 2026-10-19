@@ -86,24 +86,26 @@ function at(offset: number, h: number, m = 0) {
 }
 
 // Preview-only stand-ins for OpenAlex sources (sample numbers, not real metrics).
-const oaSrc = (id: string, name: string, type: string, citedness: number, h: number, homepage = "") => ({
+const oaSrc = (id: string, name: string, type: string, citedness: number, h: number, alt: string[] = []) => ({
   id: `https://openalex.org/${id}`,
   display_name: name,
+  abbreviated_title: alt[0] ?? null,
+  alternate_titles: alt,
   issn_l: null,
   type,
-  homepage_url: homepage || null,
+  homepage_url: null,
   host_organization_name: type === "journal" ? "Sample Publisher" : null,
   works_count: 1000,
   summary_stats: { "2yr_mean_citedness": citedness, h_index: h },
 });
 const MOCK_SOURCES: { keys: string[]; src: ReturnType<typeof oaSrc> }[] = [
   { keys: ["ijrr", "international journal of robotics research"], src: oaSrc("S1", "The International Journal of Robotics Research", "journal", 7.1, 190) },
-  { keys: ["ra-l", "ra l", "robotics and automation letters"], src: oaSrc("S2", "IEEE Robotics and Automation Letters", "journal", 4.6, 120) },
-  { keys: ["jmlr", "journal of machine learning research"], src: oaSrc("S3", "Journal of Machine Learning Research", "journal", 5.2, 240) },
+  { keys: ["ra-l", "ra l", "robotics and automation letters"], src: oaSrc("S2", "IEEE Robotics and Automation Letters", "journal", 4.6, 120, ["IEEE RA-L", "RA-L"]) },
+  { keys: ["jmlr", "journal of machine learning research"], src: oaSrc("S3", "Journal of Machine Learning Research", "journal", 5.2, 240, ["JMLR"]) },
   { keys: ["nature"], src: oaSrc("S4", "Nature", "journal", 38.5, 1300) },
-  { keys: ["neurips", "neural information processing"], src: oaSrc("S5", "Neural Information Processing Systems", "conference", 9.8, 400) },
-  { keys: ["icml", "international conference on machine learning"], src: oaSrc("S6", "International Conference on Machine Learning", "conference", 8.3, 380) },
-  { keys: ["corl", "conference on robot learning"], src: oaSrc("S7", "Conference on Robot Learning", "conference", 6.4, 90) },
+  { keys: ["neurips", "neural information processing"], src: oaSrc("S5", "Neural Information Processing Systems", "conference", 9.8, 400, ["NeurIPS", "NIPS"]) },
+  { keys: ["icml", "international conference on machine learning"], src: oaSrc("S6", "International Conference on Machine Learning", "conference", 8.3, 380, ["ICML"]) },
+  { keys: ["corl", "conference on robot learning"], src: oaSrc("S7", "Conference on Robot Learning", "conference", 6.4, 90, ["CoRL"]) },
   { keys: ["t-ro", "transactions on robotics"], src: oaSrc("S8", "IEEE Transactions on Robotics", "journal", 8.9, 210) },
   { keys: ["science robotics"], src: oaSrc("S9", "Science Robotics", "journal", 24.1, 120) },
 ];

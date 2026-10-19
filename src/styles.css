@@ -12924,3 +12924,21 @@ body.dragging-notes * {
 .sound-level.master {
   margin-top: 6px;
 }
+.field .repeat-summary span,
+.field .repeat-picker .repeat-every,
+.field .repeat-picker span {
+  display: inline;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  margin: 0;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.field .repeat-picker .repeat-every {
+  display: inline-flex;
+}
+.watch-kind {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
