@@ -21,6 +21,17 @@
   - 内测用户：通过 AltStore Classic / SideStore 从网页安装。安装包放在内测许可证服务器，每个许可证有自己的源链接。
 - **许可证**：一个内测许可证可以同时用在一台电脑和一台手机上。
 
+## v0.16 重复日程、点击新建、影响因子、关注期刊 / 会议、邮件附件、新白噪音
+
+- **崩溃修复**：插入的图片在 Rust 里解码缩小（`src-tauri/src/imgproc.rs`，`image` crate，按 EXIF 方向转正，长边 2560 px）：拖入 / 选择的走 `asset_import_image`（路径），粘贴的走 `asset_write_image`（原始字节作为请求体，目录和文件名在 `x-dir` / `x-name` 头里）。`write_atomic` 每次用唯一的临时文件名，`record_save` 加写锁，前端同一页面的保存排队。`search` / `graph_data` / `graph_mentions` 改到阻塞线程，监视器按文件加锁。`tauri-plugin-single-instance`。主页面在启动 20 秒后才加载时记一条日志（`diag_uptime`）。
+- **表格与并排**（`src/components/editor/media.ts`）：`KeroTable` 自己写 GFM 表格，单元格里的图片 / 视频写成 `![名\|50%](路径)`；`mediaRow` / `mediaItem` 节点，存成同一行的几张图；tiptap-markdown 会先把块级图片移出段落，所以在 `parse.updateDOM` 里先把「只有图片」的段落换成 `div.md-row`。
+- **重复日程**（`src/lib/rrule.ts`、`RepeatPicker`）：生成 RRULE（`BYDAY` / `BYMONTHDAY=-1` / `BYDAY=3WE`、`UNTIL` / `COUNT`）、文字说明和接下来几次；第一次挪到符合规则的日期；定时的重复日程用本地时间 + `timeZone`。示例数据会展开重复规则。删除用已有的 `calendar_delete_event`（系列 = `recurringEventId`）。
+- **快速新建**（`CalendarView.tsx` 的 `useTimeSelect`、`QuickCreate`）：时间格 15 分钟取整，单击 1 小时、拖动选范围；月视图 / 全天栏的单击也走气泡；双击仍打开完整对话框。
+- **期刊指标**（`src/lib/venues.ts`、`VenuesDialog`）：`library/venues.json`（随同步），名称规范化 + 别名；OpenAlex `sources`（`research_fetch` 允许 `api.openalex.org`），按名称、缩写、首字母和 Crossref 的 ISSN（`PaperMeta.issn`）匹配。手填的 IF 优先，否则 `2yr_mean_citedness`（标 ≈）。
+- **关注**（`src/lib/watch.ts`、`WatchView`）：`submissions/watch.json`（随同步）；会议来自 ccf-deadlines 的 `allconf.yml`（Rust `conf_deadlines_fetch`，`serde_yaml` 转 JSON，前端缓存一周），按时区（AoE、UTC±N）换算成时刻保存。截止日期以 `kero|deadlines|…` 伪日程进日历、手机和「今天」；可选写进 Google「Kero 投稿」日历（只有打开开关的电脑写，事件 id 存在 watch.json，日期变了删掉重建）。
+- **邮件**（`gmail.rs`）：`SendInput` 加 `bcc` / `attachments`（路径）/ `forward`（原邮件的附件 id，Rust 取回后附上）；有附件时拼 `multipart/mixed`（RFC 2231 文件名）并走上传接口 `upload/gmail/v1/users/me/messages/send?uploadType=multipart`，单独 5 分钟超时，附件合计 ≤ 25 MB。签名在 `mail/signatures.json`，`gmail_signature` 读 Gmail 的 `settings/sendAs`（`gmail.modify` 就够）。草稿存在本机。
+- **专注声音**（`src/lib/sounds.ts`、`scripts/sounds/render.py`）：十个声音离线渲染（全部在循环缓冲区上生成，无接缝），存成两端各带 0.25 秒重叠的 60 秒 AAC（`public/sounds/`，CC0），用 `AudioBufferSourceNode` 的 `loopStart` / `loopEnd` 播放；可以混合，各自音量；自己的文件在 `focus/sounds/`（`focus_sound_import`），列表在 `focus/sounds.json`；网络音频用 `<audio>` 播放（跨站音频进不了 Web Audio），歌单链接在浏览器打开。
+
 ## v0.15 笔记文件夹、独立窗口、专注记入日历、跨天日程
 
 - **笔记本分类与文件夹**（`src/lib/nbTree.ts`、`src/views/projects/NotebookTree.tsx`）：`NotePage.type` 增加 `folder`；只有顶层条目带 `section`（内置 `page` / `experiment` / `meeting` 或自定义分类 id），子条目跟随父级。`project.json` 增加 `nbSections`（顺序）、`nbGroups`（自定义分类）、`nbNames`（内置分类改名）、`nbHidden`。内置分类只放自己的类型和文件夹，自定义分类可以混放。旧数据不用迁移。
