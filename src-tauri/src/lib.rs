@@ -7,6 +7,7 @@ mod config;
 mod crashlog;
 mod feedback;
 mod fsutil;
+mod imgproc;
 mod github;
 mod google;
 mod index;
@@ -37,7 +38,12 @@ use tauri::Manager;
 /// desktop overview and self-updates are desktop only.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // One Kero at a time: opening it again brings up the window that is already running (two
+    // copies used to write the same data folder and search index at once).
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| widget::show_main(app)));
+    let builder = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
@@ -143,6 +149,8 @@ pub fn run() {
             kgraph::graph_link_mention,
             workbench::asset_write,
             workbench::asset_import,
+            workbench::asset_import_image,
+            workbench::asset_write_image,
             workbench::file_import,
             workbench::asset_bytes,
             workbench::asset_trash,
@@ -201,6 +209,7 @@ pub fn run() {
             crashlog::diag_report,
             crashlog::diag_log_dir,
             crashlog::diag_log,
+            crashlog::diag_uptime,
             update::update_check,
             update::update_status,
             update::update_install,
@@ -291,6 +300,7 @@ pub fn run() {
         crashlog::diag_report,
         crashlog::diag_log_dir,
         crashlog::diag_log,
+            crashlog::diag_uptime,
         feedback::feedback_diagnostics,
         feedback::feedback_send,
         feedback::feedback_issue_url,

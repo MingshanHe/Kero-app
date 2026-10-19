@@ -10,7 +10,7 @@ use crate::vault::{classify, DocKind};
 use anyhow::{bail, Result};
 use serde::Serialize;
 use serde_json::{json, Map, Value};
-use tauri::State;
+use tauri::{Manager, State};
 
 /// What one document contributes to the graph.
 pub struct DocGraph {
@@ -259,13 +259,18 @@ pub struct Mention {
     pub snippet: String,
 }
 
-#[tauri::command(async)]
-pub fn graph_data(state: State<'_, AppState>) -> CmdResult<GraphData> {
-    let guard = state.index.lock().unwrap();
-    match guard.as_ref() {
-        Some(index) => index.graph().map_err(to_err),
-        None => Ok(GraphData { nodes: vec![], edges: vec![] }),
-    }
+#[tauri::command]
+pub async fn graph_data(app: tauri::AppHandle) -> CmdResult<GraphData> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let guard = state.index.lock().unwrap_or_else(|e| e.into_inner());
+        match guard.as_ref() {
+            Some(index) => index.graph().map_err(to_err),
+            None => Ok(GraphData { nodes: vec![], edges: vec![] }),
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Texts worth looking for when finding unlinked mentions of a node.
@@ -299,19 +304,24 @@ fn phrases_for(kind: &str, title: &str) -> Vec<String> {
 }
 
 /// Notes that mention a node's title in plain text without linking to it.
-#[tauri::command(async)]
-pub fn graph_mentions(state: State<'_, AppState>, id: String) -> CmdResult<Vec<Mention>> {
-    let guard = state.index.lock().unwrap();
-    let Some(index) = guard.as_ref() else { return Ok(vec![]) };
-    (|| -> Result<Vec<Mention>> {
-        let Some((kind, title)) = index.node_title(&id)? else { return Ok(vec![]) };
-        let phrases = phrases_for(&kind, &title);
-        if phrases.is_empty() {
-            return Ok(vec![]);
-        }
-        index.mentions(&id, &phrases, 30)
-    })()
-    .map_err(to_err)
+#[tauri::command]
+pub async fn graph_mentions(app: tauri::AppHandle, id: String) -> CmdResult<Vec<Mention>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let guard = state.index.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(index) = guard.as_ref() else { return Ok(vec![]) };
+        (|| -> Result<Vec<Mention>> {
+            let Some((kind, title)) = index.node_title(&id)? else { return Ok(vec![]) };
+            let phrases = phrases_for(&kind, &title);
+            if phrases.is_empty() {
+                return Ok(vec![]);
+            }
+            index.mentions(&id, &phrases, 30)
+        })()
+        .map_err(to_err)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Turn the first plain-text occurrence of `phrase` in a note into a link.

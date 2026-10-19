@@ -122,6 +122,10 @@ export interface Api {
   assetWrite(dir: string, name: string, base64: string): Promise<string>;
   /** Copy a file from disk into an asset folder; returns "assets/<file>". */
   assetImport(dir: string, path: string): Promise<string>;
+  /** An image file from disk into an asset folder, shrunk natively when big. */
+  assetImportImage(dir: string, path: string): Promise<string>;
+  /** Pasted image bytes into an asset folder (raw transfer, no base64), shrunk natively when big. */
+  assetWriteImage(dir: string, name: string, bytes: Uint8Array): Promise<string>;
   /** Copy a textbook / slides file into "courses/<id>/files"; returns [file name, size]. */
   fileImport(dir: string, path: string): Promise<[string, number]>;
   assetBytes(dir: string, name: string): Promise<ArrayBuffer>;
@@ -212,6 +216,7 @@ export interface Api {
   diagPendingCrash(): Promise<CrashReport | null>;
   diagAckCrash(): Promise<void>;
   diagReport(crashId: string | null): Promise<string>;
+  diagUptime(): Promise<number>;
   diagLogDir(): Promise<string>;
   diagLog(level: "error" | "warn" | "info", message: string): Promise<void>;
   feedbackSend(input: FeedbackInput): Promise<void>;
@@ -332,6 +337,8 @@ const tauriApi: Api = {
   projectNotesRead: (id) => invoke("project_notes_read", { id }),
   assetWrite: (dir, name, base64) => invoke("asset_write", { dir, name, data: base64 }),
   assetImport: (dir, path) => invoke("asset_import", { dir, path }),
+  assetImportImage: (dir, path) => invoke("asset_import_image", { dir, path }),
+  assetWriteImage: (dir, name, bytes) => invoke("asset_write_image", bytes, { headers: { "x-dir": encodeURIComponent(dir), "x-name": encodeURIComponent(name) } }),
   fileImport: (dir, path) => invoke("file_import", { dir, path }),
   assetBytes: (dir, name) => invoke("asset_bytes", { dir, name }),
   assetTrash: (dir, name) => invoke("asset_trash", { dir, name }),
@@ -435,6 +442,7 @@ const tauriApi: Api = {
   diagPendingCrash: () => invoke("diag_pending_crash"),
   diagAckCrash: () => invoke("diag_ack_crash"),
   diagReport: (crashId) => invoke("diag_report", { crashId }),
+  diagUptime: () => invoke("diag_uptime"),
   diagLogDir: () => invoke("diag_log_dir"),
   diagLog: (level, message) => invoke("diag_log", { level, message }),
   feedbackSend: (input) => invoke("feedback_send", { input }),

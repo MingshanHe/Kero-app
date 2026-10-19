@@ -97,16 +97,26 @@ export function usePages(pid: string | null, firstPageTitle: string): PagesApi {
     };
   }, [reload]);
 
+  // Saves of one page run one after another, in order (the text and then the status a moment later
+  // used to race and could leave the older version on disk).
+  const queues = useRef(new Map<string, Promise<void>>());
   const save = useCallback(async (p: NotePage) => {
     const id = pidRef.current;
     if (!id) return;
     const stamped = { ...p, updatedAt: new Date().toISOString() };
     setPages((ps) => (ps.some((x) => x.id === p.id) ? ps.map((x) => (x.id === p.id ? stamped : x)) : [...ps, stamped]));
-    try {
-      await api.recordSave(pagesDir(id), fromPage(stamped));
-    } catch (e) {
-      setError(errorText(e));
-    }
+    const key = `${id}/${p.id}`;
+    const prev = queues.current.get(key) ?? Promise.resolve();
+    const next = prev.then(async () => {
+      try {
+        await api.recordSave(pagesDir(id), fromPage(stamped));
+      } catch (e) {
+        setError(errorText(e));
+      }
+    });
+    queues.current.set(key, next);
+    await next;
+    if (queues.current.get(key) === next) queues.current.delete(key);
   }, []);
 
   const saveMany = useCallback(async (list: NotePage[]) => {

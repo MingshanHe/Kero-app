@@ -10,12 +10,15 @@ export interface ImageLabels {
   original: string;
   center: string;
   width: string;
+  sideBySide?: string;
 }
 
 export interface KeroImageOptions extends ImageOptions {
   /** "assets/x.png" → a URL the web view can load. */
   resolve: (src: string) => string;
   labels: () => ImageLabels;
+  /** Put this image next to the one before (or after) it. */
+  join?: (editor: Editor, pos: number) => boolean;
 }
 
 /** "name|50%|center" → { alt: "name", width: 50, center: true } */
@@ -178,6 +181,17 @@ export const KeroImage = Image.extend<KeroImageOptions>({
           setAttrs({ width: null });
         });
         bar.appendChild(reset);
+        if (opts.join && labels.sideBySide) {
+          const join = document.createElement("button");
+          join.type = "button";
+          join.textContent = labels.sideBySide;
+          join.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            const p = typeof getPos === "function" ? getPos() : undefined;
+            if (p !== undefined) opts.join?.(editor, p);
+          });
+          bar.appendChild(join);
+        }
         wrap.appendChild(bar);
         wrap.appendChild(handle);
         wrap.appendChild(badge);

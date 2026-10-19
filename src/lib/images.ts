@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, isTauri } from "./api";
 
 const MAX_SIDE = 2000;
 
@@ -51,8 +51,10 @@ async function compress(blob: Blob, name: string): Promise<{ blob: Blob; name: s
   return { blob: out, name: `${stem}.${keepPng ? "png" : "jpg"}` };
 }
 
-/** Save an image into an asset folder ("projects/<pid>/assets" or "ideas/assets"). */
+/** Save an image into an asset folder ("projects/<pid>/assets" or "ideas/assets"). In the app the
+ *  bytes go to the native side as they are and are shrunk there; the browser preview shrinks here. */
 export async function saveImage(dir: string, blob: Blob, name: string): Promise<string> {
+  if (isTauri) return api.assetWriteImage(dir, name || "image.png", new Uint8Array(await blob.arrayBuffer()));
   const c = await compress(blob, name || "image.png");
   return api.assetWrite(dir, c.name, await blobToBase64(c.blob));
 }
@@ -61,7 +63,12 @@ export async function saveImage(dir: string, blob: Blob, name: string): Promise<
 export async function pickAndSaveImages(dir: string, title: string): Promise<string[]> {
   const paths = await api.pickImages(title);
   const out: string[] = [];
+  // One at a time: a few big photos at once used to pile up in memory.
   for (const p of paths) {
+    if (isTauri) {
+      out.push(await api.assetImportImage(dir, p));
+      continue;
+    }
     const name = p.split(/[\\/]/).pop() || "image.png";
     const ext = name.split(".").pop()?.toLowerCase() ?? "png";
     const type = ext === "jpg" || ext === "jpeg" ? "image/jpeg" : ext === "gif" ? "image/gif" : `image/${ext}`;

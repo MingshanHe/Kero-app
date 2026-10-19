@@ -6,12 +6,12 @@ import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 import Link from "@tiptap/extension-link";
 import { api, errorText } from "../lib/api";
-import { importBlob, importPath, isLocalHref, linkLabel, resolveLocal, type SavedAsset } from "../lib/attachments";
+import { assetKind as assetKindOf, importBlob, importPath, isLocalHref, linkLabel, resolveLocal, type SavedAsset } from "../lib/attachments";
 import { KeroImage } from "./editor/image";
+import { insertRow, joinSideBySide, KeroTable, MediaItem, MediaRow } from "./editor/media";
 import { BlockMath, InlineMath, insertMath } from "./editor/math";
 import { TableActions, TableInsertButton, TableMenuItems } from "./editor/TableTools";
 import { registerDropTarget } from "../lib/fileDrop";
-import Table from "@tiptap/extension-table";
 import TableRow from "@tiptap/extension-table-row";
 import TableHeader from "@tiptap/extension-table-header";
 import TableCell from "@tiptap/extension-table-cell";
@@ -23,6 +23,7 @@ import {
   Heading2,
   Heading3,
   ImagePlus,
+  Columns2,
   Italic,
   Paperclip,
   List,
@@ -160,11 +161,17 @@ export function MarkdownEditor({
   const insertImages = (files: File[]) => {
     const save = imageRef.current;
     if (!save) return false;
-    for (const f of files) {
-      void save(f, f.name || "image.png").then((rel) => {
-        if (rel) editorRef.current?.chain().focus().setImage({ src: rel }).run();
-      });
-    }
+    // One after another (several big photos at once used to pile up in memory), in order.
+    void (async () => {
+      for (const f of files) {
+        try {
+          const rel = await save(f, f.name || "image.png");
+          if (rel) editorRef.current?.chain().focus().setImage({ src: rel }).run();
+        } catch {
+          /* the save shows its own error */
+        }
+      }
+    })();
     return true;
   };
 
@@ -236,11 +243,17 @@ export function MarkdownEditor({
         allowBase64: false,
         // The document keeps the relative path ("assets/x.png"); the view shows it through the asset protocol.
         resolve: (src: string) => resolveAsset(src, baseRef.current),
-        labels: () => ({ original: t("img.original"), center: t("img.center"), width: t("img.width") }),
+        labels: () => ({ original: t("img.original"), center: t("img.center"), width: t("img.width"), sideBySide: t("img.sideBySide") }),
+        join: joinSideBySide,
+      }),
+      MediaRow,
+      MediaItem.configure({
+        resolve: (src: string) => resolveAsset(src, baseRef.current),
+        labels: () => ({ split: t("img.split"), equal: t("img.equal"), remove: t("common.delete") }),
       }),
       InlineMath,
       BlockMath,
-      Table.configure({ resizable: false }),
+      KeroTable.configure({ resizable: false }),
       TableRow,
       TableHeader,
       TableCell,
@@ -366,6 +379,28 @@ export function MarkdownEditor({
     await importFiles(paths);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t]);
+  /** Several images / videos picked at once, put side by side in one row. */
+  const pickRow = useCallback(async () => {
+    const dir = attachRef.current;
+    const ed = editorRef.current;
+    if (!dir || !ed) return;
+    const paths = (await api.pickFiles(t("img.pickRow"))).filter((p) => /^(image|video)$/.test(assetKindOf(p)));
+    if (!paths.length) return;
+    setNotice(t("editor.inserting", { n: paths.length }));
+    const items: { src: string; alt: string }[] = [];
+    const errors: string[] = [];
+    for (const p of paths) {
+      try {
+        const a = await importPath(dir, p);
+        items.push({ src: a.rel, alt: linkLabel(a.name) });
+      } catch (e) {
+        errors.push(errorText(e));
+      }
+    }
+    insertRow(ed, items);
+    setNotice(errors.length ? errors.join("\n") : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t]);
 
   const media =
     canAttach && mediaButtons !== "none" ? (
@@ -373,6 +408,11 @@ export function MarkdownEditor({
         {mediaButtons === "all" && (
           <button type="button" className="tb-btn" title={t("nb.cmd.image")} onMouseDown={(e) => (e.preventDefault(), void pickImages())}>
             <ImagePlus size={16} />
+          </button>
+        )}
+        {mediaButtons === "all" && (
+          <button type="button" className="tb-btn" title={t("img.pickRow")} onMouseDown={(e) => (e.preventDefault(), void pickRow())}>
+            <Columns2 size={16} />
           </button>
         )}
         <button type="button" className="tb-btn" title={t("editor.attach")} onMouseDown={(e) => (e.preventDefault(), void pickFiles())}>

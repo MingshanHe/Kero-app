@@ -29,37 +29,34 @@ pub fn start(app: AppHandle, root: PathBuf) -> Result<VaultWatcher> {
         }
         let state = handler_app.state::<AppState>();
         let mut changed: Vec<String> = Vec::new();
-        {
-            let mut guard = match state.index.lock() {
-                Ok(g) => g,
-                Err(_) => return,
-            };
+        // The index is locked per file, not for the whole batch, so searches and the graph
+        // panel aren't kept waiting while a sync brings in hundreds of files.
+        for ev in events {
+            let path = ev.path;
+            let is_md = path
+                .extension()
+                .map(|e| e.eq_ignore_ascii_case("md") || e.eq_ignore_ascii_case("json"))
+                .unwrap_or(false);
+            let hidden = path
+                .file_name()
+                .map(|n| n.to_string_lossy().starts_with('.'))
+                .unwrap_or(true);
+            if !is_md || hidden {
+                continue;
+            }
+            let mut guard = state.index.lock().unwrap_or_else(|e| e.into_inner());
             let Some(index) = guard.as_mut() else { return };
-            for ev in events {
-                let path = ev.path;
-                let is_md = path
-                    .extension()
-                    .map(|e| e.eq_ignore_ascii_case("md") || e.eq_ignore_ascii_case("json"))
-                    .unwrap_or(false);
-                let hidden = path
-                    .file_name()
-                    .map(|n| n.to_string_lossy().starts_with('.'))
-                    .unwrap_or(true);
-                if !is_md || hidden {
-                    continue;
-                }
-                let result = if path.exists() {
-                    index.index_file(&path).map(|_| ())
-                } else {
-                    index.remove_path(&path)
-                };
-                if let Err(e) = result {
-                    crate::klog!("index update failed for {}: {e:#}", path.display());
-                }
-                if let Some(rel) = index.rel(&path) {
-                    if !changed.contains(&rel) {
-                        changed.push(rel);
-                    }
+            let result = if path.exists() {
+                index.index_file(&path).map(|_| ())
+            } else {
+                index.remove_path(&path)
+            };
+            if let Err(e) = result {
+                crate::klog!("index update failed for {}: {e:#}", path.display());
+            }
+            if let Some(rel) = index.rel(&path) {
+                if !changed.contains(&rel) {
+                    changed.push(rel);
                 }
             }
         }

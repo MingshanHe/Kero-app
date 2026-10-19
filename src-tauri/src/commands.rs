@@ -73,14 +73,14 @@ pub fn activate_vault(app: &AppHandle) -> Result<()> {
     drop(old);
 
     let Some(root) = st.data_dir() else {
-        *st.index.lock().unwrap() = None;
+        *st.index.lock().unwrap_or_else(|e| e.into_inner()) = None;
         return Ok(());
     };
     vault::init(&root, &st.config_snapshot().lang())?;
     crate::workbench::allow_folder(app, &root);
     let mut index = Index::open(&st.index_path, &root)?;
     index.full_scan()?;
-    *st.index.lock().unwrap() = Some(index);
+    *st.index.lock().unwrap_or_else(|e| e.into_inner()) = Some(index);
 
     let watcher = crate::watcher::start(app.clone(), root)?;
     *st.watcher.lock().unwrap() = Some(watcher);
@@ -356,13 +356,20 @@ pub fn save_text_file(path: String, content: String) -> CmdResult<()> {
 
 // ---------------------------------------------------------------- search
 
-#[tauri::command(async)]
-pub fn search(state: State<'_, AppState>, query: String) -> CmdResult<Vec<SearchHit>> {
-    let guard = state.index.lock().unwrap();
-    match guard.as_ref() {
-        Some(index) => index.search(&query, 40).map_err(to_err),
-        None => Ok(vec![]),
-    }
+/// Searches wait for the index on a blocking thread, not on one of the few async workers (while
+/// the watcher re-indexes a big batch, waiting there used to stall every other command).
+#[tauri::command]
+pub async fn search(app: AppHandle, query: String) -> CmdResult<Vec<SearchHit>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let guard = state.index.lock().unwrap_or_else(|e| e.into_inner());
+        match guard.as_ref() {
+            Some(index) => index.search(&query, 40).map_err(to_err),
+            None => Ok(vec![]),
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 // ---------------------------------------------------------------- sync conflicts

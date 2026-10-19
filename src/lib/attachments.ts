@@ -1,7 +1,7 @@
 // Images, video, audio and other files inside notes (journal, weekly, notebook pages, ideas…).
 // Files live next to the Markdown file in an "assets" folder and are linked by relative path,
 // so they sync with the data folder and work on every computer.
-import { api } from "./api";
+import { api, isTauri } from "./api";
 import { saveImage } from "./images";
 
 const IMAGE_RE = /\.(png|jpe?g|gif|webp|bmp|heic|heif|avif|tiff?|svg)$/i;
@@ -67,6 +67,10 @@ export interface SavedAsset {
 export async function importPath(dir: string, path: string): Promise<SavedAsset> {
   const name = fileName(path);
   const kind = assetKind(name);
+  if (kind === "image" && !/\.(gif|svg)$/i.test(name) && isTauri) {
+    // Read, shrunk and written natively: nothing big passes through the web view.
+    return { rel: await api.assetImportImage(dir, path), name, kind };
+  }
   if (kind === "image" && !/\.(gif|svg)$/i.test(name)) {
     try {
       const b64 = await api.fileReadBase64(path);

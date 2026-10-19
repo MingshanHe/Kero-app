@@ -146,6 +146,82 @@ pub fn asset_import(state: State<'_, AppState>, dir: String, path: String) -> Cm
     .map_err(to_err)
 }
 
+/// Write image bytes into an asset folder, shrunk when big (see imgproc).
+fn store_image(root: &Path, dir: &str, name: &str, bytes: &[u8]) -> Result<String> {
+    let folder = asset_dir(root, dir)?;
+    std::fs::create_dir_all(&folder)?;
+    let ext = name.rsplit_once('.').map(|(_, e)| e.to_string()).unwrap_or_default();
+    let (data, file) = match crate::imgproc::shrink(bytes, &ext, crate::imgproc::MAX_SIDE) {
+        Some(s) => {
+            let file = new_asset_path(&folder, &format!("{}.{}", crate::imgproc::stem(name), s.ext), s.ext);
+            (std::borrow::Cow::Owned(s.bytes), file)
+        }
+        None => {
+            if bytes.len() as u64 > MAX_ATTACHMENT {
+                bail!("「{name}」太大（超过 50 MB）");
+            }
+            (std::borrow::Cow::Borrowed(bytes), new_asset_path(&folder, name, "png"))
+        }
+    };
+    let mut f = std::fs::File::create(&file)?;
+    f.write_all(&data)?;
+    Ok(format!("assets/{}", file.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()))
+}
+
+/// Copy an image from disk (dragged in or picked) into an asset folder, shrunk when big;
+/// returns "assets/<file>". Runs off the main thread and the async workers.
+#[tauri::command]
+pub async fn asset_import_image(app: AppHandle, dir: String, path: String) -> CmdResult<String> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<String> {
+        let state = app.state::<AppState>();
+        let root = state.require_root()?;
+        let src = PathBuf::from(&path);
+        let name = src.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "image.png".into());
+        let meta = std::fs::metadata(&src).with_context(|| format!("找不到文件：{name}"))?;
+        if !meta.is_file() {
+            bail!("只能插入文件，不能插入文件夹：{name}");
+        }
+        if meta.len() > 300 * 1024 * 1024 {
+            bail!("「{name}」太大（超过 300 MB）");
+        }
+        let bytes = std::fs::read(&src).with_context(|| format!("无法读取「{name}」"))?;
+        store_image(&root, &dir, &name, &bytes)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(to_err)
+}
+
+/// Save a pasted image: the bytes come as the raw request body (no base64), the folder and
+/// file name in the "x-dir" / "x-name" headers (URI-encoded). Shrunk when big.
+#[tauri::command]
+pub async fn asset_write_image(app: AppHandle, request: tauri::ipc::Request<'_>) -> CmdResult<String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("图片数据无效".into());
+    };
+    let header = |k: &str| -> String {
+        let v = request.headers().get(k).and_then(|v| v.to_str().ok()).unwrap_or("");
+        urlencoding::decode(v).map(|s| s.into_owned()).unwrap_or_default()
+    };
+    let dir = header("x-dir");
+    let name = {
+        let n = header("x-name");
+        if n.trim().is_empty() { "image.png".to_string() } else { n }
+    };
+    let bytes = bytes.clone();
+    tauri::async_runtime::spawn_blocking(move || -> Result<String> {
+        if bytes.len() > 300 * 1024 * 1024 {
+            bail!("图片太大（超过 300 MB）");
+        }
+        let state = app.state::<AppState>();
+        let root = state.require_root()?;
+        store_image(&root, &dir, &name, &bytes)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(to_err)
+}
+
 /// Largest textbook / slides file a course can hold (sync skips files over 95 MB).
 const MAX_COURSE_FILE: u64 = 400 * 1024 * 1024;
 

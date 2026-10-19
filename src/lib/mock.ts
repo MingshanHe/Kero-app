@@ -5,6 +5,7 @@ import type { Api } from "./api";
 import type { AppInfo, RepoInfo, SyncStatus, CalEvent, CalendarInfo, KEdge, KNode, MailMessage, PaperMeta, Project, RecordFile, SearchHit, ThreadSummary } from "./types";
 import { GMAIL_SCOPE } from "./types";
 import { SAMPLE_PDF_BASE64 } from "./samplePdf";
+import { occurrences, parseRRule } from "./rrule";
 
 // Demo content follows the browser language (used for screenshots).
 const MOCK_LANG = (() => {
@@ -84,7 +85,29 @@ function at(offset: number, h: number, m = 0) {
   return t.toISOString();
 }
 
-let events: CalEvent[] = [
+/** Sample events; a repeating one keeps its rule and is expanded when listed, as Google does. */
+type MockEvent = CalEvent & { recurrence?: string[]; timeZone?: string; exdates?: string[] };
+function expandSeries(e: MockEvent, until: Date): CalEvent[] {
+  const local = (v: string) => new Date(v.length === 10 ? `${v}T00:00` : v);
+  const start = local(e.start);
+  const r = parseRRule(e.recurrence?.[0] ?? "", start);
+  if (!r) return [e];
+  const dur = local(e.end).getTime() - start.getTime();
+  const out: CalEvent[] = [];
+  for (const d of occurrences(r, start, 400, until)) {
+    const key = format(d, "yyyyMMdd");
+    if (e.exdates?.includes(key)) continue;
+    const s = new Date(d);
+    if (!e.allDay) s.setHours(start.getHours(), start.getMinutes(), 0, 0);
+    const en = new Date(s.getTime() + dur);
+    const f = (x: Date) => (e.allDay ? format(x, "yyyy-MM-dd") : format(x, "yyyy-MM-dd'T'HH:mm:ssxxx"));
+    const { recurrence: _r, exdates: _x, timeZone: _z, ...rest } = e;
+    out.push({ ...rest, id: `${e.id}_${key}`, recurringEventId: e.id, start: f(s), end: f(en) });
+  }
+  return out;
+}
+
+let events: MockEvent[] = [
   { id: "1", account: calendars[2].account, calendarId: "primary-b", title: L("组会", "Lab meeting", "ゼミ"), start: at(0, 10), end: at(0, 11, 30), allDay: false, color: "#2fa36b", location: "S2-301", reminders: [10],
     attendees: [L("田中 先生", "Prof. Tanaka", "田中 先生"), "Mingshan He", L("佐藤", "Sato", "佐藤")], meetLink: "https://meet.google.com/abc-defg-hij" },
   { id: "2", account: calendars[0].account, calendarId: "primary-a", title: L("和导师 1on1", "1:1 with advisor", "指導教員と面談"), start: at(0, 14), end: at(0, 14, 45), allDay: false, color: "#4f7cff", reminders: [10, 60] },
@@ -545,7 +568,7 @@ export const mockApi: Api = {
   calendarList: () => delay(calendars.map((c) => ({ ...c, hidden: info.hiddenCalendars.includes(`${c.account}|${c.id}`) }))),
   calendarEvents: (timeMin, timeMax) =>
     delay(
-      events.filter(
+      [...events.filter((e) => !e.recurrence?.length), ...events.filter((e) => e.recurrence?.length).flatMap((e) => expandSeries(e, new Date(timeMax)))].filter(
         (e) =>
           !info.hiddenCalendars.includes(`${e.account}|${e.calendarId}`) &&
           new Date(e.end.length === 10 ? e.end + "T00:00" : e.end) > new Date(timeMin) &&
@@ -561,7 +584,10 @@ export const mockApi: Api = {
     return delay(undefined);
   },
   calendarDeleteEvent: async (_account, calendarId, eventId) => {
-    events = events.filter((e) => !(e.id === eventId && e.calendarId === calendarId));
+    // An instance of a repeating event: "eventId_<date>" (as Google does); the series: its own id.
+    const [base, inst] = eventId.split("_");
+    if (inst) events = events.map((e) => (e.id === base && e.calendarId === calendarId ? { ...e, exdates: [...(e.exdates ?? []), inst] } : e));
+    else events = events.filter((e) => !((e.id === eventId || e.recurringEventId === eventId) && e.calendarId === calendarId));
     return delay(undefined);
   },
   calendarCreateCalendar: async (account, summary) => {
@@ -571,7 +597,7 @@ export const mockApi: Api = {
   },
   calendarCreateEvent: async (input) => {
     const cal = calendars.find((c) => c.id === input.calendarId);
-    const ev: CalEvent = { ...input, id: String(Math.random()), color: cal?.color ?? "#4f7cff" };
+    const ev: MockEvent = { ...input, id: Math.random().toString(36).slice(2, 10), color: cal?.color ?? "#4f7cff" };
     events = [...events, ev];
     return delay(ev);
   },
@@ -683,6 +709,8 @@ export const mockApi: Api = {
   graphMentions: async () => delay([]),
   graphLinkMention: async () => delay(false),
   assetImport: async (_dir, path) => delay(`assets/${path.split(/[\\/]/).pop() ?? "file"}`),
+  assetImportImage: async (_dir, path) => delay(`assets/${path.split(/[\\/]/).pop() ?? "image.png"}`),
+  assetWriteImage: async (_dir, name) => delay(`assets/${name}`),
   fileImport: async (_dir, path) => delay([path.split(/[\\/]/).pop() ?? "file.pdf", 2_400_000] as [string, number]),
   assetBytes: async () => delay(samplePdf()),
   assetTrash: async () => {},
@@ -907,6 +935,7 @@ export const mockApi: Api = {
       ? { id: "K-20261011-2215-3fa9", kind: "exit", at: new Date().toISOString(), version: "0.7.0", summary: "", details: "Kero 0.7.0\nKind: unexpected exit" }
       : null,
   diagAckCrash: async () => {},
+  diagUptime: async () => 1000,
   diagReport: async (id) => delay(`Kero 0.7.0\nOS: macos aarch64\n${id ? `\n--- crash ${id} ---\nKind: unexpected exit\n` : ""}\n--- recent log ---\n2026-10-11T22:14:02+09:00 [INFO] ai_chat ai-1 start: 3 message(s), tools=true`),
   diagLogDir: async () => "/Users/demo/Library/Logs/app.kero.desktop",
   diagLog: async (level, message) => void console.debug("[diag]", level, message),

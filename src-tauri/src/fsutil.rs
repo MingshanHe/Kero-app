@@ -1,16 +1,35 @@
 use anyhow::{bail, Context, Result};
 use std::path::{Component, Path, PathBuf};
 
+static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// Write a file by writing a temp sibling and renaming it over the target,
-/// so a crash or a sync client never sees a half-written file.
+/// so a crash or a sync client never sees a half-written file. Each write gets
+/// its own temp name, so two saves of the same file at once (a note's text and
+/// its status a moment later) can't trip over each other's temp file.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     let parent = path.parent().context("path has no parent")?;
     std::fs::create_dir_all(parent)?;
     let name = path.file_name().context("path has no file name")?.to_string_lossy();
-    let tmp = parent.join(format!(".{name}.kero-tmp"));
+    let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = parent.join(format!(".{name}.{}-{seq}.kero-tmp", std::process::id()));
     std::fs::write(&tmp, bytes).with_context(|| format!("写入失败：{}", tmp.display()))?;
-    std::fs::rename(&tmp, path).with_context(|| format!("保存失败：{}", path.display()))?;
-    Ok(())
+    // Windows can refuse a rename for a moment while another program (an
+    // antivirus scan, a sync client, the file watcher) has the target open.
+    let mut tries = 0;
+    loop {
+        match std::fs::rename(&tmp, path) {
+            Ok(()) => return Ok(()),
+            Err(e) if tries < 5 && cfg!(windows) && matches!(e.raw_os_error(), Some(5) | Some(32)) => {
+                tries += 1;
+                std::thread::sleep(std::time::Duration::from_millis(40 * tries));
+            }
+            Err(e) => {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(e).with_context(|| format!("保存失败：{}", path.display()));
+            }
+        }
+    }
 }
 
 /// Join a relative path coming from the UI onto `root`, refusing anything

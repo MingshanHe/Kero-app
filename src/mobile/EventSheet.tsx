@@ -7,6 +7,8 @@ import { api } from "../lib/api";
 import type { CalendarInfo, CalEvent, NewEvent } from "../lib/types";
 import { calendarKey, catColor, categoryOf, minutesOf, plannedMinutes, stateOf, useTimeData, fmtMinutes, monthOf } from "../lib/timeStats";
 import { parseEventTime, ymd } from "../lib/dates";
+import { format } from "date-fns";
+import { firstOccurrence, noRepeat, toRRule, type Repeat } from "../lib/rrule";
 import { useM } from "./context";
 import { leadText } from "./reminders";
 import { Section, Segmented, Sheet, Toggle } from "./ui";
@@ -197,12 +199,49 @@ export function useNewEvent(title: string) {
     setDateRaw(v);
     setEndDate(ymd(e));
   };
+  // Repeat: none / daily / weekly / monthly (that day, or the last day) / yearly, until a date.
+  const [freq, setFreq] = useState<"" | "DAILY" | "WEEKLY" | "MONTHLY" | "MONTHLY_LAST" | "YEARLY">("");
+  const [until, setUntil] = useState("");
+  const repeat = (startDay: Date): Repeat | null => {
+    if (!freq) return null;
+    const r = noRepeat(startDay);
+    r.freq = freq === "MONTHLY_LAST" ? "MONTHLY" : freq;
+    if (freq === "MONTHLY_LAST") r.monthly = "last";
+    if (until) {
+      r.end = "until";
+      r.until = until;
+    }
+    return r;
+  };
   const calendar: CalendarInfo | undefined = writable.find((c) => calKey(c) === cal);
   const ready =
     !!calendar && !!date && !!endDate && endDate >= date && (allDay || (!!start && !!end && new Date(`${endDate}T${end}`) > new Date(`${date}T${start}`)));
   const days = Math.round((new Date(`${endDate}T00:00`).getTime() - new Date(`${date}T00:00`).getTime()) / 86400e3) + 1;
   const input = (text: string): NewEvent => {
     const c = calendar!;
+    const r = repeat(new Date(`${date}T00:00`));
+    if (r) {
+      // Starts on the first day that fits the rule, in wall time with the zone named.
+      const first = firstOccurrence(r, new Date(`${date}T00:00`));
+      const span = Math.round((new Date(`${endDate}T00:00`).getTime() - new Date(`${date}T00:00`).getTime()) / 86400e3);
+      const last = new Date(first);
+      last.setDate(last.getDate() + span);
+      const rule = [toRRule(r, first, allDay)!];
+      if (allDay) {
+        last.setDate(last.getDate() + 1);
+        return { account: c.account, calendarId: c.id, title: text || title, start: ymd(first), end: ymd(last), allDay: true, recurrence: rule };
+      }
+      return {
+        account: c.account,
+        calendarId: c.id,
+        title: text || title,
+        start: `${ymd(first)}T${start}:00`,
+        end: `${ymd(last)}T${end}:00`,
+        allDay: false,
+        recurrence: rule,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      };
+    }
     if (allDay) {
       // Google's end date is the day after the last day.
       const next = new Date(`${endDate}T00:00`);
@@ -219,11 +258,12 @@ export function useNewEvent(title: string) {
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     };
   };
-  return { writable, cal, setCal, date, setDate, endDate, setEndDate, days, allDay, setAllDay, start, setStart, end, setEnd, ready, input };
+  return { writable, cal, setCal, date, setDate, endDate, setEndDate, days, allDay, setAllDay, start, setStart, end, setEnd, ready, input, freq, setFreq, until, setUntil };
 }
 
 export function NewEventFields({ ev }: { ev: ReturnType<typeof useNewEvent> }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const weekdayName = (d: string) => (d ? format(new Date(`${d}T00:00`), "EEE", { locale }) : "");
   return (
     <div className="m-card">
       <div className="m-field">
@@ -251,6 +291,23 @@ export function NewEventFields({ ev }: { ev: ReturnType<typeof useNewEvent> }) {
         <label className="m-field">
           <span>{t("m.new.end")}</span>
           <input type="time" value={ev.end} onChange={(e) => ev.setEnd(e.target.value)} />
+        </label>
+      )}
+      <label className="m-field">
+        <span>{t("rep.label")}</span>
+        <select value={ev.freq} onChange={(e) => ev.setFreq(e.target.value as typeof ev.freq)}>
+          <option value="">{t("rep.none")}</option>
+          <option value="DAILY">{t("rep.d.daily")}</option>
+          <option value="WEEKLY">{t("rep.d.weekly", { days: weekdayName(ev.date) })}</option>
+          <option value="MONTHLY">{t("rep.d.monthly", { what: t("rep.d.monthDay", { n: Number(ev.date.slice(8, 10)) }) })}</option>
+          <option value="MONTHLY_LAST">{t("rep.d.monthly", { what: t("rep.d.lastDay") })}</option>
+          <option value="YEARLY">{t("rep.freq.YEARLY")}</option>
+        </select>
+      </label>
+      {ev.freq && (
+        <label className="m-field">
+          <span>{t("rep.end.until")}</span>
+          <input type="date" value={ev.until} min={ev.date} onChange={(e) => ev.setUntil(e.target.value)} />
         </label>
       )}
       <label className="m-field">

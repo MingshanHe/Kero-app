@@ -13,11 +13,14 @@ import {
   startOfISOWeek,
   startOfMonth,
 } from "date-fns";
-import { ChevronLeft, ChevronRight, ExternalLink, MapPin, Plus, RefreshCw, Tags, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, MapPin, Plus, RefreshCw, Tags, Trash2, X } from "lucide-react";
 import { api, errorText } from "../lib/api";
 import { eventDayCount, eventDayRange, fromYmd, hm, isLongTimed, parseEventTime, ymd } from "../lib/dates";
 import { useI18n } from "../i18n";
-import type { AppInfo, CalEvent, CalendarInfo } from "../lib/types";
+import type { AppInfo, CalEvent, CalendarInfo, NewEvent } from "../lib/types";
+import { firstOccurrence, noRepeat, toRRule, type Repeat } from "../lib/rrule";
+import { RepeatPicker, useRepeatText } from "../components/RepeatPicker";
+import { Popover } from "./library/CollectionMenu";
 import { PaneResizer } from "../components/PaneResizer";
 import { categoryOf, monthsBetween, stateOf, useTimeData, type Marks, type TimeSettings } from "../lib/timeStats";
 import { catInfo, CategoryManager, EventMarkEditor } from "../components/TimeStats";
@@ -43,6 +46,12 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<CalEvent | null>(null);
   const [draft, setDraft] = useState<DraftInit | null>(null);
+  // A click / drag on the grid: a placeholder there and a small bubble to name it.
+  const [quick, setQuick] = useState<QuickInit | null>(null);
+  const openDraft = (d: DraftInit) => {
+    setQuick(null);
+    setDraft(d);
+  };
   const [managing, setManaging] = useState(false);
 
   const range = useMemo(() => {
@@ -196,8 +205,9 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
             events={events}
             tag={tag}
             onEvent={setDetail}
-            onDay={(d) => setDraft({ start: d, allDay: true })}
-            onRange={(a, b) => setDraft({ start: a, end: b, allDay: true })}
+            onDay={(d) => openDraft({ start: d, allDay: true })}
+            onRange={(a, b, at) => (writable.length ? setQuick({ start: a, end: b, allDay: true, ...at }) : undefined)}
+            pending={quick}
           />
         ) : (
           <WeekGrid
@@ -205,8 +215,10 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
             events={events}
             tag={tag}
             onEvent={setDetail}
-            onSlot={(d) => setDraft({ start: d, allDay: false })}
-            onRange={(a, b) => setDraft({ start: a, end: b, allDay: true })}
+            onSlot={(d) => openDraft({ start: d, allDay: false })}
+            onRange={(a, b, at) => (writable.length ? setQuick({ start: a, end: b, allDay: true, ...at }) : undefined)}
+            onPick={(a, b, at) => (writable.length ? setQuick({ start: a, end: b, allDay: false, ...at }) : undefined)}
+            pending={quick}
           />
         )}
       </section>
@@ -216,10 +228,26 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
           ev={detail}
           calendars={calendars}
           onClose={() => setDetail(null)}
+          onDeleted={() => {
+            setDetail(null);
+            void loadEvents();
+          }}
           time={{ settings: time.settings, marks: time.marks, onMark: (ev, p) => void time.setMark(ev, p), onSeries: (ev, c) => void time.setSeries(ev, c) }}
         />
       )}
       {managing && <CategoryManager settings={time.settings} calendars={calendars} onSave={(s2) => void time.saveSettings(s2)} onClose={() => setManaging(false)} />}
+      {quick && (
+        <QuickCreate
+          init={quick}
+          calendars={writable}
+          onClose={() => setQuick(null)}
+          onMore={(d) => openDraft(d)}
+          onCreated={() => {
+            setQuick(null);
+            loadEvents();
+          }}
+        />
+      )}
       {draft && (
         <EventDraft
           initial={draft}
@@ -236,7 +264,7 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
 }
 
 /** What the new-event dialog opens with: a time (or day), and for a dragged range its last day. */
-type DraftInit = { start: Date; end?: Date; allDay: boolean };
+type DraftInit = { start: Date; end?: Date; allDay: boolean; title?: string; calKey?: string; repeat?: Repeat };
 
 /** Category colour ("" = none) and done state of an event, for the grids. */
 type EvTag = (ev: CalEvent) => { cat: string; state: "done" | "skipped" | "pending" | "upcoming" };
@@ -312,7 +340,7 @@ function laneLayout(events: CalEvent[], days: Date[]): Bar[] {
 }
 
 /** Press on a day and drag over others: pick a range of days (for a new event over several days). */
-function useDaySelect(onRange: (a: Date, b: Date) => void) {
+function useDaySelect(onRange: (a: Date, b: Date, at: { x: number; y: number }) => void) {
   const [sel, setSel] = useState<{ a: string; b: string } | null>(null);
   const selRef = useRef(sel);
   selRef.current = sel;
@@ -332,12 +360,12 @@ function useDaySelect(onRange: (a: Date, b: Date) => void) {
     const day = dayAt(e.clientX, e.clientY);
     if (day && day !== cur.b) setSel({ ...cur, b: day });
   };
-  const onPointerUp = () => {
+  const onPointerUp = (e: ReactPointerEvent<HTMLElement>) => {
     const cur = selRef.current;
     setSel(null);
-    if (!cur || cur.a === cur.b) return;
+    if (!cur) return;
     const [a, b] = cur.a < cur.b ? [cur.a, cur.b] : [cur.b, cur.a];
-    onRange(fromYmd(a), fromYmd(b));
+    onRange(fromYmd(a), fromYmd(b), { x: e.clientX, y: e.clientY });
   };
   const inSel = (d: Date) => {
     if (!sel || sel.a === sel.b) return false;
@@ -345,6 +373,168 @@ function useDaySelect(onRange: (a: Date, b: Date) => void) {
     return sel.a < sel.b ? k >= sel.a && k <= sel.b : k >= sel.b && k <= sel.a;
   };
   return { handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: () => setSel(null) }, inSel };
+}
+
+/** Where a click / drag on the grid asks for a new event, and where the pointer was. */
+type QuickInit = { start: Date; end: Date; allDay: boolean; x: number; y: number };
+
+const inPending = (q: QuickInit | null | undefined, d: Date) => !!q && q.allDay && ymd(d) >= ymd(q.start) && ymd(d) <= ymd(q.end);
+const SNAP = 15;
+
+/** Click on a day column: a one-hour slot there; press and drag: the time range dragged over
+ *  (both in 15-minute steps). The placeholder block is drawn while dragging and while the bubble
+ *  for naming it is open. */
+function useTimeSelect(onPick: (a: Date, b: Date, at: { x: number; y: number }) => void) {
+  const [drag, setDrag] = useState<{ day: string; a: number; b: number; y0: number; moved: boolean; top: number } | null>(null);
+  const ref = useRef(drag);
+  ref.current = drag;
+  const minutesAt = (y: number, top: number) => Math.max(0, Math.min(24 * 60 - SNAP, Math.floor(((y - top) / HOUR_PX) * (60 / SNAP)) * SNAP));
+  const handlers = (day: Date) => ({
+    onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => {
+      if (e.button !== 0 || e.target !== e.currentTarget) return;
+      const top = e.currentTarget.getBoundingClientRect().top;
+      const m = minutesAt(e.clientY, top);
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setDrag({ day: ymd(day), a: m, b: m, y0: e.clientY, moved: false, top });
+    },
+    onPointerMove: (e: ReactPointerEvent<HTMLDivElement>) => {
+      const cur = ref.current;
+      if (!cur || cur.day !== ymd(day)) return;
+      const m = minutesAt(e.clientY, cur.top);
+      const moved = cur.moved || Math.abs(e.clientY - cur.y0) > 4;
+      if (m !== cur.b || moved !== cur.moved) setDrag({ ...cur, b: m, moved });
+    },
+    onPointerUp: (e: ReactPointerEvent<HTMLDivElement>) => {
+      const cur = ref.current;
+      setDrag(null);
+      if (!cur || cur.day !== ymd(day)) return;
+      const lo = Math.min(cur.a, cur.b);
+      const hi = cur.moved ? Math.max(cur.a, cur.b) + SNAP : Math.min(24 * 60, lo + 60);
+      const s = startOfDay(day);
+      onPick(new Date(s.getTime() + lo * 60_000), new Date(s.getTime() + hi * 60_000), { x: e.clientX, y: e.clientY });
+    },
+    onPointerCancel: () => setDrag(null),
+  });
+  const ghost = (day: Date, pending?: QuickInit | null) => {
+    let lo: number | null = null;
+    let hi = 0;
+    if (drag && drag.day === ymd(day)) {
+      lo = Math.min(drag.a, drag.b);
+      hi = drag.moved ? Math.max(drag.a, drag.b) + SNAP : lo + 60;
+    } else if (pending && !pending.allDay && isSameDay(pending.start, day)) {
+      lo = pending.start.getHours() * 60 + pending.start.getMinutes();
+      hi = isSameDay(pending.end, day) ? pending.end.getHours() * 60 + pending.end.getMinutes() : 24 * 60;
+    }
+    if (lo === null) return null;
+    const label = `${String(Math.floor(lo / 60)).padStart(2, "0")}:${String(lo % 60).padStart(2, "0")} – ${String(Math.floor(hi / 60) % 24).padStart(2, "0")}:${String(hi % 60).padStart(2, "0")}`;
+    return (
+      <div className="week-ghost" style={{ top: (lo / 60) * HOUR_PX, height: Math.max(((hi - lo) / 60) * HOUR_PX - 2, 14) }}>
+        <span>{label}</span>
+      </div>
+    );
+  };
+  return { handlers, ghost };
+}
+
+/** The small bubble for a new event: a title, the time, the calendar, repeat; Enter saves,
+ *  "More options" opens the full dialog with all of it filled in. */
+function QuickCreate({
+  init,
+  calendars,
+  onClose,
+  onMore,
+  onCreated,
+}: {
+  init: QuickInit;
+  calendars: CalendarInfo[];
+  onClose: () => void;
+  onMore: (d: DraftInit) => void;
+  onCreated: () => void;
+}) {
+  const { t, fmt } = useI18n();
+  const repeatText = useRepeatText();
+  const defaultCal = calendars.find((c) => c.primary) ?? calendars[0];
+  const [calKey, setCalKey] = useState(defaultCal ? `${defaultCal.account}|${defaultCal.id}` : "");
+  const [title, setTitle] = useState("");
+  const [freq, setFreq] = useState<Repeat["freq"]>("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const repeat: Repeat = { ...noRepeat(init.start), freq };
+  const lastDay = init.allDay ? init.end : init.end;
+  const nDays = init.allDay ? differenceInCalendarDays(init.end, init.start) + 1 : 1;
+  const when = init.allDay
+    ? nDays > 1
+      ? `${fmt.monthDay(init.start)} – ${fmt.monthDay(lastDay)} · ${t("cal.nDays", { n: nDays })}`
+      : `${fmt.date(init.start)} ${fmt.weekdayShort(init.start)} · ${t("cal.allDay")}`
+    : `${fmt.date(init.start)} ${fmt.weekdayShort(init.start)} ${hm(init.start)} – ${hm(init.end)}`;
+  const draftInit = (): DraftInit => ({ start: init.start, end: init.end, allDay: init.allDay, title, calKey, repeat });
+  const save = async () => {
+    const cal = calendars.find((c) => `${c.account}|${c.id}` === calKey);
+    if (!cal) return setError(t("cal.pickCalendar"));
+    if (!title.trim()) return setError(t("cal.needTitle"));
+    setBusy(true);
+    try {
+      await api.calendarCreateEvent(
+        buildNewEvent({
+          cal,
+          title: title.trim(),
+          allDay: init.allDay,
+          startDate: ymd(init.start),
+          endDate: ymd(init.allDay ? init.end : init.end.getTime() - 1 > init.start.getTime() ? new Date(init.end.getTime() - 1) : init.start),
+          startT: hm(init.start),
+          endT: hm(init.end),
+          repeat,
+        }),
+      );
+      onCreated();
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+    }
+  };
+  return (
+    <Popover x={init.x + 12} y={init.y - 20} onClose={onClose} className="quick-create">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <input className="quick-title" autoFocus value={title} placeholder={t("cal.quickTitle")} onChange={(e) => setTitle(e.target.value)} />
+        <button type="button" className="quick-when link" onClick={() => onMore(draftInit())} title={t("cal.moreOptions")}>
+          {when}
+        </button>
+        <div className="quick-row">
+          {calendars.length > 1 && (
+            <select value={calKey} onChange={(e) => setCalKey(e.target.value)}>
+              {calendars.map((c) => (
+                <option key={`${c.account}|${c.id}`} value={`${c.account}|${c.id}`}>
+                  {c.summary}
+                </option>
+              ))}
+            </select>
+          )}
+          <select value={freq} onChange={(e) => setFreq(e.target.value as Repeat["freq"])} title={t("rep.label")}>
+            <option value="">{t("rep.none")}</option>
+            {(["DAILY", "WEEKLY", "MONTHLY", "YEARLY"] as const).map((f) => (
+              <option key={f} value={f}>
+                {repeatText({ ...noRepeat(init.start), freq: f }, init.start)}
+              </option>
+            ))}
+          </select>
+        </div>
+        {error && <div className="banner error small">{error}</div>}
+        <div className="quick-actions">
+          <button type="button" className="btn small ghost" onClick={() => onMore(draftInit())}>
+            {t("cal.moreOptions")}
+          </button>
+          <button type="submit" className="btn small primary" disabled={busy}>
+            {busy ? t("cal.creating") : t("common.save")}
+          </button>
+        </div>
+      </form>
+    </Popover>
+  );
 }
 
 /** The label on a bar: done / skipped mark, start time where a timed event begins, title. */
@@ -367,6 +557,7 @@ function MonthGrid({
   onEvent,
   onDay: onDayClick,
   onRange,
+  pending,
 }: {
   anchor: Date;
   start: Date;
@@ -375,7 +566,8 @@ function MonthGrid({
   tag: EvTag;
   onEvent: (e: CalEvent) => void;
   onDay: (d: Date) => void;
-  onRange: (a: Date, b: Date) => void;
+  onRange: (a: Date, b: Date, at: { x: number; y: number }) => void;
+  pending?: QuickInit | null;
 }) {
   const { t, fmt } = useI18n();
   const days: Date[] = [];
@@ -411,7 +603,7 @@ function MonthGrid({
                   <div
                     key={ymd(d)}
                     data-day={ymd(d)}
-                    className={`month-cell ${isSameMonth(d, anchor) ? "" : "muted"} ${isSameDay(d, today) ? "today" : ""} ${inSel(d) ? "selecting" : ""}`}
+                    className={`month-cell ${isSameMonth(d, anchor) ? "" : "muted"} ${isSameDay(d, today) ? "today" : ""} ${inSel(d) || inPending(pending, d) ? "selecting" : ""}`}
                     onDoubleClick={(e) => !(e.target as HTMLElement).closest("button") && onDayClick(d)}
                   >
                     <div className="month-date">{d.getDate()}</div>
@@ -520,13 +712,17 @@ function WeekGrid({
   onEvent,
   onSlot,
   onRange,
+  onPick,
+  pending,
 }: {
   start: Date;
   events: CalEvent[];
   tag: EvTag;
   onEvent: (e: CalEvent) => void;
   onSlot: (d: Date) => void;
-  onRange: (a: Date, b: Date) => void;
+  onRange: (a: Date, b: Date, at: { x: number; y: number }) => void;
+  onPick: (a: Date, b: Date, at: { x: number; y: number }) => void;
+  pending?: QuickInit | null;
 }) {
   const { t, fmt } = useI18n();
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
@@ -548,6 +744,7 @@ function WeekGrid({
     return () => clearInterval(t);
   }, []);
 
+  const timeSel = useTimeSelect(onPick);
   const clickSlot = (day: Date, e: ReactMouseEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -575,9 +772,8 @@ function WeekGrid({
             <div
               key={ymd(d)}
               data-day={ymd(d)}
-              className={`week-allday-cell ${inSel(d) ? "selecting" : ""}`}
+              className={`week-allday-cell ${inSel(d) || (pending?.allDay && inPending(pending, d)) ? "selecting" : ""}`}
               style={{ gridColumn: i + 1, gridRow: `1 / ${lanes + 1}` }}
-              onDoubleClick={() => onRange(d, d)}
             />
           ))}
           {bars.map((b) => {
@@ -605,7 +801,8 @@ function WeekGrid({
           ))}
         </div>
         {days.map((d) => (
-          <div key={ymd(d)} className="week-col" style={{ height: HOUR_PX * 24 }} onDoubleClick={(e) => clickSlot(d, e)}>
+          <div key={ymd(d)} className="week-col" style={{ height: HOUR_PX * 24 }} onDoubleClick={(e) => clickSlot(d, e)} {...timeSel.handlers(d)}>
+            {timeSel.ghost(d, pending)}
             {layoutDay(events, d).map((p) => {
               const s = parseEventTime(p.ev.start);
               const en = parseEventTime(p.ev.end);
@@ -655,15 +852,33 @@ function EventDetail({
   ev,
   calendars,
   onClose,
+  onDeleted,
   time,
 }: {
   ev: CalEvent;
   calendars: CalendarInfo[];
   onClose: () => void;
+  onDeleted: () => void;
   time: { settings: TimeSettings; marks: Marks; onMark: Parameters<typeof EventMarkEditor>[0]["onMark"]; onSeries: (ev: CalEvent, cat: string) => void };
 }) {
   const { t, fmt } = useI18n();
   const cal = calendars.find((c) => c.account === ev.account && c.id === ev.calendarId);
+  const canEdit = ev.account !== "kero" && (cal?.accessRole === "owner" || cal?.accessRole === "writer");
+  const [delOpen, setDelOpen] = useState(false);
+  const [delBusy, setDelBusy] = useState(false);
+  const [delError, setDelError] = useState<string | null>(null);
+  const remove = async (series: boolean) => {
+    const id = series && ev.recurringEventId ? ev.recurringEventId : ev.id;
+    if (!(await api.confirm(series ? t("cal.deleteSeriesConfirm", { title: ev.title }) : t("cal.deleteConfirm", { title: ev.title })))) return;
+    setDelBusy(true);
+    try {
+      await api.calendarDeleteEvent(ev.account, ev.calendarId, id);
+      onDeleted();
+    } catch (err) {
+      setDelError(errorText(err));
+      setDelBusy(false);
+    }
+  };
   const s = parseEventTime(ev.start);
   const e = parseEventTime(ev.end);
   const nDays = eventDayCount(ev);
@@ -691,10 +906,32 @@ function EventDetail({
             <MapPin size={14} /> {ev.location}
           </p>
         )}
-        <p className="muted small">{ev.account === "kero" ? t("focus.cal.localName") : `${cal?.summary ?? ev.calendarId} · ${ev.account}`}</p>
+        {ev.recurringEventId && <p className="muted small">🔁 {t("cal.recurring")}</p>}
+        <p className="muted small">{ev.account === "kero" ? (ev.calendarId === "focus" ? t("focus.cal.localName") : t("watch.cal.layer")) : `${cal?.summary ?? ev.calendarId} · ${ev.account}`}</p>
         {ev.description && <div className="event-desc">{ev.description}</div>}
         <EventMarkEditor ev={ev} settings={time.settings} marks={time.marks} onMark={time.onMark} onSeries={time.onSeries} />
+        {delError && <div className="banner error">{delError}</div>}
         <div className="modal-actions">
+          {canEdit && (
+            <div className="menu-wrap event-delete">
+              <button
+                className="btn ghost danger"
+                disabled={delBusy}
+                onClick={() => (ev.recurringEventId ? setDelOpen((o) => !o) : void remove(false))}
+              >
+                <Trash2 size={15} /> {t("common.delete")}
+              </button>
+              {delOpen && (
+                <div className="menu up">
+                  <button onClick={() => (setDelOpen(false), void remove(false))}>{t("cal.deleteThis")}</button>
+                  <button className="danger" onClick={() => (setDelOpen(false), void remove(true))}>
+                    {t("cal.deleteSeries")}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          <span className="spacer" />
           {ev.htmlLink && (
             <button className="btn" onClick={() => api.openUrl(ev.htmlLink!)}>
               <ExternalLink size={15} /> {t("cal.openInGoogle")}
@@ -719,13 +956,14 @@ function EventDraft({
 }) {
   const { t } = useI18n();
   const defaultCal = calendars.find((c) => c.primary) ?? calendars[0];
-  const [calKey, setCalKey] = useState(defaultCal ? `${defaultCal.account}|${defaultCal.id}` : "");
-  const [title, setTitle] = useState("");
+  const [calKey, setCalKey] = useState(initial.calKey ?? (defaultCal ? `${defaultCal.account}|${defaultCal.id}` : ""));
+  const [title, setTitle] = useState(initial.title ?? "");
+  const [repeat, setRepeat] = useState<Repeat>(initial.repeat ?? noRepeat(initial.start));
   const [allDay, setAllDay] = useState(initial.allDay);
   const [startDate, setStartDate] = useState(ymd(initial.start));
   const [endDate, setEndDate] = useState(ymd(initial.end ?? initial.start));
   const [startT, setStartT] = useState(format(initial.start, "HH:mm"));
-  const [endT, setEndT] = useState(format(new Date(initial.start.getTime() + 60 * 60_000), "HH:mm"));
+  const [endT, setEndT] = useState(format(initial.end && !initial.allDay ? initial.end : new Date(initial.start.getTime() + 60 * 60_000), "HH:mm"));
   const [location, setLocation] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -746,25 +984,12 @@ function EventDraft({
     if (!cal) return setError(t("cal.pickCalendar"));
     if (!title.trim()) return setError(t("cal.needTitle"));
     if (endDate < startDate) return setError(t("cal.endBeforeStart"));
-    let start: string;
-    let end: string;
-    if (allDay) {
-      // Google's end date is exclusive: the day after the last day.
-      start = startDate;
-      end = ymd(addDays(fromYmd(endDate), 1));
-    } else {
-      const s = new Date(`${startDate}T${startT}`);
-      let en = new Date(`${endDate}T${endT}`);
-      if (en <= s) {
-        if (startDate !== endDate) return setError(t("cal.endBeforeStart"));
-        en = addDays(en, 1);
-      }
-      start = toRfc3339(s);
-      end = toRfc3339(en);
-    }
+    if (!allDay && startDate !== endDate && new Date(`${endDate}T${endT}`) <= new Date(`${startDate}T${startT}`)) return setError(t("cal.endBeforeStart"));
     setBusy(true);
     try {
-      await api.calendarCreateEvent({ account: cal.account, calendarId: cal.id, title: title.trim(), start, end, allDay, location });
+      await api.calendarCreateEvent(
+        buildNewEvent({ cal, title: title.trim(), allDay, startDate, endDate, startT, endT, location, repeat }),
+      );
       onCreated();
     } catch (err) {
       setError(errorText(err));
@@ -821,6 +1046,10 @@ function EventDraft({
           </label>
           <span className="muted small">{overnight ? t("cal.endsNextDay") : days > 1 ? t("cal.nDays", { n: days }) : ""}</span>
         </div>
+        <div className="field">
+          <span>{t("rep.label")}</span>
+          <RepeatPicker value={repeat} start={fromYmd(startDate)} onChange={setRepeat} />
+        </div>
         <label className="field">
           <span>{t("cal.fieldLocation")}</span>
           <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder={t("common.optional")} />
@@ -836,6 +1065,42 @@ function EventDraft({
       </form>
     </div>
   );
+}
+
+/** What Google gets for a new event: an all-day range (exclusive end) or a timed one; a repeating
+ *  event starts on its first occurrence, in local wall time with the time zone named. */
+export function buildNewEvent(o: {
+  cal: CalendarInfo;
+  title: string;
+  allDay: boolean;
+  startDate: string;
+  endDate: string;
+  startT: string;
+  endT: string;
+  location?: string;
+  repeat?: Repeat;
+}): NewEvent {
+  const r = o.repeat?.freq ? o.repeat : null;
+  let sd = fromYmd(o.startDate);
+  let ed = fromYmd(o.endDate);
+  if (r) {
+    const first = firstOccurrence(r, sd);
+    const shift = differenceInCalendarDays(first, sd);
+    sd = first;
+    ed = addDays(ed, shift);
+  }
+  const base = { account: o.cal.account, calendarId: o.cal.id, title: o.title, allDay: o.allDay, location: o.location || undefined };
+  const recurrence = r ? [toRRule(r, sd, o.allDay)!] : undefined;
+  if (o.allDay) return { ...base, start: ymd(sd), end: ymd(addDays(ed, 1)), recurrence };
+  const s = new Date(`${ymd(sd)}T${o.startT}`);
+  let en = new Date(`${ymd(ed)}T${o.endT}`);
+  if (en <= s) en = addDays(en, 1);
+  if (r) {
+    // Wall time + zone, so the time stays put across daylight-saving changes.
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return { ...base, start: format(s, "yyyy-MM-dd'T'HH:mm:ss"), end: format(en, "yyyy-MM-dd'T'HH:mm:ss"), recurrence, timeZone: tz };
+  }
+  return { ...base, start: toRfc3339(s), end: toRfc3339(en) };
 }
 
 function toRfc3339(d: Date): string {

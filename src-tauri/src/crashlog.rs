@@ -102,6 +102,7 @@ fn header() -> String {
 
 /// Call first thing in `setup`.
 pub fn init(app: &AppHandle) {
+    let _ = STARTED.get_or_init(std::time::Instant::now);
     let dir = app
         .path()
         .app_log_dir()
@@ -262,6 +263,15 @@ pub fn diag_report(crash_id: Option<String>) -> String {
 #[tauri::command]
 pub fn diag_log_dir() -> String {
     dir().map(|d| d.display().to_string()).unwrap_or_default()
+}
+
+static STARTED: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+
+/// Milliseconds since Kero started. A main page that loads long after start-up was reloaded,
+/// usually because the system ended the web view's process (out of memory); the page logs that.
+#[tauri::command]
+pub fn diag_uptime() -> u64 {
+    STARTED.get_or_init(std::time::Instant::now).elapsed().as_millis() as u64
 }
 
 /// Errors from the web views (JS exceptions, failed renders).

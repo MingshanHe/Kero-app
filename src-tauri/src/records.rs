@@ -33,6 +33,8 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
+static RECORD_WRITE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 pub const PROJECTS_DIR: &str = "projects";
 pub const SUBMISSIONS_DIR: &str = "submissions";
 
@@ -176,6 +178,8 @@ pub fn record_save(state: State<'_, AppState>, dir: String, record: Record) -> C
         let root = state.require_root()?;
         let d = record_dir(&root, &dir)?;
         std::fs::create_dir_all(&d)?;
+        // One write at a time (two saves of the same note can arrive together).
+        let _guard = RECORD_WRITE.lock().unwrap_or_else(|e| e.into_inner());
         write_atomic(
             &d.join(format!("{}.md", record.id)),
             serialize(&record.meta, &record.body).as_bytes(),
