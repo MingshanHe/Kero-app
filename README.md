@@ -21,6 +21,14 @@
   - 内测用户：通过 AltStore Classic / SideStore 从网页安装。安装包放在内测许可证服务器，每个许可证有自己的源链接。
 - **许可证**：一个内测许可证可以同时用在一台电脑和一台手机上。
 
+## v0.17 项目里的「我的论文」：版本、批注与问题、版本对比
+
+- **数据**：`projects/<项目>/manuscripts/<论文>.md` 是一条记录（front matter 里是信息和 `versions`，正文是论文笔记）；每个版本的文件在 `manuscripts/<论文>/v<N>/`，高亮和问题在同目录的 `review.json`（`data_read` / `data_write` 允许这个路径）。全部随同步；搜索索引新增 `manuscript` 类型（不是图谱节点）。
+- **Rust**（`src-tauri/src/manuscripts.rs`，`zip` crate）：`manuscript_inspect`（类型、sha256、文件夹里的源文件数）、`manuscript_import`（先写 `.kero-tmp` 再改名；文件夹打包成 zip，去掉 .aux / .log / .synctex.gz 等和 `.git`、`_minted*`，单独保存的 PDF 不重复打进去；文件名按 Windows 规则清理）、`manuscript_import_github`（仓库 zipball）、`manuscript_zip_list` / `manuscript_zip_read`、`manuscript_source_texts`（zip 里的 .tex / .bib，.docx 的段落）、`manuscript_path_status`（关联的本地文件 / 文件夹最新修改时间）、`manuscript_disk_usage`、`manuscript_version_delete`（进回收站）。
+- **问题清单**（`ManuscriptReader.tsx`、`PdfViewer` 的 `pins` / `areaMode` / `onCreateQuestion`）：问题的 `anchor` 是页码 + 归一化矩形 + 选中的文字；带到新版本时用 `locateQuote` 在新 PDF 的文字里重新找（先找整段，再找前 / 后 40 个字符，从原页码附近开始），找不到标 `lost`。
+- **对比**（`src/lib/pdftext.ts`、`src/lib/compare.ts`、`src/lib/diff.ts`）：pdf.js 文字按基线成行、按大间距分栏，双栏按「通栏行分段、段内先左后右」排序，去掉重复的页眉页脚和页码、连字符断词；同栏同基线的单元格合成一行。段落用 Myers diff，同一块里的增删合并后再做词级 diff（分页拆段不算改动）。图注按文字相似度配对（编号变了也能对上），图的区域取图注上方（表在下方）到最近的正文行，渲染后裁到有墨迹的部分，在 ≤480 px 灰度图上逐像素比较（容忍 1 px 偏移），变化的格子合并成框；区域里的文字也比较。源文件按行 diff，图片文件按 CRC。
+- **本地文件**：关联路径存在 localStorage（每台电脑各自），每 8 秒和窗口回到前台时查一次修改时间。
+
 ## v0.16 重复日程、点击新建、影响因子、关注期刊 / 会议、邮件附件、新白噪音
 
 - **崩溃修复**：插入的图片在 Rust 里解码缩小（`src-tauri/src/imgproc.rs`，`image` crate，按 EXIF 方向转正，长边 2560 px）：拖入 / 选择的走 `asset_import_image`（路径），粘贴的走 `asset_write_image`（原始字节作为请求体，目录和文件名在 `x-dir` / `x-name` 头里）。`write_atomic` 每次用唯一的临时文件名，`record_save` 加写锁，前端同一页面的保存排队。`search` / `graph_data` / `graph_mentions` 改到阻塞线程，监视器按文件加锁。`tauri-plugin-single-instance`。主页面在启动 20 秒后才加载时记一条日志（`diag_uptime`）。
