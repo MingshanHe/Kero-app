@@ -3,6 +3,7 @@ mod authweb;
 mod cloud;
 mod commands;
 mod config;
+mod connector;
 #[macro_use]
 mod crashlog;
 mod feedback;
@@ -61,6 +62,7 @@ pub fn run() {
             {
                 widget::init(&handle);
                 workbench::init_shortcut(&handle);
+                connector::start(handle.clone());
                 update::start(handle.clone());
                 google::mailwatch::start(handle.clone());
             }
@@ -185,6 +187,9 @@ pub fn run() {
             manuscripts::manuscript_zip_read,
             manuscripts::manuscript_source_texts,
             manuscripts::manuscript_path_status,
+            connector::connector_status,
+            connector::connector_export_extension,
+            connector::connector_extension_version,
             ai::ai_set_config,
             ai::ai_models,
             ai::ai_chat,

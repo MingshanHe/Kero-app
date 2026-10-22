@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "Kero Connector"
+  },
+  "appDesc": {
+    "message": "ページ上の論文（書誌情報と PDF）をワンクリックで Kero の文献ライブラリに保存します。"
+  },
+  "actionTitle": {
+    "message": "Kero に保存"
+  }
+}

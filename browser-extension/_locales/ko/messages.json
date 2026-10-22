@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "Kero Connector"
+  },
+  "appDesc": {
+    "message": "페이지의 논문(서지 정보와 PDF)을 클릭 한 번으로 Kero 문헌 라이브러리에 저장합니다."
+  },
+  "actionTitle": {
+    "message": "Kero에 저장"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "Kero Connector"
+  },
+  "appDesc": {
+    "message": "Save the paper on the page — its details and the PDF — into your Kero library in one click."
+  },
+  "actionTitle": {
+    "message": "Save to Kero"
+  }
+}

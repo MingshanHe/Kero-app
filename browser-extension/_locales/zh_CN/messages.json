@@ -1,0 +1,11 @@
+{
+  "appName": {
+    "message": "Kero 文献助手"
+  },
+  "appDesc": {
+    "message": "一键把网页上的论文（信息和 PDF 全文）保存到 Kero 文献库。"
+  },
+  "actionTitle": {
+    "message": "保存到 Kero"
+  }
+}

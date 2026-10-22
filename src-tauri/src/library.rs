@@ -21,7 +21,7 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use tauri::{ipc::Response, AppHandle, Manager, State};
 
-const PDF_NAME: &str = "paper.pdf";
+pub(crate) const PDF_NAME: &str = "paper.pdf";
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
@@ -59,7 +59,7 @@ pub struct PaperMeta {
     pub original_name: String,
 }
 
-fn library_root(state: &AppState) -> Result<PathBuf> {
+pub(crate) fn library_root(state: &AppState) -> Result<PathBuf> {
     Ok(state.require_root()?.join(LIBRARY_DIR))
 }
 
@@ -70,7 +70,7 @@ fn paper_dir(state: &AppState, id: &str) -> Result<PathBuf> {
     Ok(library_root(state)?.join(id))
 }
 
-fn now() -> String {
+pub(crate) fn now() -> String {
     chrono::Local::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, false)
 }
 
@@ -82,7 +82,7 @@ pub(crate) fn read_meta(dir: &Path) -> Option<PaperMeta> {
     Some(meta)
 }
 
-fn write_meta(dir: &Path, meta: &PaperMeta) -> Result<()> {
+pub(crate) fn write_meta(dir: &Path, meta: &PaperMeta) -> Result<()> {
     write_atomic(&dir.join("meta.json"), serde_json::to_string_pretty(meta)?.as_bytes())
 }
 
@@ -103,7 +103,7 @@ pub(crate) fn list_all(lib: &Path) -> Vec<PaperMeta> {
     out
 }
 
-fn new_id(seed: &str) -> String {
+pub(crate) fn new_id(seed: &str) -> String {
     let mut h = Sha256::new();
     h.update(seed.as_bytes());
     h.update(chrono::Local::now().timestamp_nanos_opt().unwrap_or(0).to_le_bytes());
@@ -498,7 +498,7 @@ fn strip_tags(s: &str) -> String {
     out.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-async fn crossref(http: &reqwest::Client, doi: &str) -> Result<PaperMeta> {
+pub(crate) async fn crossref(http: &reqwest::Client, doi: &str) -> Result<PaperMeta> {
     let url = format!("https://api.crossref.org/works/{}", urlencoding::encode(doi));
     let resp = http.get(&url).send().await?;
     if resp.status().as_u16() == 404 {
@@ -571,7 +571,7 @@ pub fn parse_crossref(m: &Value, doi: &str) -> PaperMeta {
     }
 }
 
-async fn arxiv(http: &reqwest::Client, id: &str) -> Result<PaperMeta> {
+pub(crate) async fn arxiv(http: &reqwest::Client, id: &str) -> Result<PaperMeta> {
     let resp = http
         .get("https://export.arxiv.org/api/query")
         .query(&[("id_list", id), ("max_results", "1")])
