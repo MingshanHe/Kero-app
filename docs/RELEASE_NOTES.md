@@ -1,3 +1,29 @@
+## Kero 0.18.0 — 新建日程时选分类、日程汇总与「无时间」日程、Chrome 插件一键导入论文
+
+**中文**
+- **新建日程时选分类**：日历上单击出现的小窗口和完整的新建窗口都可以直接选分类，不用建好再改。Kero 会按你设的关键词规则和日历的默认分类先帮你选好（例如标题里有「组会」就选「会议」），可以改或清掉；重复日程的分类对整个系列生效。
+- **日程汇总**：日历右上角多了「汇总」，按时间远近分成几个可以展开 / 收起的组：已过期未完成（过去 30 天里没打勾的）、今天、一周内、一个月内、一个月以后、无时间。每条日程显示「还有 3 天」「明天」「2 小时后」「进行中」等，重复日程只显示下一次；可以按分类筛选，点一下打开日程详情。投稿截止日期也在里面。
+- **「无时间」的日程（待办）**：新建日程时勾选「暂不定时间」，或者在汇总的「无时间」组里直接输入，就是一件想做、还没定时间的事：可以选分类、写地点和备注，打勾完成，双击修改。想好时间后点「安排时间」，填上日期就变成日历里的正常日程，并从待定列表里移走。待定事项保存在数据文件夹（`calendar/undated.json`），随同步。
+- **Kero 文献助手（Chrome 插件）**：在期刊、会议、arXiv、OpenReview 的论文页或直接打开的 PDF 上点插件图标，自动识别标题、作者、期刊 / 会议、年份、DOI / arXiv，可以先改一下、选收藏夹、加标签，点「保存到 Kero」，论文信息和 PDF 全文一起进文献库。
+  - PDF 用浏览器自己的登录状态下载，学校订阅的期刊也能下；PDF 在别的网站时插件会先请你允许。
+  - 已经在库里的论文会提示，可以只补上 PDF；缺的信息 Kero 用 DOI / arXiv 自动补全，只有 PDF 时自动识别。
+  - 插件只和你电脑上的 Kero 通信（本机 127.0.0.1），Kero 只接受浏览器插件的请求；可以在「设置 → 浏览器插件」关闭。
+  - **安装**：Kero「设置 → 浏览器插件」→「保存插件文件夹」，然后在 Chrome 打开 `chrome://extensions`，打开右上角「开发者模式」，点「加载已解压的扩展程序」选这个文件夹。上架 Chrome 网上应用店后可以一键添加。Edge 等 Chromium 浏览器也能用。
+
+**English**
+- **Pick the category when creating an event**: both the quick bubble and the full dialog have the category, so there's no need to change it afterwards. Kero preselects one from your keyword rules and the calendar's default (a title with "group meeting" → Meeting); change or clear it. For a repeating event it applies to the whole series.
+- **Schedule summary**: a new "Summary" view in the calendar groups what's coming into sections you can open and close — overdue (last 30 days, not ticked), today, this week, this month, later, and no time yet. Each event says "in 3 days", "tomorrow", "in 2 h", "now"…; a repeating event shows only its next time. Filter by category; click to open the event. Submission deadlines are included.
+- **Events without a time (to-dos)**: tick "No time yet" when creating an event, or type one into the summary's "No time yet" section — something you want to do but haven't scheduled. It can have a category, a place and notes; tick it done, double-click to edit. When you know when, "Schedule" gives it a date and it becomes a normal calendar event and leaves the list. The list lives in your data folder (`calendar/undated.json`) and syncs.
+- **Kero Connector (Chrome extension)**: on a paper's page — a journal, a conference, arXiv, OpenReview — or a PDF, click the extension: the title, authors, venue, year and DOI / arXiv id are recognised; fix them, pick a collection, add tags, and "Save to Kero" puts the details and the full-text PDF into your library.
+  - The PDF is downloaded with the browser's own sign-ins, so your institution's subscriptions work; a PDF on another site asks for permission first.
+  - Papers already in the library are flagged (add just the PDF); missing details are filled from the DOI / arXiv id, and a bare PDF is identified automatically.
+  - The extension only talks to Kero on your own computer (127.0.0.1), and Kero only accepts requests from browser extensions; turn it off in Settings → Browser extension.
+  - **Install**: in Kero, Settings → Browser extension → "Save the extension folder"; then in Chrome open `chrome://extensions`, turn on Developer mode (top right), click "Load unpacked" and pick that folder. Once it's on the Chrome Web Store it's one click. Edge and other Chromium browsers work too.
+
+**日本語**：予定の新規作成時にカテゴリーを選べるように（キーワードのルールとカレンダーの既定から自動で選択、繰り返し予定はシリーズ全体に適用）、カレンダーに「まとめ」ビューを追加（期限切れ・今日・1週間以内・1か月以内・1か月以降・時間未定に分けて「あと◯日」を表示）、時間未定の予定（ToDo）を作成して後から日時を決められるように、Chrome 拡張機能「Kero Connector」でページ上の論文の情報と PDF 全文をワンクリックで文献ライブラリに保存できるように（設定 → ブラウザ拡張 からフォルダーを保存し、chrome://extensions で「パッケージ化されていない拡張機能を読み込む」）しました。
+
+**한국어**: 새 일정을 만들 때 분류를 바로 고를 수 있습니다(키워드 규칙과 캘린더 기본값으로 자동 선택, 반복 일정은 시리즈 전체에 적용). 캘린더에 '요약' 보기 추가(지난 일정·오늘·일주일 이내·한 달 이내·한 달 이후·시간 미정으로 나누고 'n일 남음' 표시), 시간 미정 일정(할 일)을 만들고 나중에 날짜를 정할 수 있습니다. Chrome 확장 프로그램 'Kero Connector'로 페이지의 논문 정보와 PDF 전문을 한 번에 문헌 라이브러리에 저장합니다(설정 → 브라우저 확장에서 폴더를 저장한 뒤 chrome://extensions에서 '압축해제된 확장 프로그램을 로드').
+
 ## Kero 0.17.0 — 项目里的「我的论文」：版本、批注与问题、版本对比
 
 **中文**

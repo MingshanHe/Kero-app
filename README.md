@@ -21,6 +21,14 @@
   - 内测用户：通过 AltStore Classic / SideStore 从网页安装。安装包放在内测许可证服务器，每个许可证有自己的源链接。
 - **许可证**：一个内测许可证可以同时用在一台电脑和一台手机上。
 
+## v0.18 新建日程选分类、日程汇总与无时间日程、Chrome 插件（Kero Connector）
+
+- **新建时的分类**（`CalendarView.tsx` 的 `useNewCategory`、`CategoryChips` / `CategorySelect`）：`suggestCategory`（`timeStats.ts`）先看关键词规则再看日历默认分类；选了就用选的，清掉建议记成 `"-"`（明确不分类）。建好后单个日程写 `calendar/marks/<yyyy-mm>.json`，重复日程写 `categories.json` 的 `series`（`account|calendarId|recurringEventId`）。
+- **汇总**（`src/views/CalendarSummary.tsx`）：取 −30 到 +366 天的日程和投稿截止日期，`groupOf` 分组（过期未打勾 / 今天 / 7 天 / 30 天 / 以后），重复日程只留下一次（过期的留最近一次），`leftLabel` 显示剩余时间；展开状态存在 localStorage `kero.cal.sumOpen`，视图模式存在 `kero.cal.mode`。
+- **无时间日程**（`src/lib/undated.ts`）：`calendar/undated.json`（`{version: 1, items}`，随同步），`useUndated()` 监听数据文件夹变化和 `kero:undated-changed`。「安排时间」打开新建窗口（`DraftInit.undatedId`），建好后从列表删除。
+- **本机接口**（`src-tauri/src/connector.rs`）：Kero 启动后在 127.0.0.1:23120–23124 里第一个空闲端口监听（手写 HTTP，每个连接一个线程）。只接受 Host 是本机、Origin 为空或是浏览器插件（`chrome-extension://` / `moz-extension://` / `safari-web-extension://`）的请求；设置里的 `connectorOff` 打开后所有请求回 503（插件提示去设置里打开）。接口：`GET /ping`、`GET /collections`、`POST /import`（JSON 书目信息，按 DOI / arXiv / 规范化标题查重，用 Crossref / arXiv 补全空字段）、`POST /pdf?id=&name=`（PDF 原始字节，校验 `%PDF-`，写 `paper.pdf` 和 sha256）。导入后发 `connector-imported` 事件，界面提示并在缺少信息时对 PDF 跑 `identifyPaper`。
+- **插件**（`browser-extension/`，Manifest V3，无构建步骤）：`extract.js` 读 `citation_*`、Dublin Core / PRISM、JSON-LD 和 arXiv / OpenReview 规则；`background.js` 找端口（缓存在 `storage`）、导入、带 Cookie 下载 PDF（拆开 HTML 外壳：iframe / embed / .pdf 链接 / meta refresh）；`popup.*` 是表单和进度，`i18n.js` 四种语言。权限：`activeTab`、`scripting`、`storage`，主机 `http://127.0.0.1/*`，跨站 PDF 用可选主机权限临时申请。插件文件编进 Kero（`connector_export_extension` 写出文件夹）；`scripts/package-extension.sh` 打包，网站发布 `/downloads/Kero-Connector.zip`；上架材料在 `browser-extension/store/`，隐私说明 `site/connector-privacy.html`。
+
 ## v0.17 项目里的「我的论文」：版本、批注与问题、版本对比
 
 - **数据**：`projects/<项目>/manuscripts/<论文>.md` 是一条记录（front matter 里是信息和 `versions`，正文是论文笔记）；每个版本的文件在 `manuscripts/<论文>/v<N>/`，高亮和问题在同目录的 `review.json`（`data_read` / `data_write` 允许这个路径）。全部随同步；搜索索引新增 `manuscript` 类型（不是图谱节点）。
