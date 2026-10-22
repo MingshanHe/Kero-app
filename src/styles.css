@@ -5397,14 +5397,20 @@ a[href^="kero://"]:hover {
 .exp-table .nowrap {
   white-space: nowrap;
 }
-.exp-result {
+/* The cell stays a table cell (a -webkit-box display on the td itself pulls it out of the row and
+   misaligns it); the two-line clamp is on the text inside. */
+.exp-table td.exp-result {
+  width: 320px;
   max-width: 320px;
   color: var(--muted);
+}
+.exp-result-text {
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
 }
 .exp-pill {
   display: inline-block;

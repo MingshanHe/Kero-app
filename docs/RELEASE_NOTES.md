@@ -1,3 +1,11 @@
+## Kero 0.16.1 — 小修复
+
+**中文**
+- **修复：项目「实验」表格的「结果」一列错位**：结果那一格和同一行的其他格子上下没对齐，横线也错开。现在对齐了；结果太长时显示两行加省略号，鼠标停上去看全文。
+
+**English**
+- **Fixed: the Result column of a project's experiment table was out of line** with the rest of the row (its borders didn't meet). Long results show two lines with an ellipsis; hover for the whole text.
+
 ## Kero 0.16.0 — 重复日程、点击新建、期刊影响因子、关注期刊 / 会议、邮件附件与签名、新白噪音
 
 **中文**

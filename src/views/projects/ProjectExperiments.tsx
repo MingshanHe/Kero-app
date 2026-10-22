@@ -120,7 +120,9 @@ export function ProjectExperiments({
                         {p.exp!.params[k] ?? ""}
                       </td>
                     ))}
-                    <td className="exp-result">{p.exp!.result || p.exp!.conclusion}</td>
+                    <td className="exp-result" title={p.exp!.result || p.exp!.conclusion || undefined}>
+                      <div className="exp-result-text">{p.exp!.result || p.exp!.conclusion}</div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
