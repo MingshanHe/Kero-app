@@ -170,12 +170,18 @@ export async function readDocText(doc: PDFDocumentProxy, onProgress?: (done: num
     seen.forEach((k) => counts.set(k, (counts.get(k) ?? 0) + 1));
   }
   const repeated = (l: TLine) => pages.length >= 2 && (counts.get(edgeKey(l)) ?? 0) >= Math.max(2, pages.length * 0.4);
+  // Removed header / footer lines still bound a figure's region (their ink is on the page).
+  const edges = new Map<number, TLine[]>();
   for (const p of pages) {
+    const gone: TLine[] = [];
     p.lines = p.lines.filter((l) => {
       const edge = l.y < 0.08 || l.y + l.h > 0.92;
       if (!edge) return true;
-      return !(PAGE_NUM.test(l.text.trim()) || repeated(l));
+      const drop = PAGE_NUM.test(l.text.trim()) || repeated(l);
+      if (drop) gone.push(l);
+      return !drop;
     });
+    edges.set(p.page, gone);
   }
 
   // Reading order and paragraphs.
@@ -303,14 +309,14 @@ export async function readDocText(doc: PDFDocumentProxy, onProgress?: (done: num
   for (const c of captions) {
     const lines = (c as Caption & { _lines?: TLine[] })._lines ?? [];
     delete (c as Caption & { _lines?: TLine[] })._lines;
-    c.region = regionFor(pages[c.page - 1], lines, c.kind, bodySize);
+    c.region = regionFor(pages[c.page - 1], lines, c.kind, bodySize, edges.get(c.page) ?? []);
   }
   return { pages, paras, captions, words, bodySize };
 }
 
 /** The part of the page a caption describes: the space above a figure caption (below a table
  *  caption) up to the nearest line of running text, within the caption's column. */
-function regionFor(page: PageText | undefined, capLines: TLine[], kind: Caption["kind"], bodySize: number): Caption["region"] {
+function regionFor(page: PageText | undefined, capLines: TLine[], kind: Caption["kind"], bodySize: number, edgeLines: TLine[]): Caption["region"] {
   if (!page || !capLines.length) return null;
   const all = page.lines;
   const minX = Math.min(...all.map((l) => l.x));
@@ -326,10 +332,12 @@ function regionFor(page: PageText | undefined, capLines: TLine[], kind: Caption[
   const colW = x1 - x0;
   // Running text: a line of body size across most of the column, overlapping it.
   const isText = (l: TLine) => l.size >= bodySize * 0.9 && l.w >= colW * 0.55 && l.x < x1 && l.x + l.w > x0 && !capLines.includes(l);
-  const textAbove = all.filter((l) => isText(l) && l.y + l.h <= capTop + 0.002).map((l) => l.y + l.h);
-  const textBelow = all.filter((l) => isText(l) && l.y >= capBottom - 0.002).map((l) => l.y);
-  const pageTop = Math.max(0.04, Math.min(...all.map((l) => l.y)) - 0.005);
-  const pageBottom = Math.min(0.96, Math.max(...all.map((l) => l.y + l.h)) + 0.005);
+  const overlaps = (l: TLine) => l.x < x1 && l.x + l.w > x0;
+  const textAbove = [...all.filter((l) => isText(l) && l.y + l.h <= capTop + 0.002), ...edgeLines.filter((l) => overlaps(l) && l.y + l.h <= capTop)].map((l) => l.y + l.h);
+  const textBelow = [...all.filter((l) => isText(l) && l.y >= capBottom - 0.002), ...edgeLines.filter((l) => overlaps(l) && l.y >= capBottom)].map((l) => l.y);
+  // Without text in between, up to the paper's edge (the picture is trimmed to its ink later).
+  const pageTop = 0.015;
+  const pageBottom = 0.985;
   let y0: number;
   let y1: number;
   const above = { y0: textAbove.length ? Math.max(...textAbove) + 0.004 : pageTop, y1: capTop - 0.004 };

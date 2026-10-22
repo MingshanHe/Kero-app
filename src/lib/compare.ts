@@ -35,6 +35,8 @@ export interface FigChange {
   boxes: Box[];
   /** The caption text changed. */
   captionPieces?: Piece[];
+  /** Text inside the figure / table changed (table cells, axis labels). */
+  textPieces?: Piece[];
   /** Only the caption changed, not the picture. */
   captionOnly?: boolean;
 }
@@ -176,7 +178,7 @@ export function pictureDiff(a: HTMLCanvasElement, b: HTMLCanvasElement): { chang
   const ra = a.width / a.height;
   const rb = b.width / b.height;
   if (Math.abs(ra - rb) / Math.max(ra, rb) > 0.12) return { changed: true, boxes: [{ x: 0, y: 0, w: 1, h: 1 }] };
-  const W = 240;
+  const W = Math.max(120, Math.min(480, Math.round((a.width + b.width) / 2)));
   const H = Math.max(24, Math.round(W / ((ra + rb) / 2)));
   const ga = gray(a, W, H);
   const gb = gray(b, W, H);
@@ -202,7 +204,7 @@ export function pictureDiff(a: HTMLCanvasElement, b: HTMLCanvasElement): { chang
       }
     }
   }
-  if (count < W * H * 0.002) return { changed: false, boxes: [] };
+  if (count < Math.max(6, W * H * 0.0008)) return { changed: false, boxes: [] };
   // Cells with differences, merged into boxes.
   const C = 12;
   const cw = W / C;
@@ -210,7 +212,7 @@ export function pictureDiff(a: HTMLCanvasElement, b: HTMLCanvasElement): { chang
   const ch = H / rows;
   const cell = new Uint8Array(C * rows);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (marked[y * W + x]) cell[Math.min(rows - 1, Math.floor(y / ch)) * C + Math.min(C - 1, Math.floor(x / cw))]++;
-  const hot = (i: number) => cell[i] > cw * ch * 0.02;
+  const hot = (i: number) => cell[i] > Math.max(2, cw * ch * 0.01);
   const seen = new Uint8Array(C * rows);
   const boxes: Box[] = [];
   for (let i = 0; i < C * rows; i++) {
@@ -278,6 +280,22 @@ function matchCaptions(a: Caption[], b: Caption[]): { pairs: [Caption, Caption][
 
 const toImg = (c: HTMLCanvasElement | null) => (c ? c.toDataURL("image/png") : "");
 
+/** The words printed inside a figure / table's region (cells, axis labels), in reading order. */
+function regionText(doc: DocText, cap: Caption): string {
+  const r = cap.region;
+  const page = doc.pages[cap.page - 1];
+  if (!r || !page) return "";
+  return page.lines
+    .filter((l) => {
+      const cx = l.x + l.w / 2;
+      const cy = l.y + l.h / 2;
+      return cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h;
+    })
+    .sort((a, b) => a.y - b.y || a.x - b.x)
+    .map((l) => l.text)
+    .join(" ");
+}
+
 // ---------------------------------------------------------------- the whole comparison
 
 export async function comparePdfs(dataA: ArrayBuffer, dataB: ArrayBuffer, onProgress?: (step: string, done: number, total: number) => void): Promise<CompareResult> {
@@ -298,9 +316,13 @@ export async function comparePdfs(dataA: ArrayBuffer, dataB: ArrayBuffer, onProg
       const [ia, ib] = await Promise.all([crop(pa, ca), crop(pb, cb)]);
       const capPieces = wordDiff(ca.body, cb.body);
       const capChanged = capPieces.some((p) => p.t !== "eq" && p.s.trim());
+      const txtPieces = wordDiff(regionText(docA, ca), regionText(docB, cb));
+      const txtChanged = txtPieces.some((p) => p.t !== "eq" && p.s.trim());
       let pic = { changed: false, boxes: [] as Box[] };
       if (ia && ib) pic = pictureDiff(ia, ib);
       else if (!!ia !== !!ib) pic = { changed: true, boxes: [] };
+      // Text inside changed even if the picture looked the same at this size (a digit in a table).
+      if (txtChanged && !pic.changed) pic = { changed: true, boxes: [] };
       if (!pic.changed && !capChanged) {
         same++;
         continue;
@@ -312,6 +334,7 @@ export async function comparePdfs(dataA: ArrayBuffer, dataB: ArrayBuffer, onProg
         b: { caption: cb, img: toImg(ib) },
         boxes: pic.boxes,
         captionPieces: capChanged ? capPieces : undefined,
+        textPieces: txtChanged ? trimEqual(txtPieces, 60) : undefined,
         captionOnly: !pic.changed,
       });
     }

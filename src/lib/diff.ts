@@ -141,8 +141,8 @@ export function wordDiff(a: string, b: string): Piece[] {
   };
   for (const o of ops) {
     if (o.op === "eq") push("eq", o.b as string);
-    else if (o.op === "del") push(/^\s+$/.test(o.a as string) ? "eq" : "del", o.a as string);
-    else if (!/^\s+$/.test(o.b as string)) push("ins", o.b as string);
+    else if (o.op === "del") push("del", o.a as string);
+    else push("ins", o.b as string);
   }
   return out;
 }

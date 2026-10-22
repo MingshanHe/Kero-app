@@ -236,6 +236,11 @@ export function ManuscriptCompare({
                           {f.b && <Figure img={f.b.img} boxes={f.status === "changed" ? f.boxes : []} tone="new" />}
                         </div>
                       )}
+                      {f.textPieces && (
+                        <div className="cmp-caption small cmp-inner">
+                          <span className="muted">{t("ms.cmp.innerText")}</span> <Pieces pieces={f.textPieces} />
+                        </div>
+                      )}
                       <div className="cmp-caption small">{f.captionPieces ? <Pieces pieces={f.captionPieces} /> : cap.body}</div>
                     </div>
                   );
