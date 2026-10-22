@@ -13082,6 +13082,15 @@ body.dragging-notes * {
 .ms-page .card {
   margin-bottom: 14px;
 }
+.ms-page .subsection-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.ms-page .subsection-head h3 {
+  margin: 0;
+}
 .ms-page .field textarea,
 .ms-upload .field textarea,
 .ms-v-edit .field textarea {
@@ -13289,11 +13298,12 @@ body.dragging-notes * {
 }
 .ms-local-rows {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
 }
 .ms-local-row {
+  flex-basis: 100%;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -13831,7 +13841,7 @@ body.dragging-notes * {
 .cmp-fig.new::before {
   position: absolute;
   top: 4px;
-  left: 4px;
+  right: 4px;
   font-size: 10px;
   font-weight: 700;
   padding: 0 5px;
@@ -13876,7 +13886,8 @@ body.dragging-notes * {
 .cmp-line {
   white-space: pre-wrap;
   word-break: break-word;
-  padding: 0 8px 0 0;
+  padding: 0 8px 0 96px;
+  text-indent: -96px;
 }
 .cmp-line.del {
   background: #ffecec;
@@ -13896,6 +13907,10 @@ body.dragging-notes * {
   display: inline-block;
   width: 14px;
   color: var(--muted);
+}
+.cmp-ln,
+.cmp-sign {
+  text-indent: 0;
 }
 
 /* submissions: the linked paper */

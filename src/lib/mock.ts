@@ -415,13 +415,13 @@ const records = new Map<string, RecordFile[]>([
         id: "q1", who: L("导师", "Advisor", "指導教員", "지도교수"), status: "done", createdAt: "2026-10-06T09:00:00Z", updatedAt: "2026-10-08T09:00:00Z",
         text: L("这里要引用相关工作，说明它们为什么不够。", "Cite related work here and say why it falls short.", "ここで関連研究を引用し、何が足りないか書くこと。", "여기서 관련 연구를 인용하고 왜 부족한지 쓰세요."),
         reply: L("加了 [3]、[4] 两篇。", "Added [3] and [4].", "[3]、[4] を追加。", "[3], [4] 추가."),
-        anchor: { page: 1, quote: "detects slip after it starts, using vibration or shear patterns", rects: [{ x: 0.09, y: 0.448, w: 0.38, h: 0.016 }] },
+        anchor: { page: 1, quote: "detects slip after it starts, using vibration or shear patterns", rects: [{ x: 0.218, y: 0.462, w: 0.258, h: 0.013 }, { x: 0.098, y: 0.477, w: 0.179, h: 0.013 }] },
       },
       {
         id: "q2", who: "Alex", status: "open", createdAt: "2026-10-07T09:00:00Z", updatedAt: "2026-10-07T09:00:00Z",
         text: L("结论太短了，能不能说说失败的情况？", "The conclusion is very short — can it mention the failure cases?", "結論が短すぎる。失敗例にも触れられる？", "결론이 너무 짧아요. 실패 사례도 언급할 수 있을까요?"),
         reply: "",
-        anchor: { page: 2, quote: "Predicting slip a few tens of milliseconds early is enough", rects: [{ x: 0.098, y: 0.285, w: 0.377, h: 0.016 }] },
+        anchor: { page: 2, quote: "Predicting slip a few tens of milliseconds early is enough", rects: [{ x: 0.098, y: 0.273, w: 0.377, h: 0.013 }] },
       },
     ],
   });
@@ -432,13 +432,13 @@ const records = new Map<string, RecordFile[]>([
         id: "q2-v2", who: "Alex", status: "open", from: { v: 1, id: "q2" }, createdAt: "2026-10-07T09:00:00Z", updatedAt: "2026-10-20T09:00:00Z",
         text: L("结论太短了，能不能说说失败的情况？", "The conclusion is very short — can it mention the failure cases?", "結論が短すぎる。失敗例にも触れられる？", "결론이 너무 짧아요. 실패 사례도 언급할 수 있을까요?"),
         reply: "",
-        anchor: { page: 2, quote: "Predicting slip a few tens of milliseconds early is enough", rects: [{ x: 0.098, y: 0.492, w: 0.377, h: 0.016 }] },
+        anchor: { page: 2, quote: "Predicting slip a few tens of milliseconds early is enough", rects: [{ x: 0.098, y: 0.492, w: 0.377, h: 0.013 }] },
       },
       {
         id: "q3", who: "R1", status: "open", createdAt: "2026-10-21T09:00:00Z", updatedAt: "2026-10-21T09:00:00Z",
         text: L("图 1 的误差条呢？", "Where are the error bars in Fig. 1?", "図 1 のエラーバーは？", "그림 1의 오차 막대는요?"),
         reply: "",
-        anchor: { page: 1, quote: "", area: true, rects: [{ x: 0.5, y: 0.2, w: 0.4, h: 0.17 }] },
+        anchor: { page: 1, quote: "", area: true, rects: [{ x: 0.53, y: 0.365, w: 0.385, h: 0.15 }] },
       },
     ],
   });
