@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kero Connector Privacy</title>
+<meta name="description" content="Kero Connector, the browser extension for Kero: what it reads, where it sends it, and what it never does.">
+<link rel="icon" type="image/svg+xml" href="kero.svg">
+<link rel="apple-touch-icon" href="kero.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>
+:root {
+  --paper: #f4f6f3;
+  --sheet: #ffffff;
+  --ink: #111614;
+  --muted: #59655e;
+  --line: #e1e6e0;
+  --frog: #1f9a62;
+  --frog-ink: #127047;
+  --frog-soft: #e2f3ea;
+  --hero-bg: #111614;
+  --hero-fg: #f1f5f2;
+  --hero-muted: #a5b2aa;
+  --hero-line: #26302b;
+  --display: "Nunito", "Nunito Sans", "PingFang SC", "Hiragino Sans", "Noto Sans CJK SC", "Noto Sans JP", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --body: "Nunito Sans", -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans", "Microsoft YaHei", "Yu Gothic UI", "Noto Sans CJK SC", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0d110f; --sheet: #151b18; --ink: #e8eee9; --muted: #9aa8a0; --line: #242d28;
+    --frog: #36c47e; --frog-ink: #6fdca5; --frog-soft: #163024; --hero-bg: #080b0a; --hero-line: #1d2521;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0d110f; --sheet: #151b18; --ink: #e8eee9; --muted: #9aa8a0; --line: #242d28;
+  --frog: #36c47e; --frog-ink: #6fdca5; --frog-soft: #163024; --hero-bg: #080b0a; --hero-line: #1d2521;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.7 var(--body); -webkit-font-smoothing: antialiased; }
+a { color: var(--frog-ink); }
+:focus-visible { outline: 2px solid var(--frog); outline-offset: 3px; border-radius: 4px; }
+.wrap { max-width: 860px; margin: 0 auto; padding-inline: 16px; }
+.top { position: sticky; top: 0; z-index: 20; background: var(--hero-bg); border-bottom: 1px solid var(--hero-line); }
+.top .wrap { max-width: 1160px; display: flex; align-items: center; gap: 16px; min-height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 900 21px/1 var(--display); color: var(--hero-fg); text-decoration: none; }
+.brand img { width: 30px; height: 30px; border-radius: 8px; }
+.spacer { flex: 1; }
+.langs { display: inline-flex; border: 1px solid var(--hero-line); border-radius: 999px; padding: 3px; }
+.langs button { border: 0; background: none; color: var(--hero-muted); font: 600 13px/1 var(--body); padding: 7px 11px; border-radius: 999px; cursor: pointer; }
+.langs button[aria-pressed="true"] { background: var(--hero-fg); color: var(--hero-bg); }
+main { padding-block: 48px 72px; }
+article { background: var(--sheet); border: 1px solid var(--line); border-radius: 22px; padding: clamp(22px, 5vw, 52px); }
+article[hidden] { display: none; }
+h1 { font: 900 clamp(30px, 5vw, 42px)/1.15 var(--display); margin: 0 0 6px; letter-spacing: -0.01em; }
+.date { color: var(--muted); margin: 0 0 28px; font-size: 15px; }
+.summary { background: var(--frog-soft); border-radius: 14px; padding: 16px 20px; margin: 0 0 28px; }
+.summary ul { margin: 6px 0 0; padding-left: 20px; }
+h2 { font: 800 21px/1.3 var(--display); margin: 36px 0 8px; }
+h3 { font: 700 16px/1.4 var(--body); margin: 20px 0 4px; }
+p, li { color: var(--ink); }
+li { margin: 4px 0; }
+.muted { color: var(--muted); }
+code { font: 500 0.9em/1 "IBM Plex Mono", ui-monospace, monospace; background: var(--frog-soft); padding: 2px 6px; border-radius: 6px; }
+footer { padding-block: 0 48px; color: var(--muted); font-size: 14px; }
+footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
+/* Korean wraps between words, not inside them. */
+html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="kero.svg" alt="">Kero</a>
+    <span class="spacer"></span>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="zh" aria-pressed="false">中文</button>
+      <button type="button" data-lang="ja" aria-pressed="false">日本語</button>
+      <button type="button" data-lang="ko" aria-pressed="false">한국어</button>
+    </div>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+
+<article lang="en" data-lang="en">
+  <h1>Kero Connector — Privacy</h1>
+  <p class="date">Effective October 22, 2026</p>
+  <div class="summary">
+    <strong>In short</strong>
+    <ul>
+      <li>Kero Connector is a Chrome extension that saves the paper you are looking at into the Kero app on <strong>your own computer</strong>.</li>
+      <li>It sends what it reads only to Kero on the same computer (127.0.0.1). It never sends anything to us or to any other server.</li>
+      <li>No account, no analytics, no tracking, no ads, no remote code.</li>
+    </ul>
+  </div>
+  <h2>1. What it reads, and when</h2>
+  <p>Only when you click the extension's icon, and only in the tab you are looking at, it reads the paper's details that the page publishes for reference managers — title, authors, journal or conference, year, volume and pages, DOI or arXiv ID, abstract and keywords — and the address of the paper's PDF. It does not read pages in the background, other tabs or your browsing history.</p>
+  <h2>2. Where it sends it</h2>
+  <ul>
+    <li>When you click <strong>Save to Kero</strong>, these details and the PDF are sent to the Kero app on your computer at <code>http://127.0.0.1</code> (ports 23120–23124). Kero stores them in your data folder, like any paper you add yourself; see the <a href="privacy.html">Kero Privacy Policy</a> for how Kero handles your library (for example, it may look up the DOI with Crossref to complete missing details).</li>
+    <li>To get the PDF, the extension downloads it from the website that serves it (for example the publisher), the same way your browser would if you clicked the PDF link, including your sign-ins there so that your institution's subscriptions work. If the PDF is on a different site than the page, Chrome first asks you to allow that site.</li>
+    <li>Nothing is sent to Kero's makers or to any analytics, advertising or other third-party service.</li>
+  </ul>
+  <h2>3. What it stores</h2>
+  <p>In the browser's extension storage on your computer: the collection and tags you chose last time, and the port Kero answered on. Remove the extension to delete them.</p>
+  <h2>4. Permissions</h2>
+  <ul>
+    <li><strong>activeTab, scripting</strong> — read the current paper page's details after you click the icon.</li>
+    <li><strong>storage</strong> — remember your last collection and tags.</li>
+    <li><strong>127.0.0.1</strong> — talk to Kero on your computer.</li>
+    <li><strong>Other sites (optional)</strong> — asked only when a PDF is on another site than the page, to download it; you can withdraw it in Chrome's extension settings.</li>
+  </ul>
+  <h2>5. Commitments</h2>
+  <p>The data the extension handles is not sold, not transferred to third parties, not used for anything other than saving the paper into your Kero library, and not used to determine creditworthiness or for lending. The extension's use of this data follows the <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use">Chrome Web Store User Data Policy, including the Limited Use requirements</a>.</p>
+  <h2>6. Contact</h2>
+  <p>Questions: use <strong>Feedback</strong> in Kero or open an issue at <a href="https://github.com/MingshanHe/kero-feedback/issues">github.com/MingshanHe/kero-feedback</a>.</p>
+</article>
+
+<article lang="zh-CN" data-lang="zh" hidden>
+  <h1>Kero 文献助手 · 隐私说明</h1>
+  <p class="date">2026 年 10 月 22 日起生效</p>
+  <div class="summary">
+    <strong>简单说</strong>
+    <ul>
+      <li>Kero 文献助手（Kero Connector）是一个 Chrome 插件，把你正在看的论文保存到<strong>你自己电脑上</strong>的 Kero 应用里。</li>
+      <li>它读到的内容只发给同一台电脑上的 Kero（127.0.0.1），从不发给我们或任何其他服务器。</li>
+      <li>没有账号、没有统计分析、没有追踪、没有广告、不运行远程代码。</li>
+    </ul>
+  </div>
+  <h2>1. 读取什么、什么时候读</h2>
+  <p>只有在你点击插件图标时，只在你正在看的标签页里，读取网页为文献管理工具提供的论文信息：标题、作者、期刊或会议、年份、卷期页码、DOI 或 arXiv 编号、摘要和关键词，以及论文 PDF 的地址。插件不会在后台读取网页，也不读取其他标签页或浏览记录。</p>
+  <h2>2. 发送到哪里</h2>
+  <ul>
+    <li>点击「保存到 Kero」后，这些信息和 PDF 发送到你电脑上的 Kero（<code>http://127.0.0.1</code>，端口 23120–23124）。Kero 把它们存进你的数据文件夹，和你自己添加的论文一样；Kero 如何处理文献库（例如用 DOI 向 Crossref 补全缺少的信息）见 <a href="privacy.html">Kero 隐私政策</a>。</li>
+    <li>为了拿到 PDF，插件从提供 PDF 的网站（例如出版商）下载，和你在浏览器里点 PDF 链接一样，会带上你在那个网站的登录状态，所以学校订阅的期刊也能下载。如果 PDF 和网页不在同一个网站，Chrome 会先请你允许访问那个网站。</li>
+    <li>不向 Kero 的开发者，也不向任何统计、广告或其他第三方服务发送任何内容。</li>
+  </ul>
+  <h2>3. 保存什么</h2>
+  <p>在你电脑上浏览器的插件存储里：上次选择的收藏夹和标签，以及 Kero 应答的端口。移除插件即删除。</p>
+  <h2>4. 权限</h2>
+  <ul>
+    <li><strong>activeTab、scripting</strong>：你点击图标后，读取当前论文页的信息。</li>
+    <li><strong>storage</strong>：记住上次的收藏夹和标签。</li>
+    <li><strong>127.0.0.1</strong>：和你电脑上的 Kero 通信。</li>
+    <li><strong>其他网站（可选）</strong>：只在 PDF 位于另一个网站时请求，用来下载 PDF；可以在 Chrome 的扩展程序设置里撤销。</li>
+  </ul>
+  <h2>5. 承诺</h2>
+  <p>插件处理的数据不出售、不转让给第三方、不用于把论文存进你的 Kero 文献库以外的任何用途，也不用于评估信用或放贷。插件对这些数据的使用遵守 <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use">Chrome 网上应用店用户数据政策（包括“有限使用”要求）</a>。</p>
+  <h2>6. 联系</h2>
+  <p>有问题请使用 Kero 里的<strong>反馈</strong>，或在 <a href="https://github.com/MingshanHe/kero-feedback/issues">github.com/MingshanHe/kero-feedback</a> 提交 issue。</p>
+</article>
+
+<article lang="ja" data-lang="ja" hidden>
+  <h1>Kero Connector プライバシー</h1>
+  <p class="date">2026 年 10 月 22 日施行</p>
+  <div class="summary">
+    <strong>概要</strong>
+    <ul>
+      <li>Kero Connector は、表示中の論文を<strong>お使いのコンピューター上</strong>の Kero アプリに保存する Chrome 拡張機能です。</li>
+      <li>読み取った内容は同じコンピューター上の Kero（127.0.0.1）にのみ送信され、私たちや他のサーバーには一切送信されません。</li>
+      <li>アカウント、解析、トラッキング、広告、リモートコードはありません。</li>
+    </ul>
+  </div>
+  <h2>1. 読み取る内容とタイミング</h2>
+  <p>拡張機能のアイコンをクリックしたときだけ、表示中のタブで、ページが文献管理ツール向けに公開している論文情報（タイトル、著者、ジャーナルまたは会議、年、巻・号・ページ、DOI または arXiv ID、要旨、キーワード）と PDF のアドレスを読み取ります。バックグラウンドでページを読み取ったり、他のタブや閲覧履歴を読んだりすることはありません。</p>
+  <h2>2. 送信先</h2>
+  <ul>
+    <li>「Kero に保存」をクリックすると、これらの情報と PDF がお使いのコンピューター上の Kero（<code>http://127.0.0.1</code>、ポート 23120–23124）に送られ、ご自身で追加した論文と同じくデータフォルダーに保存されます。Kero によるライブラリの扱い（たとえば DOI で Crossref に不足情報を問い合わせることなど）は <a href="privacy.html">Kero プライバシーポリシー</a>をご覧ください。</li>
+    <li>PDF は、それを配信しているサイト（出版社など）から、PDF リンクをクリックしたときと同じようにダウンロードします。そのサイトのログイン状態が使われるため、所属機関の購読も利用できます。PDF がページと別のサイトにある場合は、Chrome がまずそのサイトへのアクセス許可を求めます。</li>
+    <li>Kero の開発者や、解析・広告などの第三者サービスには何も送信しません。</li>
+  </ul>
+  <h2>3. 保存する内容</h2>
+  <p>お使いのコンピューターのブラウザー拡張機能ストレージに、前回選んだコレクションとタグ、Kero が応答したポートを保存します。拡張機能を削除すると消去されます。</p>
+  <h2>4. 権限</h2>
+  <ul>
+    <li><strong>activeTab、scripting</strong> — アイコンをクリックした後、表示中の論文ページの情報を読み取ります。</li>
+    <li><strong>storage</strong> — 前回のコレクションとタグを記憶します。</li>
+    <li><strong>127.0.0.1</strong> — お使いのコンピューター上の Kero と通信します。</li>
+    <li><strong>その他のサイト（任意）</strong> — PDF がページと別のサイトにある場合にのみ、ダウンロードのために求めます。Chrome の拡張機能設定で取り消せます。</li>
+  </ul>
+  <h2>5. お約束</h2>
+  <p>拡張機能が扱うデータは販売せず、第三者に譲渡せず、論文を Kero ライブラリに保存する以外の目的に使用せず、信用力の判断や融資のためにも使用しません。データの使用は <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use">Chrome ウェブストアのユーザーデータに関するポリシー（「使用制限」の要件を含む）</a>に従います。</p>
+  <h2>6. お問い合わせ</h2>
+  <p>Kero の<strong>フィードバック</strong>、または <a href="https://github.com/MingshanHe/kero-feedback/issues">github.com/MingshanHe/kero-feedback</a> の issue からご連絡ください。</p>
+</article>
+
+<article lang="ko" data-lang="ko" hidden>
+  <h1>Kero Connector 개인정보</h1>
+  <p class="date">2026년 10월 22일 시행</p>
+  <div class="summary">
+    <strong>요약</strong>
+    <ul>
+      <li>Kero Connector는 보고 있는 논문을 <strong>이용자 본인의 컴퓨터</strong>에 있는 Kero 앱에 저장하는 Chrome 확장 프로그램입니다.</li>
+      <li>읽은 내용은 같은 컴퓨터의 Kero(127.0.0.1)에만 보내며, 저희나 다른 서버로는 절대 보내지 않습니다.</li>
+      <li>계정, 분석, 추적, 광고, 원격 코드가 없습니다.</li>
+    </ul>
+  </div>
+  <h2>1. 읽는 내용과 시점</h2>
+  <p>확장 프로그램 아이콘을 클릭했을 때만, 보고 있는 탭에서, 페이지가 문헌 관리 도구용으로 공개하는 논문 정보(제목, 저자, 저널 또는 학회, 연도, 권·호·페이지, DOI 또는 arXiv ID, 초록, 키워드)와 PDF 주소를 읽습니다. 백그라운드에서 페이지를 읽거나 다른 탭, 방문 기록을 읽지 않습니다.</p>
+  <h2>2. 보내는 곳</h2>
+  <ul>
+    <li><strong>Kero에 저장</strong>을 클릭하면 이 정보와 PDF가 이용자 컴퓨터의 Kero(<code>http://127.0.0.1</code>, 포트 23120–23124)로 보내지고, 직접 추가한 논문처럼 데이터 폴더에 저장됩니다. Kero가 라이브러리를 다루는 방식(예: DOI로 Crossref에서 빠진 정보를 찾는 것)은 <a href="privacy.html">Kero 개인정보 처리방침</a>을 참고하세요.</li>
+    <li>PDF는 이를 제공하는 사이트(예: 출판사)에서 PDF 링크를 클릭할 때와 같은 방식으로 내려받으며, 그 사이트의 로그인 상태가 사용되므로 소속 기관 구독도 이용할 수 있습니다. PDF가 페이지와 다른 사이트에 있으면 Chrome이 먼저 그 사이트에 대한 허용을 요청합니다.</li>
+    <li>Kero 개발자나 분석·광고 등 제3자 서비스로는 아무것도 보내지 않습니다.</li>
+  </ul>
+  <h2>3. 저장하는 내용</h2>
+  <p>이용자 컴퓨터의 브라우저 확장 프로그램 저장소에 지난번에 고른 컬렉션과 태그, Kero가 응답한 포트를 저장합니다. 확장 프로그램을 삭제하면 지워집니다.</p>
+  <h2>4. 권한</h2>
+  <ul>
+    <li><strong>activeTab, scripting</strong> — 아이콘을 클릭한 뒤 현재 논문 페이지의 정보를 읽습니다.</li>
+    <li><strong>storage</strong> — 지난번 컬렉션과 태그를 기억합니다.</li>
+    <li><strong>127.0.0.1</strong> — 이용자 컴퓨터의 Kero와 통신합니다.</li>
+    <li><strong>다른 사이트(선택)</strong> — PDF가 페이지와 다른 사이트에 있을 때만 내려받기 위해 요청하며, Chrome 확장 프로그램 설정에서 철회할 수 있습니다.</li>
+  </ul>
+  <h2>5. 약속</h2>
+  <p>확장 프로그램이 다루는 데이터는 판매하지 않고, 제3자에게 넘기지 않으며, 논문을 Kero 라이브러리에 저장하는 것 외의 목적이나 신용 평가·대출 목적으로 사용하지 않습니다. 데이터 사용은 <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use">Chrome 웹 스토어 사용자 데이터 정책(제한적 사용 요건 포함)</a>을 따릅니다.</p>
+  <h2>6. 문의</h2>
+  <p>Kero의 <strong>피드백</strong> 기능을 이용하시거나 <a href="https://github.com/MingshanHe/kero-feedback/issues">github.com/MingshanHe/kero-feedback</a>에 이슈를 등록해 주세요.</p>
+</article>
+
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="./">← Kero</a>
+    <a href="privacy.html">Kero Privacy Policy</a>
+    <span class="spacer"></span>
+    <span>© 2026 Mingshan He</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // Optional contact address shown in section 9 (leave empty to hide it).
+  var CONTACT_EMAIL = "";
+
+  document.querySelectorAll(".mail-line").forEach(function (line) {
+    if (!CONTACT_EMAIL) { line.remove(); return; }
+    var a = line.querySelector(".mail");
+    a.href = "mailto:" + CONTACT_EMAIL;
+    a.textContent = CONTACT_EMAIL;
+  });
+
+  var articles = document.querySelectorAll("article[data-lang]");
+  var titles = { en: "Kero Connector Privacy", zh: "Kero 文献助手 隐私说明", ja: "Kero Connector プライバシー", ko: "Kero Connector 개인정보" };
+  function apply(lang) {
+    if (!titles[lang]) lang = "en";
+    articles.forEach(function (a) { a.hidden = a.getAttribute("data-lang") !== lang; });
+    document.querySelectorAll(".langs button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang));
+    });
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
+    document.title = titles[lang];
+    try { localStorage.setItem("kero-lang", lang); } catch (e) {}
+  }
+  document.querySelectorAll(".langs button").forEach(function (b) {
+    b.addEventListener("click", function () { apply(b.getAttribute("data-lang")); });
+  });
+  var start = "en";
+  try {
+    start = new URLSearchParams(location.search).get("lang") || localStorage.getItem("kero-lang") || "en";
+  } catch (e) {}
+  apply(start);
+})();
+</script>
+</body>
+</html>

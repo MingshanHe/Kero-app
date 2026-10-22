@@ -14238,3 +14238,6 @@ body.dragging-notes * {
 .connector-status.on::before {
   background: var(--accent);
 }
+.cal-toolbar .seg button {
+  white-space: nowrap;
+}

@@ -185,3 +185,10 @@ ol {
   margin: 6px 0 0;
   padding-left: 18px;
 }
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}

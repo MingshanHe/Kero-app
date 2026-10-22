@@ -5,7 +5,7 @@ name: Deploy static content to Pages
 on:
   push:
     branches: ["main"]
-    paths: ["site/**", ".github/workflows/static.yml"]
+    paths: ["site/**", "browser-extension/**", "scripts/package-extension.sh", ".github/workflows/static.yml"]
   workflow_dispatch:
   # Called by the release job in build.yml after a new release is published.
   workflow_call:
@@ -117,6 +117,10 @@ jobs:
           json.dump(feed, open("site/downloads/latest.json", "w"), ensure_ascii=False, indent=2)
           print(json.dumps({k: v for k, v in feed.items() if k != "notes"}, indent=2))
           PY
+      # The browser extension is free and public: /downloads/Kero-Connector.zip is the
+      # package for the Chrome Web Store and for loading it by hand.
+      - name: Package the browser extension
+        run: scripts/package-extension.sh site/downloads
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

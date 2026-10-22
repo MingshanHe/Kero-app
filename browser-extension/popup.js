@@ -39,7 +39,9 @@ async function readPage() {
 
 async function start(force = false) {
   main.replaceChildren(h("p", { class: "muted" }, t("reading")));
-  [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  // popup.html?tab=<id> reads another tab (used when testing the extension).
+  const forced = Number(new URLSearchParams(location.search).get("tab"));
+  tab = forced ? await chrome.tabs.get(forced) : (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
   const k = await status(force);
   if (!k || k.disabled || !k.ready) return showNoKero();
   try {
@@ -80,14 +82,14 @@ async function render() {
   const saveBtn = h("button", { class: "primary" }, t("save"));
   const out = h("div");
   main.replaceChildren(
-    !meta.scholarly ? h("div", { class: "status warn" }, t("notPaper")) : null,
+    ...(!meta.scholarly ? [h("div", { class: "status warn" }, t("notPaper"))] : []),
     h("label", {}, t("fTitle")),
     title,
     h("label", {}, t("fAuthors")),
     authors,
     h("div", { class: "row" }, h("div", {}, h("label", {}, t("fVenue")), venue), h("div", { style: "flex: 0 0 80px" }, h("label", {}, t("fYear")), year)),
     h("div", { class: "ids" }, meta.doi ? h("span", { class: "chip" }, `DOI ${meta.doi}`) : null, meta.arxiv ? h("span", { class: "chip" }, `arXiv ${meta.arxiv}`) : null, pdfChip),
-    cols.length ? [h("label", {}, t("fCollection")), collection] : null,
+    ...(cols.length ? [h("label", {}, t("fCollection")), collection] : []),
     h("label", {}, t("fTags")),
     tags,
     h("div", { class: "actions" }, saveBtn),
