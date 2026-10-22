@@ -185,6 +185,14 @@ export interface Api {
   /** Linked local files: do they exist, when did they (a folder's sources) last change. */
   manuscriptPathStatus(paths: string[]): Promise<PathStatus[]>;
 
+  /** Kero Connector: the port it listens on (0 = none) and the last extension that connected. */
+  connectorStatus(): Promise<{ port: number; lastOrigin: string; lastClient: string }>;
+  /** Write the browser extension into `<dir>/Kero-Connector`; returns that folder. */
+  connectorExportExtension(dir: string): Promise<string>;
+  connectorExtensionVersion(): Promise<string>;
+  /** A paper saved from the browser extension (again with pdf = true once its PDF arrived). */
+  onConnectorImported(cb: (e: { id: string; title: string; pdf: boolean; identify?: boolean }) => void): Promise<Unlisten>;
+
   aiSetConfig(input: { baseUrl: string; model: string; allowGoogle: boolean; autoBrief: boolean; apiKey?: string | null }): Promise<AppInfo>;
   aiModels(): Promise<string[]>;
   aiChat(input: AiChatInput): Promise<string>;
@@ -411,6 +419,10 @@ const tauriApi: Api = {
   manuscriptZipRead: (pid, mid, version, name, entry) => invoke("manuscript_zip_read", { pid, mid, version, name, entry }),
   manuscriptSourceTexts: (pid, mid, version, name) => invoke("manuscript_source_texts", { pid, mid, version, name }),
   manuscriptPathStatus: (paths) => invoke("manuscript_path_status", { paths }),
+  connectorStatus: () => invoke("connector_status"),
+  connectorExportExtension: (dir) => invoke("connector_export_extension", { dir }),
+  connectorExtensionVersion: () => invoke("connector_extension_version"),
+  onConnectorImported: (cb) => listen<{ id: string; title: string; pdf: boolean; identify?: boolean }>("connector-imported", (e) => cb(e.payload)),
 
   aiSetConfig: (input) => invoke("ai_set_config", { input }),
   aiModels: () => invoke("ai_models"),

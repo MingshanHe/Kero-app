@@ -18,7 +18,8 @@ import { JobsView } from "./views/jobs/JobsView";
 import { TodayView } from "./views/TodayView";
 import { AssistantPanel } from "./components/AssistantPanel";
 import { UpdateDialog, UpdateToast } from "./components/UpdateDialog";
-import { ToastHost } from "./components/Toast";
+import { showToast, ToastHost } from "./components/Toast";
+import { identifyPaper } from "./lib/identify";
 import { useNoteWindowHost } from "./lib/noteWindows";
 import { FeedbackModal } from "./components/FeedbackModal";
 import { CrashNotice } from "./components/CrashNotice";
@@ -152,6 +153,25 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
     window.addEventListener("kero-open", onOpen);
     return () => window.removeEventListener("kero-open", onOpen);
   }, [openKero]);
+
+  // A paper saved from the browser extension: say so (and find the details of a bare PDF).
+  useEffect(() => {
+    let un: (() => void) | undefined;
+    let alive = true;
+    void api
+      .onConnectorImported((e) => {
+        if (e.identify) void identifyPaper(e.id).catch(() => {});
+        showToast({
+          text: e.pdf ? t("conn.toastPdf", { title: e.title }) : t("conn.toast", { title: e.title }),
+          actions: [{ label: t("common.open"), onClick: () => go("library", { kind: "paper", key: e.id }) }],
+        });
+      })
+      .then((u) => (alive ? (un = u) : u()));
+    return () => {
+      alive = false;
+      un?.();
+    };
+  }, [go, t]);
 
   // Global idea capture (⌘⇧I / Ctrl+Shift+I, tray menu).
   useEffect(() => {

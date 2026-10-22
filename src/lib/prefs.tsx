@@ -19,6 +19,8 @@ export interface UiPrefs {
   /** Name / affiliation printed on exported reports. */
   reportName: string;
   reportAffiliation: string;
+  /** The browser extension may not connect (Kero Connector off). */
+  connectorOff: boolean;
 }
 
 export const ACCENTS: { id: string; color: string }[] = [
@@ -54,6 +56,7 @@ export function readPrefs(info: AppInfo | null): UiPrefs {
     navCollapsed: u.navCollapsed === true,
     reportName: typeof u.reportName === "string" ? u.reportName : "",
     reportAffiliation: typeof u.reportAffiliation === "string" ? u.reportAffiliation : "",
+    connectorOff: u.connectorOff === true,
   };
 }
 

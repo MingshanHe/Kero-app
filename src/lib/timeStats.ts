@@ -124,6 +124,17 @@ export function categoryOf(ev: CalEvent, s: TimeSettings, marks: Marks): { id: s
   return { id: "", source: "" };
 }
 
+/** The category a new event would get by itself: a keyword rule on its title, else its calendar's
+ *  default ("" = none). */
+export function suggestCategory(s: TimeSettings, title: string, calKey: string): string {
+  const known = (id?: string) => !!id && s.categories.some((c) => c.id === id);
+  const low = title.toLowerCase();
+  const rule = s.rules.find((r) => r.match.trim() && low.includes(r.match.trim().toLowerCase()) && known(r.category));
+  if (rule) return rule.category;
+  const cal = s.calendarDefaults[calKey];
+  return known(cal) ? cal : "";
+}
+
 /** Planned minutes: end − start for timed events, 0 for all-day ones. */
 export function plannedMinutes(ev: CalEvent): number {
   if (ev.allDay) return 0;
@@ -349,7 +360,19 @@ export function useTimeData(t: (k: TKey) => string, months: string[]) {
     [saveSettings],
   );
 
-  return { settings, marks, loaded, saveSettings, setMark, setSeries, reload: load };
+  /** A series by its key ("account|calendarId|seriesId") into a category ("" clears it) — for a
+   *  repeating event just created (its instances carry that id as recurringEventId). */
+  const setSeriesKey = useCallback(
+    async (key: string, cat: string) => {
+      const series = { ...settingsRef.current.series };
+      if (cat) series[key] = cat;
+      else delete series[key];
+      await saveSettings({ ...settingsRef.current, series });
+    },
+    [saveSettings],
+  );
+
+  return { settings, marks, loaded, saveSettings, setMark, setSeries, setSeriesKey, reload: load };
 }
 
 /** Events of a range from every connected calendar ([] without accounts). */

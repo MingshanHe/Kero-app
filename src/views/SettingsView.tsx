@@ -17,6 +17,7 @@ import {
   LogIn,
   Palette,
   Pencil,
+  Puzzle,
   RefreshCw,
   RotateCcw,
   Sparkles,
@@ -37,7 +38,7 @@ interface Props {
   onInfo: (i: AppInfo) => void;
 }
 
-export type Section = "general" | "appearance" | "templates" | "data" | "sync" | "desktop" | "accounts" | "ai" | "license" | "about";
+export type Section = "general" | "appearance" | "templates" | "data" | "sync" | "desktop" | "accounts" | "browser" | "ai" | "license" | "about";
 
 const SECTIONS: { id: Section; label: TKey; icon: typeof Globe }[] = [
   { id: "general", label: "settings.nav.general", icon: Globe },
@@ -47,6 +48,7 @@ const SECTIONS: { id: Section; label: TKey; icon: typeof Globe }[] = [
   { id: "sync", label: "settings.nav.sync", icon: GitBranch },
   { id: "desktop", label: "settings.nav.desktop", icon: LayoutDashboard },
   { id: "accounts", label: "settings.nav.accounts", icon: LogIn },
+  { id: "browser", label: "settings.nav.browser", icon: Puzzle },
   { id: "ai", label: "settings.nav.ai", icon: Sparkles },
   { id: "license", label: "settings.nav.license", icon: KeyRound },
   { id: "about", label: "settings.nav.about", icon: Info },
@@ -91,6 +93,7 @@ export function SettingsView({
         {section === "sync" && <SyncSection info={info} onInfo={onInfo} sync={sync} />}
         {section === "desktop" && <DesktopSection info={info} onInfo={onInfo} />}
         {section === "accounts" && <GoogleSection info={info} onInfo={onInfo} />}
+        {section === "browser" && <ConnectorSection />}
         {section === "ai" && <AiSection info={info} onInfo={onInfo} />}
         {section === "license" && <LicenseSection info={info} onInfo={onInfo} />}
         {section === "about" && <AboutSection info={info} onInfo={onInfo} onUpdate={onUpdate} onFeedback={onFeedback} />}
@@ -1585,6 +1588,106 @@ function DiagnosticsCard() {
         </button>
       </div>
     </section>
+  );
+}
+
+/** Chrome Web Store page of Kero Connector (empty until it's listed). */
+const CONNECTOR_STORE_URL = "";
+
+function ConnectorSection() {
+  const { t } = useI18n();
+  const { prefs, setPrefs } = usePrefs();
+  const [st, setSt] = useState<{ port: number; lastOrigin: string; lastClient: string } | null>(null);
+  const [version, setVersion] = useState("");
+  const [saved, setSaved] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    const load = () => void api.connectorStatus().then(setSt).catch(() => setSt(null));
+    load();
+    void api.connectorExtensionVersion().then(setVersion).catch(() => {});
+    const id = window.setInterval(load, 5000);
+    return () => window.clearInterval(id);
+  }, []);
+  const exportExt = async () => {
+    setError(null);
+    const dir = await api.pickFolder(t("conn.pickFolder"));
+    if (!dir) return;
+    try {
+      const out = await api.connectorExportExtension(dir);
+      setSaved(out);
+      void api.revealInFolder(out).catch(() => {});
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+  const copyUrl = async () => {
+    try {
+      await navigator.clipboard.writeText("chrome://extensions");
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
+  const on = !prefs.connectorOff;
+  return (
+    <>
+      <h2 className="section-title">{t("settings.nav.browser")}</h2>
+      <section className="card">
+        <div className="subsection-head">
+          <h3>{t("conn.title")}</h3>
+          <label className="switch">
+            <input type="checkbox" checked={on} onChange={(e) => setPrefs({ connectorOff: !e.target.checked })} />
+            <span>{on ? t("mcpr.on") : t("mcpr.off")}</span>
+          </label>
+        </div>
+        <p className="muted">{t("conn.desc")}</p>
+        <p>
+          <span className={`connector-status ${on && st?.port ? "on" : ""}`}>
+            {!on ? t("conn.off") : st?.port ? t("conn.listening", { port: st.port }) : t("conn.noPort")}
+          </span>
+        </p>
+        {st?.lastOrigin && <p className="muted small">{t("conn.last", { client: st.lastClient || "browser", id: st.lastOrigin.replace(/^[a-z-]+:\/\//, "").slice(0, 12) })}</p>}
+        <p className="muted small">{t("conn.safety")}</p>
+      </section>
+      <section className="card">
+        <h3>{t("conn.install")}</h3>
+        {CONNECTOR_STORE_URL ? (
+          <p>
+            <button className="btn primary" onClick={() => void api.openUrl(CONNECTOR_STORE_URL)}>
+              <ExternalLink size={14} /> {t("conn.addToChrome")}
+            </button>
+          </p>
+        ) : (
+          <p className="muted small">{t("conn.storeSoon")}</p>
+        )}
+        <ol className="connector-steps">
+          <li>
+            {t("conn.step1")}{" "}
+            <button className="btn small" onClick={() => void exportExt()}>
+              <FolderOpen size={13} /> {t("conn.saveFolder")}
+            </button>
+            {saved && <div className="muted small">{t("conn.savedAt", { path: saved })}</div>}
+          </li>
+          <li>
+            {t("conn.step2")} <code>chrome://extensions</code>{" "}
+            <button className="btn tiny ghost" onClick={() => void copyUrl()}>
+              <ClipboardCopy size={12} /> {copied ? t("book.copied") : t("common.copy")}
+            </button>
+          </li>
+          <li>{t("conn.step3")}</li>
+          <li>{t("conn.step4")}</li>
+          <li>{t("conn.step5")}</li>
+        </ol>
+        {error && <div className="banner error pre">{error}</div>}
+        <p className="muted small">{t("conn.update", { v: version })}</p>
+      </section>
+      <section className="card">
+        <h3>{t("conn.useTitle")}</h3>
+        <p className="muted">{t("conn.use")}</p>
+      </section>
+    </>
   );
 }
 

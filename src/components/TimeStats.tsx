@@ -27,6 +27,27 @@ export function catInfo(settings: TimeSettings, id: string, t: (k: TKey) => stri
   return c ? { name: c.name, color: catColor(c.color), emoji: c.emoji } : { name: t("time.uncategorised"), color: catColor(undefined) };
 }
 
+/** The categories as a row of coloured chips; clicking the chosen one again clears it. */
+export function CategoryChips({ value, settings, onChange }: { value: string; settings: TimeSettings; onChange: (id: string) => void }) {
+  return (
+    <div className="cat-chips">
+      {settings.categories.map((c) => (
+        <button
+          type="button"
+          key={c.id}
+          className={`cat-chip ${value === c.id ? "on" : ""}`}
+          style={{ ["--cat" as string]: catColor(c.color) }}
+          onClick={() => onChange(value === c.id ? "" : c.id)}
+        >
+          <i />
+          {c.emoji ? `${c.emoji} ` : ""}
+          {c.name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function CategorySelect({
   value,
   settings,

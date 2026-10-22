@@ -941,6 +941,10 @@ export const mockApi: Api = {
       { path: "main.tex", text: SAMPLE_TEX(v) },
       { path: "refs.bib", text: "@article{a, title={Slip detection}}\n@article{b, title={Shear sensing}}\n" },
     ]),
+  connectorStatus: async () => delay({ port: 23120, lastOrigin: "chrome-extension://abcdefghijklmnopabcdefghijklmnop", lastClient: "chrome" }),
+  connectorExportExtension: async (dir) => delay(`${dir}/Kero-Connector`, 300),
+  connectorExtensionVersion: async () => "1.0.0",
+  onConnectorImported: async () => () => {},
   manuscriptPathStatus: async (paths) => delay(paths.map((path) => ({ path, exists: true, isDir: !/\.[a-z0-9]+$/i.test(path), modified: Date.now() - 5 * 60_000, size: 240_000 }))),
   submissionRemoveFile: async () => {},
   aiSetConfig: async (input) => {

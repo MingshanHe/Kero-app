@@ -13,7 +13,7 @@ import {
   startOfISOWeek,
   startOfMonth,
 } from "date-fns";
-import { ChevronLeft, ChevronRight, ExternalLink, MapPin, Plus, RefreshCw, Tags, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, ListTodo, MapPin, Plus, RefreshCw, Tags, Trash2, X } from "lucide-react";
 import { api, errorText } from "../lib/api";
 import { eventDayCount, eventDayRange, fromYmd, hm, isLongTimed, parseEventTime, ymd } from "../lib/dates";
 import { useI18n, type TKey } from "../i18n";
@@ -22,8 +22,10 @@ import { firstOccurrence, noRepeat, toRRule, type Repeat } from "../lib/rrule";
 import { RepeatPicker, useRepeatText } from "../components/RepeatPicker";
 import { Popover } from "./library/CollectionMenu";
 import { PaneResizer } from "../components/PaneResizer";
-import { categoryOf, monthsBetween, stateOf, useTimeData, type Marks, type TimeSettings } from "../lib/timeStats";
-import { catInfo, CategoryManager, EventMarkEditor } from "../components/TimeStats";
+import { categoryOf, monthsBetween, stateOf, suggestCategory, useTimeData, type Marks, type TimeSettings } from "../lib/timeStats";
+import { catInfo, CategoryChips, CategoryManager, CategorySelect, EventMarkEditor } from "../components/TimeStats";
+import { useUndated, type UndatedItem } from "../lib/undated";
+import { CalendarSummary } from "./CalendarSummary";
 import { DateField } from "../components/DateField";
 import { withFocusEvents } from "../lib/focusCalendar";
 import { DEADLINE_COLOR, deadlineLayerOn, setDeadlineLayer, withDeadlineEvents } from "../lib/watch";
@@ -34,12 +36,30 @@ interface Props {
   onOpenSettings: () => void;
 }
 
-type Mode = "month" | "week";
+type Mode = "month" | "week" | "summary";
 const HOUR_PX = 48;
 
 export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
   const { t, fmt } = useI18n();
-  const [mode, setMode] = useState<Mode>("week");
+  const [mode, setModeState] = useState<Mode>(() => {
+    try {
+      const m = localStorage.getItem("kero.cal.mode");
+      return m === "month" || m === "summary" ? m : "week";
+    } catch {
+      return "week";
+    }
+  });
+  const setMode = (m: Mode) => {
+    setModeState(m);
+    try {
+      localStorage.setItem("kero.cal.mode", m);
+    } catch {
+      /* ignore */
+    }
+  };
+  const undated = useUndated();
+  /** Bumped after a create / delete so the summary loads again. */
+  const [sumKey, setSumKey] = useState(0);
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()));
   const [calendars, setCalendars] = useState<CalendarInfo[]>([]);
   const [events, setEvents] = useState<CalEvent[]>([]);
@@ -68,6 +88,16 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
 
   const hasAccounts = info.accounts.length > 0;
   const time = useTimeData(t, monthsBetween(range.start, range.end));
+  /** The category chosen when creating an event: on the event, or on the whole series. */
+  const assignCat = useCallback(
+    async (ev: CalEvent, cat: string, repeating: boolean) => {
+      if (repeating) {
+        if (cat !== "-") await time.setSeriesKey(`${ev.account}|${ev.calendarId}|${ev.id}`, cat);
+      } else await time.setMark(ev, { cat });
+    },
+    [time.setSeriesKey, time.setMark],
+  );
+  const newProps = { settings: time.settings, onAssign: (ev: CalEvent, cat: string, repeating: boolean) => void assignCat(ev, cat, repeating) };
   const tag: EvTag = useCallback(
     (ev: CalEvent) => {
       const cat = categoryOf(ev, time.settings, time.marks).id;
@@ -112,7 +142,7 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
   };
 
   const step = (n: number) => setAnchor((a) => (mode === "week" ? addWeeks(a, n) : addMonths(a, n)));
-  const title = mode === "week" ? `${fmt.date(range.start)} – ${fmt.monthDay(addDays(range.start, 6))}` : fmt.month(anchor);
+  const title = mode === "summary" ? t("sum.title") : mode === "week" ? `${fmt.date(range.start)} – ${fmt.monthDay(addDays(range.start, 6))}` : fmt.month(anchor);
 
   if (!hasAccounts) {
     return (
@@ -136,6 +166,11 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
         <button className="btn primary block" onClick={() => setDraft({ start: nextHalfHour(anchor), allDay: false })}>
           <Plus size={16} /> {t("cal.newEvent")}
         </button>
+        {undated.items.some((x) => !x.done) && (
+          <button className="cal-undated-link" onClick={() => setMode("summary")}>
+            <ListTodo size={14} /> {t("sum.undatedCount", { n: undated.items.filter((x) => !x.done).length })}
+          </button>
+        )}
         <div className="cal-cats">
           <div className="cal-cats-head">
             <span>{t("time.categories")}</span>
@@ -193,22 +228,29 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
 
       <section className="cal-main">
         <header className="cal-toolbar" data-tauri-drag-region>
-          <button className="btn subtle" onClick={() => setAnchor(startOfDay(new Date()))}>
-            {t("cal.today")}
-          </button>
-          <button className="icon-btn" onClick={() => step(-1)}>
-            <ChevronLeft size={18} />
-          </button>
-          <button className="icon-btn" onClick={() => step(1)}>
-            <ChevronRight size={18} />
-          </button>
+          {mode !== "summary" && (
+            <>
+              <button className="btn subtle" onClick={() => setAnchor(startOfDay(new Date()))}>
+                {t("cal.today")}
+              </button>
+              <button className="icon-btn" onClick={() => step(-1)}>
+                <ChevronLeft size={18} />
+              </button>
+              <button className="icon-btn" onClick={() => step(1)}>
+                <ChevronRight size={18} />
+              </button>
+            </>
+          )}
           <h1>{title}</h1>
           <span className="spacer" />
           {loading && <RefreshCw size={15} className="spin muted" />}
-          <button className="icon-btn" title={t("common.refresh")} onClick={() => (loadCalendars(), loadEvents())}>
+          <button className="icon-btn" title={t("common.refresh")} onClick={() => (loadCalendars(), loadEvents(), setSumKey((k) => k + 1))}>
             <RefreshCw size={16} />
           </button>
           <div className="seg small">
+            <button className={mode === "summary" ? "on" : ""} onClick={() => setMode("summary")} title={t("sum.hint")}>
+              {t("sum.tab")}
+            </button>
             <button className={mode === "week" ? "on" : ""} onClick={() => setMode("week")}>
               {t("cal.week")}
             </button>
@@ -218,7 +260,15 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
           </div>
         </header>
         {error && <div className="banner error">{error}</div>}
-        {mode === "month" ? (
+        {mode === "summary" ? (
+          <CalendarSummary
+            reloadKey={sumKey}
+            onEvent={setDetail}
+            undated={undated}
+            canSchedule={writable.length > 0}
+            onSchedule={(item) => openDraft({ start: nextHalfHour(new Date()), allDay: false, title: item.title, cat: item.cat ?? "", location: item.location, undatedId: item.id })}
+          />
+        ) : mode === "month" ? (
           <MonthGrid
             anchor={anchor}
             start={range.start}
@@ -252,6 +302,7 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
           onDeleted={() => {
             setDetail(null);
             void loadEvents();
+            setSumKey((k) => k + 1);
           }}
           time={{ settings: time.settings, marks: time.marks, onMark: (ev, p) => void time.setMark(ev, p), onSeries: (ev, c) => void time.setSeries(ev, c) }}
         />
@@ -261,11 +312,13 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
         <QuickCreate
           init={quick}
           calendars={writable}
+          cats={newProps}
           onClose={() => setQuick(null)}
           onMore={(d) => openDraft(d)}
           onCreated={() => {
             setQuick(null);
             loadEvents();
+            setSumKey((k) => k + 1);
           }}
         />
       )}
@@ -273,10 +326,14 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
         <EventDraft
           initial={draft}
           calendars={writable}
+          cats={newProps}
+          onUndated={draft.undatedId ? undefined : (item) => void undated.add(item).then(() => setDraft(null))}
           onClose={() => setDraft(null)}
           onCreated={() => {
+            if (draft.undatedId) void undated.remove(draft.undatedId);
             setDraft(null);
             loadEvents();
+            setSumKey((k) => k + 1);
           }}
         />
       )}
@@ -284,8 +341,25 @@ export function CalendarView({ info, onInfo, onOpenSettings }: Props) {
   );
 }
 
-/** What the new-event dialog opens with: a time (or day), and for a dragged range its last day. */
-type DraftInit = { start: Date; end?: Date; allDay: boolean; title?: string; calKey?: string; repeat?: Repeat };
+/** What the new-event dialog opens with: a time (or day), and for a dragged range its last day.
+ *  `undatedId`: scheduling an event that had no time yet (it leaves that list once created). */
+type DraftInit = { start: Date; end?: Date; allDay: boolean; title?: string; calKey?: string; repeat?: Repeat; cat?: string; location?: string; undatedId?: string };
+
+/** Category choice for a new event: the settings and how to record it once Google has the event. */
+type NewCats = { settings: TimeSettings; onAssign: (ev: CalEvent, cat: string, repeating: boolean) => void };
+
+/** The category a new event gets: what you picked, else what the rules / calendar would give it.
+ *  Clearing a suggested one means "no category" ("-"). */
+function useNewCategory(cats: NewCats, title: string, calKey: string, initial?: string) {
+  const [picked, setPicked] = useState<string | null>(initial ?? null);
+  const suggested = suggestCategory(cats.settings, title, calKey);
+  const value = picked ?? suggested;
+  const assign = (ev: CalEvent, repeating: boolean) => {
+    if (value) cats.onAssign(ev, value, repeating);
+    else if (picked === "" && suggested) cats.onAssign(ev, "-", repeating);
+  };
+  return { value, set: (id: string) => setPicked(id), assign };
+}
 
 /** Category colour ("" = none) and done state of an event, for the grids. */
 type EvTag = (ev: CalEvent) => { cat: string; state: "done" | "skipped" | "pending" | "upcoming" };
@@ -462,12 +536,14 @@ function useTimeSelect(onPick: (a: Date, b: Date, at: { x: number; y: number }) 
 function QuickCreate({
   init,
   calendars,
+  cats,
   onClose,
   onMore,
   onCreated,
 }: {
   init: QuickInit;
   calendars: CalendarInfo[];
+  cats: NewCats;
   onClose: () => void;
   onMore: (d: DraftInit) => void;
   onCreated: () => void;
@@ -481,6 +557,7 @@ function QuickCreate({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const repeat: Repeat = { ...noRepeat(init.start), freq };
+  const cat = useNewCategory(cats, title, calKey);
   const lastDay = init.allDay ? init.end : init.end;
   const nDays = init.allDay ? differenceInCalendarDays(init.end, init.start) + 1 : 1;
   const when = init.allDay
@@ -488,14 +565,14 @@ function QuickCreate({
       ? `${fmt.monthDay(init.start)} – ${fmt.monthDay(lastDay)} · ${t("cal.nDays", { n: nDays })}`
       : `${fmt.date(init.start)} ${fmt.weekdayShort(init.start)} · ${t("cal.allDay")}`
     : `${fmt.date(init.start)} ${fmt.weekdayShort(init.start)} ${hm(init.start)} – ${hm(init.end)}`;
-  const draftInit = (): DraftInit => ({ start: init.start, end: init.end, allDay: init.allDay, title, calKey, repeat });
+  const draftInit = (): DraftInit => ({ start: init.start, end: init.end, allDay: init.allDay, title, calKey, repeat, cat: cat.value });
   const save = async () => {
     const cal = calendars.find((c) => `${c.account}|${c.id}` === calKey);
     if (!cal) return setError(t("cal.pickCalendar"));
     if (!title.trim()) return setError(t("cal.needTitle"));
     setBusy(true);
     try {
-      await api.calendarCreateEvent(
+      const created = await api.calendarCreateEvent(
         buildNewEvent({
           cal,
           title: title.trim(),
@@ -507,6 +584,7 @@ function QuickCreate({
           repeat,
         }),
       );
+      cat.assign(created, !!repeat.freq);
       onCreated();
     } catch (e) {
       setError(errorText(e));
@@ -543,6 +621,7 @@ function QuickCreate({
               </option>
             ))}
           </select>
+          {cats.settings.categories.length > 0 && <CategorySelect value={cat.value} settings={cats.settings} onChange={cat.set} title={t("time.category")} />}
         </div>
         {error && <div className="banner error small">{error}</div>}
         <div className="quick-actions">
@@ -967,11 +1046,16 @@ function EventDetail({
 function EventDraft({
   initial,
   calendars,
+  cats,
+  onUndated,
   onClose,
   onCreated,
 }: {
   initial: DraftInit;
   calendars: CalendarInfo[];
+  cats: NewCats;
+  /** "No time yet": keep it in the undated list instead (absent while scheduling one of those). */
+  onUndated?: (item: Omit<UndatedItem, "id" | "createdAt" | "updatedAt">) => void;
   onClose: () => void;
   onCreated: () => void;
 }) {
@@ -985,9 +1069,11 @@ function EventDraft({
   const [endDate, setEndDate] = useState(ymd(initial.end ?? initial.start));
   const [startT, setStartT] = useState(format(initial.start, "HH:mm"));
   const [endT, setEndT] = useState(format(initial.end && !initial.allDay ? initial.end : new Date(initial.start.getTime() + 60 * 60_000), "HH:mm"));
-  const [location, setLocation] = useState("");
+  const [location, setLocation] = useState(initial.location ?? "");
+  const [noTime, setNoTime] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const cat = useNewCategory(cats, title, calKey, initial.cat);
 
   // Moving the start moves the end with it (same number of days).
   const changeStart = (v: string) => {
@@ -1001,16 +1087,21 @@ function EventDraft({
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!title.trim()) return setError(t("cal.needTitle"));
+    if (noTime && onUndated) {
+      onUndated({ title: title.trim(), cat: cat.value || undefined, location: location.trim() || undefined });
+      return;
+    }
     const cal = calendars.find((c) => `${c.account}|${c.id}` === calKey);
     if (!cal) return setError(t("cal.pickCalendar"));
-    if (!title.trim()) return setError(t("cal.needTitle"));
     if (endDate < startDate) return setError(t("cal.endBeforeStart"));
     if (!allDay && startDate !== endDate && new Date(`${endDate}T${endT}`) <= new Date(`${startDate}T${startT}`)) return setError(t("cal.endBeforeStart"));
     setBusy(true);
     try {
-      await api.calendarCreateEvent(
+      const created = await api.calendarCreateEvent(
         buildNewEvent({ cal, title: title.trim(), allDay, startDate, endDate, startT, endT, location, repeat }),
       );
+      cat.assign(created, !!repeat.freq);
       onCreated();
     } catch (err) {
       setError(errorText(err));
@@ -1021,12 +1112,26 @@ function EventDraft({
   return (
     <div className="overlay" onMouseDown={onClose}>
       <form className="modal" onMouseDown={(x) => x.stopPropagation()} onSubmit={submit}>
-        <h2>{t("cal.newEvent")}</h2>
+        <h2>{initial.undatedId ? t("sum.scheduleTitle") : t("cal.newEvent")}</h2>
         {error && <div className="banner error">{error}</div>}
         <label className="field">
           <span>{t("cal.fieldTitle")}</span>
           <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("cal.titlePlaceholder")} />
         </label>
+        {cats.settings.categories.length > 0 && (
+          <div className="field">
+            <span>{t("time.category")}</span>
+            <CategoryChips value={cat.value} settings={cats.settings} onChange={cat.set} />
+          </div>
+        )}
+        {onUndated && (
+          <label className="check no-time">
+            <input type="checkbox" checked={noTime} onChange={(e) => setNoTime(e.target.checked)} /> {t("sum.noTime")}
+            <span className="muted small">{t("sum.noTimeHint")}</span>
+          </label>
+        )}
+        {!noTime && (
+        <>
         <label className="field">
           <span>{t("cal.fieldCalendar")}</span>
           <select value={calKey} onChange={(e) => setCalKey(e.target.value)}>
@@ -1071,6 +1176,8 @@ function EventDraft({
           <span>{t("rep.label")}</span>
           <RepeatPicker value={repeat} start={fromYmd(startDate)} onChange={setRepeat} />
         </div>
+        </>
+        )}
         <label className="field">
           <span>{t("cal.fieldLocation")}</span>
           <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder={t("common.optional")} />
@@ -1080,7 +1187,7 @@ function EventDraft({
             {t("common.cancel")}
           </button>
           <button type="submit" className="btn primary" disabled={busy}>
-            {busy ? t("cal.creating") : t("cal.create")}
+            {busy ? t("cal.creating") : noTime ? t("sum.saveNoTime") : t("cal.create")}
           </button>
         </div>
       </form>
