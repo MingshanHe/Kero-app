@@ -30,6 +30,14 @@ import { showToast } from "../../components/Toast";
 import { pageIcon } from "../../lib/meetings";
 import { autoLayout, layoutEdges, nearestSide, sidePoint, type Box } from "../../lib/storyGeo";
 import { storyPages } from "../../lib/nbMove";
+import { manuscriptLink, useManuscripts, type Manuscript } from "../../lib/manuscripts";
+import { openKeroHref } from "../../lib/notebook";
+
+/** "mid" or "mid@3" → the paper and (optionally) the version a box points to. */
+const msRef = (ref: string) => {
+  const [mid, v] = ref.split("@");
+  return { mid, v: Number(v) > 0 ? Number(v) : undefined };
+};
 
 export const STORY_KINDS: StoryKind[] = ["background", "gap", "question", "hypothesis", "method", "experiment", "result", "impact", "note"];
 export const KIND_COLOR: Record<StoryKind, string> = {
@@ -99,6 +107,7 @@ export function StoryBoard({
   focusNode?: { id: string; n: number } | null;
 }) {
   const { t } = useI18n();
+  const msList = useManuscripts(project.id).list;
   const [g, setG] = useState<StoryGraph>(() => project.story ?? { nodes: [], edges: [] });
   const [sel, setSel] = useState<Sel>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -453,6 +462,7 @@ export function StoryBoard({
                     node={selNode}
                     pages={pages}
                     papers={papers}
+                    manuscripts={msList}
                     onChange={(p) => patchNode(selNode.id, p)}
                     onCreate={async (title) => {
                       const pg = await onCreatePage(title);
@@ -615,9 +625,11 @@ export function StoryBoard({
               return <span key={end} className="story-end" title={t("story.dragEnd")} style={{ left: p.x, top: p.y }} onPointerDown={(e) => startReconnect(e, selGeo.e.id, end)} />;
             })}
           {g.nodes.map((n) => {
-            const links = [...storyPages(n).map((id) => ({ kind: "page" as const, id })), ...(n.papers ?? []).map((id) => ({ kind: "paper" as const, id }))].filter((l) =>
-              l.kind === "page" ? !!pageOf(l.id) : !!paperOf(l.id),
-            );
+            const links = [
+              ...(n.manuscripts ?? []).map((id) => ({ kind: "ms" as const, id })),
+              ...storyPages(n).map((id) => ({ kind: "page" as const, id })),
+              ...(n.papers ?? []).map((id) => ({ kind: "paper" as const, id })),
+            ].filter((l) => (l.kind === "page" ? !!pageOf(l.id) : l.kind === "paper" ? !!paperOf(l.id) : msList.some((m) => m.id === msRef(l.id).mid)));
             const open = openChips.has(n.id);
             const shown = open ? links : links.slice(0, 3);
             const dim = tagFilter && !(n.tags ?? []).includes(tagFilter);
@@ -663,6 +675,16 @@ export function StoryBoard({
                 {links.length > 0 && (
                   <div className="story-links">
                     {shown.map((l) => {
+                      if (l.kind === "ms") {
+                        const r = msRef(l.id);
+                        const m = msList.find((x) => x.id === r.mid)!;
+                        return (
+                          <button key={`m-${l.id}`} className="story-page ms" onClick={() => openKeroHref(manuscriptLink(project.id, r.mid, r.v ? { v: r.v } : {}))} title={m.title}>
+                            📑 {m.title || t("ms.untitled")}
+                            {r.v ? ` v${r.v}` : ""}
+                          </button>
+                        );
+                      }
                       if (l.kind === "paper") {
                         const p = paperOf(l.id)!;
                         return (
@@ -798,20 +820,27 @@ function LinkPicker({
   node,
   pages,
   papers,
+  manuscripts,
   onChange,
   onCreate,
 }: {
   node: StoryNode;
   pages: NotePage[];
   papers: PaperMeta[];
+  manuscripts: Manuscript[];
   onChange: (p: Partial<StoryNode>) => void;
   onCreate: (title: string) => Promise<void>;
 }) {
   const { t } = useI18n();
   const [q, setQ] = useState("");
-  const [tab, setTab] = useState<"notes" | "papers">("notes");
+  const [tab, setTab] = useState<"notes" | "papers" | "ms">("notes");
   const linked = new Set(storyPages(node));
   const linkedPapers = new Set(node.papers ?? []);
+  const linkedMs = new Set(node.manuscripts ?? []);
+  const toggleMs = (ref: string) => {
+    const next = linkedMs.has(ref) ? [...linkedMs].filter((x) => x !== ref) : [...linkedMs, ref];
+    onChange({ manuscripts: next.length ? next : undefined });
+  };
   const needle = q.trim().toLowerCase();
   const byId = new Map(pages.map((p) => [p.id, p]));
   const path = (p: NotePage) => {
@@ -850,10 +879,39 @@ function LinkPicker({
         <button className={tab === "papers" ? "on" : ""} onClick={() => setTab("papers")}>
           <BookOpen size={11} /> {t("story.linkPapers")} {linkedPapers.size ? `(${linkedPapers.size})` : ""}
         </button>
+        {manuscripts.length > 0 && (
+          <button className={tab === "ms" ? "on" : ""} onClick={() => setTab("ms")}>
+            {t("story.linkMs")} {linkedMs.size ? `(${linkedMs.size})` : ""}
+          </button>
+        )}
       </div>
       <input value={q} placeholder={t("story.linkSearch")} onChange={(e) => setQ(e.target.value)} autoFocus />
       <div className="story-picker-list">
-        {tab === "notes" ? (
+        {tab === "ms" ? (
+          <>
+            {manuscripts
+              .filter((m) => !needle || m.title.toLowerCase().includes(needle))
+              .map((m) => (
+                <div key={m.id} className="story-ms-group">
+                  <label className="story-pick">
+                    <input type="checkbox" checked={linkedMs.has(m.id)} onChange={() => toggleMs(m.id)} />
+                    <span className="story-pick-main">
+                      📑 {m.title || t("ms.untitled")} <small className="muted">· {t("story.msCurrent")}</small>
+                    </span>
+                  </label>
+                  {[...m.versions].reverse().map((v) => (
+                    <label key={v.n} className="story-pick sub">
+                      <input type="checkbox" checked={linkedMs.has(`${m.id}@${v.n}`)} onChange={() => toggleMs(`${m.id}@${v.n}`)} />
+                      <span className="story-pick-main">
+                        v{v.n} {v.label}
+                        <small className="muted"> · {v.date}</small>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              ))}
+          </>
+        ) : tab === "notes" ? (
           <>
             {notes.map((p) => (
               <label key={p.id} className="story-pick">

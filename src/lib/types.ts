@@ -298,7 +298,7 @@ export interface NewEvent {
 }
 
 export interface SearchHit {
-  kind: "journal" | "weekly" | "paper" | "paper-notes" | "paper-annotations" | "project" | "card" | "submission" | "page" | "idea" | "review";
+  kind: "journal" | "weekly" | "paper" | "paper-notes" | "paper-annotations" | "project" | "card" | "submission" | "page" | "idea" | "review" | "manuscript";
   key: string;
   title: string;
   path: string;
@@ -319,7 +319,7 @@ export interface DayDoc {
 export type ViewId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "courses" | "submissions" | "ideas" | "expenses" | "jobs" | "settings";
 
 export interface JumpTarget {
-  kind: "journal" | "weekly" | "paper" | "project" | "card" | "submission" | "page" | "idea" | "review" | "feeds" | "graph" | "expense" | "course";
+  kind: "journal" | "weekly" | "paper" | "project" | "card" | "submission" | "page" | "idea" | "review" | "feeds" | "graph" | "expense" | "course" | "manuscript";
   key: string;
   nonce: number;
 }
@@ -698,6 +698,8 @@ export interface StoryNode {
   pages?: string[];
   /** Library papers this step points to. */
   papers?: string[];
+  /** The project's own papers this step points to ("<mid>" or "<mid>@<version>"). */
+  manuscripts?: string[];
   /** Your own labels ("chapter 3", "to verify"). */
   tags?: string[];
 }
@@ -777,6 +779,8 @@ export interface HistoryEntry {
   note: string;
   /** When it ended; empty = when the next status starts (or still going). */
   end?: string;
+  /** The version of the linked paper this step is about (submitted version, R1…). */
+  version?: number;
 }
 
 export interface ReviewItem {
@@ -798,6 +802,8 @@ export interface Submission {
   decisionAt: string;
   papers: string[];
   projectId: string;
+  /** The project paper this is ("<projectId>/<manuscriptId>"); its versions are the manuscript files. */
+  manuscript?: string;
   coauthors: string[];
   history: HistoryEntry[];
   reviews: ReviewItem[];
@@ -810,6 +816,45 @@ export interface FileEntry {
   name: string;
   size: number;
   modified: string;
+}
+
+/** A dropped / picked file before it becomes part of a paper version. */
+export interface MsInspected {
+  path: string;
+  name: string;
+  isDir: boolean;
+  size: number;
+  files: number;
+  sha256: string;
+  kind: "pdf" | "source" | "word" | "zip" | "folder" | "other";
+  modified: number;
+}
+
+export interface MsStored {
+  name: string;
+  size: number;
+  sha256: string;
+  kind: string;
+  files: number;
+}
+
+export interface ZipEntry {
+  path: string;
+  size: number;
+  crc: number;
+}
+
+export interface SourceText {
+  path: string;
+  text: string;
+}
+
+export interface PathStatus {
+  path: string;
+  exists: boolean;
+  isDir: boolean;
+  modified: number;
+  size: number;
 }
 
 // ---------------------------------------------------------------- AI

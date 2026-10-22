@@ -365,6 +365,83 @@ const records = new Map<string, RecordFile[]>([
   const ts = new Date(now).toISOString();
   const page = (id: string, meta: Record<string, unknown>, body = ""): RecordFile => ({ id, body, meta: { parent: "", order: 0, icon: "", status: "", type: "page", createdAt: ts, updatedAt: ts, ...meta } });
   const act = (id: string, text: string, owner: string, due: string, done = false, card = "") => ({ id, text, owner, due, done, card });
+  records.set("projects/pr-grasp/manuscripts", [
+    {
+      id: "ms-grasp",
+      body: L("## 写作计划\n\n- 10/25 前补完消融实验\n- 投稿前请导师再看一遍引言\n", "## Plan\n\n- Finish the ablation by 10/25\n- Ask the advisor to read the introduction once more before submitting\n", "## 計画\n\n- 10/25 までにアブレーション\n- 投稿前に序論をもう一度見てもらう\n", "## 계획\n\n- 10/25까지 ablation\n- 투고 전 서론 다시 검토\n"),
+      meta: {
+        title: "Learning Stable Grasps from Tactile Feedback",
+        venue: "IROS 2027",
+        status: "revising",
+        authors: ["Mingshan He", "Alex Chen", "Yuki Tanaka"],
+        overleaf: "https://www.overleaf.com/project/0000000000000000000000",
+        order: 1000,
+        createdAt: "2026-09-20T10:00:00Z",
+        updatedAt: "2026-10-20T10:00:00Z",
+        versions: [
+          {
+            n: 1,
+            label: L("初稿", "First draft", "初稿", "초고"),
+            date: "2026-10-05",
+            notes: L("第一版完整稿，给导师看。", "First complete draft, for the advisor.", "最初の完成稿。指導教員へ。", "첫 완성 원고, 지도교수 검토용."),
+            files: [
+              { name: "paper-v1.pdf", size: 6512, sha256: "a1", kind: "pdf" },
+              { name: "overleaf-source.zip", size: 48_200, sha256: "a2", kind: "source" },
+            ],
+            createdAt: "2026-10-05T10:00:00Z",
+          },
+          {
+            n: 2,
+            label: L("投稿版", "Submitted version", "投稿版", "투고본"),
+            date: "2026-10-20",
+            notes: L("按导师意见改了摘要和引言，补了漂移补偿的方法段落，新增训练数据量的图；删掉了 RNN 的段落。", "Abstract and introduction revised after the advisor's comments, a paragraph on drift compensation, a new figure on training-set size; the RNN paragraph removed.", "指導教員のコメントで要旨と序論を修正、ドリフト補正の段落と学習データ量の図を追加、RNN の段落を削除。", "지도교수 의견으로 초록과 서론 수정, 드리프트 보정 단락과 학습 데이터 양 그림 추가, RNN 단락 삭제."),
+            files: [
+              { name: "paper-v2.pdf", size: 7163, sha256: "b1", kind: "pdf" },
+              { name: "overleaf-source.zip", size: 51_900, sha256: "b2", kind: "source" },
+              { name: "supplement.pdf", size: 1_240_000, sha256: "b3", kind: "supp" },
+            ],
+            marks: ["submitted"],
+            commit: "9f3c2ab",
+            createdAt: "2026-10-20T10:00:00Z",
+          },
+        ],
+      },
+    },
+  ]);
+  dataFiles["projects/pr-grasp/manuscripts/ms-grasp/v1/review.json"] = JSON.stringify({
+    highlights: [],
+    questions: [
+      {
+        id: "q1", who: L("导师", "Advisor", "指導教員", "지도교수"), status: "done", createdAt: "2026-10-06T09:00:00Z", updatedAt: "2026-10-08T09:00:00Z",
+        text: L("这里要引用相关工作，说明它们为什么不够。", "Cite related work here and say why it falls short.", "ここで関連研究を引用し、何が足りないか書くこと。", "여기서 관련 연구를 인용하고 왜 부족한지 쓰세요."),
+        reply: L("加了 [3]、[4] 两篇。", "Added [3] and [4].", "[3]、[4] を追加。", "[3], [4] 추가."),
+        anchor: { page: 1, quote: "detects slip after it starts, using vibration or shear patterns", rects: [{ x: 0.09, y: 0.448, w: 0.38, h: 0.016 }] },
+      },
+      {
+        id: "q2", who: "Alex", status: "open", createdAt: "2026-10-07T09:00:00Z", updatedAt: "2026-10-07T09:00:00Z",
+        text: L("结论太短了，能不能说说失败的情况？", "The conclusion is very short — can it mention the failure cases?", "結論が短すぎる。失敗例にも触れられる？", "결론이 너무 짧아요. 실패 사례도 언급할 수 있을까요?"),
+        reply: "",
+        anchor: { page: 2, quote: "Predicting slip a few tens of milliseconds early is enough", rects: [{ x: 0.098, y: 0.285, w: 0.377, h: 0.016 }] },
+      },
+    ],
+  });
+  dataFiles["projects/pr-grasp/manuscripts/ms-grasp/v2/review.json"] = JSON.stringify({
+    highlights: [],
+    questions: [
+      {
+        id: "q2-v2", who: "Alex", status: "open", from: { v: 1, id: "q2" }, createdAt: "2026-10-07T09:00:00Z", updatedAt: "2026-10-20T09:00:00Z",
+        text: L("结论太短了，能不能说说失败的情况？", "The conclusion is very short — can it mention the failure cases?", "結論が短すぎる。失敗例にも触れられる？", "결론이 너무 짧아요. 실패 사례도 언급할 수 있을까요?"),
+        reply: "",
+        anchor: { page: 2, quote: "Predicting slip a few tens of milliseconds early is enough", rects: [{ x: 0.098, y: 0.492, w: 0.377, h: 0.016 }] },
+      },
+      {
+        id: "q3", who: "R1", status: "open", createdAt: "2026-10-21T09:00:00Z", updatedAt: "2026-10-21T09:00:00Z",
+        text: L("图 1 的误差条呢？", "Where are the error bars in Fig. 1?", "図 1 のエラーバーは？", "그림 1의 오차 막대는요?"),
+        reply: "",
+        anchor: { page: 1, quote: "", area: true, rects: [{ x: 0.5, y: 0.2, w: 0.4, h: 0.17 }] },
+      },
+    ],
+  });
   records.set("projects/pr-grasp/pages", [
     page("pg-plan", { title: L("研究计划", "Research plan", "研究計画"), order: 0, status: "active" }, L("## 目标\n\n在 IROS 2027 前完成抓取稳定性实验。\n\n稳定性指标定义为 $s = \\frac{F_n}{\\mu F_t}$。", "## Goal\n\nFinish the grasp-stability experiments before IROS 2027.\n\nThe stability score is $s = \\frac{F_n}{\\mu F_t}$.", "## 目標\n\nIROS 2027 までに把持安定性の実験を終える。\n\n安定性指標は $s = \\frac{F_n}{\\mu F_t}$ とする。")),
     page("ex-3", { title: L("Baseline 第 3 组", "Baseline run #3", "Baseline 第 3 組"), order: 10, type: "experiment", icon: "🧪",
@@ -508,6 +585,39 @@ function samplePdf(): ArrayBuffer {
 }
 
 const delay = <T,>(v: T, ms = 60) => new Promise<T>((r) => setTimeout(() => r(v), ms));
+
+/** The preview's sample paper (two versions), loaded on demand. */
+async function sampleManuscript(v: 1 | 2): Promise<ArrayBuffer> {
+  const { MS_V1, MS_V2 } = await import("./sampleManuscripts");
+  const bin = atob(v === 1 ? MS_V1 : MS_V2);
+  const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return buf.buffer;
+}
+
+/** Sample LaTeX source of the two versions (what the source comparison reads). */
+const SAMPLE_TEX = (v: number) =>
+  [
+    "\\documentclass[conference]{IEEEtran}",
+    "\\usepackage{graphicx}",
+    "\\title{Learning Stable Grasps from Tactile Feedback}",
+    "\\begin{document}",
+    "\\maketitle",
+    "\\begin{abstract}",
+    `Robots often drop objects whose weight or friction they misjudge. A small network trained on ${v === 1 ? "12,000" : "18,000"} grasps adjusts the grip force online.`,
+    `On 40 unseen objects the success rate rises from 52\\% to ${v === 1 ? "71" : "84"}\\%.${v === 1 ? "" : " We release the dataset and the controller."}`,
+    "\\end{abstract}",
+    "\\section{Introduction}",
+    `Previous work detects slip after it starts, using vibration or shear patterns${v === 1 ? "" : " \\cite{a,b}"}.`,
+    "\\section{Method}",
+    "The sensor gives a 16 by 16 pressure image every 5 ms.",
+    ...(v === 2 ? ["To make the predictor robust to sensor drift, we normalise each frame by a running baseline."] : []),
+    "\\begin{figure}\\includegraphics{figures/success.pdf}\\caption{Grasp success rate on 40 unseen objects.}\\end{figure}",
+    "\\section{Experiments}",
+    ...(v === 1 ? ["We also tried a recurrent network instead of the convolutional one."] : ["\\begin{figure}\\includegraphics{figures/data-size.pdf}\\caption{Success rate as the number of training grasps grows.}\\end{figure}"]),
+    "\\end{document}",
+    "",
+  ].join("\n");
 
 let mockPolls = 0;
 const widgetEditListeners = new Set<(edit: boolean) => void>();
@@ -738,7 +848,11 @@ export const mockApi: Api = {
   assetImportImage: async (_dir, path) => delay(`assets/${path.split(/[\\/]/).pop() ?? "image.png"}`),
   assetWriteImage: async (_dir, name) => delay(`assets/${name}`),
   fileImport: async (_dir, path) => delay([path.split(/[\\/]/).pop() ?? "file.pdf", 2_400_000] as [string, number]),
-  assetBytes: async () => delay(samplePdf()),
+  assetBytes: async (dir, name) => {
+    const m = dir.match(/manuscripts\/[^/]+\/v(\d+)$/);
+    if (m && /\.pdf$/i.test(name) && name !== "supplement.pdf") return delay(await sampleManuscript(Number(m[1]) === 1 ? 1 : 2));
+    return delay(samplePdf());
+  },
   assetTrash: async () => {},
   openDataFile: async (path) => void console.info("[open]", path),
   dataRead: async (rel) => delay(dataFiles[rel] ?? ""),
@@ -790,6 +904,44 @@ export const mockApi: Api = {
   submissionFiles: async (id) => delay(id === "s-ral" ? [{ name: "manuscript_v2.pdf", size: 2400000, modified: new Date().toISOString() }, { name: "response_letter.docx", size: 38000, modified: new Date(now - 86400e3).toISOString() }] : []),
   submissionAttach: async () => {},
   submissionOpenFile: async () => {},
+  manuscriptInspect: async (paths) =>
+    delay(
+      paths.map((path, i) => {
+        const name = path.split(/[\\/]/).pop() ?? path;
+        const ext = name.includes(".") ? (name.split(".").pop() ?? "").toLowerCase() : "";
+        const isDir = !ext;
+        const kind = isDir ? "folder" : ext === "pdf" ? "pdf" : ext === "zip" || ext === "tex" ? "source" : ["docx", "doc"].includes(ext) ? "word" : "other";
+        return { path, name, isDir, size: isDir ? 186_000 : 240_000 + i * 1000, files: isDir ? 14 : 1, sha256: isDir ? "" : `mock-${name}`, kind, modified: Date.now() - 60_000 } as const;
+      }),
+      250,
+    ),
+  manuscriptImport: async (_pid, _mid, _v, items) =>
+    delay(
+      items.map((it) => {
+        const name = it.path.split(/[\\/]/).pop() ?? "file";
+        const dir = !name.includes(".");
+        return { name: dir ? `${name}.zip` : name, size: dir ? 52_000 : 240_000, sha256: `mock-${name}-${Date.now()}`, kind: it.kind, files: dir ? 14 : 1 };
+      }),
+      400,
+    ),
+  manuscriptImportGithub: async (_pid, _mid, _v, repo) => delay({ name: `${repo.split("/")[1] ?? "repo"}-4e5f6a7.zip`, size: 61_000, sha256: "mock-gh", kind: "source", files: 0 }, 400),
+  manuscriptVersionDelete: async () => {},
+  manuscriptDiskUsage: async () => delay(1_354_000),
+  manuscriptZipList: async (_pid, _mid, v) =>
+    delay([
+      { path: "main.tex", size: SAMPLE_TEX(v).length, crc: v },
+      { path: "refs.bib", size: 2100, crc: 7 },
+      { path: "figures/success.pdf", size: 18_000, crc: v === 1 ? 11 : 12 },
+      ...(v >= 2 ? [{ path: "figures/data-size.pdf", size: 16_000, crc: 13 }] : []),
+      { path: "figures/displacement.pdf", size: 21_000, crc: 14 },
+    ]),
+  manuscriptZipRead: async (_pid, _mid, v, _name, entry) => delay(new TextEncoder().encode(entry.endsWith(".tex") ? SAMPLE_TEX(v) : "% sample").buffer as ArrayBuffer),
+  manuscriptSourceTexts: async (_pid, _mid, v) =>
+    delay([
+      { path: "main.tex", text: SAMPLE_TEX(v) },
+      { path: "refs.bib", text: "@article{a, title={Slip detection}}\n@article{b, title={Shear sensing}}\n" },
+    ]),
+  manuscriptPathStatus: async (paths) => delay(paths.map((path) => ({ path, exists: true, isDir: !/\.[a-z0-9]+$/i.test(path), modified: Date.now() - 5 * 60_000, size: 240_000 }))),
   submissionRemoveFile: async () => {},
   aiSetConfig: async (input) => {
     info = { ...info, ai: { ...info.ai, baseUrl: input.baseUrl, model: input.model, allowGoogle: input.allowGoogle, autoBrief: input.autoBrief, hasKey: input.apiKey === "" ? false : input.apiKey ? true : info.ai.hasKey } };

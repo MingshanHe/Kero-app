@@ -12,6 +12,8 @@ import { ProjectMeetings } from "./ProjectMeetings";
 import { MeetingKindsModal } from "./MeetingForm";
 import { newMeeting, useMeetingKinds } from "../../lib/meetings";
 import { ProjectCode } from "./ProjectCode";
+import { ProjectManuscripts } from "./ProjectManuscripts";
+import { parseMsKey, useManuscripts, type MsTarget } from "../../lib/manuscripts";
 import { usePages } from "./usePages";
 import type { KeroLink } from "../../lib/notebook";
 import { PaneResizer } from "../../components/PaneResizer";
@@ -71,6 +73,8 @@ export function ProjectsView({
   const colRefs = useRef(new Map<string, HTMLDivElement>());
   const project = projects.find((p) => p.id === projectId) ?? null;
   const nb = usePages(projectId, t("nb.firstPage"));
+  const mss = useManuscripts(projectId);
+  const [msTarget, setMsTarget] = useState<MsTarget | null>(null);
   const openPage = useCallback((id: string) => {
     setPageId(id);
     setTab("notebook");
@@ -140,6 +144,14 @@ export function ProjectsView({
       setTab("board");
     } else if (jump.kind === "project") {
       setProjectId(jump.key);
+    } else if (jump.kind === "manuscript") {
+      // "pid/mid#v=3&page=5&q=…"
+      const slash = jump.key.indexOf("/");
+      if (slash > 0) {
+        setProjectId(jump.key.slice(0, slash));
+        setTab("manuscripts");
+        setMsTarget({ ...parseMsKey(jump.key.slice(slash + 1)), nonce: jump.nonce });
+      }
     } else if (jump.kind === "page") {
       const [pid, id] = jump.key.split("/");
       setProjectId(pid);
@@ -560,6 +572,7 @@ export function ProjectsView({
                 notebook: nb.pages.filter((p) => p.type === "page").length,
                 experiments: nb.pages.filter((p) => p.type === "experiment").length,
                 meetings: nb.pages.filter((p) => p.type === "meeting").length,
+                manuscripts: mss.list.length,
               }}
             />
             {tab === "overview" && (
@@ -617,7 +630,8 @@ export function ProjectsView({
               />
             )}
             {kindsOpen && <MeetingKindsModal kinds={kinds} onSave={saveKinds} onClose={() => setKindsOpen(false)} />}
-            {tab === "code" && <ProjectCode project={project} onSave={saveProject} />}
+            {tab === "code" && <ProjectCode project={project} onSave={saveProject} manuscripts={mss.list} />}
+            {tab === "manuscripts" && <ProjectManuscripts project={project} ms={mss} dataDir={info.dataDir ?? ""} target={msTarget} />}
             {tab === "papers" && (
               <ProjectPapers
                 project={project}

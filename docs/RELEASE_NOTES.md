@@ -1,10 +1,25 @@
-## Kero 0.16.1 — 小修复
+## Kero 0.17.0 — 项目里的「我的论文」：版本、批注与问题、版本对比
 
 **中文**
-- **修复：项目「实验」表格的「结果」一列错位**：结果那一格和同一行的其他格子上下没对齐，横线也错开。现在对齐了；结果太长时显示两行加省略号，鼠标停上去看全文。
+- **项目新标签页「论文」**：项目要产出的论文放在这里，一个项目可以有多篇（会议论文、期刊扩展版、学位论文的一章……）。每篇论文有目标期刊 / 会议（可以从「关注」里选）、状态、作者、Overleaf 链接和笔记。
+- **版本**：把 PDF 和源文件一起拖进来就是一个新版本（v1、v2……）。源文件可以是 LaTeX 文件夹（自动打包成 zip，去掉 .aux、.log、.synctex.gz 等编译文件）、Overleaf 下载的 Source zip 或 Word 文件，还可以附补充材料。每一版写明名称（初稿、投稿版、R1 修改稿……）、日期、改了什么，可以标「投稿版 / 预印本 / 录用版 / 终稿」，可以记下对应的 Git 提交。重复上传同一个 PDF 会提示。zip 和 Word 里的文件可以直接查看，不用解压。所有版本都随数据文件夹同步，超过 95 MB 的文件会提醒。
+- **PDF 标注 + 问题清单**：每个版本用 Kero 的 PDF 阅读器打开，可以高亮、批注；PDF 下方是这一版的问题 / 意见列表。选中一段文字或框出一块区域（图、表、公式）点「提问」，问题就定位在那里，点问题跳回去；每条有提出人、待处理 / 已处理 / 不改、回复。上传新版本时，没处理完的问题可以带过去，Kero 按原来选中的文字在新版本里重新找位置，找不到的标「需要重新定位」。问题清单可以导出成回复信草稿。
+- **版本对比**：任选两个版本，只看改动的部分，换行、分页、字体等排版变化不算。
+  - 文字：按段落对比，新增绿色、删除红色，标出两版的页码，点一下跳过去。
+  - 图表：按图注对应，图编号变了也能对上；把图画出来比较，变化的地方框出来；新增、删除的图表单独列出。
+  - 源文件：两版都有源文件时，对比 .tex（Word 按段落）的改动，并列出改过的图片文件。
+- **从本地文件取新版本**：给论文关联 LaTeX 编译出的 PDF 和源文件夹（或 Word 文件），文件更新后会提示「有更新」，一键保存为新版本（不会自动保存；只在这台电脑上记住）。Overleaf 的项目下载 PDF 和 Source 拖进来即可；用 Overleaf 的 GitHub 同步时，也可以直接从 GitHub 仓库取源文件。
+- **链接和打通**：笔记里的 `[[` 链接能找到论文和版本（`kero://manuscript/…`，可以带版本和页码）；研究故事线的方框可以关联论文或它的某个版本；全局搜索能搜到论文和每版的修改说明；论文页面一键「投稿到……」新建投稿记录并把当前版本标为投稿版，投稿页能看到这篇论文的版本、直接上传修改稿，时间线的每一步可以对应到版本；代码标签页里提交旁边显示对应的论文版本。
+- **修复：项目「实验」表格的「结果」一列错位**：现在和同一行对齐；太长时显示两行加省略号，鼠标停上去看全文。
 
 **English**
-- **Fixed: the Result column of a project's experiment table was out of line** with the rest of the row (its borders didn't meet). Long results show two lines with an ellipsis; hover for the whole text.
+- **A new "My papers" tab in projects** for the papers a project produces — several per project (a conference paper, the journal extension, a thesis chapter…), each with its target venue (pick from your watch list), status, authors, Overleaf link and notes.
+- **Versions**: drop the PDF together with its sources and that's a new version (v1, v2…). Sources can be a LaTeX folder (zipped without build files such as .aux, .log, .synctex.gz), Overleaf's Source zip or a Word file, plus supplements. Each version has a name (first draft, submitted, R1 revision…), a date, what changed, marks (submitted / preprint / accepted / final) and optionally its Git commit. The same PDF uploaded twice is flagged. Files inside zips and .docx open without unpacking. All versions sync with the data folder; files over 95 MB are flagged.
+- **PDF annotations and a question list**: each version opens in Kero's PDF reader with highlights and notes, and the version's questions / comments sit below the PDF. Select text or draw a box (a figure, a table, an equation) and click Question to pin it there; clicking the question jumps back. Each has who raised it, open / done / won't change, and a reply. Open questions can be carried over to a new version: Kero finds their quoted text again and marks the ones it can't find. The list exports as a response-letter draft.
+- **Comparing versions**: pick any two and see only what changed — line breaks, page breaks and fonts don't count. Text by paragraph (added in green, removed in red, with both versions' pages); figures and tables matched by caption (renumbering is fine), compared as pictures with the changed areas boxed, added / removed ones listed; and the .tex sources (Word by paragraph) plus changed figure files when both versions have sources.
+- **New versions from local files**: link the PDF LaTeX compiles and the source folder (or a Word file); when they change Kero says so and saves a new version in one click (never automatically; remembered per computer). From Overleaf, drop the downloaded PDF and Source zip; with Overleaf's GitHub sync the source can come straight from the repository.
+- **Links everywhere**: `[[` links in notes find papers and versions (`kero://manuscript/…`, with version and page); research-story boxes link to a paper or one of its versions; search finds papers and each version's notes; "Submit to …" creates the submission and marks the current version; a submission shows the paper's versions, takes a revision upload and maps each timeline step to a version; the code tab shows which paper version a commit is.
+- **Fixed: the Result column of a project's experiment table was out of line** with the rest of the row. Long results show two lines with an ellipsis; hover for the whole text.
 
 ## Kero 0.16.0 — 重复日程、点击新建、期刊影响因子、关注期刊 / 会议、邮件附件与签名、新白噪音
 

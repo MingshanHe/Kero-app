@@ -174,14 +174,18 @@ export const cardLink = (pid: string, cid: string) => `kero://card/${pid}/${cid}
 export const ideaLink = (id: string) => `kero://idea/${id}`;
 
 export interface KeroLink {
-  kind: "paper" | "page" | "journal" | "weekly" | "card" | "idea" | "project" | "review" | "submission" | "graph" | "expense" | "course";
+  kind: "paper" | "page" | "journal" | "weekly" | "card" | "idea" | "project" | "review" | "submission" | "graph" | "expense" | "course" | "manuscript";
   key: string;
   page?: number;
   highlight?: string;
+  /** A version of a project paper (kero://manuscript/<pid>/<mid>#v=3). */
+  version?: number;
+  /** A question on that version. */
+  question?: string;
 }
 
 export function parseKeroLink(href: string): KeroLink | null {
-  const m = href.match(/^kero:\/\/(paper|page|journal|weekly|card|idea|project|review|submission|graph|expense|course)\/([^#?]+)(?:#(.*))?$/);
+  const m = href.match(/^kero:\/\/(paper|page|journal|weekly|card|idea|project|review|submission|graph|expense|course|manuscript)\/([^#?]+)(?:#(.*))?$/);
   if (!m) return null;
   const link: KeroLink = { kind: m[1] as KeroLink["kind"], key: decodeURIComponent(m[2]) };
   if (m[3]) {
@@ -189,6 +193,9 @@ export function parseKeroLink(href: string): KeroLink | null {
     const p = Number(q.get("page"));
     if (p > 0) link.page = p;
     if (q.get("h")) link.highlight = q.get("h") ?? undefined;
+    const v = Number(q.get("v"));
+    if (v > 0) link.version = v;
+    if (q.get("q")) link.question = q.get("q") ?? undefined;
   }
   return link;
 }

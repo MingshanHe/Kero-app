@@ -31,7 +31,12 @@ import type {
   MailMessage,
   MailNewEvent,
   MailPrefs,
+  MsInspected,
+  MsStored,
   NewEvent,
+  PathStatus,
+  SourceText,
+  ZipEntry,
   PaperMeta,
   Project,
   RecordFile,
@@ -165,6 +170,20 @@ export interface Api {
   submissionAttach(id: string, paths: string[]): Promise<void>;
   submissionOpenFile(id: string, name: string, reveal: boolean): Promise<void>;
   submissionRemoveFile(id: string, name: string): Promise<void>;
+
+  /** What dropped / picked files are (kind, sha256, a folder's source files). */
+  manuscriptInspect(paths: string[]): Promise<MsInspected[]>;
+  /** Copy files into version `version` of a project paper (folders become zip snapshots). */
+  manuscriptImport(pid: string, mid: string, version: number, items: { path: string; kind: string; name?: string }[]): Promise<MsStored[]>;
+  /** A version's source from a GitHub repository archive. */
+  manuscriptImportGithub(pid: string, mid: string, version: number, repo: string, gitRef: string): Promise<MsStored>;
+  manuscriptVersionDelete(pid: string, mid: string, version: number): Promise<void>;
+  manuscriptDiskUsage(pid: string, mid: string): Promise<number>;
+  manuscriptZipList(pid: string, mid: string, version: number, name: string): Promise<ZipEntry[]>;
+  manuscriptZipRead(pid: string, mid: string, version: number, name: string, entry: string): Promise<ArrayBuffer>;
+  manuscriptSourceTexts(pid: string, mid: string, version: number, name: string): Promise<SourceText[]>;
+  /** Linked local files: do they exist, when did they (a folder's sources) last change. */
+  manuscriptPathStatus(paths: string[]): Promise<PathStatus[]>;
 
   aiSetConfig(input: { baseUrl: string; model: string; allowGoogle: boolean; autoBrief: boolean; apiKey?: string | null }): Promise<AppInfo>;
   aiModels(): Promise<string[]>;
@@ -383,6 +402,15 @@ const tauriApi: Api = {
   submissionAttach: (id, paths) => invoke("submission_attach", { id, paths }),
   submissionOpenFile: (id, name, reveal) => invoke("submission_open_file", { id, name, reveal }),
   submissionRemoveFile: (id, name) => invoke("submission_remove_file", { id, name }),
+  manuscriptInspect: (paths) => invoke("manuscript_inspect", { paths }),
+  manuscriptImport: (pid, mid, version, items) => invoke("manuscript_import", { pid, mid, version, items }),
+  manuscriptImportGithub: (pid, mid, version, repo, gitRef) => invoke("manuscript_import_github", { pid, mid, version, repo, gitRef }),
+  manuscriptVersionDelete: (pid, mid, version) => invoke("manuscript_version_delete", { pid, mid, version }),
+  manuscriptDiskUsage: (pid, mid) => invoke("manuscript_disk_usage", { pid, mid }),
+  manuscriptZipList: (pid, mid, version, name) => invoke("manuscript_zip_list", { pid, mid, version, name }),
+  manuscriptZipRead: (pid, mid, version, name, entry) => invoke("manuscript_zip_read", { pid, mid, version, name, entry }),
+  manuscriptSourceTexts: (pid, mid, version, name) => invoke("manuscript_source_texts", { pid, mid, version, name }),
+  manuscriptPathStatus: (paths) => invoke("manuscript_path_status", { paths }),
 
   aiSetConfig: (input) => invoke("ai_set_config", { input }),
   aiModels: () => invoke("ai_models"),

@@ -129,6 +129,10 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
       else if (link.kind === "graph") go("library", { kind: "graph", key: link.key });
       else if (link.kind === "expense") go("expenses", { kind: "expense", key: link.key });
       else if (link.kind === "course") go("courses", { kind: "course", key: link.page ? `${link.key}#page=${link.page}` : link.key });
+      else if (link.kind === "manuscript") {
+        const frag = [link.version ? `v=${link.version}` : "", link.page ? `page=${link.page}` : "", link.question ? `q=${link.question}` : ""].filter(Boolean).join("&");
+        go("projects", { kind: "manuscript", key: frag ? `${link.key}#${frag}` : link.key });
+      }
     },
     [go],
   );
@@ -267,6 +271,9 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
     } else if (hit.kind === "page") {
       setView("projects");
       setJump({ kind: "page", key: hit.key, nonce });
+    } else if (hit.kind === "manuscript") {
+      setView("projects");
+      setJump({ kind: "manuscript", key: hit.key, nonce });
     } else if (hit.kind === "idea") {
       setView("ideas");
       setJump({ kind: "idea", key: hit.key, nonce });

@@ -5,6 +5,7 @@ import {
   CalendarDays,
   CheckSquare,
   Code2,
+  FileText,
   FlaskConical,
   Heading1,
   Heading2,
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 import { api } from "../lib/api";
 import type { Card, Highlight, Idea, NotePage, PaperMeta } from "../lib/types";
+import { currentVersion, manuscriptLink, type Manuscript } from "../lib/manuscripts";
 import { useI18n, type TKey } from "../i18n";
 import { DateField } from "./DateField";
 
@@ -51,6 +53,8 @@ interface Props {
   projectId?: string;
   cards?: Card[];
   ideas?: Idea[];
+  /** The project's own papers (and their versions). */
+  manuscripts?: Manuscript[];
   onPaper: (paper: PaperMeta, highlight?: Highlight) => void;
   onLink: (choice: LinkChoice) => void;
   onSlash: (cmd: SlashCommand) => void;
@@ -80,7 +84,7 @@ interface Row {
   run: () => void;
 }
 
-export function InsertPicker({ mode, left, top, papers, pages = [], projectId = "", cards = [], ideas = [], onPaper, onLink, onSlash, onClose }: Props) {
+export function InsertPicker({ mode, left, top, papers, pages = [], projectId = "", cards = [], ideas = [], manuscripts = [], onPaper, onLink, onSlash, onClose }: Props) {
   const { t } = useI18n();
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
@@ -153,6 +157,26 @@ export function InsertPicker({ mode, left, top, papers, pages = [], projectId = 
     }
     // link
     const out: Row[] = [];
+    for (const m of manuscripts) {
+      const title = m.title || t("ms.untitled");
+      const cur = currentVersion(m);
+      if (!s || title.toLowerCase().includes(s))
+        out.push({
+          key: `ms-${m.id}`,
+          icon: <FileText size={15} />,
+          label: title,
+          sub: `${t("nb.kind.manuscript")}${cur ? ` · v${cur.n}` : ""}`,
+          run: () => onLink({ label: title, href: manuscriptLink(projectId, m.id) }),
+        });
+      // Versions when searching for them ("v2", "投稿版").
+      if (s)
+        for (const v of m.versions) {
+          const label = `${title} v${v.n}${v.label ? ` · ${v.label}` : ""}`;
+          const own = `v${v.n} ${v.label}`.toLowerCase();
+          if (!own.includes(s) && !(label.toLowerCase().includes(s) && !title.toLowerCase().includes(s))) continue;
+          out.push({ key: `ms-${m.id}-${v.n}`, icon: <FileText size={15} />, label, sub: t("nb.kind.manuscriptVersion"), run: () => onLink({ label, href: manuscriptLink(projectId, m.id, { v: v.n }) }) });
+        }
+    }
     for (const p of pages) {
       if (s && !(p.title || "").toLowerCase().includes(s)) continue;
       out.push({
@@ -184,7 +208,7 @@ export function InsertPicker({ mode, left, top, papers, pages = [], projectId = 
       });
     }
     return out.slice(0, 60);
-  }, [mode, s, paper, highlights, papers, pages, ideas, cards, projectId, t, onPaper, onLink, onSlash]);
+  }, [mode, s, paper, highlights, papers, pages, ideas, cards, manuscripts, projectId, t, onPaper, onLink, onSlash]);
 
   useEffect(() => setSel(0), [s, paper, mode]);
 

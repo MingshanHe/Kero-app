@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CheckSquare, ExternalLink, Eye, FileText, FolderOpen, Paperclip, Plus, Square, Trash2, Trophy, X } from "lucide-react";
+import { BookOpen, CheckSquare, ExternalLink, Eye, FilePlus2, FileText, FolderOpen, Paperclip, Plus, Square, Trash2, Trophy, X } from "lucide-react";
 import { api, errorText, isMac } from "../../lib/api";
 import { daysUntil, fromSubmission, newHistoryId, newId, STATUSES, SUBMISSIONS_DIR, today, toSubmission } from "../../lib/records";
 import type { AppInfo, FileEntry, HistoryEntry, JumpTarget, PaperMeta, Project, ReviewItem, Submission, SubmissionStatus } from "../../lib/types";
@@ -12,6 +12,9 @@ import { PaneResizer } from "../../components/PaneResizer";
 import { DateField } from "../../components/DateField";
 import { Leaderboards } from "./Leaderboards";
 import { WatchView } from "./WatchView";
+import { VersionUpload } from "../projects/VersionUpload";
+import { fromManuscript, manuscriptLink, msDir, toManuscript, type Manuscript } from "../../lib/manuscripts";
+import { openKeroHref } from "../../lib/notebook";
 
 export const STATUS_KEY: Record<SubmissionStatus, TKey> = {
   drafting: "sub.status.drafting",
@@ -370,6 +373,8 @@ function SubmissionDetail({
   const [draft, setDraft] = useState(sub);
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [msList, setMsList] = useState<Manuscript[]>([]);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const latest = useRef(sub);
   const timer = useRef<number | undefined>(undefined);
 
@@ -377,6 +382,18 @@ function SubmissionDetail({
     api.submissionFiles(sub.id).then(setFiles).catch(() => setFiles([]));
   }, [sub.id]);
   useEffect(loadFiles, [loadFiles]);
+
+  // The project's own papers (to link this submission to one and see its versions).
+  const loadMs = useCallback(() => {
+    if (!draft.projectId) return setMsList([]);
+    api
+      .recordsList(msDir(draft.projectId))
+      .then((rs) => setMsList(rs.map(toManuscript)))
+      .catch(() => setMsList([]));
+  }, [draft.projectId]);
+  useEffect(loadMs, [loadMs]);
+  const linkedMs = msList.find((m) => `${draft.projectId}/${m.id}` === draft.manuscript);
+  const revisions = (fromHistory(draft.history).history ?? []).filter((h) => h.status === "major_revision" || h.status === "minor_revision").length;
 
   useEffect(
     () => () => {
@@ -526,7 +543,7 @@ function SubmissionDetail({
       <div className="field-row">
         <label className="field grow">
           <span>{t("nav.projects")}</span>
-          <select value={draft.projectId} onChange={(e) => update({ projectId: e.target.value }, true)}>
+          <select value={draft.projectId} onChange={(e) => update({ projectId: e.target.value, manuscript: undefined }, true)}>
             <option value="">—</option>
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
@@ -535,7 +552,59 @@ function SubmissionDetail({
             ))}
           </select>
         </label>
+        {draft.projectId && (
+          <label className="field grow">
+            <span>{t("sub.manuscript")}</span>
+            <select value={linkedMs ? linkedMs.id : ""} onChange={(e) => update({ manuscript: e.target.value ? `${draft.projectId}/${e.target.value}` : undefined }, true)}>
+              <option value="">{msList.length ? "—" : t("sub.noManuscripts")}</option>
+              {msList.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.title || t("ms.untitled")}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
+      {linkedMs && (
+        <div className="field sub-ms">
+          <span>
+            {t("sub.msVersions")}
+            <button className="btn tiny ghost" onClick={() => setUploadOpen(true)}>
+              <FilePlus2 size={12} /> {t("sub.uploadRevision")}
+            </button>
+          </span>
+          {linkedMs.versions.length === 0 && <em className="muted small">{t("ms.noVersions")}</em>}
+          <ul className="sub-ms-versions">
+            {[...linkedMs.versions]
+              .reverse()
+              .slice(0, 8)
+              .map((v) => (
+                <li key={v.n}>
+                  <button className="link" onClick={() => openKeroHref(manuscriptLink(draft.projectId, linkedMs.id, { v: v.n }))}>
+                    v{v.n}
+                    {v.label ? ` · ${v.label}` : ""}
+                  </button>
+                  <span className="muted small">{v.date}</span>
+                  {v.submission === sub.id && <span className="ms-mark submitted">{t("sub.thisSubmission")}</span>}
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
+      {uploadOpen && linkedMs && (
+        <VersionUpload
+          pid={draft.projectId}
+          ms={linkedMs}
+          repo={projects.find((p) => p.id === draft.projectId)?.repo}
+          preset={{ label: revisions > 0 ? t("ms.label.rN", { n: revisions }) : "", submission: sub.id }}
+          onSave={async (next) => {
+            await api.recordSave(msDir(draft.projectId), fromManuscript(next));
+            setMsList((l) => l.map((m) => (m.id === next.id ? next : m)));
+          }}
+          onClose={() => setUploadOpen(false)}
+        />
+      )}
       <div className="field">
         <span>{t("proj.papers")}</span>
         <div className="linked-papers">
@@ -608,6 +677,17 @@ function SubmissionDetail({
                   </>
                 )}
               </span>
+              {linkedMs && linkedMs.versions.length > 0 && (
+                <select className="timeline-version" value={h.version ?? ""} title={t("sub.entryVersion")} onChange={(e) => patchEntry(i, { version: e.target.value ? Number(e.target.value) : undefined })}>
+                  <option value="">v?</option>
+                  {linkedMs.versions.map((v) => (
+                    <option key={v.n} value={v.n}>
+                      v{v.n}
+                      {v.label ? ` ${v.label}` : ""}
+                    </option>
+                  ))}
+                </select>
+              )}
               <input
                 className="timeline-note"
                 value={h.note}

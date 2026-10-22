@@ -47,6 +47,7 @@ import { commits as repoCommits, repoUrl, type Commit as RepoCommit } from "../.
 import { LocalGraph } from "../../components/LocalGraph";
 import { Mentions } from "../library/KnowledgeGraph";
 import { InsertPicker, type LinkChoice, type SlashCommand } from "../../components/InsertPicker";
+import { useManuscripts } from "../../lib/manuscripts";
 import { AiDraftModal } from "../../components/AiDraftModal";
 import type { PagesApi } from "./usePages";
 import { PaneResizer } from "../../components/PaneResizer";
@@ -353,6 +354,7 @@ export function PageEditor({
   onOpenWindow?: () => void;
 }) {
   const { t } = useI18n();
+  const msList = useManuscripts(project.id).list;
   const [title, setTitle] = useState(page.title);
   const [emoji, setEmoji] = useState(false);
   const [picker, setPicker] = useState<{ mode: "paper" | "link" | "slash"; ctx: TriggerContext } | null>(null);
@@ -838,6 +840,7 @@ export function PageEditor({
           projectId={project.id}
           cards={cards}
           ideas={ideas}
+          manuscripts={msList}
           onPaper={onPaper}
           onLink={onPickLink}
           onSlash={onSlash}

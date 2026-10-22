@@ -1,5 +1,5 @@
-import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
-import { Copy } from "lucide-react";
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { Copy, MessageSquarePlus } from "lucide-react";
 import { openPdf, pdfjs, PDF_TO_CSS, type PDFDocumentProxy } from "../../lib/pdf";
 import type { Highlight, HighlightRect } from "../../lib/types";
 import { useI18n } from "../../i18n";
@@ -14,6 +14,24 @@ export interface ScrollTarget {
   nonce: number;
 }
 
+/** A question anchored on the page (drawn as an outlined box with its number). */
+export interface Pin {
+  id: string;
+  page: number;
+  rects: HighlightRect[];
+  label: string;
+  /** open | done | wontfix | lost */
+  state: string;
+}
+
+export interface Selection {
+  page: number;
+  rects: HighlightRect[];
+  text: string;
+  /** A box drawn in area mode (a figure, a table, an equation) rather than selected text. */
+  area?: boolean;
+}
+
 interface Props {
   data: ArrayBuffer;
   highlights: Highlight[];
@@ -24,14 +42,28 @@ interface Props {
   onClickHighlight: (id: string) => void;
   onInfo: (info: { page: number; pages: number; scale: number }) => void;
   onError: (msg: string) => void;
+  /** Questions anchored on the pages. */
+  pins?: Pin[];
+  activePin?: string | null;
+  onClickPin?: (id: string) => void;
+  /** "Question" next to the highlight colours (selected text or a drawn box). */
+  onCreateQuestion?: (s: Selection) => void;
+  /** Drag to draw a box instead of selecting text. */
+  areaMode?: boolean;
 }
 
-interface PendingSelection {
-  page: number;
-  rects: HighlightRect[];
-  text: string;
+interface PendingSelection extends Selection {
   x: number;
   y: number;
+}
+
+interface AreaDrag {
+  page: number;
+  el: HTMLElement;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
 }
 
 /** Merge per-glyph-run rectangles into one rectangle per line. */
@@ -56,7 +88,22 @@ function mergeRects(rects: HighlightRect[]): HighlightRect[] {
   return out;
 }
 
-export function PdfViewer({ data, highlights, activeId, zoom, scrollTarget, onCreateHighlight, onClickHighlight, onInfo, onError }: Props) {
+export function PdfViewer({
+  data,
+  highlights,
+  activeId,
+  zoom,
+  scrollTarget,
+  onCreateHighlight,
+  onClickHighlight,
+  onInfo,
+  onError,
+  pins,
+  activePin,
+  onClickPin,
+  onCreateQuestion,
+  areaMode,
+}: Props) {
   const { t } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
@@ -177,23 +224,84 @@ export function PdfViewer({ data, highlights, activeId, zoom, scrollTarget, onCr
   highlightsRef.current = highlights;
   const onClickRef = useRef(onClickHighlight);
   onClickRef.current = onClickHighlight;
+  const pinsRef = useRef(pins);
+  pinsRef.current = pins;
+  const onPinRef = useRef(onClickPin);
+  onPinRef.current = onClickPin;
+  const [area, setArea] = useState<AreaDrag | null>(null);
+  const areaRef = useRef<AreaDrag | null>(null);
+
+  useEffect(() => {
+    if (!areaMode) setArea((areaRef.current = null));
+    setPending(null);
+  }, [areaMode]);
+
+  // Area mode: drag on a page to draw a box (for a figure, a table, an equation).
+  const onPointerDown = useCallback(
+    (e: ReactPointerEvent) => {
+      if (!areaMode || e.button !== 0) return;
+      const pageEl = (e.target as HTMLElement).closest<HTMLElement>(".pdf-page");
+      if (!pageEl) return;
+      e.preventDefault();
+      const pr = pageEl.getBoundingClientRect();
+      const x = (e.clientX - pr.left) / pr.width;
+      const y = (e.clientY - pr.top) / pr.height;
+      const d = { page: Number(pageEl.dataset.page), el: pageEl, x0: x, y0: y, x1: x, y1: y };
+      areaRef.current = d;
+      setArea(d);
+      setPending(null);
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    },
+    [areaMode],
+  );
+  const onPointerMove = useCallback((e: ReactPointerEvent) => {
+    const d = areaRef.current;
+    if (!d) return;
+    const pr = d.el.getBoundingClientRect();
+    const next = { ...d, x1: Math.max(0, Math.min(1, (e.clientX - pr.left) / pr.width)), y1: Math.max(0, Math.min(1, (e.clientY - pr.top) / pr.height)) };
+    areaRef.current = next;
+    setArea(next);
+  }, []);
+  const onPointerUp = useCallback(() => {
+    const d = areaRef.current;
+    const root = scroller.current;
+    areaRef.current = null;
+    setArea(null);
+    if (!d || !root) return;
+    const rect = { x: Math.min(d.x0, d.x1), y: Math.min(d.y0, d.y1), w: Math.abs(d.x1 - d.x0), h: Math.abs(d.y1 - d.y0) };
+    if (rect.w < 0.01 || rect.h < 0.005) return;
+    const pr = d.el.getBoundingClientRect();
+    const rr = root.getBoundingClientRect();
+    setPending({
+      page: d.page,
+      rects: [rect],
+      text: "",
+      area: true,
+      x: Math.min(Math.max(pr.left + (rect.x + rect.w / 2) * pr.width - rr.left, 120), rr.width - 120),
+      y: pr.top + (rect.y + rect.h) * pr.height - rr.top + root.scrollTop + 8,
+    });
+  }, []);
 
   const onMouseUp = useCallback((e: ReactMouseEvent) => {
     const root = scroller.current;
-    if (!root) return;
+    if (!root || areaMode) return;
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) {
       setPending(null);
-      // A plain click: did it hit a highlight?
+      // A plain click: did it hit a question box or a highlight?
       const pageEl = (e.target as HTMLElement).closest<HTMLElement>(".pdf-page");
       if (!pageEl) return;
       const pr = pageEl.getBoundingClientRect();
       const px = (e.clientX - pr.left) / pr.width;
       const py = (e.clientY - pr.top) / pr.height;
       const page = Number(pageEl.dataset.page);
-      const hit = highlightsRef.current.find(
-        (h) => h.page === page && h.rects.some((r) => px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h),
-      );
+      const inside = (rects: HighlightRect[]) => rects.some((r) => px >= r.x - 0.004 && px <= r.x + r.w + 0.004 && py >= r.y - 0.004 && py <= r.y + r.h + 0.004);
+      const pin = (pinsRef.current ?? []).find((p) => p.page === page && inside(p.rects));
+      if (pin && onPinRef.current) {
+        onPinRef.current(pin.id);
+        return;
+      }
+      const hit = highlightsRef.current.find((h) => h.page === page && inside(h.rects));
       if (hit) onClickRef.current(hit.id);
       return;
     }
@@ -219,7 +327,7 @@ export function PdfViewer({ data, highlights, activeId, zoom, scrollTarget, onCr
       x: Math.min(Math.max(box.left + box.width / 2 - rr.left, 120), rr.width - 120),
       y: box.bottom - rr.top + root.scrollTop + 8,
     });
-  }, []);
+  }, [areaMode]);
 
   const create = (color: string) => {
     if (!pending) return;
@@ -228,8 +336,23 @@ export function PdfViewer({ data, highlights, activeId, zoom, scrollTarget, onCr
     setPending(null);
   };
 
+  const ask = () => {
+    if (!pending || !onCreateQuestion) return;
+    onCreateQuestion({ page: pending.page, rects: pending.rects, text: pending.text, area: pending.area });
+    window.getSelection()?.removeAllRanges();
+    setPending(null);
+  };
+
   return (
-    <div className="pdf-scroller" ref={scroller} onMouseUp={onMouseUp}>
+    <div
+      className={`pdf-scroller ${areaMode ? "area-mode" : ""}`}
+      ref={scroller}
+      onMouseUp={onMouseUp}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+    >
       {!doc && <div className="pdf-loading muted">{t("common.loading")}</div>}
       {doc &&
         sizes.map((s, i) => (
@@ -243,6 +366,9 @@ export function PdfViewer({ data, highlights, activeId, zoom, scrollTarget, onCr
             render={visible.has(i + 1)}
             highlights={highlights.filter((h) => h.page === i + 1)}
             activeId={activeId}
+            pins={pins?.filter((p) => p.page === i + 1)}
+            activePin={activePin ?? null}
+            drawing={area && area.page === i + 1 ? area : null}
           />
         ))}
       {pending && (
@@ -250,17 +376,29 @@ export function PdfViewer({ data, highlights, activeId, zoom, scrollTarget, onCr
           {HIGHLIGHT_COLORS.map((c) => (
             <button key={c} className="hl-color" style={{ background: c }} title={t("reader.highlight")} onClick={() => create(c)} />
           ))}
-          <span className="tb-sep" />
-          <button
-            className="icon-btn"
-            title={t("common.copy")}
-            onClick={() => {
-              navigator.clipboard?.writeText(pending.text).catch(() => {});
-              setPending(null);
-            }}
-          >
-            <Copy size={15} />
-          </button>
+          {onCreateQuestion && (
+            <>
+              <span className="tb-sep" />
+              <button className="btn tiny" onClick={ask} title={t("ms.q.askHint")}>
+                <MessageSquarePlus size={14} /> {t("ms.q.ask")}
+              </button>
+            </>
+          )}
+          {pending.text && (
+            <>
+              <span className="tb-sep" />
+              <button
+                className="icon-btn"
+                title={t("common.copy")}
+                onClick={() => {
+                  navigator.clipboard?.writeText(pending.text).catch(() => {});
+                  setPending(null);
+                }}
+              >
+                <Copy size={15} />
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>
@@ -276,9 +414,12 @@ interface PageProps {
   render: boolean;
   highlights: Highlight[];
   activeId: string | null;
+  pins?: Pin[];
+  activePin: string | null;
+  drawing: AreaDrag | null;
 }
 
-const PageView = memo(function PageView({ doc, pageNum, width, height, scale, render, highlights, activeId }: PageProps) {
+const PageView = memo(function PageView({ doc, pageNum, width, height, scale, render, highlights, activeId, pins, activePin, drawing }: PageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const [rendered, setRendered] = useState(false);
@@ -351,6 +492,32 @@ const PageView = memo(function PageView({ doc, pageNum, width, height, scale, re
           )),
         )}
       </div>
+      {(pins?.length || drawing) && (
+        <div className="pin-layer">
+          {pins?.map((p) =>
+            p.rects.map((r, i) => (
+              <div
+                key={`${p.id}-${i}`}
+                className={`q-pin ${p.state} ${p.id === activePin ? "active" : ""}`}
+                style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }}
+              >
+                {i === 0 && <span className="q-pin-label">{p.label}</span>}
+              </div>
+            )),
+          )}
+          {drawing && (
+            <div
+              className="area-draw"
+              style={{
+                left: `${Math.min(drawing.x0, drawing.x1) * 100}%`,
+                top: `${Math.min(drawing.y0, drawing.y1) * 100}%`,
+                width: `${Math.abs(drawing.x1 - drawing.x0) * 100}%`,
+                height: `${Math.abs(drawing.y1 - drawing.y0) * 100}%`,
+              }}
+            />
+          )}
+        </div>
+      )}
       <div ref={textRef} className="textLayer" />
     </div>
   );

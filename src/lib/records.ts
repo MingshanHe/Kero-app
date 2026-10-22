@@ -69,6 +69,7 @@ export function toSubmission(r: RecordFile): Submission {
     decisionAt: str(m.decisionAt),
     papers: strArr(m.papers),
     projectId: str(m.projectId),
+    manuscript: str(m.manuscript) || undefined,
     coauthors: strArr(m.coauthors),
     history: (Array.isArray(m.history) ? (m.history as Submission["history"]) : []).map((h) => (h && h.id ? h : { ...h, id: newHistoryId() })),
     reviews: Array.isArray(m.reviews) ? (m.reviews as Submission["reviews"]) : [],

@@ -3,6 +3,8 @@ import { CircleDot, ExternalLink, GitBranch, GitCommitHorizontal, GitPullRequest
 import { api, errorText } from "../../lib/api";
 import { activity, commits, issues, parseRepo, pulls, readme, releases, repoMeta, repoUrl, type Commit, type IssueLite, type Release, type RepoMeta } from "../../lib/repo";
 import type { Project, RepoInfo } from "../../lib/types";
+import { manuscriptLink, type Manuscript } from "../../lib/manuscripts";
+import { openKeroHref } from "../../lib/notebook";
 import { useI18n } from "../../i18n";
 import { MarkdownEditor } from "../../components/MarkdownEditor";
 
@@ -20,9 +22,18 @@ function ago(iso: string, lang: string): string {
 }
 
 /** Project → Code: the GitHub repository with the project's code. */
-export function ProjectCode({ project, onSave }: { project: Project; onSave: (p: Project) => void }) {
+/** "v3 = commit abc123": versions of the project's papers that recorded a commit. */
+function versionTags(manuscripts: Manuscript[], pid: string): { sha: string; label: string; href: string }[] {
+  return manuscripts.flatMap((m) =>
+    m.versions
+      .filter((v) => v.commit && v.commit.length >= 7)
+      .map((v) => ({ sha: v.commit!.toLowerCase(), label: `${m.title || "?"} v${v.n}`, href: manuscriptLink(pid, m.id, { v: v.n }) })),
+  );
+}
+
+export function ProjectCode({ project, onSave, manuscripts = [] }: { project: Project; onSave: (p: Project) => void; manuscripts?: Manuscript[] }) {
   if (!project.repo) return <ConnectRepo onConnect={(repo) => onSave({ ...project, repo })} />;
-  return <RepoView repo={project.repo} onChange={() => onSave({ ...project, repo: "" })} />;
+  return <RepoView repo={project.repo} onChange={() => onSave({ ...project, repo: "" })} tags={versionTags(manuscripts, project.id)} />;
 }
 
 function ConnectRepo({ onConnect }: { onConnect: (repo: string) => void }) {
@@ -116,7 +127,7 @@ function ConnectRepo({ onConnect }: { onConnect: (repo: string) => void }) {
   );
 }
 
-function RepoView({ repo, onChange }: { repo: string; onChange: () => void }) {
+function RepoView({ repo, onChange, tags }: { repo: string; onChange: () => void; tags: { sha: string; label: string; href: string }[] }) {
   const { t, lang } = useI18n();
   const [meta, setMeta] = useState<RepoMeta | null>(null);
   const [list, setList] = useState<Commit[]>([]);
@@ -244,6 +255,13 @@ function RepoView({ repo, onChange }: { repo: string; onChange: () => void }) {
                 <button className="code-sha mono" title={t("code.copySha")} onClick={() => void navigator.clipboard?.writeText(c.short)}>
                   {c.short}
                 </button>
+                {tags
+                  .filter((x) => c.sha.toLowerCase().startsWith(x.sha))
+                  .map((x) => (
+                    <button key={x.href} className="ms-mark sub" title={t("ms.code.versionHint")} onClick={() => openKeroHref(x.href)}>
+                      {x.label}
+                    </button>
+                  ))}
                 <button className="link code-msg" onClick={() => open(c.url)} title={c.message}>
                   {c.message.split("\n")[0]}
                 </button>
