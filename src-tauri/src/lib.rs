@@ -15,6 +15,7 @@ mod index;
 mod ios_bridge;
 mod kgraph;
 mod library;
+mod manuscripts;
 mod license;
 #[cfg(mobile)]
 mod mobile;
@@ -175,6 +176,15 @@ pub fn run() {
             records::submission_attach,
             records::submission_open_file,
             records::submission_remove_file,
+            manuscripts::manuscript_inspect,
+            manuscripts::manuscript_import,
+            manuscripts::manuscript_import_github,
+            manuscripts::manuscript_version_delete,
+            manuscripts::manuscript_disk_usage,
+            manuscripts::manuscript_zip_list,
+            manuscripts::manuscript_zip_read,
+            manuscripts::manuscript_source_texts,
+            manuscripts::manuscript_path_status,
             ai::ai_set_config,
             ai::ai_models,
             ai::ai_chat,

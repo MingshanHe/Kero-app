@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 const SCHEMA_VERSION: &str = "4";
-const SEARCH_KINDS: &str = "('journal', 'weekly', 'paper', 'paper-notes', 'paper-annotations', 'project', 'card', 'submission', 'page', 'idea', 'review')";
+const SEARCH_KINDS: &str = "('journal', 'weekly', 'paper', 'paper-notes', 'paper-annotations', 'project', 'card', 'submission', 'page', 'idea', 'review', 'manuscript')";
 /// Notes whose plain text can mention something without linking it.
 const MENTION_KINDS: &str = "('journal', 'weekly', 'page', 'idea', 'card', 'review', 'paper-notes')";
 
@@ -502,6 +502,28 @@ pub(crate) fn extract_text(kind: &DocKind, raw: &str) -> (String, String) {
             }
             parts.push(body);
             (title, parts.join("\n"))
+        }
+        // A paper of the project: title, venue, authors, each version's name and change notes,
+        // and the notes body.
+        DocKind::Manuscript(key) => {
+            let (meta, body) = records::parse(raw);
+            let s = |k: &str| meta.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+            let title = Some(s("title")).filter(|t| !t.is_empty()).unwrap_or_else(|| key.clone());
+            let mut parts = vec![title.clone(), s("venue")];
+            if let Some(a) = meta.get("authors").and_then(|x| x.as_array()) {
+                parts.push(a.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", "));
+            }
+            if let Some(vs) = meta.get("versions").and_then(|x| x.as_array()) {
+                for v in vs {
+                    for k in ["label", "notes", "arxiv", "doi"] {
+                        if let Some(t) = v.get(k).and_then(|x| x.as_str()).filter(|t| !t.trim().is_empty()) {
+                            parts.push(t.to_string());
+                        }
+                    }
+                }
+            }
+            parts.push(body);
+            (title, parts.into_iter().filter(|p| !p.trim().is_empty()).collect::<Vec<_>>().join("\n"))
         }
         other => (other.key().to_string(), raw.to_string()),
     }

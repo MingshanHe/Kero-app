@@ -34,7 +34,8 @@ pub fn node_id(kind: &DocKind) -> Option<String> {
         DocKind::Review(k) => format!("review:{k}"),
         DocKind::Card(k) => format!("card:{k}"),
         DocKind::Submission(k) => format!("submission:{k}"),
-        DocKind::JournalConflict(_) => return None,
+        // The project's own papers aren't graph nodes (yet); they are searchable.
+        DocKind::JournalConflict(_) | DocKind::Manuscript(_) => return None,
     })
 }
 
@@ -214,7 +215,7 @@ pub fn analyze(kind: &DocKind, rel: &str, raw: &str) -> Option<DocGraph> {
             }
             Some(info)
         }
-        DocKind::JournalConflict(_) => None,
+        DocKind::JournalConflict(_) | DocKind::Manuscript(_) => None,
     };
     links.retain(|(id, _)| *id != node);
     Some(DocGraph { node, info, links })

@@ -14,18 +14,23 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let tmp = parent.join(format!(".{name}.{}-{seq}.kero-tmp", std::process::id()));
     std::fs::write(&tmp, bytes).with_context(|| format!("写入失败：{}", tmp.display()))?;
-    // Windows can refuse a rename for a moment while another program (an
-    // antivirus scan, a sync client, the file watcher) has the target open.
+    rename_replace(&tmp, path)
+}
+
+/// Rename a finished temp file over its target. Windows can refuse a rename for a moment while
+/// another program (an antivirus scan, a sync client, the file watcher) has the target open, so
+/// that is retried; on failure the temp file is removed.
+pub fn rename_replace(tmp: &Path, path: &Path) -> Result<()> {
     let mut tries = 0;
     loop {
-        match std::fs::rename(&tmp, path) {
+        match std::fs::rename(tmp, path) {
             Ok(()) => return Ok(()),
-            Err(e) if tries < 5 && cfg!(windows) && matches!(e.raw_os_error(), Some(5) | Some(32)) => {
+            Err(e) if tries < 8 && cfg!(windows) && matches!(e.raw_os_error(), Some(5) | Some(32)) => {
                 tries += 1;
                 std::thread::sleep(std::time::Duration::from_millis(40 * tries));
             }
             Err(e) => {
-                let _ = std::fs::remove_file(&tmp);
+                let _ = std::fs::remove_file(tmp);
                 return Err(e).with_context(|| format!("保存失败：{}", path.display()));
             }
         }

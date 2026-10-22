@@ -110,6 +110,8 @@ fn record_dir(root: &Path, dir: &str) -> Result<PathBuf> {
         [PROJECTS_DIR, pid, "cards"] if is_paper_id(pid) => Ok(root.join(PROJECTS_DIR).join(pid).join("cards")),
         // Project notebook pages (incl. experiments).
         [PROJECTS_DIR, pid, "pages"] if is_paper_id(pid) => Ok(root.join(PROJECTS_DIR).join(pid).join("pages")),
+        // The project's own papers (versions in manuscripts/<id>/v<N>/, see manuscripts.rs).
+        [PROJECTS_DIR, pid, "manuscripts"] if is_paper_id(pid) => Ok(root.join(PROJECTS_DIR).join(pid).join("manuscripts")),
         ["ideas"] => Ok(root.join("ideas")),
         ["reviews"] => Ok(root.join("reviews")),
         // Reimbursements (attachments in expenses/<id>/assets/).
@@ -155,7 +157,7 @@ pub fn list_records(dir: &Path) -> Vec<Record> {
     out
 }
 
-fn trash(root: &Path, src: &Path, name: &str) -> Result<()> {
+pub(crate) fn trash(root: &Path, src: &Path, name: &str) -> Result<()> {
     let t = root.join(META_DIR).join("trash");
     std::fs::create_dir_all(&t)?;
     let target = t.join(format!("{}-{name}", chrono::Local::now().format("%Y%m%d%H%M%S")));
@@ -461,5 +463,6 @@ mod tests {
         assert!(record_dir(root, "journal").is_err());
         assert!(record_dir(root, "expenses").is_ok());
         assert!(record_dir(root, "expenses/x").is_err());
+        assert!(record_dir(root, "projects/pr-1/manuscripts").is_ok());
     }
 }

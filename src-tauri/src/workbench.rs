@@ -37,6 +37,10 @@ pub(crate) fn asset_dir(root: &Path, dir: &str) -> Result<PathBuf> {
         // A course's note images and its textbooks / slides.
         ["courses", id, "assets"] if crate::vault::is_paper_id(id) => Ok(root.join("courses").join(id).join("assets")),
         ["courses", id, "files"] if crate::vault::is_paper_id(id) => Ok(root.join("courses").join(id).join("files")),
+        // A version of one of the project's own papers (its PDF, sources and supplements).
+        ["projects", pid, "manuscripts", mid, v] if crate::vault::is_paper_id(pid) && crate::vault::is_paper_id(mid) && crate::manuscripts::is_version_dir(v) => {
+            Ok(root.join("projects").join(pid).join("manuscripts").join(mid).join(v))
+        }
         _ => bail!("不允许的目录：{dir}"),
     }
 }
@@ -77,6 +81,9 @@ fn data_file(root: &Path, rel: &str) -> Result<PathBuf> {
     let parts: Vec<&str> = rel.split('/').collect();
     // Highlights of a course textbook: courses/<id>/files/<file>.ann.json
     let course_ann = matches!(parts.as_slice(), ["courses", id, "files", f] if crate::vault::is_paper_id(id) && f.ends_with(".ann.json"));
+    // Highlights and questions on a version of one of the project's papers.
+    let manuscript_review = matches!(parts.as_slice(), ["projects", pid, "manuscripts", mid, v, "review.json"]
+        if crate::vault::is_paper_id(pid) && crate::vault::is_paper_id(mid) && crate::manuscripts::is_version_dir(v));
     let ok_prefix = ["focus/", "feeds/", "mail/", "calendar/"].iter().any(|p| rel.starts_with(p))
         || rel == "journal/marks.json"
         || rel == "expenses/settings.json"
@@ -84,7 +91,8 @@ fn data_file(root: &Path, rel: &str) -> Result<PathBuf> {
         || rel == "submissions/leaderboards.json"
         || rel == "submissions/watch.json"
         || rel == "library/venues.json"
-        || course_ann;
+        || course_ann
+        || manuscript_review;
     let safe = rel
         .split('/')
         .all(|seg| !seg.is_empty() && seg != ".." && !seg.starts_with('.') && seg.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)));
@@ -748,5 +756,10 @@ mod tests {
         assert!(asset_dir(root, "journal/2026/10/assets").is_ok());
         assert!(data_file(root, "expenses/settings.json").is_ok());
         assert!(data_file(root, "expenses/e-1.md").is_err());
+        assert!(asset_dir(root, "projects/pr-1/manuscripts/ms-1/v3").is_ok());
+        assert!(asset_dir(root, "projects/pr-1/manuscripts/ms-1/v0").is_err());
+        assert!(asset_dir(root, "projects/pr-1/manuscripts/../v1").is_err());
+        assert!(data_file(root, "projects/pr-1/manuscripts/ms-1/v3/review.json").is_ok());
+        assert!(data_file(root, "projects/pr-1/manuscripts/ms-1/v3/paper.pdf").is_err());
     }
 }

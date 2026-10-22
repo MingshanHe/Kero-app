@@ -170,6 +170,8 @@ pub enum DocKind {
     Card(String),
     /// submissions/<id>.md
     Submission(String),
+    /// projects/<pid>/manuscripts/<mid>.md — one of the project's own papers (key = "pid/mid")
+    Manuscript(String),
 }
 
 impl DocKind {
@@ -187,6 +189,7 @@ impl DocKind {
             DocKind::Review(_) => "review",
             DocKind::Card(_) => "card",
             DocKind::Submission(_) => "submission",
+            DocKind::Manuscript(_) => "manuscript",
         }
     }
     pub fn key(&self) -> &str {
@@ -202,7 +205,8 @@ impl DocKind {
             | DocKind::Idea(k)
             | DocKind::Review(k)
             | DocKind::Card(k)
-            | DocKind::Submission(k) => k,
+            | DocKind::Submission(k)
+            | DocKind::Manuscript(k) => k,
         }
     }
 }
@@ -238,6 +242,10 @@ pub fn classify(rel: &str) -> Option<DocKind> {
                 .strip_suffix(".md")
                 .filter(|c| is_paper_id(c))
                 .map(|c| DocKind::Card(format!("{pid}/{c}"))),
+            ["projects", pid, "manuscripts", f] if is_paper_id(pid) => f
+                .strip_suffix(".md")
+                .filter(|c| is_paper_id(c))
+                .map(|c| DocKind::Manuscript(format!("{pid}/{c}"))),
             _ => None,
         };
     }
@@ -332,6 +340,8 @@ mod tests {
             Some(DocKind::Card("pr-1/c-9".into()))
         );
         assert_eq!(classify("submissions/s-1.md"), Some(DocKind::Submission("s-1".into())));
+        assert_eq!(classify("projects/pr-1/manuscripts/ms-2.md"), Some(DocKind::Manuscript("pr-1/ms-2".into())));
+        assert_eq!(classify("projects/pr-1/manuscripts/ms-2/v1/review.json"), None);
         assert_eq!(classify("submissions/s-1/files/draft.md"), None);
     }
 
