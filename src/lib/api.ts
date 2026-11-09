@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import type {
   SyncProvider,
   AiChatInput,
+  AiSettingsInput,
   BriefData,
   BulkPatch,
   Backlink,
@@ -205,12 +206,14 @@ export interface Api {
   /** A paper saved from the browser extension (again with pdf = true once its PDF arrived). */
   onConnectorImported(cb: (e: { id: string; title: string; pdf: boolean; identify?: boolean }) => void): Promise<Unlisten>;
 
-  aiSetConfig(input: { baseUrl: string; model: string; allowGoogle: boolean; autoBrief: boolean; apiKey?: string | null }): Promise<AppInfo>;
+  aiSetConfig(input: AiSettingsInput): Promise<AppInfo>;
   aiModels(): Promise<string[]>;
   aiChat(input: AiChatInput): Promise<string>;
   aiCancel(requestId: string): Promise<void>;
   onAiStream(cb: (e: { id: string; delta: string }) => void): Promise<Unlisten>;
   onAiTool(cb: (e: { id: string; name: string; args: Record<string, unknown> }) => void): Promise<Unlisten>;
+  /** A reply stopped early ("length": cut off by the length limit). */
+  onAiStop(cb: (e: { id: string; reason: string }) => void): Promise<Unlisten>;
   briefData(date: string): Promise<BriefData>;
   briefRead(date: string): Promise<string | null>;
   briefWrite(date: string, content: string): Promise<void>;
@@ -442,6 +445,7 @@ const tauriApi: Api = {
   aiCancel: (requestId) => invoke("ai_cancel", { requestId }),
   onAiStream: (cb) => listen<{ id: string; delta: string }>("ai-stream", (e) => cb(e.payload)),
   onAiTool: (cb) => listen<{ id: string; name: string; args: Record<string, unknown> }>("ai-tool", (e) => cb(e.payload)),
+  onAiStop: (cb) => listen<{ id: string; reason: string }>("ai-stop", (e) => cb(e.payload)),
   briefData: (date) => invoke("brief_data", { date }),
   briefRead: (date) => invoke("brief_read", { date }),
   briefWrite: (date, content) => invoke("brief_write", { date, content }),

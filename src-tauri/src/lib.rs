@@ -12,6 +12,7 @@ mod imgproc;
 mod github;
 mod google;
 mod index;
+mod llm;
 #[cfg(mobile)]
 mod ios_bridge;
 mod kgraph;

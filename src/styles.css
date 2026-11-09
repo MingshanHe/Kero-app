@@ -14573,13 +14573,15 @@ mark.hl {
   height: 24px;
   border-radius: 6px;
   border: 1px solid var(--border);
-  background: var(--panel);
   display: grid;
   place-items: center;
   font-weight: 700;
   font-size: 13px;
   padding: 0;
   cursor: pointer;
+}
+.color-sw.text {
+  background: var(--panel);
 }
 .color-sw:hover {
   border-color: var(--border-strong);
@@ -14608,4 +14610,7 @@ mark.hl {
 }
 .sel-menu .color-pal {
   padding: 4px 6px 6px;
+}
+.chat-cut {
+  margin-top: 4px;
 }

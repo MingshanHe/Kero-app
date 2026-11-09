@@ -40,7 +40,7 @@ let info: AppInfo = {
   ],
   hiddenCalendars: [],
   ui: null,
-  ai: { baseUrl: "https://api.openai.com/v1", model: "gpt-5-mini", hasKey: true, allowGoogle: true, autoBrief: false },
+  ai: { provider: "openai", baseUrl: "https://api.openai.com/v1", model: "gpt-5-mini", petModel: "", avatarModel: "", hasKey: true, allowGoogle: true, autoBrief: false },
   github: { clientId: "", connected: false, login: "", avatar: "", repo: "", branch: "", autoSync: true, intervalMin: 10, syncPdfs: true, deviceName: "MacBook-Pro" },
   cloud: { provider: "", connected: false, accountProvider: "", account: "", folder: "Kero Data", dropboxAppKey: "", onedriveClientId: "" },
   cloudBuiltin: { dropbox: true, onedrive: true },
@@ -954,7 +954,20 @@ export const mockApi: Api = {
   manuscriptPathStatus: async (paths) => delay(paths.map((path) => ({ path, exists: true, isDir: !/\.[a-z0-9]+$/i.test(path), modified: Date.now() - 5 * 60_000, size: 240_000 }))),
   submissionRemoveFile: async () => {},
   aiSetConfig: async (input) => {
-    info = { ...info, ai: { ...info.ai, baseUrl: input.baseUrl, model: input.model, allowGoogle: input.allowGoogle, autoBrief: input.autoBrief, hasKey: input.apiKey === "" ? false : input.apiKey ? true : info.ai.hasKey } };
+    info = {
+      ...info,
+      ai: {
+        ...info.ai,
+        provider: input.provider,
+        baseUrl: input.baseUrl,
+        model: input.model,
+        petModel: input.petModel,
+        avatarModel: input.avatarModel,
+        allowGoogle: input.allowGoogle,
+        autoBrief: input.autoBrief,
+        hasKey: input.apiKey === "" ? false : input.apiKey ? true : info.ai.hasKey,
+      },
+    };
     return delay({ ...info });
   },
   aiModels: async () => delay(["gpt-5", "gpt-5-mini", "gpt-5-nano"], 300),
@@ -976,6 +989,7 @@ export const mockApi: Api = {
   aiCancel: async (id) => void cancelled.add(id),
   onAiStream: async (cb) => (aiStreamListeners.add(cb), () => void aiStreamListeners.delete(cb)),
   onAiTool: async (cb) => (aiToolListeners.add(cb), () => void aiToolListeners.delete(cb)),
+  onAiStop: async () => () => {},
   briefData: async (date) =>
     delay({
       date,

@@ -221,9 +221,16 @@ impl CloudConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AiConfig {
-    /// OpenAI-compatible endpoint, e.g. https://api.openai.com/v1
+    /// "openai" (any OpenAI-compatible endpoint) or "anthropic" (Claude's own API);
+    /// "" in older settings = decided by the address.
+    pub provider: String,
+    /// e.g. https://api.openai.com/v1, https://api.anthropic.com
     pub base_url: String,
     pub model: String,
+    /// The desktop pet's chat model ("" = `model`).
+    pub pet_model: String,
+    /// The model that draws pet avatars ("" = `model`).
+    pub avatar_model: String,
     /// The key itself lives in the OS keychain.
     pub has_key: bool,
     /// Let the assistant read calendar events and unread mail.
@@ -235,8 +242,11 @@ pub struct AiConfig {
 impl Default for AiConfig {
     fn default() -> Self {
         Self {
+            provider: String::new(),
             base_url: "https://api.openai.com/v1".into(),
             model: "gpt-5-mini".into(),
+            pet_model: String::new(),
+            avatar_model: String::new(),
             has_key: false,
             allow_google: true,
             auto_brief: false,

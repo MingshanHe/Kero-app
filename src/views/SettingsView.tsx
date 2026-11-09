@@ -689,10 +689,33 @@ function GoogleSection({ info, onInfo }: Props) {
 
 // ---------------------------------------------------------------- AI
 
+/** Common services: address and kind of interface filled in for the user. */
+const AI_PRESETS: { id: string; label: string; provider: "openai" | "anthropic"; baseUrl: string; model: string }[] = [
+  { id: "openai", label: "OpenAI", provider: "openai", baseUrl: "https://api.openai.com/v1", model: "gpt-5-mini" },
+  { id: "anthropic", label: "Claude (Anthropic)", provider: "anthropic", baseUrl: "https://api.anthropic.com", model: "claude-sonnet-5-5" },
+  { id: "gemini", label: "Google Gemini", provider: "openai", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "" },
+  { id: "deepseek", label: "DeepSeek", provider: "openai", baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat" },
+  { id: "qwen", label: "通义千问 Qwen (DashScope)", provider: "openai", baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "" },
+  { id: "kimi", label: "Kimi (Moonshot)", provider: "openai", baseUrl: "https://api.moonshot.cn/v1", model: "" },
+  { id: "openrouter", label: "OpenRouter", provider: "openai", baseUrl: "https://openrouter.ai/api/v1", model: "" },
+];
+
+function presetOf(provider: string, baseUrl: string): string {
+  const url = baseUrl.trim().replace(/\/+$/, "");
+  const p = AI_PRESETS.find((x) => x.baseUrl === url || (x.id === "anthropic" && /anthropic\.com/.test(url)));
+  if (!p) return "custom";
+  if (p.id === "anthropic" && provider === "openai") return "custom"; // Claude through the OpenAI-compatible layer
+  return p.id;
+}
+
 function AiSection({ info, onInfo }: Props) {
   const { t } = useI18n();
+  const [provider, setProvider] = useState<string>(info.ai.provider || (/anthropic\.com/.test(info.ai.baseUrl) ? "anthropic" : "openai"));
   const [baseUrl, setBaseUrl] = useState(info.ai.baseUrl);
+  const [preset, setPreset] = useState(() => presetOf(info.ai.provider, info.ai.baseUrl));
   const [model, setModel] = useState(info.ai.model);
+  const [petModel, setPetModel] = useState(info.ai.petModel ?? "");
+  const [avatarModel, setAvatarModel] = useState(info.ai.avatarModel ?? "");
   const [apiKey, setApiKey] = useState("");
   const [allowGoogle, setAllowGoogle] = useState(info.ai.allowGoogle);
   const [autoBrief, setAutoBrief] = useState(info.ai.autoBrief);
@@ -705,7 +728,7 @@ function AiSection({ info, onInfo }: Props) {
     setBusy("save");
     setError(null);
     try {
-      onInfo(await api.aiSetConfig({ baseUrl, model, allowGoogle, autoBrief, apiKey: apiKey.trim() ? apiKey.trim() : null }));
+      onInfo(await api.aiSetConfig({ provider, baseUrl, model, petModel, avatarModel, allowGoogle, autoBrief, apiKey: apiKey.trim() ? apiKey.trim() : null }));
       setApiKey("");
       if (!silent) setMsg(t("save.saved"));
       return true;
@@ -735,7 +758,7 @@ function AiSection({ info, onInfo }: Props) {
 
   const removeKey = async () => {
     try {
-      onInfo(await api.aiSetConfig({ baseUrl, model, allowGoogle, autoBrief, apiKey: "" }));
+      onInfo(await api.aiSetConfig({ provider, baseUrl, model, petModel, avatarModel, allowGoogle, autoBrief, apiKey: "" }));
     } catch (e) {
       setError(errorText(e));
     }
@@ -747,11 +770,54 @@ function AiSection({ info, onInfo }: Props) {
       <ProNote info={info} />
       <section className="card">
         <h3>{t("ai.provider")}</h3>
-        <p className="muted">{t("ai.providerHint")}</p>
+        <p className="muted">{t("ai.providerHintV1")}</p>
+        <div className="field-row">
+          <label className="field grow">
+            <span>{t("ai.service")}</span>
+            <select
+              value={preset}
+              onChange={(e) => {
+                const id = e.target.value;
+                setPreset(id);
+                setModels([]);
+                const p = AI_PRESETS.find((x) => x.id === id);
+                if (p) {
+                  setProvider(p.provider);
+                  setBaseUrl(p.baseUrl);
+                  if (p.model && (!model.trim() || AI_PRESETS.some((x) => x.model === model))) setModel(p.model);
+                }
+              }}
+            >
+              {AI_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+              <option value="custom">{t("ai.custom")}</option>
+            </select>
+          </label>
+          {preset === "custom" && (
+            <label className="field grow">
+              <span>{t("ai.kind")}</span>
+              <select value={provider} onChange={(e) => setProvider(e.target.value)}>
+                <option value="openai">{t("ai.kind.openai")}</option>
+                <option value="anthropic">{t("ai.kind.anthropic")}</option>
+              </select>
+            </label>
+          )}
+        </div>
         <label className="field">
           <span>{t("ai.baseUrl")}</span>
-          <input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.openai.com/v1" />
+          <input
+            value={baseUrl}
+            onChange={(e) => {
+              setBaseUrl(e.target.value);
+              setPreset(presetOf(provider, e.target.value));
+            }}
+            placeholder={provider === "anthropic" ? "https://api.anthropic.com" : "https://api.openai.com/v1"}
+          />
         </label>
+        {provider === "anthropic" && <p className="muted small">{t("ai.claudeNative")}</p>}
         <div className="field-row">
           <label className="field grow">
             <span>API Key</span>
@@ -764,7 +830,7 @@ function AiSection({ info, onInfo }: Props) {
           </label>
           <label className="field grow">
             <span>{t("ai.model")}</span>
-            <input value={model} onChange={(e) => setModel(e.target.value)} list="ai-models" placeholder="gpt-5-mini" />
+            <input value={model} onChange={(e) => setModel(e.target.value)} list="ai-models" placeholder={AI_PRESETS.find((p) => p.id === preset)?.model || ""} />
             <datalist id="ai-models">
               {models.map((m) => (
                 <option key={m} value={m} />
@@ -772,6 +838,17 @@ function AiSection({ info, onInfo }: Props) {
             </datalist>
           </label>
         </div>
+        <div className="field-row">
+          <label className="field grow">
+            <span>{t("ai.petModel")}</span>
+            <input value={petModel} onChange={(e) => setPetModel(e.target.value)} list="ai-models" placeholder={t("ai.sameModel")} />
+          </label>
+          <label className="field grow">
+            <span>{t("ai.avatarModel")}</span>
+            <input value={avatarModel} onChange={(e) => setAvatarModel(e.target.value)} list="ai-models" placeholder={t("ai.sameModel")} />
+          </label>
+        </div>
+        <p className="muted small">{t("ai.modelsHint")}</p>
         <label className="check">
           <input type="checkbox" checked={allowGoogle} onChange={(e) => setAllowGoogle(e.target.checked)} /> {t("ai.allowGoogle")}
         </label>

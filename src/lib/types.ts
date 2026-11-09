@@ -241,8 +241,14 @@ export interface SyncStatus {
 }
 
 export interface AiConfig {
+  /** "openai" (OpenAI-compatible), "anthropic" (Claude) or "" (older settings: by the address). */
+  provider: string;
   baseUrl: string;
   model: string;
+  /** The desktop pet's chat model ("" = the assistant's). */
+  petModel: string;
+  /** The model that draws pet avatars ("" = the assistant's). */
+  avatarModel: string;
   hasKey: boolean;
   allowGoogle: boolean;
   autoBrief: boolean;
@@ -859,16 +865,40 @@ export interface PathStatus {
 
 // ---------------------------------------------------------------- AI
 
+export interface ChatImage {
+  /** A data URL ("data:image/png;base64,…"). */
+  data: string;
+  name?: string;
+}
+
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
+  images?: ChatImage[];
 }
+
+export type AiPurpose = "assistant" | "pet" | "avatar";
 
 export interface AiChatInput {
   requestId: string;
   messages: ChatMessage[];
   tools: boolean;
   context?: string;
+  /** Which model: the assistant's (default), the pet's or the avatar painter's. */
+  purpose?: AiPurpose;
+  /** Instead of the assistant's system prompt. */
+  system?: string;
+}
+
+export interface AiSettingsInput {
+  provider: string;
+  baseUrl: string;
+  model: string;
+  petModel: string;
+  avatarModel: string;
+  allowGoogle: boolean;
+  autoBrief: boolean;
+  apiKey?: string | null;
 }
 
 export interface TaskInfo {

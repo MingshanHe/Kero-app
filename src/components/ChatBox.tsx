@@ -12,6 +12,8 @@ interface Turn extends ChatMessage {
   tools?: string[];
   error?: string;
   streaming?: boolean;
+  /** Cut off by the length limit: offer "continue". */
+  cut?: boolean;
 }
 
 const TOOL_LABEL: Record<string, TKey> = {
@@ -59,7 +61,8 @@ export function ChatBox({ tools, context, suggestions = [], placeholder, disable
     setInput("");
     const user: Turn = { id: nextId(), role: "user", content: q };
     const reply: Turn = { id: nextId(), role: "assistant", content: "", tools: [], streaming: true };
-    const history = [...turns.filter((x) => !x.error), user].map(({ role, content }) => ({ role, content }));
+    // Failed and empty answers are left out (Claude refuses an empty turn).
+    const history = [...turns.filter((x) => !x.error && x.content.trim()), user].map(({ role, content }) => ({ role, content }));
     setTurns((ts) => [...ts, user, reply]);
     const patch = (p: Partial<Turn>) => setTurns((ts) => ts.map((x) => (x.id === reply.id ? { ...x, ...p } : x)));
     // Streamed text arrives token by token; render at most once per frame.
@@ -85,7 +88,7 @@ export function ChatBox({ tools, context, suggestions = [], placeholder, disable
       setRun(r);
       const final = await r.promise;
       if (frame) cancelAnimationFrame(frame);
-      patch({ content: final, streaming: false });
+      patch({ content: final, streaming: false, cut: r.stopped() === "length" });
     } catch (e) {
       if (frame) cancelAnimationFrame(frame);
       patch({ error: errorText(e), streaming: false });
@@ -148,6 +151,16 @@ export function ChatBox({ tools, context, suggestions = [], placeholder, disable
                 <button className="icon-btn chat-copy" title={t("common.copy")} onClick={() => navigator.clipboard?.writeText(m.content)}>
                   <Copy size={13} />
                 </button>
+                {m.cut && (
+                  <div className="chat-cut muted small">
+                    {t("ai.cut")}{" "}
+                    {!run && m.id === turns[turns.length - 1]?.id && (
+                      <button className="link small" onClick={() => void send(t("ai.continueMsg"))}>
+                        {t("ai.continue")}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>

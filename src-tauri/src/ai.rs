@@ -1,22 +1,24 @@
-//! AI assistant: OpenAI-compatible chat completions with streaming and a
-//! tool loop over the user's Kero data (see tools.rs). The API key is kept
-//! in the OS keychain.
+//! AI assistant: streaming chat with a tool loop over the user's Kero data (see tools.rs), through
+//! an OpenAI-compatible endpoint or Claude's own API (see llm.rs). The API key is kept in the OS
+//! keychain. The desktop pet uses the same settings (its own model, if chosen).
 
 use crate::commands::{to_err, AppInfo, CmdResult};
+use crate::config::AiConfig;
 use crate::fsutil::write_atomic;
+use crate::llm::{self, Msg, Provider};
 use crate::state::AppState;
 use crate::tools::{self, ToolCtx};
 use crate::vault;
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{anyhow, bail, Result};
 use chrono::{Duration, Local};
-use futures::StreamExt;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 const KEYRING_SERVICE: &str = "app.kero.desktop.ai";
 const MAX_STEPS: usize = 8;
+/// Length limit for an answer (Claude needs one; stepped down if a model allows less).
+pub const MAX_TOKENS: u32 = 16000;
 
 fn key_entry() -> Result<keyring::Entry> {
     keyring::Entry::new(KEYRING_SERVICE, "default").map_err(|e| anyhow!("无法访问系统钥匙串：{e}"))
@@ -28,16 +30,24 @@ fn api_key() -> Result<String> {
         .map_err(|_| anyhow!("还没有设置 AI 的 API Key，请在「设置 → AI 助理」中填写"))
 }
 
-fn http() -> Result<reqwest::Client> {
-    // No overall timeout: streamed answers can take a while.
-    Ok(reqwest::Client::builder()
-        .connect_timeout(std::time::Duration::from_secs(20))
-        .user_agent(concat!("Kero/", env!("CARGO_PKG_VERSION")))
-        .build()?)
+/// The service in the settings, with the key from the keychain.
+pub(crate) fn endpoint(cfg: &AiConfig) -> Result<llm::Endpoint> {
+    Ok(llm::Endpoint {
+        provider: Provider::from_config(&cfg.provider, &cfg.base_url),
+        base_url: cfg.base_url.clone(),
+        key: api_key()?,
+    })
 }
 
-fn endpoint(base: &str, path: &str) -> String {
-    format!("{}/{}", base.trim_end_matches('/'), path.trim_start_matches('/'))
+/// The model for a use: "assistant" (default), "pet" (chat with the pet) or "avatar" (drawing the
+/// pet). An empty pet / avatar model means the assistant's.
+pub(crate) fn model_for(cfg: &AiConfig, purpose: &str) -> String {
+    let pick = match purpose {
+        "pet" => cfg.pet_model.trim(),
+        "avatar" => cfg.avatar_model.trim(),
+        _ => "",
+    };
+    if pick.is_empty() { cfg.model.trim().to_string() } else { pick.to_string() }
 }
 
 // ---------------------------------------------------------------- settings
@@ -45,8 +55,15 @@ fn endpoint(base: &str, path: &str) -> String {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AiSettingsInput {
+    /// "openai" (OpenAI-compatible) or "anthropic" (Claude).
+    #[serde(default)]
+    pub provider: Option<String>,
     pub base_url: String,
     pub model: String,
+    #[serde(default)]
+    pub pet_model: Option<String>,
+    #[serde(default)]
+    pub avatar_model: Option<String>,
     pub allow_google: bool,
     pub auto_brief: bool,
     /// None = keep the stored key, "" = delete it.
@@ -70,12 +87,22 @@ pub fn ai_set_config(state: State<'_, AppState>, input: AiSettingsInput) -> CmdR
             }
         }
         let cfg = state.update_config(|c| {
+            if let Some(p) = input.provider.as_deref() {
+                c.ai.provider = if p == "anthropic" { "anthropic".into() } else { "openai".into() };
+            }
+            let anthropic = Provider::from_config(&c.ai.provider, input.base_url.trim()) == Provider::Anthropic;
             c.ai.base_url = if input.base_url.trim().is_empty() {
-                "https://api.openai.com/v1".into()
+                if anthropic { llm::DEFAULT_ANTHROPIC_URL.into() } else { "https://api.openai.com/v1".into() }
             } else {
                 input.base_url.trim().to_string()
             };
             c.ai.model = input.model.trim().to_string();
+            if let Some(m) = input.pet_model.as_deref() {
+                c.ai.pet_model = m.trim().to_string();
+            }
+            if let Some(m) = input.avatar_model.as_deref() {
+                c.ai.avatar_model = m.trim().to_string();
+            }
             c.ai.allow_google = input.allow_google;
             c.ai.auto_brief = input.auto_brief;
             c.ai.has_key = has_key;
@@ -90,45 +117,29 @@ pub fn ai_set_config(state: State<'_, AppState>, input: AiSettingsInput) -> CmdR
 pub async fn ai_models(state: State<'_, AppState>) -> CmdResult<Vec<String>> {
     async {
         let cfg = state.config_snapshot().ai;
-        let resp = http()?
-            .get(endpoint(&cfg.base_url, "models"))
-            .bearer_auth(api_key()?)
-            .send()
-            .await?;
-        let status = resp.status();
-        let v: Value = resp.json().await.unwrap_or(Value::Null);
-        if !status.is_success() {
-            bail!("{status}: {}", error_message(&v));
-        }
-        let mut ids: Vec<String> = v
-            .get("data")
-            .and_then(|d| d.as_array())
-            .map(|a| {
-                a.iter()
-                    .filter_map(|m| m.get("id")?.as_str().map(|s| s.to_string()))
-                    .collect()
-            })
-            .unwrap_or_default();
-        ids.sort();
-        Ok::<_, anyhow::Error>(ids)
+        llm::models(&endpoint(&cfg)?).await
     }
     .await
     .map_err(to_err)
 }
 
-fn error_message(v: &Value) -> String {
-    v.pointer("/error/message")
-        .and_then(|m| m.as_str())
-        .map(|s| s.to_string())
-        .unwrap_or_else(|| v.to_string())
-}
-
 // ---------------------------------------------------------------- chat
+
+#[derive(Debug, Deserialize, Serialize, Clone)]
+pub struct ImageInput {
+    /// A data URL ("data:image/png;base64,…") or plain base64.
+    pub data: String,
+    /// File name or media type, when `data` is plain base64.
+    #[serde(default)]
+    pub name: String,
+}
 
 #[derive(Debug, Deserialize, Serialize, Clone)]
 pub struct ChatMessage {
     pub role: String,
     pub content: String,
+    #[serde(default)]
+    pub images: Vec<ImageInput>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -142,6 +153,12 @@ pub struct ChatInput {
     /// Extra material for the system prompt (paper text, mail thread…).
     #[serde(default)]
     pub context: Option<String>,
+    /// "assistant" (default), "pet" or "avatar": which model to use.
+    #[serde(default)]
+    pub purpose: Option<String>,
+    /// Instead of Kero's assistant prompt (the pet window, drawing an avatar).
+    #[serde(default)]
+    pub system: Option<String>,
 }
 
 fn lang_name(lang: &str) -> &'static str {
@@ -153,15 +170,19 @@ fn lang_name(lang: &str) -> &'static str {
     }
 }
 
-fn system_prompt(lang: &str, with_tools: bool, context: Option<&str>) -> String {
+pub(crate) fn lang_label(lang: &str) -> &'static str {
+    lang_name(lang)
+}
+
+/// (stable part, changing part) of the assistant's system prompt. The stable part, with the
+/// context (a paper, a mail thread), is what Claude caches between questions.
+fn system_prompt(lang: &str, with_tools: bool, context: Option<&str>) -> (String, String) {
     let today = Local::now().date_naive();
     let mut s = format!(
         "You are Kero, the research assistant built into the user's personal research-management app \
          (journal, papers, mail, calendar, project boards, paper submissions). \
-         Today is {} ({}). Reply in {} unless the user writes in another language. \
+         Reply in {} unless the user writes in another language. \
          Be concise and concrete; use Markdown.",
-        today.format("%Y-%m-%d"),
-        vault::weekday_name(today, "en"),
         lang_name(lang)
     );
     if with_tools {
@@ -174,108 +195,56 @@ fn system_prompt(lang: &str, with_tools: bool, context: Option<&str>) -> String 
         s.push_str("\n\n--- Context ---\n");
         s.push_str(c);
     }
-    s
+    let dynamic = format!("Today is {} ({}).", today.format("%Y-%m-%d"), vault::weekday_name(today, "en"));
+    (s, dynamic)
 }
 
-#[derive(Default, Debug)]
-struct ToolCallAcc {
-    id: String,
-    name: String,
-    arguments: String,
+/// Kero's tools in the neutral form llm.rs sends to either service.
+pub(crate) fn tool_defs(ctx: &ToolCtx) -> Vec<llm::ToolDef> {
+    tools::openai_tools(ctx)
+        .into_iter()
+        .filter_map(|v| {
+            let f = v.get("function")?;
+            Some(llm::ToolDef {
+                name: f.get("name")?.as_str()?.to_string(),
+                description: f.get("description").and_then(|d| d.as_str()).unwrap_or("").to_string(),
+                params: f.get("parameters").cloned().unwrap_or_else(|| json!({ "type": "object", "properties": {} })),
+            })
+        })
+        .collect()
 }
 
-/// One streamed completion. Returns (text, tool calls).
-async fn stream_once(
-    app: &AppHandle,
-    request_id: &str,
-    messages: &[Value],
-    tools_json: Option<&[Value]>,
-) -> Result<(String, Vec<ToolCallAcc>)> {
-    let state = app.state::<AppState>();
-    let cfg = state.config_snapshot().ai;
-    if cfg.model.trim().is_empty() {
-        bail!("请先在「设置 → AI 助理」中填写模型名称");
-    }
-    let mut body = json!({ "model": cfg.model, "messages": messages, "stream": true });
-    if let Some(t) = tools_json.filter(|t| !t.is_empty()) {
-        body["tools"] = json!(t);
-    }
-    let resp = http()?
-        .post(endpoint(&cfg.base_url, "chat/completions"))
-        .bearer_auth(api_key()?)
-        .json(&body)
-        .send()
-        .await
-        .context("无法连接 AI 服务")?;
-    let status = resp.status();
-    if !status.is_success() {
-        let v: Value = resp.json().await.unwrap_or(Value::Null);
-        bail!("AI 服务返回错误 {status}: {}", error_message(&v));
-    }
-
-    let mut text = String::new();
-    let mut calls: BTreeMap<u64, ToolCallAcc> = BTreeMap::new();
-    // Raw bytes: a network chunk can end in the middle of a multi-byte
-    // character (Chinese, Japanese), so only decode complete lines.
-    let mut buf: Vec<u8> = Vec::new();
-    let mut stream = resp.bytes_stream();
-    while let Some(chunk) = stream.next().await {
-        if state.ai_cancelled.lock().unwrap_or_else(|e| e.into_inner()).contains(request_id) {
-            break;
-        }
-        buf.extend_from_slice(&chunk?);
-        while let Some(pos) = buf.iter().position(|b| *b == b'\n') {
-            let raw: Vec<u8> = buf.drain(..=pos).collect();
-            let line = String::from_utf8_lossy(&raw);
-            let line = line.trim();
-            let Some(data) = line.strip_prefix("data:") else {
-                continue;
-            };
-            let data = data.trim();
-            if data == "[DONE]" {
-                continue;
-            }
-            let Ok(v) = serde_json::from_str::<Value>(data) else {
-                continue;
-            };
-            let delta = &v["choices"][0]["delta"];
-            if let Some(c) = delta.get("content").and_then(|c| c.as_str()) {
-                if !c.is_empty() {
-                    text.push_str(c);
-                    let _ = app.emit("ai-stream", json!({ "id": request_id, "delta": c }));
+/// The chat's messages as llm.rs takes them (images decoded, empty turns dropped).
+pub(crate) fn to_msgs(messages: &[ChatMessage]) -> Vec<Msg> {
+    let msgs = messages
+        .iter()
+        .map(|m| {
+            if m.role == "assistant" {
+                Msg::assistant(m.content.clone())
+            } else {
+                Msg::User {
+                    text: m.content.clone(),
+                    images: m.images.iter().filter_map(|i| llm::image_from(&i.data, &i.name)).collect(),
                 }
             }
-            if let Some(tcs) = delta.get("tool_calls").and_then(|t| t.as_array()) {
-                for tc in tcs {
-                    let idx = tc.get("index").and_then(|i| i.as_u64()).unwrap_or(0);
-                    let acc = calls.entry(idx).or_default();
-                    if let Some(id) = tc.get("id").and_then(|x| x.as_str()) {
-                        acc.id = id.to_string();
-                    }
-                    if let Some(n) = tc.pointer("/function/name").and_then(|x| x.as_str()) {
-                        acc.name.push_str(n);
-                    }
-                    if let Some(a) = tc.pointer("/function/arguments").and_then(|x| x.as_str()) {
-                        acc.arguments.push_str(a);
-                    }
-                }
-            }
-        }
-    }
-    Ok((text, calls.into_values().filter(|c| !c.name.is_empty()).collect()))
+        })
+        .collect();
+    llm::clean_history(msgs)
 }
 
 /// Run a conversation (with tool calls) and return the final answer.
-/// Text is streamed to the UI as `ai-stream` events, tool use as `ai-tool`.
+/// Text is streamed to the UI as `ai-stream` events, tool use as `ai-tool`, and a reply cut off by
+/// the length limit ends with an `ai-stop` event.
 #[tauri::command]
 pub async fn ai_chat(app: AppHandle, input: ChatInput) -> CmdResult<String> {
     crate::license::require_pro(&app.state::<AppState>()).map_err(to_err)?;
     let started = std::time::Instant::now();
     crate::kinfo!(
-        "ai_chat {} start: {} message(s), tools={}",
+        "ai_chat {} start: {} message(s), tools={}, purpose={}",
         input.request_id,
         input.messages.len(),
-        input.tools
+        input.tools,
+        input.purpose.as_deref().unwrap_or("assistant")
     );
     let result = run_chat(&app, &input).await;
     match &result {
@@ -290,6 +259,76 @@ pub async fn ai_chat(app: AppHandle, input: ChatInput) -> CmdResult<String> {
     result.map_err(to_err)
 }
 
+/// What a tool loop produced.
+pub(crate) struct LoopResult {
+    pub text: String,
+    pub stop: llm::Stop,
+    pub usage: llm::Usage,
+}
+
+/// The tool loop shared by the assistant and the pet: ask, run the tools the model calls, ask
+/// again, up to MAX_STEPS times. `on_text` gets the streamed text; `on_tool` each tool call.
+pub(crate) async fn tool_loop(
+    app: &AppHandle,
+    request_id: &str,
+    ep: &llm::Endpoint,
+    model: &str,
+    system: (&str, &str),
+    mut messages: Vec<Msg>,
+    tool_list: &[llm::ToolDef],
+    ctx: &ToolCtx<'_>,
+    mut extra_tool: impl FnMut(&str, &Value) -> Option<String>,
+    mut on_text: impl FnMut(&str),
+    mut on_tool: impl FnMut(&str, &Value),
+) -> Result<LoopResult> {
+    let state = app.state::<AppState>();
+    let cancelled = || state.ai_cancelled.lock().unwrap_or_else(|e| e.into_inner()).contains(request_id);
+    let mut answer = String::new();
+    let mut usage = llm::Usage::default();
+    for _ in 0..MAX_STEPS {
+        let req = llm::Request {
+            model,
+            system_stable: system.0,
+            system_dynamic: system.1,
+            messages: &messages,
+            tools: tool_list,
+            max_tokens: MAX_TOKENS,
+        };
+        let reply = llm::stream(ep, &req, &mut on_text, &cancelled).await?;
+        usage.add(reply.usage);
+        answer.push_str(&reply.text);
+        if reply.calls.is_empty() || reply.stop == llm::Stop::Cancelled || cancelled() {
+            return Ok(LoopResult { text: answer, stop: reply.stop, usage });
+        }
+        messages.push(reply.as_msg());
+        let mut results = vec![];
+        for c in &reply.calls {
+            let args: Value = serde_json::from_str(if c.arguments.trim().is_empty() { "{}" } else { &c.arguments }).unwrap_or(json!({}));
+            on_tool(&c.name, &args);
+            let t0 = std::time::Instant::now();
+            let result = match extra_tool(&c.name, &args) {
+                Some(r) => r,
+                None => match tools::call(ctx, &c.name, &args).await {
+                    Ok(r) => {
+                        crate::kinfo!("ai tool {} ok in {}ms ({} chars)", c.name, t0.elapsed().as_millis(), r.chars().count());
+                        r
+                    }
+                    Err(e) => {
+                        crate::klog!("ai tool {} failed in {}ms: {e:#}", c.name, t0.elapsed().as_millis());
+                        format!("Error: {e:#}")
+                    }
+                },
+            };
+            results.push((c.id.clone(), crate::index::strip_color_tags(&result)));
+        }
+        messages.push(Msg::ToolResults(results));
+        if !answer.is_empty() {
+            answer.push_str("\n\n");
+        }
+    }
+    bail!("助理调用工具的次数过多，已停止")
+}
+
 async fn run_chat(app: &AppHandle, input: &ChatInput) -> Result<String> {
     let state = app.state::<AppState>();
     let cfg = state.config_snapshot();
@@ -300,60 +339,45 @@ async fn run_chat(app: &AppHandle, input: &ChatInput) -> Result<String> {
         state: Some(state.inner()),
         allow_google: cfg.ai.allow_google,
     };
-    let tool_list = if input.tools { tools::openai_tools(&ctx) } else { vec![] };
-    let mut messages: Vec<Value> = vec![json!({
-        "role": "system",
-        "content": system_prompt(&lang, input.tools, input.context.as_deref())
-    })];
-    for m in &input.messages {
-        let role = if m.role == "assistant" { "assistant" } else { "user" };
-        messages.push(json!({ "role": role, "content": m.content }));
+    let tool_list = if input.tools { tool_defs(&ctx) } else { vec![] };
+    let (stable, dynamic) = match input.system.as_deref().filter(|s| !s.trim().is_empty()) {
+        Some(sys) => {
+            let today = Local::now().date_naive();
+            let mut st = sys.to_string();
+            if let Some(c) = input.context.as_deref().filter(|c| !c.trim().is_empty()) {
+                st.push_str("\n\n--- Context ---\n");
+                st.push_str(c);
+            }
+            (st, format!("Today is {} ({}).", today.format("%Y-%m-%d"), vault::weekday_name(today, "en")))
+        }
+        None => system_prompt(&lang, input.tools, input.context.as_deref()),
+    };
+    let ep = endpoint(&cfg.ai)?;
+    let model = model_for(&cfg.ai, input.purpose.as_deref().unwrap_or("assistant"));
+    let id = input.request_id.clone();
+    let out = tool_loop(
+        app,
+        &input.request_id,
+        &ep,
+        &model,
+        (&stable, &dynamic),
+        to_msgs(&input.messages),
+        &tool_list,
+        &ctx,
+        |_, _| None,
+        |t| {
+            let _ = app.emit("ai-stream", json!({ "id": id, "delta": t }));
+        },
+        |name, args| {
+            let _ = app.emit("ai-tool", json!({ "id": id, "name": name, "args": args }));
+        },
+    )
+    .await?;
+    if out.stop == llm::Stop::Length {
+        let _ = app.emit("ai-stop", json!({ "id": input.request_id, "reason": "length" }));
     }
-    let mut answer = String::new();
-    for _ in 0..MAX_STEPS {
-        let (text, calls) = stream_once(app, &input.request_id, &messages, Some(&tool_list)).await?;
-        answer.push_str(&text);
-        if calls.is_empty() || state.ai_cancelled.lock().unwrap_or_else(|e| e.into_inner()).contains(&input.request_id) {
-            return Ok(answer);
-        }
-        messages.push(json!({
-            "role": "assistant",
-            "content": if text.is_empty() { Value::Null } else { json!(text) },
-            "tool_calls": calls.iter().map(|c| json!({
-                "id": c.id, "type": "function",
-                "function": { "name": c.name, "arguments": c.arguments }
-            })).collect::<Vec<_>>()
-        }));
-        for c in &calls {
-            let args: Value = serde_json::from_str(if c.arguments.trim().is_empty() {
-                "{}"
-            } else {
-                &c.arguments
-            })
-            .unwrap_or(json!({}));
-            let _ = app.emit(
-                "ai-tool",
-                json!({ "id": input.request_id, "name": c.name, "args": args }),
-            );
-            let t0 = std::time::Instant::now();
-            let result = match tools::call(&ctx, &c.name, &args).await {
-                Ok(r) => {
-                    crate::kinfo!("ai tool {} ok in {}ms ({} chars)", c.name, t0.elapsed().as_millis(), r.chars().count());
-                    r
-                }
-                Err(e) => {
-                    crate::klog!("ai tool {} failed in {}ms: {e:#}", c.name, t0.elapsed().as_millis());
-                    format!("Error: {e:#}")
-                }
-            };
-            let result = crate::index::strip_color_tags(&result);
-            messages.push(json!({ "role": "tool", "tool_call_id": c.id, "content": result }));
-        }
-        if !answer.is_empty() {
-            answer.push_str("\n\n");
-        }
-    }
-    bail!("助理调用工具的次数过多，已停止")
+    crate::kinfo!("ai_chat {} usage: in {} (cached {}), out {}", input.request_id, out.usage.input, out.usage.cache_read, out.usage.output);
+    Ok(out.text)
 }
 
 #[tauri::command]
@@ -544,9 +568,21 @@ mod tests {
 
     #[test]
     fn prompt_mentions_language_and_context() {
-        let s = system_prompt("ja", true, Some("PAPER TEXT"));
+        let (s, d) = system_prompt("ja", true, Some("PAPER TEXT"));
         assert!(s.contains("Japanese"));
         assert!(s.contains("PAPER TEXT"));
         assert!(s.contains("tools"));
+        assert!(d.starts_with("Today is"));
+    }
+
+    #[test]
+    fn models_per_purpose() {
+        let mut c = AiConfig::default();
+        c.model = "big".into();
+        assert_eq!(model_for(&c, "pet"), "big");
+        c.pet_model = "small".into();
+        assert_eq!(model_for(&c, "pet"), "small");
+        assert_eq!(model_for(&c, "avatar"), "big");
+        assert_eq!(model_for(&c, "assistant"), "big");
     }
 }
