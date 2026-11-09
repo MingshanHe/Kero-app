@@ -9,7 +9,7 @@ import { I18nProvider, useI18n, type TKey } from "../i18n";
 import { readPrefs, useApplyAppearance } from "../lib/prefs";
 import { PetSprite, type Act } from "../components/pet/PetSprite";
 import { CHATTY_KEY, usePet, usePetSvg } from "../lib/pet/store";
-import { chatted, eggProgress, isNight, levelOf, localDate, needsOf, pat, recall, setAsleep, stageOf, applyItem, type Need, type PetEvent, type Reward } from "../lib/pet/engine";
+import { chatted, eggProgress, HATCH_MS, isTestHatch, isNight, setTestHatch, levelOf, localDate, needsOf, pat, recall, setAsleep, stageOf, applyItem, type Need, type PetEvent, type Reward } from "../lib/pet/engine";
 import { writeDiaryIfDue } from "../lib/pet/diary";
 import { ITEMS, jobById, lessonById, nameOf, type ItemKind } from "../lib/pet/catalog";
 import { hatchingSvg } from "../lib/pet/pixel";
@@ -92,6 +92,7 @@ function focusRunning(): boolean {
 }
 
 function Stage({ info }: { info: AppInfo }) {
+  setTestHatch(info.version);
   const { t, lang, fmt } = useI18n();
   const cfg = info.pet;
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
@@ -711,7 +712,7 @@ function Stage({ info }: { info: AppInfo }) {
   );
 
   function eggNote(progress: number) {
-    const left = Math.max(0, (1 - progress) * 72);
+    const left = Math.max(0, ((1 - progress) * HATCH_MS) / 3600e3);
     return (
       <div className="pet-egg-note">
         <div className="pet-bar">
@@ -720,10 +721,15 @@ function Stage({ info }: { info: AppInfo }) {
             <b style={{ width: `${Math.round(progress * 100)}%` }} />
           </i>
         </div>
-        <p className="small muted">{left < 1 ? t("pet.eggSoon") : t("pet.eggLeft", { n: Math.ceil(left) })}</p>
-        <p className="small muted">{t("pet.eggHintV1")}</p>
+        <p className="small muted">{eggLeftText(left)}</p>
+        <p className="small muted">{isTestHatch() ? t("pet.eggTest") : t("pet.eggHintV1")}</p>
       </div>
     );
+  }
+
+  function eggLeftText(hours: number): string {
+    if (hours * 60 < 2) return t("pet.eggSoon");
+    return hours < 1 ? t("pet.eggLeftMin", { n: Math.ceil(hours * 60) }) : t("pet.eggLeft", { n: Math.ceil(hours) });
   }
 
   function awayText(): string {

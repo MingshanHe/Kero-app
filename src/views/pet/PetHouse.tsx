@@ -19,7 +19,9 @@ import {
   ADULT_LEVEL,
   eggProgress,
   HATCH_MS,
+  isTestHatch,
   levelOf,
+  setTestHatch,
   recall as recallPet,
   revive,
   reviveProgress,
@@ -42,6 +44,7 @@ type Tab = "home" | "shop" | "wardrobe" | "work" | "look" | "memory" | "settings
 const TABS: Tab[] = ["home", "shop", "wardrobe", "work", "look", "memory", "settings"];
 
 export function PetHouse({ info, onInfo }: { info: AppInfo; onInfo: (i: AppInfo) => void }) {
+  setTestHatch(info.version);
   const { t } = useI18n();
   const pet = usePet(undefined, 15_000);
   const [tab, setTab] = useState<Tab>("home");
@@ -262,8 +265,8 @@ function EggCard({ s }: { s: PetState }) {
       <div className="pet-exp egg">
         <b style={{ width: `${Math.round(p * 100)}%` }} />
       </div>
-      <p className="small">{left < 1 ? t("pet.eggSoon") : t("pet.eggLeft", { n: Math.ceil(left) })}</p>
-      <p className="muted small">{t("pet.eggHintV1")}</p>
+      <p className="small">{left * 60 < 2 ? t("pet.eggSoon") : left < 1 ? t("pet.eggLeftMin", { n: Math.ceil(left * 60) }) : t("pet.eggLeft", { n: Math.ceil(left) })}</p>
+      <p className="muted small">{isTestHatch() ? t("pet.eggTest") : t("pet.eggHintV1")}</p>
     </section>
   );
 }
@@ -750,6 +753,7 @@ function Adopt({ info, onInfo, create }: { info: AppInfo; onInfo: (i: AppInfo) =
         <div>
           <section className="card">
             <h3>{t("pet.adoptHowTitle")}</h3>
+            {isTestHatch() && <p className="banner">{t("pet.eggTest")}</p>}
             <ol className="pet-adopt-how">
               <li>{t("pet.adoptHow1")}</li>
               <li>{t("pet.adoptHow2")}</li>

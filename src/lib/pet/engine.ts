@@ -96,7 +96,14 @@ const STEP = 10 * 60_000;
 const MAX_SIM = 45 * 24 * H;
 
 /** An egg left alone hatches after three days… */
-export const HATCH_MS = 72 * H;
+const RELEASE_HATCH_MS = 72 * H;
+/** …or after half an hour in beta builds, so testers see it hatch (set with `setTestHatch`). */
+export let HATCH_MS = RELEASE_HATCH_MS;
+export const isTestHatch = () => HATCH_MS !== RELEASE_HATCH_MS;
+/** Beta builds ("1.0.0-beta.1"): eggs hatch in 30 minutes. Call before using the pet. */
+export function setTestHatch(version: string) {
+  HATCH_MS = /-/.test(version) ? 30 * 60_000 : RELEASE_HATCH_MS;
+}
 /** …and pats and research can bring that forward by up to two days. */
 export const MAX_BOOST = 48;
 /** Egg hours a pat gives, and the most pats can give in a day. */
@@ -113,10 +120,10 @@ const hashOf = (s: string) => {
 /** What a seed hatches into. */
 export const speciesFor = (seed: number): SpeciesId => pick(SPECIES, Math.floor(seed / 7));
 
-/** How far the egg is (0…1) at `now`. */
+/** How far the egg is (0…1) at `now`. Boosts are hours of the three-day egg, scaled with it. */
 export function eggProgress(s: PetState, now = new Date()): number {
   if (s.hatched) return 1;
-  const ms = now.getTime() - new Date(s.born).getTime() + Math.min(MAX_BOOST, s.boost) * H;
+  const ms = now.getTime() - new Date(s.born).getTime() + Math.min(MAX_BOOST, s.boost) * H * (HATCH_MS / RELEASE_HATCH_MS);
   return Math.max(0, Math.min(1, ms / HATCH_MS));
 }
 

@@ -234,18 +234,19 @@ export function usePet(onEvents?: (e: PetEvent[], s: PetState) => void, tickMs =
     const now = new Date();
     const p = { ...newProfile("pixel", name, now), ...(profileRef.current ? { personality: profileRef.current.personality, sleepFrom: profileRef.current.sleepFrom, sleepTo: profileRef.current.sleepTo } : {}) };
     const s = seedAwards(newPet(now), seed);
+    // Saved first: if writing fails, the error shows and nothing pretends to be adopted.
+    await saveState(s);
+    await saveProfile(p);
     setProfile(p);
     setSaved(s);
-    await saveProfile(p);
-    await saveState(s);
   }, []);
 
   const updateProfile = useCallback(async (patch: Partial<PetProfile>) => {
     const p = profileRef.current;
     if (!p) return;
     const next = { ...p, ...patch };
-    setProfile(next);
     await saveProfile(next);
+    setProfile(next);
   }, []);
 
   return { loaded, profile, state, act, reward, create, updateProfile, reload };

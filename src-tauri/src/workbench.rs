@@ -84,7 +84,8 @@ fn data_file(root: &Path, rel: &str) -> Result<PathBuf> {
     // Highlights and questions on a version of one of the project's papers.
     let manuscript_review = matches!(parts.as_slice(), ["projects", pid, "manuscripts", mid, v, "review.json"]
         if crate::vault::is_paper_id(pid) && crate::vault::is_paper_id(mid) && crate::manuscripts::is_version_dir(v));
-    let ok_prefix = ["focus/", "feeds/", "mail/", "calendar/"].iter().any(|p| rel.starts_with(p))
+    // pet/: the desktop pet (profile, state, memory, chat, diary, designs); scholar/: the academic homepage.
+    let ok_prefix = ["focus/", "feeds/", "mail/", "calendar/", "pet/", "scholar/"].iter().any(|p| rel.starts_with(p))
         || rel == "journal/marks.json"
         || rel == "expenses/settings.json"
         || rel == "templates/meetings.json"
@@ -745,6 +746,17 @@ pub fn task_set_done(state: State<'_, AppState>, project_id: String, card_id: St
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn pet_and_scholar_files_allowed() {
+        let root = std::path::Path::new("/data");
+        for ok in ["pet/profile.json", "pet/state.json", "pet/memory.json", "pet/chat.json", "pet/avatars/m1a2b3.pixel", "pet/diary/2026-11.md", "scholar/links.json", "scholar/cache.json", "scholar/news.json"] {
+            assert!(super::data_file(root, ok).is_ok(), "{ok}");
+        }
+        for bad in ["pet/../config.json", "pet/.hidden", "scholarx/a.json", "petx/a.json"] {
+            assert!(super::data_file(root, bad).is_err(), "{bad}");
+        }
+    }
+
     use super::*;
 
     #[test]
