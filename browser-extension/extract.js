@@ -57,7 +57,7 @@
       const items = Array.from(document.querySelectorAll(".gs_r.gs_or"))
         .map((r) => {
           const a = r.querySelector(".gs_rt a");
-          const title = txt(a || r.querySelector(".gs_rt")).replace(/^\[[A-Z]+\]\s*/, "");
+          const title = (a ? txt(a) : txt(r.querySelector(".gs_rt"))).replace(/^(\[[A-Z]+\]\s*)+/, "");
           const parts = txt(r.querySelector(".gs_a")).split(" - ");
           const mid = parts[1] || "";
           const y = mid.match(/(19|20)\d{2}/);

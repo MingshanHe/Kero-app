@@ -107,7 +107,7 @@ function renderResults() {
     out.replaceChildren(h("div", { class: "status" }, t("saving")));
     const r = await chrome.runtime.sendMessage({ type: "importMany", items }).catch((e) => ({ error: String(e) }));
     btn.disabled = false;
-    if (r && !r.error) out.replaceChildren(h("div", { class: "status ok" }, t("importedMany", { added: r.added, dup: r.dup })));
+    if (r && !r.error) out.replaceChildren(h("div", { class: r.failed ? "status warn" : "status ok" }, t("importedMany", { added: r.added, dup: r.dup }), r.failed ? h("p", {}, t("error", { msg: `${r.failed} ✗` })) : null));
     else out.replaceChildren(h("div", { class: "status err" }, t("error", { msg: (r && r.error) || "" })));
   });
   main.replaceChildren(

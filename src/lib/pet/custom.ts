@@ -61,7 +61,7 @@ export function parseCustom(text: string): Parsed {
     }
     if (/^name\s*:/.test(low)) continue;
     if (mode === "palette") {
-      const p = line.trim().match(/^(\S)\s*[:=]?\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\b\s*([a-z-]+)?/);
+      const p = line.trim().match(/^(\S)\s*[:=]?\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\b\s*([A-Za-z-]+)?/);
       if (p) {
         let color = p[2];
         if (color.length === 4) color = `#${color[1]}${color[1]}${color[2]}${color[2]}${color[3]}${color[3]}`;
@@ -110,6 +110,7 @@ export function parseCustom(text: string): Parsed {
   const isHead = new Set(palette.filter((p) => p.part === "head").map((p) => p.ch));
   const head: [number, number][] = [];
   grid.forEach((r, y) => [...r].forEach((ch, x) => isHead.has(ch) && head.push([x, y])));
+  if (!head.length) return { pet: null, notes: ["no head"] };
   const hx0 = Math.min(...head.map((p) => p[0]));
   const hx1 = Math.max(...head.map((p) => p[0]));
   const hy0 = Math.min(...head.map((p) => p[1]));

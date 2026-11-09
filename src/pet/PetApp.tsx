@@ -240,7 +240,9 @@ function Stage({ info }: { info: AppInfo }) {
     }
     if (!since) since = pet.state.born;
     const started = new Date().toISOString();
-    const acts = await api.petActivity(since).catch(() => []);
+    // A failed check (e.g. the data folder isn't ready) leaves the checkpoint where it was.
+    const acts = await api.petActivity(since).catch(() => null);
+    if (!acts) return;
     const rewards = await pet.reward(acts);
     try {
       localStorage.setItem(ACTIVITY_KEY, new Date(new Date(started).getTime() - 3600e3).toISOString());
@@ -371,15 +373,13 @@ function Stage({ info }: { info: AppInfo }) {
       } catch {
         return;
       }
-      if (!news.at || !news.cites) return;
-      let told = "";
+      if (!news.at || !news.cites || !live.current.state?.hatched) return;
       try {
-        told = localStorage.getItem("kero.pet.citesTold") || "";
+        if (localStorage.getItem("kero.pet.citesTold") === news.at) return;
         localStorage.setItem("kero.pet.citesTold", news.at);
       } catch {
         /* ignore */
       }
-      if (told === news.at || !live.current.state?.hatched) return;
       say({ text: t("pet.talk.cites", { n: news.cites }), ttl: 10000 });
       play("happy", 2600);
     };
@@ -391,8 +391,9 @@ function Stage({ info }: { info: AppInfo }) {
       alive = false;
       un?.();
     };
+    // Again once it has hatched (news that arrives while it's an egg waits).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [!!state?.hatched]);
 
   // ---------------------------------------------------------------- yesterday's diary (once a day, with AI)
   const aiReady = info.ai.hasKey && info.license.pro;
@@ -506,7 +507,7 @@ function Stage({ info }: { info: AppInfo }) {
   const spriteRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
+  const sendRects = useCallback(() => {
     const rects = [spriteRef.current, panelRef.current, bubbleRef.current]
       .filter((el): el is HTMLDivElement => !!el)
       .map((el) => {
@@ -514,7 +515,16 @@ function Stage({ info }: { info: AppInfo }) {
         return { x: r.left, y: r.top, w: r.width, h: r.height };
       });
     void api.petHitRects(rects);
-  });
+  }, []);
+  useLayoutEffect(() => sendRects());
+  // The chat grows by itself (history loading, a reply streaming in): follow its size too.
+  useEffect(() => {
+    const els = [panelRef.current, bubbleRef.current].filter((el): el is HTMLDivElement => !!el);
+    if (!els.length || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => sendRects());
+    els.forEach((el) => ro.observe(el));
+    return () => ro.disconnect();
+  }, [menu, bubbles.length > 0, sendRects]);
 
   if (!profile || !state || !svg) {
     return (

@@ -9,7 +9,7 @@ use crate::vault;
 use anyhow::Result;
 use chrono::{DateTime, Datelike, Local, NaiveDate};
 use serde::{Deserialize, Serialize};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -29,6 +29,12 @@ pub struct Rect {
 
 static HIT: Mutex<Vec<Rect>> = Mutex::new(Vec::new());
 static POLLING: AtomicBool = AtomicBool::new(false);
+/// "Hide for a while" until this time (Unix seconds); 0 = not hidden by the user.
+static HIDE_UNTIL: AtomicU64 = AtomicU64::new(0);
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
 
 // ---------------------------------------------------------------- window
 
@@ -106,7 +112,8 @@ fn start_polling(app: AppHandle) {
     }
     std::thread::spawn(move || {
         let mut ignoring = true;
-        let mut hidden_by_fullscreen = false;
+        let mut busy = false;
+        let mut hidden = false;
         let mut tick: u32 = 0;
         loop {
             std::thread::sleep(std::time::Duration::from_millis(40));
@@ -115,12 +122,16 @@ fn start_polling(app: AppHandle) {
                 return;
             };
             tick = tick.wrapping_add(1);
-            // Every 2 s: step aside while a full-screen app or a presentation runs (Windows).
+            // Every 2 s: step aside while a full-screen app or a presentation runs (Windows),
+            // and stay hidden while "hide for a while" lasts (whichever ends last).
             if tick % 50 == 0 {
-                let busy = fullscreen_busy();
-                if busy != hidden_by_fullscreen {
-                    hidden_by_fullscreen = busy;
-                    let _ = if busy { w.hide() } else { w.show() };
+                busy = fullscreen_busy();
+            }
+            if tick % 25 == 0 {
+                let want = busy || now_secs() < HIDE_UNTIL.load(Ordering::Relaxed);
+                if want != hidden {
+                    hidden = want;
+                    let _ = if want { w.hide() } else { w.show() };
                 }
             }
             let (Ok(cursor), Ok(pos), Ok(scale)) = (w.cursor_position(), w.outer_position(), w.scale_factor()) else {
@@ -226,21 +237,18 @@ pub fn pet_save_position(state: State<'_, AppState>, x: f64, y: f64) -> CmdResul
         .map_err(to_err)
 }
 
-/// Hide the pet for a while (it comes back by itself).
+/// Hide the pet for a while (the window's poller brings it back, unless a full-screen app is on).
 #[tauri::command]
 pub fn pet_hide_for(app: AppHandle, minutes: u64) {
+    HIDE_UNTIL.store(now_secs() + minutes.clamp(1, 24 * 60) * 60, Ordering::Relaxed);
     if let Some(w) = app.get_webview_window(LABEL) {
         let _ = w.hide();
-        let app2 = app.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_secs(minutes.clamp(1, 24 * 60) * 60));
-            if app2.state::<AppState>().config_snapshot().pet.enabled {
-                if let Some(w) = app2.get_webview_window(LABEL) {
-                    let _ = w.show();
-                }
-            }
-        });
     }
+}
+
+/// Was `stamp` (RFC 3339, any offset) at or after `since`? Unreadable stamps don't count.
+fn at_or_after(stamp: &str, since: &DateTime<Local>) -> bool {
+    DateTime::parse_from_rfc3339(stamp).map(|t| t >= *since).unwrap_or(false)
 }
 
 // ---------------------------------------------------------------- research activity
@@ -270,7 +278,6 @@ fn journal_written(text: &str) -> bool {
 
 fn activity(root: &std::path::Path, since: DateTime<Local>) -> Vec<Activity> {
     let mut out = vec![];
-    let since_s = since.to_rfc3339();
     let today = Local::now().date_naive();
     // Journal: one per day with real writing.
     let mut d: NaiveDate = since.date_naive();
@@ -312,12 +319,12 @@ fn activity(root: &std::path::Path, since: DateTime<Local>) -> Vec<Activity> {
     }
     // Tasks finished since then.
     if let Ok(tasks) = crate::tools::tasks(root) {
-        for t in tasks.into_iter().filter(|t| t.done && t.updated_at.as_str() >= since_s.as_str()) {
+        for t in tasks.into_iter().filter(|t| t.done && at_or_after(&t.updated_at, &since)) {
             out.push(Activity { key: format!("task:{}/{}", t.project_id, t.id), kind: "task".into(), label: t.title, minutes: None, at: t.updated_at });
         }
     }
     // Papers marked read since then.
-    for p in crate::library::list_all(&root.join(vault::LIBRARY_DIR)).into_iter().filter(|p| p.status == "read" && p.updated_at.as_str() >= since_s.as_str()) {
+    for p in crate::library::list_all(&root.join(vault::LIBRARY_DIR)).into_iter().filter(|p| p.status == "read" && at_or_after(&p.updated_at, &since)) {
         out.push(Activity { key: format!("paper:{}", p.id), kind: "paper".into(), label: p.title, minutes: None, at: p.updated_at });
     }
     // Submissions: sent out, and accepted (each once — the pet keeps a list of what it has seen).
@@ -350,6 +357,14 @@ pub fn pet_activity(state: State<'_, AppState>, since: String) -> CmdResult<Vec<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn times_compare_across_offsets() {
+        let since = DateTime::parse_from_rfc3339("2026-11-09T09:00:00+08:00").unwrap().with_timezone(&Local);
+        assert!(at_or_after("2026-11-09T02:30:00.000Z", &since));
+        assert!(!at_or_after("2026-11-09T00:30:00Z", &since));
+        assert!(!at_or_after("not a date", &since));
+    }
 
     #[test]
     fn journal_needs_real_writing() {

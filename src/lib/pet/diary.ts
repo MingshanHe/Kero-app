@@ -9,6 +9,8 @@ import { localDate, type PetProfile, type PetState } from "./engine";
 import { diaryFile, loadChat, loadMemory, remember, saveMemory, type MemoryStore } from "./memory";
 
 const LOCK = "kero.pet.diaryLock";
+/** The day whose diary was last attempted (one try a day, even if the model got it wrong). */
+const TRIED = "kero.pet.diaryTried";
 
 const KIND_TEXT: Record<string, string> = {
   journal: "your owner wrote their journal",
@@ -44,6 +46,11 @@ export async function writeDiaryIfDue(profile: PetProfile, state: PetState, lang
   if (localDate(new Date(state.hatched)) > day) return null;
   const mem = await loadMemory();
   if (mem.diaryDone && mem.diaryDone >= day) return null;
+  try {
+    if (localStorage.getItem(TRIED) === day) return null;
+  } catch {
+    /* ignore */
+  }
   // One window at a time (the lock expires on its own).
   try {
     const held = Number(localStorage.getItem(LOCK) || 0);
@@ -53,6 +60,11 @@ export async function writeDiaryIfDue(profile: PetProfile, state: PetState, lang
     /* no storage: go ahead */
   }
   try {
+    try {
+      localStorage.setItem(TRIED, day);
+    } catch {
+      /* ignore */
+    }
     const chat = (await loadChat())
       .filter((l) => localDate(new Date(l.at)) === day)
       .map((l) => `${l.role === "user" ? "Owner" : "You"}: ${l.content}`)

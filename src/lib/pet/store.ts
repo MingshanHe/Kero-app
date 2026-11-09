@@ -6,6 +6,7 @@ import { api } from "../api";
 import {
   advance,
   award,
+  changes,
   eggProgress,
   newPet,
   newProfile,
@@ -77,12 +78,18 @@ export function usePetSvg(profile: PetProfile | null, state: PetState | null): s
       return;
     }
     let alive = true;
-    void api
-      .dataRead(avatarFile(custom))
-      .catch(() => "")
-      .then((text) => alive && setCustomText(text));
+    const read = () =>
+      void api
+        .dataRead(avatarFile(custom))
+        .catch(() => "")
+        .then((text) => alive && setCustomText(text));
+    read();
+    // It may arrive by sync after the profile that points to it.
+    let un: (() => void) | undefined;
+    void api.onVaultChanged((paths) => paths.includes(avatarFile(custom)) && read()).then((u) => (alive ? (un = u) : u()));
     return () => {
       alive = false;
+      un?.();
     };
   }, [custom]);
   const draw = useMemo(() => {
@@ -165,8 +172,10 @@ export function usePet(onEvents?: (e: PetEvent[], s: PetState) => void, tickMs =
     return () => window.clearInterval(id);
   }, [tickMs]);
 
-  // The state at `now`; events found on the way are reported once and saved.
+  // The state at `now`. Whatever happened on the way (hatched, ill, back, levelled up…) is written
+  // down for everyone; what changed since this window last looked is announced here.
   const [state, setState] = useState<PetState | null>(null);
+  const seenRef = useRef<PetState | null>(null);
   useEffect(() => {
     if (!saved || !profile) {
       setState(saved);
@@ -174,12 +183,14 @@ export function usePet(onEvents?: (e: PetEvent[], s: PetState) => void, tickMs =
     }
     const { state: s, events } = advance(saved, now, profile);
     setState(s);
-    if (events.some((e) => e.type !== "levelUp")) {
-      // Something happened (hatched, ill, back, died…): write it down for everyone.
+    if (events.length) {
       setSaved(s);
       void saveState(s);
     }
-    if (events.length) evRef.current?.(events, s);
+    const prev = seenRef.current && seenRef.current.born === s.born ? seenRef.current : saved;
+    seenRef.current = s;
+    const news = changes(prev, s);
+    if (news.length) evRef.current?.(news, s);
   }, [saved, profile, now]);
 
   const current = useCallback((): PetState | null => {
@@ -194,7 +205,8 @@ export function usePet(onEvents?: (e: PetEvent[], s: PetState) => void, tickMs =
       const s = current();
       if (!s) return { ok: false, error: "unknown" } as ActionResult;
       const r = fn(s);
-      if (r.ok) {
+      // A throttled pat changes nothing: don't rewrite the file (and wake every window) for it.
+      if (r.ok && r.state !== s) {
         setSaved(r.state);
         setNow(new Date());
         await saveState(r.state);

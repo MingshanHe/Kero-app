@@ -92,8 +92,38 @@ export const loadLinks = () => readJson<Links>(LINKS, { follows: [] }).then((l) 
 export const saveLinks = (l: Links) => writeJson(LINKS, l);
 export const loadCache = () => readJson<Cache>(CACHE, { at: "" });
 export const saveCache = (c: Cache) => writeJson(CACHE, c);
-export const loadGoogleMe = () => readJson<GoogleProfile | null>("scholar/google-me.json", null);
-export const loadGoogleFollows = () => readJson<GoogleProfile[]>("scholar/google-follows.json", []).then((v) => (Array.isArray(v) ? v : []));
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : Number(v) || 0);
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+const pair = (v: unknown) => {
+  const o = (v && typeof v === "object" ? v : {}) as { all?: unknown; recent?: unknown };
+  return { all: num(o.all), recent: num(o.recent) };
+};
+/** A Scholar snapshot as the extension sent it, made safe to show (it comes from a web page). */
+function googleProfile(v: unknown): GoogleProfile | null {
+  if (!v || typeof v !== "object") return null;
+  const r = v as Record<string, unknown>;
+  const stats = (r.stats && typeof r.stats === "object" ? r.stats : {}) as Record<string, unknown>;
+  return {
+    user: str(r.user),
+    name: str(r.name),
+    affiliation: str(r.affiliation),
+    interests: Array.isArray(r.interests) ? r.interests.map(str).filter(Boolean) : [],
+    photo: str(r.photo),
+    stats: { citations: pair(stats.citations), h: pair(stats.h), i10: pair(stats.i10) },
+    recentLabel: str(r.recentLabel),
+    perYear: Array.isArray(r.perYear) ? r.perYear.map((x) => ({ year: num((x as { year?: unknown })?.year), count: num((x as { count?: unknown })?.count) })).filter((x) => x.year > 1900) : [],
+    papers: Array.isArray(r.papers)
+      ? r.papers.map((p) => {
+          const q = (p ?? {}) as Record<string, unknown>;
+          return { title: str(q.title), authors: str(q.authors), venue: str(q.venue), year: num(q.year) || null, cites: num(q.cites), link: str(q.link) };
+        })
+      : [],
+    url: /^https:\/\/scholar\.google\./.test(str(r.url)) ? str(r.url) : "",
+    importedAt: str(r.importedAt) || new Date(0).toISOString(),
+  };
+}
+export const loadGoogleMe = () => readJson<unknown>("scholar/google-me.json", null).then(googleProfile);
+export const loadGoogleFollows = () => readJson<unknown>("scholar/google-follows.json", []).then((v) => (Array.isArray(v) ? v.map(googleProfile).filter((x): x is GoogleProfile => !!x && !!x.user) : []));
 
 // ---------------------------------------------------------------- OpenAlex
 
@@ -226,32 +256,51 @@ export async function fetchRecs(me: OaWork[], library: PaperMeta[]): Promise<Non
   return { at: new Date().toISOString(), items };
 }
 
-/** Refresh everything that's due; new citations are counted and told to the pet. */
-export async function refresh(links: Links, library: PaperMeta[], force = false): Promise<Cache> {
+let running: Promise<Cache> | null = null;
+
+/** Refresh everything that's due (one refresh at a time); new citations are counted and told to the pet. */
+export function refresh(links: Links, library: PaperMeta[], force = false): Promise<Cache> {
+  if (running) return running;
+  running = refreshNow(links, library, force).finally(() => (running = null));
+  return running;
+}
+
+async function refreshNow(links: Links, library: PaperMeta[], force: boolean): Promise<Cache> {
   const cache = await loadCache();
   const due = force || !cache.at || Date.now() - new Date(cache.at).getTime() > REFRESH_H * 3600e3;
   if (!due) return cache;
   const next: Cache = { ...cache, at: new Date().toISOString() };
+  let failure: unknown = null;
   if (links.me) {
-    const me = await fetchMe(links.me.openalex);
-    const prev = cache.prev ?? {};
-    const fresh = { ...(cache.fresh ?? {}) };
-    let gained = 0;
-    if (cache.prev)
-      for (const w of me.works) {
-        const d = w.cites - (prev[w.id] ?? w.cites);
-        if (d > 0) {
-          fresh[w.id] = (fresh[w.id] ?? 0) + d;
-          gained += d;
+    try {
+      const me = await fetchMe(links.me.openalex);
+      // `prev` is the highest count seen per work, so a count that dips and recovers isn't "new".
+      const prev = cache.prev ?? {};
+      const fresh = { ...(cache.fresh ?? {}) };
+      let gained = 0;
+      if (cache.prev)
+        for (const w of me.works) {
+          const d = w.cites - (prev[w.id] ?? w.cites);
+          if (d > 0) {
+            fresh[w.id] = (fresh[w.id] ?? 0) + d;
+            gained += d;
+          }
         }
-      }
-    next.me = me;
-    next.prev = Object.fromEntries(me.works.map((w) => [w.id, w.cites]));
-    next.fresh = fresh;
-    if (gained > 0) await writeJson(NEWS, { at: next.at, cites: gained });
-    next.recs = await fetchRecs(me.works, library).catch(() => cache.recs);
+      next.me = me;
+      next.prev = { ...prev, ...Object.fromEntries(me.works.map((w) => [w.id, Math.max(w.cites, prev[w.id] ?? 0)])) };
+      next.fresh = fresh;
+      if (gained > 0) await writeJson(NEWS, { at: next.at, cites: gained });
+      next.recs = await fetchRecs(me.works, library).catch(() => cache.recs);
+    } catch (e) {
+      failure = e;
+    }
   }
   if (links.follows.some((f) => f.openalex)) next.follows = await fetchFollows(links.follows).catch(() => cache.follows);
+  if (failure) {
+    // Keep what we had; try again next time instead of waiting 20 hours.
+    await saveCache({ ...next, at: cache.at });
+    throw failure;
+  }
   await saveCache(next);
   return next;
 }
@@ -273,8 +322,11 @@ export function toRemote(w: OaWork): RemotePaper {
   };
 }
 
+/** A title for comparison: letters and digits of any script, lower case. */
+const titleKey = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
 /** Is this work in the library already? */
 export function inLibrary(w: OaWork, library: PaperMeta[]): PaperMeta | undefined {
-  const t = w.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  return library.find((p) => (w.doi && normDoi(p.doi || "") === w.doi) || p.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() === t);
+  const t = titleKey(w.title);
+  return library.find((p) => (w.doi && normDoi(p.doi || "") === w.doi) || (t.length >= 6 && titleKey(p.title) === t));
 }

@@ -233,6 +233,10 @@ fn handle(mut stream: TcpStream, app: &AppHandle, port: u16) -> Result<()> {
 /// or "follow this author". Kept as plain JSON in the data folder (scholar/, synced); Kero itself
 /// never visits Google Scholar.
 fn scholar(state: &AppState, body: &[u8]) -> Result<Value> {
+    // A profile page is a few hundred KB at most.
+    if body.len() > 2 * 1024 * 1024 {
+        bail!("too large");
+    }
     let v: Value = serde_json::from_slice(body).context("bad JSON")?;
     let action = v.get("action").and_then(|a| a.as_str()).unwrap_or("").to_string();
     let mut profile = v.get("profile").cloned().filter(|p| p.is_object()).context("no profile")?;

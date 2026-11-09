@@ -64,6 +64,8 @@ export interface PetState {
   /** Pats on the egg (hatches it sooner) and the last pat. */
   pats: number;
   lastPat: string;
+  /** Last time a toy gave experience (at most every half hour). */
+  lastToy?: string;
   updatedAt: string;
 }
 
@@ -240,11 +242,16 @@ export function advance(state: PetState, now: Date, profile: Pick<PetProfile, "s
     const h = dt / H;
     t += dt;
     const at = new Date(t);
-    // An egg only waits to hatch.
+    // An egg only waits to hatch (and comes back from the hotel).
     if (!s.hatched) {
+      if (s.away && t >= new Date(s.away.until).getTime()) {
+        events.push({ type: "back", kind: s.away.kind, id: s.away.id });
+        s.away = null;
+      }
       if (eggProgress(s, at) >= 1) {
         s.hatched = at.toISOString();
         s.species = speciesFor(s.seed);
+        s.stats = { hunger: 100, clean: 100, mood: 90, energy: 100, health: 100 };
         events.push({ type: "hatched", species: s.species });
       }
       continue;
@@ -298,6 +305,8 @@ export function advance(state: PetState, now: Date, profile: Pick<PetProfile, "s
       s.sick = 2;
       events.push({ type: "sick", level: 2 });
     }
+    // A newborn can fall ill but not die in its first three days (you may not have seen it hatch).
+    if (s.hatched && t - new Date(s.hatched).getTime() < 72 * H) st.health = Math.max(st.health, 25);
     if (st.health <= 0) {
       s.dead = at.toISOString();
       events.push({ type: "died" });
@@ -312,6 +321,27 @@ export function advance(state: PetState, now: Date, profile: Pick<PetProfile, "s
   const stage1 = stageOf(s);
   if (stage1 !== stage0 && stage0 !== "egg") events.push({ type: "stage", stage: stage1 });
   return { state: s, events };
+}
+
+/**
+ * What changed between two moments of the same pet — what a window announces. Comparing states
+ * (not the events of one `advance`) means a hatching or a level-up is announced even when another
+ * window (or computer) noticed and saved it first.
+ */
+export function changes(prev: PetState, cur: PetState): PetEvent[] {
+  if (prev.born !== cur.born) return [];
+  const out: PetEvent[] = [];
+  if (!prev.hatched && cur.hatched) out.push({ type: "hatched", species: cur.species ?? speciesFor(cur.seed) });
+  if (cur.sick > prev.sick && !cur.dead) out.push({ type: "sick", level: cur.sick as 1 | 2 });
+  if (!prev.dead && cur.dead) out.push({ type: "died" });
+  if (prev.away && !cur.away && !cur.dead) out.push({ type: "back", kind: prev.away.kind, id: prev.away.id, coins: prev.away.kind === "work" ? Math.max(0, Math.round(cur.coins - prev.coins)) : undefined });
+  const l0 = levelOf(prev.exp);
+  const l1 = levelOf(cur.exp);
+  if (cur.hatched && prev.hatched && l1 > l0) out.push({ type: "levelUp", level: l1 });
+  const s0 = stageOf(prev);
+  const s1 = stageOf(cur);
+  if (s0 !== "egg" && s1 !== s0) out.push({ type: "stage", stage: s1 });
+  return out;
 }
 
 // ---------------------------------------------------------------- what it needs
@@ -364,11 +394,14 @@ export function applyItem(state: PetState, id: string, now = new Date()): Action
   if ((state.items[id] ?? 0) <= 0) return { ok: false, error: "noItem" };
   if (item.kind === "medicine" && item.effect.cure && !state.sick) return { ok: false, error: "notSick" };
   if (item.kind === "medicine" && item.effect.cure && item.effect.cure < state.sick) return { ok: false, error: "tooWeak" };
+  if (item.kind === "toy" && state.stats.energy < 10) return { ok: false, error: "needs" };
   const s = touch(state, now);
   s.asleep = false;
-  apply(s, item.effect);
+  const toyExp = item.kind === "toy" && (!state.lastToy || now.getTime() - new Date(state.lastToy).getTime() >= 30 * 60_000);
+  apply(s, item.kind === "toy" && !toyExp ? { ...item.effect, exp: 0 } : item.effect);
+  if (item.kind === "toy" && toyExp) s.lastToy = now.toISOString();
   if (item.effect.cure) s.sick = 0;
-  if (!item.effect.exp) s.exp += 1;
+  if (!item.effect.exp && item.kind !== "toy") s.exp += 1;
   s.affinity += 1;
   if (item.consumable) s.items[id] = (s.items[id] ?? 1) - 1;
   if (s.items[id] <= 0) delete s.items[id];
@@ -465,7 +498,8 @@ export function goSchool(state: PetState, lessonId: string, now = new Date()): A
 }
 
 export function board(state: PetState, days: number, now = new Date()): ActionResult {
-  const err = busy(state);
+  // An egg can stay at the hotel too (it may hatch there, and is looked after until you're back).
+  const err = state.hatched ? busy(state) : state.dead ? "dead" : state.away ? "away" : null;
   if (err) return { ok: false, error: err };
   const d = Math.max(1, Math.min(30, Math.floor(days)));
   const cost = d * BOARD_PER_DAY;
@@ -588,9 +622,11 @@ export function award(state: PetState, acts: Activity[], now = new Date()): { st
     if (r.attr) s.attrs[r.attr[0]] = Math.round(((s.attrs[r.attr[0]] ?? 0) + r.attr[1] * units) * 10) / 10;
     rewards.push({ key: a.key, kind: a.kind, label: a.label, coins, exp });
   }
-  // Keep the ledger small: two months is plenty.
+  // Keep the ledger small: journal days and focus sessions can't come back after two months
+  // (activity is looked up at most two weeks back); tasks, papers and submissions are kept for
+  // good, or editing one later would pay it out again.
   const cutoff = now.getTime() - 62 * 24 * H;
-  for (const [k, at] of Object.entries(s.awards)) if (new Date(at).getTime() < cutoff) delete s.awards[k];
+  for (const [k, at] of Object.entries(s.awards)) if (/^(journal|focus):/.test(k) && new Date(at).getTime() < cutoff) delete s.awards[k];
   return { state: s, rewards };
 }
 

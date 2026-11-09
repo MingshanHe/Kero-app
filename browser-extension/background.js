@@ -138,13 +138,18 @@ async function importMany(items) {
   if (!found || found.disabled) throw new Error("nokero");
   let added = 0;
   let dup = 0;
+  let failed = 0;
   for (const it of items) {
     const meta = { title: it.title, authors: it.authors || [], year: it.year || null, venue: it.venue || "", url: it.url || "", tags: it.tags || [], collections: it.collections || [] };
-    const res = await kero(found.port, "/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(meta) });
-    if (res.duplicate) dup++;
-    else added++;
+    try {
+      const res = await kero(found.port, "/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(meta) });
+      if (res.duplicate) dup++;
+      else added++;
+    } catch {
+      failed++;
+    }
   }
-  return { added, dup };
+  return { added, dup, failed };
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
