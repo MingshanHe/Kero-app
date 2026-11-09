@@ -6,7 +6,7 @@ import { api } from "../api";
 import type { Lang } from "../../i18n";
 import { diaryPrompt, parseDiary } from "./brain";
 import { localDate, type PetProfile, type PetState } from "./engine";
-import { diaryFile, loadChat, loadMemory, remember, saveMemory } from "./memory";
+import { diaryFile, loadChat, loadMemory, remember, saveMemory, type MemoryStore } from "./memory";
 
 const LOCK = "kero.pet.diaryLock";
 
@@ -68,7 +68,7 @@ export async function writeDiaryIfDue(profile: PetProfile, state: PetState, lang
     const month = day.slice(0, 7);
     const before = await api.dataRead(diaryFile(month)).catch(() => "");
     await api.dataWrite(diaryFile(month), `${before.trimEnd()}${before.trim() ? "\n\n" : ""}## ${day}\n\n${d.diary.trim()}\n`);
-    let next = { ...mem, diaryDone: day };
+    let next: MemoryStore = { ...mem, diaryDone: day };
     if (d.about.trim() && !mem.paused) next.about = d.about.trim();
     next = remember(
       next,

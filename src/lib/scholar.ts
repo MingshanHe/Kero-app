@@ -118,7 +118,7 @@ interface RawWork {
   doi?: string | null;
   cited_by_count?: number;
   primary_location?: { source?: { display_name?: string } | null; landing_page_url?: string | null } | null;
-  authorships?: { author?: { display_name?: string } }[];
+  authorships?: { author?: { id?: string; display_name?: string } }[];
   related_works?: string[];
 }
 
@@ -195,7 +195,7 @@ export async function fetchFollows(follows: Follow[]): Promise<NonNullable<Cache
   const since = new Date(Date.now() - 60 * 86400e3).toISOString().slice(0, 10);
   for (let i = 0; i < ids.length; i += 25) {
     const chunk = ids.slice(i, i + 25);
-    const v = await get<{ results?: (RawWork & { authorships?: { author?: { id?: string; display_name?: string } }[] })[] }>(
+    const v = await get<{ results?: RawWork[] }>(
       `${OA}/works?filter=author.id:${chunk.join("|")},from_publication_date:${since}&sort=publication_date:desc&per-page=100&select=${WORK_FIELDS}`,
     );
     for (const r of v.results ?? []) {
