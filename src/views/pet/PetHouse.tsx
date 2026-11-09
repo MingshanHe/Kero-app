@@ -6,7 +6,7 @@ import { api, errorText } from "../../lib/api";
 import type { AppInfo } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
 import { PetSprite } from "../../components/pet/PetSprite";
-import { usePet, usePetSvg } from "../../lib/pet/store";
+import { CHATTY_KEY, usePet, usePetSvg } from "../../lib/pet/store";
 import {
   applyItem,
   board,
@@ -506,8 +506,19 @@ function MemoryTab() {
       setMem(m);
       setAbout(m.about);
     });
-    const month = new Date().toISOString().slice(0, 7);
-    void api.dataRead(diaryFile(month)).then((text) => setDiary({ month, text })).catch(() => setDiary({ month, text: "" }));
+    // This month and last (yesterday's diary may be in last month's file); newest first.
+    const now = new Date();
+    const ym = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const month = ym(now);
+    const prev = ym(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    void Promise.all([month, prev].map((m) => api.dataRead(diaryFile(m)).catch(() => ""))).then(([a, b]) => {
+      const days = `${b}\n\n${a}`
+        .split(/^## /m)
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .reverse();
+      setDiary({ month, text: days.map((d) => `## ${d}`).join("\n\n") });
+    });
   }, []);
   if (!mem) return <Loader2 className="spin" />;
   const save = async (m: MemoryStore) => {
@@ -577,6 +588,13 @@ function PetSettings({ info, onInfo, pet }: { info: AppInfo; onInfo: (i: AppInfo
       setError(errorText(e));
     }
   };
+  const [chatty, setChatty] = useState(() => {
+    try {
+      return localStorage.getItem(CHATTY_KEY) !== "0";
+    } catch {
+      return true;
+    }
+  });
   const [limit, setLimit] = useState(() => {
     try {
       return Number(localStorage.getItem("kero.pet.dailyLimit")) || 80;
@@ -602,6 +620,21 @@ function PetSettings({ info, onInfo, pet }: { info: AppInfo; onInfo: (i: AppInfo
         </label>
         <label className="check">
           <input type="checkbox" checked={cfg.reminders} onChange={(e) => void set({ reminders: e.target.checked })} /> {t("pet.reminders")}
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={chatty}
+            onChange={(e) => {
+              setChatty(e.target.checked);
+              try {
+                localStorage.setItem(CHATTY_KEY, e.target.checked ? "1" : "0");
+              } catch {
+                /* ignore */
+              }
+            }}
+          />{" "}
+          {t("pet.chatty")}
         </label>
         <label className="field">
           <span>{t("pet.size")}</span>

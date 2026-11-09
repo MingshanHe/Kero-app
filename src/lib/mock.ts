@@ -99,6 +99,49 @@ const oaSrc = (id: string, name: string, type: string, citedness: number, h: num
   works_count: 1000,
   summary_stats: { "2yr_mean_citedness": citedness, h_index: h },
 });
+/** Made-up OpenAlex answers for the academic homepage in the preview. */
+function mockOpenAlex(url: string): unknown {
+  const me = {
+    id: "https://openalex.org/A5000000001",
+    display_name: "Mingshan He",
+    orcid: "https://orcid.org/0000-0002-0000-0001",
+    works_count: 14,
+    cited_by_count: 1238,
+    summary_stats: { h_index: 15, i10_index: 20 },
+    last_known_institutions: [{ display_name: "The University of Tokyo" }],
+    counts_by_year: [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026].map((year, i) => ({ year, cited_by_count: [12, 30, 64, 120, 190, 300, 410, 112][i] })),
+  };
+  const w = (n: number, title: string, venue: string, year: number, cites: number, authors = ["Mingshan He", "Aiko Tanaka"]) => ({
+    id: `https://openalex.org/W90000000${n}`,
+    display_name: title,
+    publication_year: year,
+    publication_date: `${year}-0${(n % 9) + 1}-15`,
+    doi: `https://doi.org/10.1109/mock.${year}.${n}`,
+    cited_by_count: cites,
+    primary_location: { source: { display_name: venue } },
+    authorships: authors.map((a) => ({ author: { id: a === "Mingshan He" ? me.id : `https://openalex.org/A5${n}`, display_name: a } })),
+  });
+  const mine = [
+    w(1, "Learning Diverse and Stable Grasps", "IEEE Robotics and Automation Letters", 2023, 87),
+    w(2, "Tactile Pretraining for Dexterous Hands", "Conference on Robot Learning", 2024, 41),
+    w(3, "Sim-to-Real Transfer of In-Hand Rotation", "ICRA", 2022, 230),
+    w(4, "A Survey of Robotic Grasp Synthesis", "IJRR", 2021, 512),
+  ];
+  const others = [
+    w(5, "Diffusion Policies for Contact-Rich Assembly", "RSS", 2026, 3, ["Cheng Chi", "Shuran Song"]),
+    w(6, "Foundation Models for Dexterous Manipulation", "arXiv", 2026, 12, ["Yuke Zhu", "Linxi Fan"]),
+    w(7, "Visuo-Tactile Grasp Refinement", "IROS", 2025, 9, ["Wenzhen Yuan"]),
+  ];
+  if (url.includes("/authors?search=")) return { results: [me, { ...me, id: "https://openalex.org/A5000000002", display_name: "M. He", works_count: 3, cited_by_count: 20, last_known_institutions: [{ display_name: "Another University" }] }] };
+  if (url.includes("/authors/")) return me;
+  if (url.includes("filter=author.id:A5000000001")) return { results: mine };
+  if (url.includes("filter=author.id:")) return { results: others.slice(0, 2) };
+  if (url.includes("filter=cites:")) return { results: others };
+  if (url.includes("?select=id,related_works")) return { id: mine[0].id, related_works: others.map((o) => o.id) };
+  if (url.includes("filter=openalex:")) return { results: others };
+  return { results: [] };
+}
+
 const MOCK_SOURCES: { keys: string[]; src: ReturnType<typeof oaSrc> }[] = [
   { keys: ["ijrr", "international journal of robotics research"], src: oaSrc("S1", "The International Journal of Robotics Research", "journal", 7.1, 190) },
   { keys: ["ra-l", "ra l", "robotics and automation letters"], src: oaSrc("S2", "IEEE Robotics and Automation Letters", "journal", 4.6, 120, ["IEEE RA-L", "RA-L"]) },
@@ -884,6 +927,8 @@ export const mockApi: Api = {
     );
   },
   researchFetch: async (url) => {
+    // Preview: a made-up author for the academic homepage.
+    if (url.startsWith("https://api.openalex.org/authors") || url.startsWith("https://api.openalex.org/works")) return delay(JSON.stringify(mockOpenAlex(url)), 300);
     // Preview: a few made-up OpenAlex answers so the venue metrics can be tried.
     if (url.startsWith("https://api.openalex.org/sources")) {
       const q = decodeURIComponent(/search=([^&]*)/.exec(url)?.[1] ?? /issn:([^?]*)/.exec(url)?.[1] ?? "").toLowerCase();
@@ -950,7 +995,7 @@ export const mockApi: Api = {
         : { port: 23120, lastOrigin: "chrome-extension://abcdefghijklmnopabcdefghijklmnop", lastClient: "chrome", lastVersion: "", lastAt: new Date(Date.now() - 3600e3).toISOString() },
     ),
   connectorExportExtension: async (dir) => delay(`${dir}/Kero-Connector`, 300),
-  connectorExtensionVersion: async () => "1.0.0",
+  connectorExtensionVersion: async () => "1.1.0",
   onConnectorImported: async () => () => {},
   manuscriptPathStatus: async (paths) => delay(paths.map((path) => ({ path, exists: true, isDir: !/\.[a-z0-9]+$/i.test(path), modified: Date.now() - 5 * 60_000, size: 240_000 }))),
   submissionRemoveFile: async () => {},

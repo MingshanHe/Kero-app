@@ -192,3 +192,49 @@ textarea:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
 }
+.profile {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.profile img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.small {
+  font-size: 12px;
+}
+.actions.stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.picks {
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px;
+}
+.pick {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 5px 4px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.pick span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.pick input {
+  margin-top: 3px;
+}
+.pick.all {
+  padding: 4px 4px 6px;
+}

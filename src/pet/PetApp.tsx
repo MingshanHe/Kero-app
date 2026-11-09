@@ -8,8 +8,9 @@ import type { AppInfo, CalEvent } from "../lib/types";
 import { I18nProvider, useI18n, type TKey } from "../i18n";
 import { readPrefs, useApplyAppearance } from "../lib/prefs";
 import { PetSprite, type Act } from "../components/pet/PetSprite";
-import { usePet, usePetSvg } from "../lib/pet/store";
-import { chatted, eggProgress, isNight, levelOf, needsOf, pat, recall, setAsleep, stageOf, applyItem, type Need, type PetEvent, type Reward } from "../lib/pet/engine";
+import { CHATTY_KEY, usePet, usePetSvg } from "../lib/pet/store";
+import { chatted, eggProgress, isNight, levelOf, localDate, needsOf, pat, recall, setAsleep, stageOf, applyItem, type Need, type PetEvent, type Reward } from "../lib/pet/engine";
+import { writeDiaryIfDue } from "../lib/pet/diary";
 import { ITEMS, jobById, lessonById, nameOf, type ItemKind } from "../lib/pet/catalog";
 import { hatchingSvg } from "../lib/pet/pixel";
 import { PetChat } from "./PetChat";
@@ -56,6 +57,30 @@ const FOCUS_KEY = "kero.focus.v1";
 const ACTIVITY_KEY = "kero.pet.lastActivity";
 const NEED_KEY = "kero.pet.needAt";
 const REMIND_KEY = "kero.pet.reminded";
+const TALK_KEY = "kero.pet.talk";
+const IDLE_LINES = 6;
+
+function chatty(): boolean {
+  try {
+    return localStorage.getItem(CHATTY_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+function talkLog(): { at: number; morning: string; days: number } {
+  try {
+    return { at: 0, morning: "", days: 0, ...JSON.parse(localStorage.getItem(TALK_KEY) || "{}") };
+  } catch {
+    return { at: 0, morning: "", days: 0 };
+  }
+}
+function saveTalk(v: { at: number; morning: string; days: number }) {
+  try {
+    localStorage.setItem(TALK_KEY, JSON.stringify(v));
+  } catch {
+    /* ignore */
+  }
+}
 
 function focusRunning(): boolean {
   try {
@@ -121,6 +146,7 @@ function Stage({ info }: { info: AppInfo }) {
       const now = focusRunning();
       setFocus(now);
       if (was && !now && cfg.reminders) say({ text: t("pet.say.focusDone") });
+      if (!was && now && chatty()) say({ text: t("pet.talk.focusStart"), ttl: 5000 });
     };
     window.addEventListener("storage", on);
     return () => window.removeEventListener("storage", on);
@@ -294,6 +320,100 @@ function Stage({ info }: { info: AppInfo }) {
     return () => window.clearInterval(id);
   }, [cfg.reminders, say, t]);
 
+  // ---------------------------------------------------------------- it talks first, now and then (no AI)
+  const live = useRef({ profile, state, menu: null as Menu, focus });
+  useEffect(() => {
+    const tick = async () => {
+      const { profile: p, state: s, menu: m, focus: f } = live.current;
+      if (!p || !s || !s.hatched || s.dead || s.away || s.asleep || isNight(new Date(), p) || m || f || !chatty()) return;
+      const log = talkLog();
+      const now = new Date();
+      if (Date.now() - log.at < 90 * 60_000) return;
+      const today = localDate(now);
+      const hour = now.getHours();
+      if (log.morning !== today && hour < 12) {
+        const end = new Date(now);
+        end.setHours(23, 59, 59);
+        const evs = await api.calendarEvents(now.toISOString(), end.toISOString()).catch(() => [] as CalEvent[]);
+        const n = evs.filter((e) => !e.allDay).length;
+        say({ text: n ? t("pet.talk.morning", { n }) : t("pet.talk.morningFree"), ttl: 9000 });
+        saveTalk({ ...log, at: Date.now(), morning: today });
+        return;
+      }
+      const days = Math.floor((now.getTime() - new Date(s.hatched).getTime()) / 86400e3);
+      if ([7, 30, 100, 365].includes(days) && log.days !== days) {
+        say({ text: t("pet.talk.days", { n: days }), ttl: 9000 });
+        play("happy", 2400);
+        saveTalk({ ...log, at: Date.now(), days });
+        return;
+      }
+      if (Math.random() < 0.35) {
+        say({ text: t(`pet.talk.idle${1 + Math.floor(Math.random() * IDLE_LINES)}` as TKey), ttl: 7000 });
+        saveTalk({ ...log, at: Date.now() });
+      }
+    };
+    const first = window.setTimeout(() => void tick(), 20_000);
+    const id = window.setInterval(() => void tick(), 5 * 60_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ---------------------------------------------------------------- news from the academic homepage
+  useEffect(() => {
+    const check = async () => {
+      const raw = await api.dataRead("scholar/news.json").catch(() => "");
+      let news: { at?: string; cites?: number } = {};
+      try {
+        news = JSON.parse(raw || "{}");
+      } catch {
+        return;
+      }
+      if (!news.at || !news.cites) return;
+      let told = "";
+      try {
+        told = localStorage.getItem("kero.pet.citesTold") || "";
+        localStorage.setItem("kero.pet.citesTold", news.at);
+      } catch {
+        /* ignore */
+      }
+      if (told === news.at || !live.current.state?.hatched) return;
+      say({ text: t("pet.talk.cites", { n: news.cites }), ttl: 10000 });
+      play("happy", 2600);
+    };
+    void check();
+    let un: (() => void) | undefined;
+    let alive = true;
+    void api.onVaultChanged((paths) => paths.includes("scholar/news.json") && void check()).then((u) => (alive ? (un = u) : u()));
+    return () => {
+      alive = false;
+      un?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ---------------------------------------------------------------- yesterday's diary (once a day, with AI)
+  const aiReady = info.ai.hasKey && info.license.pro;
+  useEffect(() => {
+    if (!aiReady) return;
+    const run = () => {
+      const { profile: p, state: s } = live.current;
+      if (!p || !s) return;
+      void writeDiaryIfDue(p, s, lang)
+        .then((day) => day && say({ text: t("pet.talk.diary"), action: { label: t("pet.talk.read"), run: () => openMain() }, ttl: 12000 }))
+        .catch(() => {});
+    };
+    const first = window.setTimeout(run, 45_000);
+    const id = window.setInterval(run, 30 * 60_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiReady, lang]);
+
   // Bubbles leave by themselves.
   useEffect(() => {
     if (!bubbles.length) return;
@@ -304,6 +424,7 @@ function Stage({ info }: { info: AppInfo }) {
 
   // ---------------------------------------------------------------- menu and actions
   const [menu, setMenu] = useState<Menu>(null);
+  live.current = { profile, state, menu, focus };
   const run = async (fn: Parameters<typeof pet.act>[0], fallbackAct?: Act) => {
     const r = await pet.act(fn);
     if (!r.ok) {

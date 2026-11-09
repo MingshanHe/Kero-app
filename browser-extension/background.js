@@ -132,7 +132,38 @@ chrome.runtime.onConnect.addListener((port) => {
   });
 });
 
+/** Several papers from a Scholar results page (details only, no PDFs). */
+async function importMany(items) {
+  const found = await findKero();
+  if (!found || found.disabled) throw new Error("nokero");
+  let added = 0;
+  let dup = 0;
+  for (const it of items) {
+    const meta = { title: it.title, authors: it.authors || [], year: it.year || null, venue: it.venue || "", url: it.url || "", tags: it.tags || [], collections: it.collections || [] };
+    const res = await kero(found.port, "/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(meta) });
+    if (res.duplicate) dup++;
+    else added++;
+  }
+  return { added, dup };
+}
+
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+  if (msg.type === "scholar") {
+    findKero()
+      .then((k) => {
+        if (!k || k.disabled) throw new Error("nokero");
+        return kero(k.port, "/scholar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: msg.action, profile: msg.profile }) });
+      })
+      .then(reply)
+      .catch((e) => reply({ error: String(e.message || e) }));
+    return true;
+  }
+  if (msg.type === "importMany") {
+    importMany(msg.items || [])
+      .then(reply)
+      .catch((e) => reply({ error: String(e.message || e) }));
+    return true;
+  }
   if (msg.type === "status") {
     findKero(!!msg.force).then(reply);
     return true;

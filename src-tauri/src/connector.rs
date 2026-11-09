@@ -218,6 +218,7 @@ fn handle(mut stream: TcpStream, app: &AppHandle, port: u16) -> Result<()> {
         ("GET", "/collections") => collections(&state),
         ("POST", "/import") => import(app, &state, &req.body),
         ("POST", "/pdf") => attach_pdf(app, &state, req.param("id").unwrap_or_default(), &req.body, req.param("name")),
+        ("POST", "/scholar") => scholar(&state, &req.body),
         _ => return respond(&mut stream, 404, cors, &json!({ "error": "not found" })),
     };
     match result {
@@ -227,6 +228,46 @@ fn handle(mut stream: TcpStream, app: &AppHandle, port: u16) -> Result<()> {
 }
 
 // ---------------------------------------------------------------- endpoints
+
+/// A Google Scholar profile the user opened in their own browser (extension 1.1): "this is me"
+/// or "follow this author". Kept as plain JSON in the data folder (scholar/, synced); Kero itself
+/// never visits Google Scholar.
+fn scholar(state: &AppState, body: &[u8]) -> Result<Value> {
+    let v: Value = serde_json::from_slice(body).context("bad JSON")?;
+    let action = v.get("action").and_then(|a| a.as_str()).unwrap_or("").to_string();
+    let mut profile = v.get("profile").cloned().filter(|p| p.is_object()).context("no profile")?;
+    let user = profile.get("user").and_then(|u| u.as_str()).unwrap_or("").to_string();
+    if !valid_scholar_user(&user) {
+        bail!("bad profile id");
+    }
+    if let Some(o) = profile.as_object_mut() {
+        o.insert("importedAt".into(), json!(chrono::Local::now().to_rfc3339()));
+        o.remove("kind");
+    }
+    let dir = state.require_root()?.join("scholar");
+    std::fs::create_dir_all(&dir)?;
+    match action.as_str() {
+        "me" => crate::fsutil::write_atomic(&dir.join("google-me.json"), serde_json::to_string_pretty(&profile)?.as_bytes())?,
+        "follow" => {
+            let path = dir.join("google-follows.json");
+            let mut list: Vec<Value> = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+            // Following needs who it is, not their whole list of papers.
+            if let Some(o) = profile.as_object_mut() {
+                o.remove("papers");
+            }
+            list.retain(|x| x.get("user").and_then(|u| u.as_str()) != Some(user.as_str()));
+            list.push(profile);
+            crate::fsutil::write_atomic(&path, serde_json::to_string_pretty(&list)?.as_bytes())?;
+        }
+        _ => bail!("unknown action"),
+    }
+    Ok(json!({ "ok": true, "action": action }))
+}
+
+/// Scholar profile ids look like "qc6CJjYAAAAJ".
+fn valid_scholar_user(u: &str) -> bool {
+    !u.is_empty() && u.len() <= 40 && u.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+}
 
 fn collections(state: &AppState) -> Result<Value> {
     let path = library::library_root(state)?.join("collections.json");
@@ -491,6 +532,14 @@ pub fn connector_export_extension(dir: String) -> crate::commands::CmdResult<Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scholar_ids() {
+        assert!(valid_scholar_user("qc6CJjYAAAAJ"));
+        assert!(!valid_scholar_user(""));
+        assert!(!valid_scholar_user("../x"));
+        assert!(!valid_scholar_user(&"a".repeat(41)));
+    }
 
     #[test]
     fn client_header() {

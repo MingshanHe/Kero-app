@@ -3,6 +3,84 @@
 // Dublin Core / PRISM, JSON-LD, arXiv and OpenReview pages, a DOI in the address. The value of the
 // last expression is what executeScript returns.
 (() => {
+  // Google Scholar (1.1): an author's profile ("this is me" / "follow"), or search results (pick
+  // several). Only what is on the page you opened is read; nothing is fetched from Scholar.
+  if (/(^|\.)scholar\.google\./.test(location.hostname)) {
+    const txt = (el) => (el ? (el.textContent || "").replace(/\s+/g, " ").trim() : "");
+    const num = (s) => {
+      const n = Number(String(s || "").replace(/[^\d]/g, ""));
+      return Number.isFinite(n) ? n : 0;
+    };
+    const user = new URL(location.href).searchParams.get("user");
+    if (location.pathname.startsWith("/citations") && user && document.querySelector("#gsc_prf_in")) {
+      const stats = {};
+      const keys = ["citations", "h", "i10"];
+      Array.from(document.querySelectorAll("#gsc_rsb_st tbody tr")).forEach((tr, i) => {
+        const v = Array.from(tr.querySelectorAll("td.gsc_rsb_std")).map((td) => num(td.textContent));
+        if (keys[i]) stats[keys[i]] = { all: v[0] || 0, recent: v[1] || 0 };
+      });
+      const recentLabel = txt(document.querySelector("#gsc_rsb_st thead th:last-child"));
+      // Citations per year: labels and bars share their "right" offset (years with none have no bar).
+      const labels = Array.from(document.querySelectorAll(".gsc_g_t"));
+      const byRight = new Map(labels.map((l) => [l.style.right, num(l.textContent)]));
+      const perYear = Array.from(document.querySelectorAll(".gsc_g_a")).map((b, i) => ({ year: byRight.get(b.style.right) || num(labels[i] && labels[i].textContent), count: num(txt(b.querySelector(".gsc_g_al"))) }));
+      const papers = Array.from(document.querySelectorAll("tr.gsc_a_tr"))
+        .map((tr) => {
+          const a = tr.querySelector("a.gsc_a_at");
+          const gray = tr.querySelectorAll(".gs_gray");
+          return {
+            title: txt(a),
+            authors: txt(gray[0]),
+            venue: txt(gray[1]).replace(/(,?\s*(19|20)\d{2})+\s*$/, ""),
+            year: num(txt(tr.querySelector(".gsc_a_y span"))) || null,
+            cites: num(txt(tr.querySelector(".gsc_a_c a"))),
+            link: a ? new URL(a.getAttribute("href") || a.getAttribute("data-href") || "", location.href).href : "",
+          };
+        })
+        .filter((p) => p.title);
+      return {
+        kind: "scholarProfile",
+        user,
+        name: txt(document.querySelector("#gsc_prf_in")),
+        affiliation: txt(document.querySelector(".gsc_prf_il")),
+        interests: Array.from(document.querySelectorAll("#gsc_prf_int a")).map(txt).filter(Boolean),
+        photo: (document.querySelector("#gsc_prf_pup-img") || {}).src || "",
+        stats,
+        recentLabel,
+        perYear: perYear.filter((x) => x.year),
+        papers,
+        more: !!document.querySelector("#gsc_bpf_more:not([disabled])"),
+        url: `https://scholar.google.com/citations?user=${encodeURIComponent(user)}`,
+      };
+    }
+    if (location.pathname.startsWith("/scholar")) {
+      const items = Array.from(document.querySelectorAll(".gs_r.gs_or"))
+        .map((r) => {
+          const a = r.querySelector(".gs_rt a");
+          const title = txt(a || r.querySelector(".gs_rt")).replace(/^\[[A-Z]+\]\s*/, "");
+          const parts = txt(r.querySelector(".gs_a")).split(" - ");
+          const mid = parts[1] || "";
+          const y = mid.match(/(19|20)\d{2}/);
+          const pdf = r.querySelector(".gs_or_ggsm a, .gs_ggs a");
+          const citedBy = Array.from(r.querySelectorAll(".gs_fl a")).find((x) => /cites=/.test(x.getAttribute("href") || ""));
+          return {
+            title,
+            authors: (parts[0] || "")
+              .split(",")
+              .map((x) => x.trim())
+              .filter((x) => x && x !== "…" && x !== "..."),
+            venue: mid.replace(/,?\s*(19|20)\d{2}.*$/, "").replace(/…$/, "").trim(),
+            year: y ? Number(y[0]) : null,
+            url: a ? a.href : "",
+            pdfUrl: pdf ? pdf.href : "",
+            cites: citedBy ? num(citedBy.textContent) : 0,
+          };
+        })
+        .filter((x) => x.title);
+      if (items.length) return { kind: "scholarResults", items };
+    }
+  }
+
   const metas = Array.from(document.querySelectorAll("meta[name], meta[property]"));
   const key = (m) => (m.getAttribute("name") || m.getAttribute("property") || "").trim().toLowerCase();
   const val = (m) => (m.getAttribute("content") || "").replace(/\s+/g, " ").trim();

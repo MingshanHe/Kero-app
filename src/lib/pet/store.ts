@@ -25,6 +25,8 @@ import { crackOf, drawSvg, eggSvg, petSvg, speciesColor, type PixelStage } from 
 import { parseCustom, toDraw } from "./custom";
 
 export const PET_DIR = "pet";
+/** localStorage: "0" = the pet doesn't start conversations (set in the pet house). */
+export const CHATTY_KEY = "kero.pet.chatty";
 export const PROFILE_FILE = "pet/profile.json";
 export const STATE_FILE = "pet/state.json";
 /** A pet you designed (custom.ts text). */

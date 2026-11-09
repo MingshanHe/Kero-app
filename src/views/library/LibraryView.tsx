@@ -23,6 +23,7 @@ import {
   Link2,
   Network,
   BellRing,
+  GraduationCap,
   Pencil,
   Plus,
   Star,
@@ -43,6 +44,7 @@ import { VenuesDialog } from "./VenuesDialog";
 import { Reader } from "./Reader";
 import { AddPapersModal, CollectionMenu, MenuItem, Popover } from "./CollectionMenu";
 import { FeedsPane } from "./FeedsPane";
+import { ScholarPane } from "./ScholarPane";
 import { overDropTarget } from "../../lib/fileDrop";
 import { GraphPane } from "./GraphPane";
 import { KnowledgeGraph } from "./KnowledgeGraph";
@@ -166,7 +168,7 @@ export function LibraryView({
   const groupRef = useRef<Group>("all");
   const [readerId, setReaderId] = useState<string | null>(null);
   const [readerAt, setReaderAt] = useState<{ page?: number; highlight?: string; nonce: number } | null>(null);
-  const [pane, setPane] = useState<"papers" | "feeds" | "graph">("papers");
+  const [pane, setPane] = useState<"papers" | "feeds" | "graph" | "scholar">("papers");
   const [graphMode, setGraphModeState] = useState<GraphMode>(() => {
     try {
       const v = localStorage.getItem("kero.graphMode");
@@ -887,6 +889,10 @@ export function LibraryView({
             <Network size={15} />
             <span>{t("kg.nav")}</span>
           </button>
+          <button className={`lib-group ${pane === "scholar" ? "active" : ""}`} onClick={() => setPane("scholar")}>
+            <GraduationCap size={15} />
+            <span>{t("sch.title")}</span>
+          </button>
         </div>
 
         <div className="lib-side-head">
@@ -1044,6 +1050,11 @@ export function LibraryView({
       {pane === "feeds" && (
         <section className="lib-main">
           <FeedsPane papers={papers} onAdded={addedFromPane} onOpenPaper={openFromPane} onCount={setFeedNew} />
+        </section>
+      )}
+      {pane === "scholar" && (
+        <section className="lib-main">
+          <ScholarPane papers={papers} onAdded={addedFromPane} onOpenPaper={openFromPane} />
         </section>
       )}
       {pane === "graph" && (

@@ -67,9 +67,9 @@ export function userTurn(text: string, s: PetState, memories: Memory[], now = ne
 }
 
 /** The nightly diary and tidy-up: one call. */
-export function diaryPrompt(p: PetProfile, mem: MemoryStore, day: string, chat: string, events: string, lang: Lang): string {
+export function diaryPrompt(p: PetProfile, mem: MemoryStore, day: string, chat: string, events: string, lang: Lang, s?: PetState | null): string {
   return [
-    `You are ${p.name || "the pet"}, a ${speciesOf(p)} living on your owner's desktop (see below). It is the end of ${day}. Write your diary and tidy up your memory.`,
+    `You are ${p.name || "the pet"}, a ${speciesOf(p, s)} living on your owner's desktop (see below). It is the end of ${day}. Write your diary and tidy up your memory.`,
     `What happened today (from Kero):\n${events || "(nothing recorded)"}`,
     `Today's chats with your owner:\n${chat || "(none)"}`,
     `What you knew about your owner before today:\n${mem.about || "(nothing yet)"}`,

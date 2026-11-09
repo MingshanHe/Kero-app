@@ -53,7 +53,75 @@ async function start(force = false) {
     main.replaceChildren(h("div", { class: "status warn" }, t("cantRead")));
     return;
   }
+  if (meta.kind === "scholarProfile") return renderProfile();
+  if (meta.kind === "scholarResults") return renderResults();
   render();
+}
+
+/** A Google Scholar author page: "this is me" or "follow". */
+function renderProfile() {
+  const s = meta.stats || {};
+  const out = h("div");
+  const send = async (action, btn) => {
+    btn.disabled = true;
+    out.replaceChildren(h("div", { class: "status" }, t("saving")));
+    const r = await chrome.runtime.sendMessage({ type: "scholar", action, profile: meta }).catch((e) => ({ error: String(e) }));
+    btn.disabled = false;
+    if (r && r.ok) out.replaceChildren(h("div", { class: "status ok" }, t(action === "me" ? "scholarMeDone" : "scholarFollowDone")));
+    else out.replaceChildren(h("div", { class: "status err" }, /not found/i.test(r && r.error) ? t("scholarOld") : t("error", { msg: (r && r.error) || "" })));
+  };
+  const me = h("button", { class: "primary" }, t("scholarMe"));
+  const follow = h("button", {}, t("scholarFollow"));
+  me.addEventListener("click", () => void send("me", me));
+  follow.addEventListener("click", () => void send("follow", follow));
+  main.replaceChildren(
+    h("div", { class: "profile" }, meta.photo ? h("img", { src: meta.photo, alt: "" }) : null, h("div", {}, h("strong", {}, meta.name), h("div", { class: "muted small" }, meta.affiliation))),
+    h("p", { class: "small" }, t("scholarStats", { c: (s.citations && s.citations.all) || 0, h: (s.h && s.h.all) || 0, i: (s.i10 && s.i10.all) || 0 })),
+    h("p", { class: "muted small" }, t("scholarPapers", { n: meta.papers.length })),
+    meta.more ? h("div", { class: "status warn small" }, t("scholarMore")) : null,
+    h("div", { class: "actions stack" }, me, follow),
+    out,
+  );
+}
+
+/** A Google Scholar results page: tick several and import them (details only). */
+function renderResults() {
+  const boxes = meta.items.map(() => h("input", { type: "checkbox" }));
+  const btn = h("button", { class: "primary", disabled: true }, t("importSelected", { n: 0 }));
+  const all = h("input", { type: "checkbox" });
+  const out = h("div");
+  const count = () => {
+    const n = boxes.filter((b) => b.checked).length;
+    btn.textContent = t("importSelected", { n });
+    btn.disabled = !n;
+    all.checked = n === boxes.length;
+  };
+  boxes.forEach((b) => b.addEventListener("change", count));
+  all.addEventListener("change", () => {
+    boxes.forEach((b) => (b.checked = all.checked));
+    count();
+  });
+  btn.addEventListener("click", async () => {
+    const items = meta.items.filter((_, i) => boxes[i].checked);
+    btn.disabled = true;
+    out.replaceChildren(h("div", { class: "status" }, t("saving")));
+    const r = await chrome.runtime.sendMessage({ type: "importMany", items }).catch((e) => ({ error: String(e) }));
+    btn.disabled = false;
+    if (r && !r.error) out.replaceChildren(h("div", { class: "status ok" }, t("importedMany", { added: r.added, dup: r.dup })));
+    else out.replaceChildren(h("div", { class: "status err" }, t("error", { msg: (r && r.error) || "" })));
+  });
+  main.replaceChildren(
+    h("p", { class: "small" }, t("resultsTitle", { n: meta.items.length })),
+    h("label", { class: "pick all" }, all, t("selectAll")),
+    h(
+      "div",
+      { class: "picks" },
+      meta.items.map((it, i) => h("label", { class: "pick" }, boxes[i], h("span", {}, h("strong", {}, it.title), h("span", { class: "muted small" }, [it.authors.join(", "), it.venue, it.year].filter(Boolean).join(" · "))))),
+    ),
+    h("p", { class: "muted small" }, t("noPdfMany")),
+    h("div", { class: "actions" }, btn),
+    out,
+  );
 }
 
 async function render() {
