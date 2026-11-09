@@ -128,6 +128,8 @@ interface Spec {
   halo?: string;
   /** Row for scarves and bow ties (default: just under the head). */
   neck?: number;
+  /** The glint in the eyes (white creatures need a tinted one). */
+  shine?: string;
 }
 
 // ---------------------------------------------------------------- outfits (pixel art)
@@ -233,7 +235,8 @@ function render(spec: Spec, outfit?: PixelOutfit): string {
     for (const side of ["l", "r"] as const) {
       const [ex, ey] = spec.eyes[side];
       const flip = side === "r" ? mirrorStamp : (s: Px[]) => s;
-      states[`eye-${side}`] = { open: stamp(E.open, ex, ey), closed: stamp(flip(E.closed), ex, ey), happy: stamp(flip(E.happy), ex, ey), sad: stamp(flip(E.sad), ex, ey) };
+      const glint = (st: Px[]): Px[] => (spec.shine ? st.map(([x, y, c]) => [x, y, c === WH ? spec.shine! : c]) : st);
+      states[`eye-${side}`] = { open: stamp(glint(E.open), ex, ey), closed: stamp(flip(E.closed), ex, ey), happy: stamp(flip(E.happy), ex, ey), sad: stamp(glint(flip(E.sad)), ex, ey) };
     }
   }
   if (spec.mouth) {
@@ -384,7 +387,7 @@ const cat = (): Species => {
   const bigEarIn = poly([7.2, 8], [7.8, 3.6], [11.2, 5.8]);
   const babyEar = poly([10, 23], [11, 17.5], [14.5, 21]);
   return {
-    lift: 6,
+    lift: 7,
     color: b,
     baby: {
       shapes: [
@@ -444,13 +447,14 @@ const bun = (): Species => {
   const pink = "#FFB3C7";
   const pinks = "#F48FAA";
   return {
-    lift: 6,
+    lift: 8,
     color: "#FFB3C7",
     baby: {
       shapes: [S(ell(12.5, 20, 1.6, 2.4, -15), b, s, "ear-l"), S(ell(19.5, 20, 1.6, 2.4, 15), b, s, "ear-r"), S(ell(16, 26, 7.6, 5), b, s, "head", { hl: rect(11, 23, 13, 24) })],
       eyes: { size: "m", l: [12, 24], r: [18, 24] },
       mouth: { x: 15, y: 28 },
       blush: [[9, 27], [21, 27]],
+      shine: "#B8CCFF",
     },
     teen: {
       shapes: [
@@ -467,6 +471,7 @@ const bun = (): Species => {
       eyes: { size: "m", l: [12, 16], r: [18, 16] },
       mouth: { x: 15, y: 20 },
       blush: [[9, 19], [21, 19]],
+      shine: "#B8CCFF",
     },
     adult: {
       shapes: [
@@ -484,6 +489,7 @@ const bun = (): Species => {
       eyes: { size: "m", l: [11, 12], r: [19, 12] },
       mouth: { x: 15, y: 16 },
       blush: [[8, 15], [22, 15]],
+      shine: "#B8CCFF",
     },
   };
 };
@@ -495,7 +501,7 @@ const peng = (): Species => {
   const Y = "#FFC043";
   const y = "#E39A26";
   return {
-    lift: 5,
+    lift: 6,
     color: "#7387D0",
     baby: {
       shapes: [
@@ -807,7 +813,7 @@ export function flatCells(id: SpeciesId, stage: "teen" | "adult"): PixelDraw {
 
 /** Render a drawn creature at a stage: a baby sits in its egg's shell. */
 export function drawSvg(d: PixelDraw, stage: PixelStage, pattern: EggPattern, outfit?: PixelOutfit): string {
-  const lift = stage === "baby" ? Math.max(0, Math.min(10, d.mouth[1] + 3 - 24)) : 0;
+  const lift = stage === "baby" ? Math.max(0, Math.min(10, d.mouth[1] - 20)) : 0;
   const shapes: Shape[] = Object.entries(d.cells).map(([part, list]) => {
     const map = new Map(list.map(([x, y, c]) => [`${x},${y}`, c]));
     const at = (x: number, y: number) => map.get(`${Math.floor(x)},${Math.floor(y) + lift}`);
