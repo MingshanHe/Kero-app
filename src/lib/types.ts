@@ -38,6 +38,7 @@ export interface AppInfo {
   /** This build has its own Dropbox / OneDrive app registration. */
   cloudBuiltin: { dropbox: boolean; onedrive: boolean };
   widget: WidgetConfig;
+  pet: PetConfig;
   license: LicenseStatus;
   update: UpdateConfig;
   mail: MailPrefs;
@@ -144,6 +145,18 @@ export interface LicenseStatus {
   deviceName: string;
   lastValidated?: string | null;
   buyUrl: string;
+}
+
+/** The desktop pet's window on this computer. */
+export interface PetConfig {
+  enabled: boolean;
+  top: boolean;
+  size: number;
+  sticker: boolean;
+  walk: boolean;
+  reminders: boolean;
+  x?: number | null;
+  y?: number | null;
 }
 
 export interface WidgetConfig {
@@ -322,7 +335,7 @@ export interface DayDoc {
   content: string;
 }
 
-export type ViewId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "courses" | "submissions" | "ideas" | "expenses" | "jobs" | "settings";
+export type ViewId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "courses" | "submissions" | "ideas" | "expenses" | "jobs" | "pet" | "settings";
 
 export interface JumpTarget {
   kind: "journal" | "weekly" | "paper" | "project" | "card" | "submission" | "page" | "idea" | "review" | "feeds" | "graph" | "expense" | "course" | "manuscript";

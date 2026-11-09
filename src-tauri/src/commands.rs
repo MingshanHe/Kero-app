@@ -30,6 +30,7 @@ pub struct AppInfo {
     /// Whether this build has its own Dropbox / OneDrive app registration.
     pub cloud_builtin: crate::cloud::BuiltinApps,
     pub widget: crate::config::WidgetConfig,
+    pub pet: crate::config::PetConfig,
     pub license: crate::license::LicenseStatus,
     pub update: crate::config::UpdateConfig,
     pub mail: crate::config::MailConfig,
@@ -52,6 +53,7 @@ impl AppInfo {
             cloud: c.cloud.clone(),
             cloud_builtin: crate::cloud::builtin_apps(),
             widget: c.widget.clone(),
+            pet: c.pet.clone(),
             license: crate::license::status_of(c),
             update: c.update.clone(),
             mail: c.mail.clone(),

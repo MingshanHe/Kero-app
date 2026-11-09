@@ -45,6 +45,7 @@ let info: AppInfo = {
   cloud: { provider: "", connected: false, accountProvider: "", account: "", folder: "Kero Data", dropboxAppKey: "", onedriveClientId: "" },
   cloudBuiltin: { dropbox: true, onedrive: true },
   widget: { enabled: false, level: "bottom", effect: "blur", opacity: 0.72, allSpaces: true, layout: null },
+  pet: { enabled: false, top: true, size: 1, sticker: true, walk: false, reminders: true },
   platform: "macos",
   license: { state: "active", pro: true, trialDaysLeft: 0, email: "mingshan.demo@gmail.com", name: "Mingshan", product: "Kero Pro · 3 devices", keyHint: "38b1…4d51", activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString(), buyUrl: "https://mingshanhe.github.io/Kero-app/#pricing", beta: false, locked: false, notice: "" },
   update: { autoCheck: true, skipVersion: "" },
@@ -1109,6 +1110,24 @@ export const mockApi: Api = {
   widgetSaveBounds: async () => {},
   widgetEdit: async (edit) => widgetEditListeners.forEach((l) => l(edit)),
   widgetOpenMain: async (target) => console.info("[mock] open main", target),
+  petConfigure: async (input) => {
+    info = { ...info, pet: { ...info.pet, ...input } };
+    return delay({ ...info });
+  },
+  petSavePosition: async () => {},
+  petHideFor: async () => {},
+  petHitRects: async () => {},
+  petActivity: async () =>
+    delay([
+      { key: `journal:${new Date().toISOString().slice(0, 10)}`, kind: "journal" as const, label: new Date().toISOString().slice(0, 10), at: new Date().toISOString() },
+      { key: "focus:mock-1", kind: "focus" as const, label: L("整理实验数据", "Clean up experiment data", "実験データの整理"), minutes: 50, at: new Date().toISOString() },
+    ]),
+  petNotify: async () => void window.dispatchEvent(new Event("kero:pet-changed")),
+  onPetChanged: async (cb) => {
+    window.addEventListener("kero:pet-changed", cb);
+    return () => window.removeEventListener("kero:pet-changed", cb);
+  },
+  onPetConfig: async () => () => {},
   journalAppend: async (date, text) => {
     journal.set(date, `${journal.get(date) ?? `# ${date}\n`}\n${text}\n`);
   },

@@ -1,0 +1,606 @@
+// The desktop pet window: the pet standing on the desktop, its bubbles (reminders, rewards,
+// what it needs) and its menu (feed, bathe, play, medicine, sleep, chat…). The window is
+// transparent and lets clicks through except on the pet and what's open next to it.
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { getCurrentWindow, LogicalPosition } from "@tauri-apps/api/window";
+import { api, isTauri } from "../lib/api";
+import type { AppInfo, CalEvent } from "../lib/types";
+import { I18nProvider, useI18n, type TKey } from "../i18n";
+import { readPrefs, useApplyAppearance } from "../lib/prefs";
+import { PetSprite, type Act } from "../components/pet/PetSprite";
+import { usePet, usePetSvg } from "../lib/pet/store";
+import { chatted, eggProgress, isNight, levelOf, needsOf, pat, recall, setAsleep, stageOf, applyItem, type Need, type PetEvent, type Reward } from "../lib/pet/engine";
+import { ITEMS, jobById, lessonById, nameOf, type ItemKind } from "../lib/pet/catalog";
+import { hatchingSvg } from "../lib/pet/pixel";
+import { PetChat } from "./PetChat";
+
+export function PetApp() {
+  const [info, setInfo] = useState<AppInfo | null>(null);
+  const load = useCallback(() => void api.getAppInfo().then(setInfo).catch(() => {}), []);
+  useEffect(() => {
+    load();
+    let un: (() => void) | undefined;
+    let alive = true;
+    void api.onPetConfig(load).then((u) => (alive ? (un = u) : u()));
+    return () => {
+      alive = false;
+      un?.();
+    };
+  }, [load]);
+  if (!info) return null;
+  return <Themed info={info} />;
+}
+
+function Themed({ info }: { info: AppInfo }) {
+  const prefs = useMemo(() => readPrefs(info), [info]);
+  useApplyAppearance(prefs);
+  return (
+    <I18nProvider lang={prefs.lang}>
+      <Stage info={info} />
+    </I18nProvider>
+  );
+}
+
+interface Bubble {
+  id: string;
+  text: string;
+  /** What clicking it does. */
+  action?: { label: string; run: () => void };
+  /** ms on screen. */
+  ttl?: number;
+}
+
+type Menu = null | "main" | "feed" | "bath" | "meds" | "play" | "status" | "chat";
+
+const FOCUS_KEY = "kero.focus.v1";
+const ACTIVITY_KEY = "kero.pet.lastActivity";
+const NEED_KEY = "kero.pet.needAt";
+const REMIND_KEY = "kero.pet.reminded";
+
+function focusRunning(): boolean {
+  try {
+    const v = JSON.parse(localStorage.getItem(FOCUS_KEY) || "null") as { phase?: string; paused?: boolean } | null;
+    return !!v && v.phase === "focus" && !v.paused;
+  } catch {
+    return false;
+  }
+}
+
+function Stage({ info }: { info: AppInfo }) {
+  const { t, lang, fmt } = useI18n();
+  const cfg = info.pet;
+  const [bubbles, setBubbles] = useState<Bubble[]>([]);
+  const say = useCallback((b: Omit<Bubble, "id"> & { id?: string }) => {
+    const id = b.id ?? `b${Date.now()}${Math.random().toString(36).slice(2, 5)}`;
+    setBubbles((list) => [...list.filter((x) => x.id !== id), { ...b, id }].slice(-3));
+  }, []);
+  const [hatching, setHatching] = useState(false);
+  const onEvents = useCallback(
+    (events: PetEvent[]) => {
+      for (const e of events) {
+        if (e.type === "hatched") {
+          // The shell flies open, then the little one appears.
+          setHatching(true);
+          window.setTimeout(() => setHatching(false), 2600);
+          window.setTimeout(() => say({ text: t("pet.say.hatchedAs", { species: t(`pet.sp.${e.species}` as TKey) }), ttl: 9000 }), 2600);
+        }
+        else if (e.type === "sick") say({ text: t(e.level === 2 ? "pet.say.sick2" : "pet.say.sick1") });
+        else if (e.type === "died") say({ text: t("pet.say.died") });
+        else if (e.type === "levelUp") say({ text: t("pet.say.level", { n: e.level }) });
+        else if (e.type === "stage") say({ text: t(`pet.say.stage.${e.stage}` as TKey) });
+        else if (e.type === "back")
+          say({
+            text:
+              e.kind === "work"
+                ? t("pet.say.backWork", { job: nameOf(jobById(e.id)?.name ?? { zh: "", en: "", ja: "", ko: "" }, lang), n: e.coins ?? 0 })
+                : e.kind === "school"
+                  ? t("pet.say.backSchool", { lesson: nameOf(lessonById(e.id)?.name ?? { zh: "", en: "", ja: "", ko: "" }, lang) })
+                  : t("pet.say.backBoard"),
+          });
+      }
+    },
+    [say, t, lang],
+  );
+  const pet = usePet(onEvents);
+  const { profile, state } = pet;
+  const svg = usePetSvg(profile, state);
+
+  // ---------------------------------------------------------------- what it does now
+  const [tempAct, setTempAct] = useState<Act | null>(null);
+  const actTimer = useRef(0);
+  const play = useCallback((a: Act, ms = 2600) => {
+    window.clearTimeout(actTimer.current);
+    setTempAct(a);
+    actTimer.current = window.setTimeout(() => setTempAct(null), ms);
+  }, []);
+  const [focus, setFocus] = useState(focusRunning);
+  useEffect(() => {
+    const on = (e: StorageEvent) => {
+      if (e.key !== FOCUS_KEY) return;
+      const was = focus;
+      const now = focusRunning();
+      setFocus(now);
+      if (was && !now && cfg.reminders) say({ text: t("pet.say.focusDone") });
+    };
+    window.addEventListener("storage", on);
+    return () => window.removeEventListener("storage", on);
+  }, [focus, cfg.reminders, say, t]);
+
+  const stage = state ? stageOf(state) : "egg";
+  const night = profile ? isNight(new Date(), profile) : false;
+  const needs: Need[] = state ? needsOf(state) : [];
+  const baseAct: Act = !state
+    ? "idle"
+    : state.dead
+      ? "dead"
+      : state.asleep || night
+        ? "sleep"
+        : state.sick
+          ? "sick"
+          : needs.includes("hungry")
+            ? "hungry"
+            : needs.includes("dirty")
+              ? "dirty"
+              : needs.includes("sad")
+                ? "sad"
+                : focus
+                  ? "read"
+                  : "idle";
+  const [fidget, setFidget] = useState<Act | null>(null);
+  // Now and then, when idle: wave, hop, walk a little.
+  useEffect(() => {
+    if (baseAct !== "idle") return;
+    let t1 = 0;
+    const loop = () => {
+      t1 = window.setTimeout(
+        () => {
+          const r = Math.random();
+          const a: Act = r < 0.3 ? "wave" : r < 0.55 ? "happy" : cfg.walk && r < 0.85 ? "walk" : "idle";
+          if (a === "walk") void walk();
+          else {
+            setFidget(a);
+            window.setTimeout(() => setFidget(null), 2200);
+          }
+          loop();
+        },
+        25_000 + Math.random() * 35_000,
+      );
+    };
+    loop();
+    return () => window.clearTimeout(t1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseAct, cfg.walk]);
+  const [walking, setWalking] = useState<null | "left" | "right">(null);
+  const walk = async () => {
+    if (!isTauri) return;
+    const w = getCurrentWindow();
+    const [pos, scale, mon] = await Promise.all([w.outerPosition(), w.scaleFactor(), w.currentMonitor()]);
+    if (!mon) return;
+    const x0 = pos.x / scale;
+    const y0 = pos.y / scale;
+    const left = mon.position.x / mon.scaleFactor;
+    const right = left + mon.size.width / mon.scaleFactor - 380;
+    let dir = Math.random() < 0.5 ? -1 : 1;
+    let dist = 60 + Math.random() * 160;
+    if (x0 + dir * dist < left || x0 + dir * dist > right) dir = -dir;
+    dist = Math.min(dist, dir < 0 ? x0 - left : right - x0);
+    if (dist < 20) return;
+    setWalking(dir < 0 ? "left" : "right");
+    const start = performance.now();
+    const dur = dist * 28;
+    await new Promise<void>((done) => {
+      const step = (now: number) => {
+        const k = Math.min(1, (now - start) / dur);
+        void w.setPosition(new LogicalPosition(x0 + dir * dist * k, y0));
+        if (k < 1) requestAnimationFrame(step);
+        else done();
+      };
+      requestAnimationFrame(step);
+    });
+    setWalking(null);
+    void api.petSavePosition(x0 + dir * dist, y0);
+  };
+  const [dragging, setDragging] = useState(false);
+  const act: Act = dragging ? "dragged" : walking ? "walk" : (tempAct ?? (baseAct === "idle" ? (fidget ?? "idle") : baseAct));
+
+  // ---------------------------------------------------------------- rewards for your research
+  const checkActivity = useCallback(async () => {
+    if (!pet.state) return;
+    let since = "";
+    try {
+      since = localStorage.getItem(ACTIVITY_KEY) || "";
+    } catch {
+      /* ignore */
+    }
+    if (!since) since = pet.state.born;
+    const started = new Date().toISOString();
+    const acts = await api.petActivity(since).catch(() => []);
+    const rewards = await pet.reward(acts);
+    try {
+      localStorage.setItem(ACTIVITY_KEY, new Date(new Date(started).getTime() - 3600e3).toISOString());
+    } catch {
+      /* ignore */
+    }
+    rewards
+      .slice(0, 3)
+      .forEach((r: Reward) => say({ text: r.egg ? t("pet.reward.egg", { label: r.label, n: Math.round(r.egg * 10) / 10 }) : t(`pet.reward.${r.kind}` as TKey, { n: r.coins, label: r.label }), ttl: 7000 }));
+    if (rewards.length) play("happy", 2400);
+  }, [pet, say, t, play]);
+  useEffect(() => {
+    if (!pet.loaded || !pet.state) return;
+    void checkActivity();
+    const id = window.setInterval(() => void checkActivity(), 5 * 60_000);
+    let un: (() => void) | undefined;
+    let alive = true;
+    void api.onVaultChanged((paths) => paths.some((p) => /^(journal|focus|projects|library|submissions)\//.test(p)) && void checkActivity()).then((u) => (alive ? (un = u) : u()));
+    return () => {
+      window.clearInterval(id);
+      alive = false;
+      un?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pet.loaded, !!pet.state]);
+
+  // ---------------------------------------------------------------- what it needs, reminders
+  useEffect(() => {
+    if (!state || state.dead || !needs.length) return;
+    let at: Record<string, number> = {};
+    try {
+      at = JSON.parse(localStorage.getItem(NEED_KEY) || "{}");
+    } catch {
+      /* ignore */
+    }
+    const n = needs[0];
+    if (Date.now() - (at[n] ?? 0) < 40 * 60_000) return;
+    at[n] = Date.now();
+    try {
+      localStorage.setItem(NEED_KEY, JSON.stringify(at));
+    } catch {
+      /* ignore */
+    }
+    const menuFor: Partial<Record<Need, Menu>> = { hungry: "feed", dirty: "bath", sick: "meds", sad: "play" };
+    say({ text: t(`pet.need.${n}` as TKey), action: menuFor[n] ? { label: t("pet.help"), run: () => setMenu(menuFor[n]!) } : undefined, ttl: 12000 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needs.join(",")]);
+
+  useEffect(() => {
+    if (!cfg.reminders) return;
+    const check = async () => {
+      const now = new Date();
+      const evs: CalEvent[] = await api.calendarEvents(now.toISOString(), new Date(now.getTime() + 16 * 60_000).toISOString()).catch(() => []);
+      let done: string[] = [];
+      try {
+        done = JSON.parse(localStorage.getItem(REMIND_KEY) || "[]");
+      } catch {
+        /* ignore */
+      }
+      for (const e of evs) {
+        if (e.allDay) continue;
+        const start = new Date(e.start).getTime();
+        const min = Math.round((start - now.getTime()) / 60_000);
+        const key = `${e.id}@${e.start}`;
+        if (min < 0 || min > 15 || done.includes(key)) continue;
+        done.push(key);
+        say({ text: t("pet.say.event", { n: min, title: e.title || t("sum.noTitle") }), ttl: 15000 });
+      }
+      try {
+        localStorage.setItem(REMIND_KEY, JSON.stringify(done.slice(-50)));
+      } catch {
+        /* ignore */
+      }
+    };
+    void check();
+    const id = window.setInterval(() => void check(), 60_000);
+    return () => window.clearInterval(id);
+  }, [cfg.reminders, say, t]);
+
+  // Bubbles leave by themselves.
+  useEffect(() => {
+    if (!bubbles.length) return;
+    const b = bubbles[0];
+    const id = window.setTimeout(() => setBubbles((l) => l.filter((x) => x.id !== b.id)), b.ttl ?? 6000);
+    return () => window.clearTimeout(id);
+  }, [bubbles]);
+
+  // ---------------------------------------------------------------- menu and actions
+  const [menu, setMenu] = useState<Menu>(null);
+  const run = async (fn: Parameters<typeof pet.act>[0], fallbackAct?: Act) => {
+    const r = await pet.act(fn);
+    if (!r.ok) {
+      say({ text: t(`pet.err.${r.error}` as TKey) });
+      return false;
+    }
+    play(r.act === "eat" ? "eat" : r.act === "bath" ? "bath" : r.act === "play" ? "play" : r.act === "medicine" ? "medicine" : r.act === "sleep" ? "sleep" : (fallbackAct ?? "happy"), r.act === "sleep" ? 1500 : 3200);
+    return true;
+  };
+  const openMain = (view: "pet" | "today" = "pet") => void api.widgetOpenMain({ view });
+
+  // ---------------------------------------------------------------- pointer: click, drag, pat
+  const press = useRef<{ x: number; y: number; t: number; moved: boolean } | null>(null);
+  const patTrail = useRef({ dist: 0, t: 0, last: null as null | { x: number; y: number } });
+  const onDown = (e: RPointerEvent) => {
+    if (e.button !== 0) return;
+    press.current = { x: e.screenX, y: e.screenY, t: Date.now(), moved: false };
+  };
+  const onMove = (e: RPointerEvent) => {
+    const p = press.current;
+    if (p && !p.moved && Math.hypot(e.screenX - p.x, e.screenY - p.y) > 5) {
+      p.moved = true;
+      setMenu(null);
+      setDragging(true);
+      if (isTauri) void getCurrentWindow().startDragging();
+      return;
+    }
+    if (p || !state) return;
+    // Stroking: the mouse moving back and forth over the pet.
+    const tr = patTrail.current;
+    const now = Date.now();
+    if (now - tr.t > 1500) tr.dist = 0;
+    if (tr.last) tr.dist += Math.hypot(e.clientX - tr.last.x, e.clientY - tr.last.y);
+    tr.last = { x: e.clientX, y: e.clientY };
+    tr.t = now;
+    if (tr.dist > 380) {
+      tr.dist = 0;
+      void pet.act((s) => pat(s)).then((r) => {
+        if (!r.ok) return;
+        if (state.hatched) play("happy", 1800);
+        else say({ id: "egg", text: t("pet.say.eggWarm", { n: Math.floor(eggProgress(r.state) * 100) }), ttl: 2500 });
+      });
+    }
+  };
+  const onUp = () => {
+    const p = press.current;
+    press.current = null;
+    if (!p) return;
+    if (!p.moved && Date.now() - p.t < 500) setMenu((m) => (m ? null : "main"));
+  };
+  // A drag ends when the window stops moving; remember where.
+  useEffect(() => {
+    if (!isTauri) return;
+    let timer = 0;
+    let un: (() => void) | undefined;
+    void getCurrentWindow()
+      .onMoved(({ payload }) => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(async () => {
+          setDragging(false);
+          const scale = await getCurrentWindow().scaleFactor();
+          void api.petSavePosition(payload.x / scale, payload.y / scale);
+        }, 500);
+      })
+      .then((u) => (un = u));
+    return () => {
+      window.clearTimeout(timer);
+      un?.();
+    };
+  }, []);
+  useEffect(() => {
+    if (!dragging) return;
+    const up = () => window.setTimeout(() => setDragging(false), 400);
+    window.addEventListener("pointerup", up);
+    return () => window.removeEventListener("pointerup", up);
+  }, [dragging]);
+
+  // ---------------------------------------------------------------- the mouse belongs to the pet only here
+  const spriteRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const rects = [spriteRef.current, panelRef.current, bubbleRef.current]
+      .filter((el): el is HTMLDivElement => !!el)
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left, y: r.top, w: r.width, h: r.height };
+      });
+    void api.petHitRects(rects);
+  });
+
+  if (!profile || !state || !svg) {
+    return (
+      <div className="petwin">
+        {pet.loaded && !profile && (
+          <div className="pet-adopt" ref={spriteRef} onClick={() => openMain()}>
+            🥚 {t("pet.adopt")}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const size = Math.round(150 * (cfg.size || 1));
+  const away = state.away && !state.dead;
+  const items = (kind: ItemKind) => ITEMS.filter((i) => i.kind === kind && (state.items[i.id] ?? 0) > 0);
+  const bar = (k: "hunger" | "clean" | "mood" | "energy" | "health") => (
+    <div className="pet-bar" key={k}>
+      <span>{t(`pet.stat.${k}` as TKey)}</span>
+      <i>
+        <b style={{ width: `${state.stats[k]}%` }} className={state.stats[k] < 25 ? "low" : ""} />
+      </i>
+    </div>
+  );
+
+  return (
+    <div className="petwin">
+      <div className="pet-col" style={{ width: Math.max(size + 40, 300) }}>
+        {/* bubbles / panels above the pet */}
+        {menu && (
+          <div className="pet-panel" ref={panelRef}>
+            {menu === "main" && (
+              <div className="pet-menu">
+                <div className="pet-menu-head">
+                  <b>{profile.name || t("pet.noName")}</b>
+                  <span className="muted small">
+                    {state.dead ? t("pet.dead") : stage === "egg" ? t("pet.stage.egg") : `Lv ${levelOf(state.exp)} · ${t(`pet.stage.${stage}` as TKey)}`} · 🪙 {Math.floor(state.coins)}
+                  </span>
+                </div>
+                {state.dead ? (
+                  <button onClick={() => openMain()}>😇 {t("pet.revive")}</button>
+                ) : away ? (
+                  <>
+                    <p className="small muted">{awayText()}</p>
+                    <button onClick={() => void run((s) => recall(s))}>↩️ {t("pet.recall")}</button>
+                  </>
+                ) : stage === "egg" ? (
+                  eggNote(eggProgress(state))
+                ) : (
+                  <div className="pet-grid">
+                    <button onClick={() => setMenu("feed")}>🍙 {t("pet.feed")}</button>
+                    <button onClick={() => setMenu("bath")}>🛁 {t("pet.bath")}</button>
+                    <button onClick={() => setMenu("play")}>⚽ {t("pet.play")}</button>
+                    {state.sick ? <button onClick={() => setMenu("meds")}>💊 {t("pet.meds")}</button> : null}
+                    <button onClick={() => void run((s) => setAsleep(s, !s.asleep))}>{state.asleep ? `☀️ ${t("pet.wake")}` : `🌙 ${t("pet.sleep")}`}</button>
+                    <button onClick={() => setMenu("chat")}>💬 {t("pet.chat")}</button>
+                    <button onClick={() => setMenu("status")}>📊 {t("pet.status")}</button>
+                  </div>
+                )}
+                <div className="pet-menu-foot">
+                  <button onClick={() => openMain()}>🏠 {t("pet.house")}</button>
+                  <button onClick={() => openMain("today")}>📅 {t("pet.today")}</button>
+                  <button onClick={() => (setMenu(null), void api.petHideFor(30))}>🙈 {t("pet.hide30")}</button>
+                </div>
+              </div>
+            )}
+            {(menu === "feed" || menu === "bath" || menu === "meds" || menu === "play") && (
+              <div className="pet-menu">
+                <div className="pet-menu-head">
+                  <button className="pet-back" onClick={() => setMenu("main")}>
+                    ‹
+                  </button>
+                  <b>{t(`pet.${menu}` as TKey)}</b>
+                </div>
+                <div className="pet-items">
+                  {(menu === "feed" ? items("food") : menu === "bath" ? items("clean") : menu === "meds" ? items("medicine") : items("toy")).map((it) => (
+                    <button
+                      key={it.id}
+                      onClick={async () => {
+                        if (await run((s) => applyItem(s, it.id))) setMenu(null);
+                      }}
+                    >
+                      <span className="pet-item-emoji">{it.emoji}</span>
+                      <span>{nameOf(it.name, lang)}</span>
+                      {it.consumable && <span className="muted small">×{state.items[it.id]}</span>}
+                    </button>
+                  ))}
+                  {menu === "play" && (
+                    <button
+                      onClick={async () => {
+                        if (await run((s) => pat(s), "happy")) setMenu(null);
+                      }}
+                    >
+                      <span className="pet-item-emoji">🤲</span>
+                      <span>{t("pet.pat")}</span>
+                    </button>
+                  )}
+                </div>
+                {(menu === "feed" ? items("food") : menu === "bath" ? items("clean") : menu === "meds" ? items("medicine") : items("toy")).length === 0 && (
+                  <p className="small muted">{t("pet.noItems")}</p>
+                )}
+                <button className="pet-shop-link" onClick={() => openMain()}>
+                  🛒 {t("pet.toShop")}
+                </button>
+              </div>
+            )}
+            {menu === "status" && (
+              <div className="pet-menu">
+                <div className="pet-menu-head">
+                  <button className="pet-back" onClick={() => setMenu("main")}>
+                    ‹
+                  </button>
+                  <b>{t("pet.status")}</b>
+                  <span className="muted small">{state.sick ? t(state.sick === 2 ? "pet.sick2" : "pet.sick1") : ""}</span>
+                </div>
+                {bar("hunger")}
+                {bar("clean")}
+                {bar("mood")}
+                {bar("energy")}
+                {bar("health")}
+                <p className="small muted">
+                  🧠 {Math.floor(state.attrs.int)} · 💪 {Math.floor(state.attrs.str)} · ✨ {Math.floor(state.attrs.charm)} · ❤️ {state.affinity}
+                </p>
+              </div>
+            )}
+            {menu === "chat" && (
+              <PetChat
+                profile={profile}
+                state={state}
+                aiReady={info.ai.hasKey && info.license.pro}
+                onClose={() => setMenu(null)}
+                onAct={(a) => play(a, 2600)}
+                onTalking={(on) => {
+                  window.clearTimeout(actTimer.current);
+                  setTempAct(on ? "talk" : null);
+                }}
+                onChatted={() => void pet.act((s) => chatted(s))}
+                onOpenSettings={() => void api.widgetOpenMain({ view: "settings" })}
+              />
+            )}
+          </div>
+        )}
+        {!menu && bubbles.length > 0 && (
+          <div className="pet-bubbles" ref={bubbleRef}>
+            {bubbles.map((b) => (
+              <div key={b.id} className="pet-bubble" onClick={() => (b.action ? b.action.run() : setBubbles((l) => l.filter((x) => x.id !== b.id)))}>
+                {b.text}
+                {b.action && <button className="link small">{b.action.label}</button>}
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="pet-spot" style={{ height: size }}>
+          {away ? (
+            <div className="pet-away" ref={spriteRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}>
+              <span className="pet-away-emoji">{state.away!.kind === "board" ? "🏨" : state.away!.kind === "work" ? jobById(state.away!.id)?.emoji : lessonById(state.away!.id)?.emoji}</span>
+              <span>{awayText()}</span>
+            </div>
+          ) : (
+            <div
+              ref={spriteRef}
+              className="pet-hit"
+              style={{ width: size * 0.78, height: size * 0.92 }}
+              onPointerDown={onDown}
+              onPointerMove={onMove}
+              onPointerUp={onUp}
+              onDoubleClick={() => openMain()}
+            >
+              <PetSprite
+                svg={hatching ? hatchingSvg(state.pattern) : svg}
+                act={hatching ? "happy" : act}
+                stage={hatching ? "egg" : stage}
+                outfit={state.outfit}
+                size={size}
+                sticker={cfg.sticker}
+                className={hatching ? "pet-hatching" : stage === "egg" && eggProgress(state) >= 0.9 ? "pet-egg-hot" : undefined}
+                flip={walking === "left"}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  function eggNote(progress: number) {
+    const left = Math.max(0, (1 - progress) * 72);
+    return (
+      <div className="pet-egg-note">
+        <div className="pet-bar">
+          <span>🥚</span>
+          <i>
+            <b style={{ width: `${Math.round(progress * 100)}%` }} />
+          </i>
+        </div>
+        <p className="small muted">{left < 1 ? t("pet.eggSoon") : t("pet.eggLeft", { n: Math.ceil(left) })}</p>
+        <p className="small muted">{t("pet.eggHintV1")}</p>
+      </div>
+    );
+  }
+
+  function awayText(): string {
+    const a = state!.away!;
+    const until = fmt.time(new Date(a.until));
+    if (a.kind === "board") return t("pet.awayBoard", { until: fmt.monthDay(new Date(a.until)) });
+    const what = a.kind === "work" ? nameOf(jobById(a.id)?.name ?? { zh: "", en: "", ja: "", ko: "" }, lang) : nameOf(lessonById(a.id)?.name ?? { zh: "", en: "", ja: "", ko: "" }, lang);
+    return t(a.kind === "work" ? "pet.awayWork" : "pet.awaySchool", { what, until });
+  }
+}
+

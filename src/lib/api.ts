@@ -1,9 +1,10 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
+import { emit, listen } from "@tauri-apps/api/event";
 import type {
   SyncProvider,
   AiChatInput,
   AiSettingsInput,
+  PetConfig,
   BriefData,
   BulkPatch,
   Backlink,
@@ -45,6 +46,15 @@ import type {
   SendInput,
 } from "./types";
 import { mockApi } from "./mock";
+
+/** Something you did that earns the pet a reward (see lib/pet/engine.ts Activity). */
+export interface PetActivity {
+  key: string;
+  kind: "journal" | "focus" | "task" | "paper" | "submit" | "accepted";
+  label: string;
+  minutes?: number;
+  at: string;
+}
 
 /** Kero's endpoint for the browser extension, and the extension that last talked to it. */
 export interface ConnectorStatus {
@@ -240,6 +250,18 @@ export interface Api {
   widgetSaveBounds(x: number, y: number, width: number, height: number): Promise<void>;
   widgetEdit(edit: boolean): Promise<void>;
   widgetOpenMain(target: NavigateTarget | null): Promise<void>;
+  // desktop pet
+  petConfigure(input: Partial<Pick<PetConfig, "enabled" | "top" | "size" | "sticker" | "walk" | "reminders">>): Promise<AppInfo>;
+  petSavePosition(x: number, y: number): Promise<void>;
+  petHideFor(minutes: number): Promise<void>;
+  /** Areas of the pet window (logical px) that take the mouse; elsewhere clicks go through. */
+  petHitRects(rects: { x: number; y: number; w: number; h: number }[]): Promise<void>;
+  /** Research activity since then (RFC 3339) that earns the pet rewards. */
+  petActivity(since: string): Promise<PetActivity[]>;
+  /** Tell the other windows the pet changed. */
+  petNotify(): Promise<void>;
+  onPetChanged(cb: () => void): Promise<Unlisten>;
+  onPetConfig(cb: () => void): Promise<Unlisten>;
   journalAppend(date: string, text: string): Promise<void>;
   taskSetDone(projectId: string, cardId: string, done: boolean): Promise<void>;
   onWidgetEdit(cb: (edit: boolean) => void): Promise<Unlisten>;
@@ -469,6 +491,14 @@ const tauriApi: Api = {
   widgetSaveBounds: (x, y, width, height) => invoke("widget_save_bounds", { x, y, width, height }),
   widgetEdit: (edit) => invoke("widget_edit", { edit }),
   widgetOpenMain: (target) => invoke("widget_open_main", { target }),
+  petConfigure: (input) => invoke("pet_configure", { input }),
+  petSavePosition: (x, y) => invoke("pet_save_position", { x, y }),
+  petHideFor: (minutes) => invoke("pet_hide_for", { minutes }),
+  petHitRects: (rects) => invoke("pet_hit_rects", { rects }),
+  petActivity: (since) => invoke("pet_activity", { since }),
+  petNotify: () => emit("pet-changed", {}),
+  onPetChanged: (cb) => listen("pet-changed", () => cb()),
+  onPetConfig: (cb) => listen("pet-config", () => cb()),
   journalAppend: (date, text) => invoke("journal_append", { date, text }),
   taskSetDone: (projectId, cardId, done) => invoke("task_set_done", { projectId, cardId, done }),
   onWidgetEdit: (cb) => listen<boolean>("widget-edit", (e) => cb(e.payload)),

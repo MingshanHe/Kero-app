@@ -168,7 +168,8 @@ pub fn show_main(app: &AppHandle) {
 
 /// Keep running in the menu bar / tray while the overview is on.
 pub fn keep_in_background(app: &AppHandle) -> bool {
-    app.state::<AppState>().config_snapshot().widget.enabled
+    let c = app.state::<AppState>().config_snapshot();
+    c.widget.enabled || c.pet.enabled
 }
 
 // ---------------------------------------------------------------- tray

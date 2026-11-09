@@ -31,6 +31,8 @@ mod watcher;
 #[cfg(desktop)]
 mod notewin;
 #[cfg(desktop)]
+mod pet;
+#[cfg(desktop)]
 mod widget;
 mod workbench;
 
@@ -62,6 +64,7 @@ pub fn run() {
             #[cfg(desktop)]
             {
                 widget::init(&handle);
+                pet::init(&handle);
                 workbench::init_shortcut(&handle);
                 connector::start(handle.clone());
                 update::start(handle.clone());
@@ -217,6 +220,11 @@ pub fn run() {
             widget::widget_save_bounds,
             widget::widget_edit,
             widget::widget_open_main,
+            pet::pet_hit_rects,
+            pet::pet_configure,
+            pet::pet_save_position,
+            pet::pet_hide_for,
+            pet::pet_activity,
             notewin::open_note_window,
             notewin::note_window_pin,
             workbench::journal_append,

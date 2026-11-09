@@ -1,0 +1,820 @@
+/* The pet's animations (PetSprite.tsx). Parts are moved with CSS around their data-pivot
+   (transform-box: view-box, transform-origin set from the pivot in JS); the whole pet moves
+   with .pet-body (origin at its feet). */
+
+.pet-sprite {
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pet-sprite .pet-body {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 95%;
+}
+.pet-sprite .pet-body > svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: block;
+}
+.pet-sprite.flip .pet-body > svg {
+  transform: scaleX(-1);
+}
+.pet-sprite .pet-props {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.pet-sprite.sticker .pet-body > svg {
+  filter: drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.18));
+}
+
+/* expressions: one drawing per eye / mouth state */
+.pet-sprite [data-state] {
+  display: none;
+}
+.pet-sprite[data-eyes="open"] [data-part^="eye"] [data-state="open"],
+.pet-sprite[data-eyes="closed"] [data-part^="eye"] [data-state="closed"],
+.pet-sprite[data-eyes="happy"] [data-part^="eye"] [data-state="happy"],
+.pet-sprite[data-eyes="sad"] [data-part^="eye"] [data-state="sad"],
+.pet-sprite[data-mouth="smile"] [data-part="mouth"] [data-state="smile"],
+.pet-sprite[data-mouth="open"] [data-part="mouth"] [data-state="open"],
+.pet-sprite[data-mouth="sad"] [data-part="mouth"] [data-state="sad"],
+.pet-sprite[data-mouth="o"] [data-part="mouth"] [data-state="o"] {
+  display: inline;
+}
+
+/* growth: a baby is small with a big head, a teen in between */
+.pet-sprite[data-stage="baby"] .pet-body {
+  scale: 0.76;
+}
+.pet-sprite[data-stage="baby"] [data-part="head"] {
+  scale: 1.08;
+}
+.pet-sprite[data-stage="teen"] .pet-body {
+  scale: 0.88;
+}
+
+/* ---------------------------------------------------------------- idle */
+.pet-sprite[data-act="idle"] .pet-body,
+.pet-sprite[data-act="talk"] .pet-body {
+  animation: pet-breathe 3.2s ease-in-out infinite;
+}
+.pet-sprite[data-act="idle"] [data-part="head"] {
+  animation: pet-look 8s ease-in-out infinite;
+}
+.pet-sprite[data-act="talk"] [data-part="head"] {
+  animation: pet-nod 0.9s ease-in-out infinite alternate;
+}
+.pet-sprite:is([data-act="idle"], [data-act="talk"], [data-act="read"]) [data-part="tail"] {
+  animation: pet-sway 1.9s ease-in-out infinite alternate;
+}
+.pet-sprite:is([data-act="idle"], [data-act="talk"], [data-act="walk"]) [data-part="ear-l"] {
+  animation: pet-ear 5.5s ease-in-out infinite;
+}
+.pet-sprite:is([data-act="idle"], [data-act="talk"], [data-act="walk"]) [data-part="ear-r"] {
+  animation: pet-ear 5.5s ease-in-out 0.25s infinite;
+}
+.pet-sprite[data-act="idle"] [data-part="wing-l"] {
+  animation: pet-flap-l 2.6s ease-in-out infinite;
+}
+.pet-sprite[data-act="idle"] [data-part="wing-r"] {
+  animation: pet-flap-r 2.6s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------- walk */
+.pet-sprite[data-act="walk"] .pet-body {
+  animation: pet-bob 0.32s ease-in-out infinite alternate;
+}
+.pet-sprite[data-act="walk"] [data-part="leg-l"] {
+  animation: pet-step 0.32s ease-in-out infinite alternate;
+}
+.pet-sprite[data-act="walk"] [data-part="leg-r"] {
+  animation: pet-step 0.32s ease-in-out infinite alternate-reverse;
+}
+.pet-sprite[data-act="walk"] [data-part="arm-l"],
+.pet-sprite[data-act="walk"] [data-part="wing-l"] {
+  animation: pet-step 0.32s ease-in-out infinite alternate-reverse;
+}
+.pet-sprite[data-act="walk"] [data-part="arm-r"],
+.pet-sprite[data-act="walk"] [data-part="wing-r"] {
+  animation: pet-step 0.32s ease-in-out infinite alternate;
+}
+.pet-sprite[data-act="walk"] [data-part="tail"] {
+  animation: pet-wag 0.32s ease-in-out infinite alternate;
+}
+/* no legs (a snake): hop along */
+.pet-sprite.no-legs[data-act="walk"] .pet-body {
+  animation: pet-hop 0.55s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------- happy, play, wave */
+.pet-sprite:is([data-act="happy"], [data-act="play"]) .pet-body {
+  animation: pet-hop 0.7s ease-in-out infinite;
+}
+.pet-sprite:is([data-act="happy"], [data-act="play"]) [data-part="arm-l"] {
+  animation: pet-arm-up-l 0.35s ease-in-out infinite alternate;
+}
+.pet-sprite:is([data-act="happy"], [data-act="play"]) [data-part="arm-r"] {
+  animation: pet-arm-up-r 0.35s ease-in-out infinite alternate;
+}
+.pet-sprite:is([data-act="happy"], [data-act="play"], [data-act="wave"]) [data-part="wing-l"] {
+  animation: pet-flap-l 0.22s ease-in-out infinite;
+}
+.pet-sprite:is([data-act="happy"], [data-act="play"], [data-act="wave"]) [data-part="wing-r"] {
+  animation: pet-flap-r 0.22s ease-in-out infinite;
+}
+.pet-sprite:is([data-act="happy"], [data-act="play"], [data-act="wave"]) [data-part="tail"] {
+  animation: pet-wag 0.22s ease-in-out infinite alternate;
+}
+.pet-sprite[data-act="wave"] .pet-body {
+  animation: pet-breathe 1.6s ease-in-out infinite;
+}
+.pet-sprite[data-act="wave"] [data-part="arm-r"] {
+  animation: pet-wave 1.6s ease-in-out infinite;
+}
+.pet-sprite[data-act="wave"] [data-part="head"] {
+  transform: rotate(-5deg);
+}
+
+/* ---------------------------------------------------------------- eat, medicine */
+.pet-sprite:is([data-act="eat"], [data-act="medicine"]) [data-part="head"] {
+  animation: pet-nod 0.52s ease-in-out infinite alternate;
+}
+.pet-sprite[data-act="eat"] .pet-body {
+  animation: pet-breathe 1s ease-in-out infinite;
+}
+.pet-sprite[data-act="eat"] [data-part="tail"] {
+  animation: pet-wag 0.4s ease-in-out infinite alternate;
+}
+
+/* ---------------------------------------------------------------- bath */
+.pet-sprite[data-act="bath"] .pet-body {
+  animation: pet-shake 0.26s ease-in-out infinite alternate;
+}
+.pet-sprite[data-act="bath"] .pp-bubbles circle {
+  animation: pet-bubble 2.2s ease-in infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* ---------------------------------------------------------------- sleep */
+.pet-sprite[data-act="sleep"] .pet-body {
+  animation: pet-breathe 4.6s ease-in-out infinite;
+}
+.pet-sprite[data-act="sleep"] [data-part="head"] {
+  transform: rotate(8deg);
+}
+.pet-sprite[data-act="sleep"] [data-part="ear-l"] {
+  transform: rotate(-14deg);
+}
+.pet-sprite[data-act="sleep"] [data-part="ear-r"] {
+  transform: rotate(14deg);
+}
+.pet-sprite[data-act="sleep"] .pp-z text {
+  animation: pet-z 3s ease-in-out infinite;
+}
+.pet-sprite[data-act="sleep"] .pp-z text:nth-child(2) {
+  animation-delay: 0.5s;
+}
+.pet-sprite[data-act="sleep"] .pp-z text:nth-child(3) {
+  animation-delay: 1s;
+}
+
+/* ---------------------------------------------------------------- sick, sad, hungry, dirty */
+.pet-sprite[data-act="sick"] .pet-body {
+  animation: pet-tremble 0.14s linear infinite alternate;
+}
+.pet-sprite[data-act="sick"] .pet-body > svg {
+  filter: saturate(0.7) brightness(0.97);
+}
+.pet-sprite:is([data-act="sick"], [data-act="sad"], [data-act="hungry"], [data-act="dirty"]) [data-part="head"] {
+  transform: rotate(-6deg) translateY(2px);
+}
+.pet-sprite:is([data-act="sick"], [data-act="sad"], [data-act="hungry"], [data-act="dirty"]) [data-part="ear-l"] {
+  transform: rotate(-22deg);
+}
+.pet-sprite:is([data-act="sick"], [data-act="sad"], [data-act="hungry"], [data-act="dirty"]) [data-part="ear-r"] {
+  transform: rotate(22deg);
+}
+.pet-sprite:is([data-act="sad"], [data-act="hungry"], [data-act="dirty"]) .pet-body {
+  animation: pet-breathe 4s ease-in-out infinite;
+}
+.pet-sprite[data-act="dirty"] .pp-dirt path {
+  animation: pet-stink 1.6s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------- read / work */
+.pet-sprite[data-act="read"] [data-part="head"] {
+  animation: pet-read 4s ease-in-out infinite;
+}
+.pet-sprite[data-act="read"] [data-part="arm-l"] {
+  transform: rotate(-38deg);
+}
+.pet-sprite[data-act="read"] [data-part="arm-r"] {
+  transform: rotate(38deg);
+}
+
+/* ---------------------------------------------------------------- picked up */
+.pet-sprite[data-act="dragged"] .pet-body {
+  transform-origin: 50% 20%;
+  animation: pet-swing 0.7s ease-in-out infinite alternate;
+}
+.pet-sprite[data-act="dragged"] [data-part="leg-l"] {
+  animation: pet-dangle 0.4s ease-in-out infinite alternate;
+}
+.pet-sprite[data-act="dragged"] [data-part="leg-r"] {
+  animation: pet-dangle 0.4s ease-in-out infinite alternate-reverse;
+}
+.pet-sprite[data-act="dragged"] [data-part="arm-l"] {
+  transform: rotate(110deg);
+}
+.pet-sprite[data-act="dragged"] [data-part="arm-r"] {
+  transform: rotate(-110deg);
+}
+
+/* ---------------------------------------------------------------- dead: a little angel */
+.pet-sprite[data-act="dead"] .pet-body {
+  animation: pet-float 2.4s ease-in-out infinite alternate;
+  opacity: 0.88;
+}
+.pet-sprite[data-act="dead"] .pet-body > svg {
+  filter: grayscale(0.45) brightness(1.06);
+}
+.pet-sprite[data-act="dead"] .pp-halo {
+  animation: pet-float 2.4s ease-in-out infinite alternate;
+}
+
+/* ---------------------------------------------------------------- egg */
+.pet-egg .pet-body {
+  animation: pet-wobble 2.8s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------- props */
+.pp-hearts path {
+  animation: pet-heart 1.6s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pp-ball {
+  animation: pet-ball 0.7s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------- keyframes */
+@keyframes pet-breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.012, 0.982);
+  }
+}
+@keyframes pet-look {
+  0%,
+  28%,
+  100% {
+    transform: rotate(0);
+  }
+  36%,
+  52% {
+    transform: rotate(-5deg);
+  }
+  62%,
+  78% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes pet-nod {
+  from {
+    transform: rotate(0);
+  }
+  to {
+    transform: rotate(6deg) translateY(1.5px);
+  }
+}
+@keyframes pet-sway {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+@keyframes pet-wag {
+  from {
+    transform: rotate(-18deg);
+  }
+  to {
+    transform: rotate(18deg);
+  }
+}
+@keyframes pet-ear {
+  0%,
+  84%,
+  100% {
+    transform: rotate(0);
+  }
+  88% {
+    transform: rotate(-12deg);
+  }
+  93% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes pet-flap-l {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(22deg);
+  }
+}
+@keyframes pet-flap-r {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-22deg);
+  }
+}
+@keyframes pet-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-3px);
+  }
+}
+@keyframes pet-step {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+@keyframes pet-hop {
+  0% {
+    transform: translateY(0) scale(1.06, 0.93);
+  }
+  30% {
+    transform: translateY(-20px) scale(0.96, 1.05);
+  }
+  55% {
+    transform: translateY(0) scale(1.07, 0.92);
+  }
+  75%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+@keyframes pet-arm-up-l {
+  from {
+    transform: rotate(80deg);
+  }
+  to {
+    transform: rotate(130deg);
+  }
+}
+@keyframes pet-arm-up-r {
+  from {
+    transform: rotate(-80deg);
+  }
+  to {
+    transform: rotate(-130deg);
+  }
+}
+@keyframes pet-wave {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  15%,
+  45%,
+  75% {
+    transform: rotate(-140deg);
+  }
+  30%,
+  60% {
+    transform: rotate(-105deg);
+  }
+}
+@keyframes pet-shake {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+@keyframes pet-bubble {
+  0% {
+    transform: translateY(8px) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-30px) scale(1.1);
+    opacity: 0;
+  }
+}
+@keyframes pet-z {
+  0% {
+    transform: translate(0, 6px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(8px, -10px);
+    opacity: 0;
+  }
+}
+@keyframes pet-tremble {
+  from {
+    transform: translateX(-0.8px);
+  }
+  to {
+    transform: translateX(0.8px);
+  }
+}
+@keyframes pet-stink {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translateY(-4px);
+    opacity: 0.9;
+  }
+}
+@keyframes pet-read {
+  0%,
+  100% {
+    transform: rotate(7deg);
+  }
+  45% {
+    transform: rotate(9deg) translateY(1px);
+  }
+  55% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes pet-swing {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+@keyframes pet-dangle {
+  from {
+    transform: rotate(-18deg);
+  }
+  to {
+    transform: rotate(18deg);
+  }
+}
+@keyframes pet-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-6px);
+  }
+}
+@keyframes pet-wobble {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  66% {
+    transform: rotate(-7deg);
+  }
+  74% {
+    transform: rotate(6deg);
+  }
+  82% {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes pet-heart {
+  0% {
+    transform: translateY(6px) scale(0.4);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-22px) scale(1.1);
+    opacity: 0;
+  }
+}
+@keyframes pet-ball {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-26px);
+  }
+}
+/* ---------------------------------------------------------------- pixel pets
+   No rotation or scaling (that smears pixels): parts jump by whole pixels (6 units in the
+   200 viewBox; 3% of the body box), with step timing. The doubled class outranks the rules above. */
+.pet-sprite.pixel .pet-body > svg {
+  image-rendering: pixelated;
+}
+.pet-sprite.pixel.pixel .pet-body,
+.pet-sprite.pixel.pixel [data-part] {
+  animation: none;
+  transform: none;
+  scale: none;
+}
+.pet-sprite.pixel.pixel:is([data-act="idle"], [data-act="read"]) [data-part="head"] {
+  animation: px-dip 1.6s step-end infinite;
+}
+.pet-sprite.pixel.pixel[data-act="talk"] [data-part="head"] {
+  animation: px-dip 0.36s step-end infinite;
+}
+.pet-sprite.pixel.pixel:is([data-act="idle"], [data-act="talk"], [data-act="read"]) [data-part="tail"] {
+  animation: px-wag 1.2s step-end infinite;
+}
+.pet-sprite.pixel.pixel:is([data-act="idle"], [data-act="talk"]) :is([data-part="ear-l"], [data-part="ear-r"]) {
+  animation: px-twitch 5s step-end infinite;
+}
+.pet-sprite.pixel.pixel[data-act="walk"] .pet-body {
+  animation: px-bob 0.32s step-end infinite;
+}
+.pet-sprite.pixel.pixel[data-act="walk"] [data-part="leg-l"],
+.pet-sprite.pixel.pixel[data-act="walk"] [data-part="arm-r"] {
+  animation: px-lift 0.32s step-end infinite;
+}
+.pet-sprite.pixel.pixel[data-act="walk"] [data-part="leg-r"],
+.pet-sprite.pixel.pixel[data-act="walk"] [data-part="arm-l"] {
+  animation: px-lift 0.32s step-end -0.16s infinite;
+}
+.pet-sprite.pixel.pixel[data-act="walk"] [data-part="tail"] {
+  animation: px-wag 0.32s step-end infinite;
+}
+.pet-sprite.pixel.pixel:is([data-act="happy"], [data-act="play"]) .pet-body {
+  animation: px-jump 0.7s step-end infinite;
+}
+.pet-sprite.pixel.pixel:is([data-act="happy"], [data-act="play"], [data-act="wave"]) :is([data-part="arm-l"], [data-part="arm-r"]) {
+  animation: px-lift 0.3s step-end infinite;
+}
+.pet-sprite.pixel.pixel:is([data-act="happy"], [data-act="play"], [data-act="wave"]) [data-part="tail"] {
+  animation: px-wag 0.22s step-end infinite;
+}
+.pet-sprite.pixel.pixel[data-act="wave"] [data-part="arm-r"] {
+  animation: px-wave 0.5s step-end infinite;
+}
+.pet-sprite.pixel.pixel:is([data-act="eat"], [data-act="medicine"]) [data-part="head"] {
+  animation: px-dip 0.5s step-end infinite;
+}
+.pet-sprite.pixel.pixel[data-act="bath"] .pet-body {
+  animation: px-shake 0.26s step-end infinite;
+}
+.pet-sprite.pixel.pixel:is([data-act="sleep"], [data-act="sick"], [data-act="sad"], [data-act="hungry"], [data-act="dirty"], [data-act="dead"]) [data-part="head"] {
+  transform: translateY(6px);
+}
+.pet-sprite.pixel.pixel:is([data-act="sleep"], [data-act="sick"], [data-act="sad"], [data-act="hungry"], [data-act="dirty"]) :is([data-part="ear-l"], [data-part="ear-r"]) {
+  transform: translateY(6px);
+}
+.pet-sprite.pixel.pixel[data-act="sleep"] .pet-body {
+  animation: px-bob 2.4s step-end infinite;
+}
+.pet-sprite.pixel.pixel[data-act="sick"] .pet-body {
+  animation: px-shake 0.2s step-end infinite;
+}
+.pet-sprite.pixel.pixel[data-act="dragged"] .pet-body {
+  animation: px-shake 0.7s step-end infinite;
+}
+.pet-sprite.pixel.pixel[data-act="dragged"] :is([data-part="leg-l"], [data-part="leg-r"]) {
+  animation: px-dip 0.4s step-end infinite;
+}
+.pet-sprite.pixel.pixel[data-act="dead"] .pet-body {
+  animation: px-float 1.2s step-end infinite;
+}
+.pet-sprite.pixel.pixel.pet-egg .pet-body {
+  animation: px-rock 2.8s step-end infinite;
+}
+.pet-sprite.pixel.pixel.pet-egg.pet-egg-hot .pet-body {
+  animation: px-rock 1.1s step-end infinite;
+}
+.pet-sprite.pixel.pixel.pet-hatching .pet-body {
+  animation: px-pop 0.6s step-end both;
+}
+.pet-silhouette .pet-body > svg {
+  filter: brightness(0);
+  opacity: 0.28;
+}
+/* pixel props */
+.pet-sprite.pixel .pp-heart,
+.pet-sprite.pixel .pp-bub,
+.pet-sprite.pixel .pp-z,
+.pet-sprite.pixel .pp-stink {
+  animation: px-rise 1.6s step-end infinite;
+}
+.pet-sprite.pixel .d1 {
+  animation-delay: 0.4s;
+}
+.pet-sprite.pixel .d2 {
+  animation-delay: 0.8s;
+}
+.pet-sprite.pixel .d3 {
+  animation-delay: 1.2s;
+}
+.pet-sprite.pixel .pp-ball {
+  animation: px-ball 0.7s step-end infinite;
+}
+.pet-sprite.pixel .pp-halo,
+.pet-sprite.pixel .pp-drop {
+  animation: px-dip 1.2s step-end infinite;
+}
+@keyframes px-dip {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+@keyframes px-wag {
+  0% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(6px);
+  }
+}
+@keyframes px-twitch {
+  0% {
+    transform: translateY(0);
+  }
+  86% {
+    transform: translateY(-6px);
+  }
+  90% {
+    transform: translateY(0);
+  }
+  93% {
+    transform: translateY(-6px);
+  }
+  96% {
+    transform: translateY(0);
+  }
+}
+@keyframes px-bob {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3%);
+  }
+}
+@keyframes px-lift {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes px-wave {
+  0% {
+    transform: translateY(-6px);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes px-jump {
+  0% {
+    transform: translateY(0);
+  }
+  15% {
+    transform: translateY(-3%);
+  }
+  30% {
+    transform: translateY(-9%);
+  }
+  45% {
+    transform: translateY(-12%);
+  }
+  60% {
+    transform: translateY(-6%);
+  }
+  75% {
+    transform: translateY(0);
+  }
+}
+@keyframes px-shake {
+  0% {
+    transform: translateX(-3%);
+  }
+  50% {
+    transform: translateX(3%);
+  }
+}
+@keyframes px-float {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3%);
+  }
+}
+@keyframes px-rock {
+  0% {
+    transform: translateX(0);
+  }
+  70% {
+    transform: translateX(-3%);
+  }
+  75% {
+    transform: translateX(3%);
+  }
+  80% {
+    transform: translateX(-3%);
+  }
+  85% {
+    transform: translateX(0);
+  }
+}
+@keyframes px-pop {
+  0% {
+    transform: translateY(0);
+    filter: brightness(1);
+  }
+  25% {
+    transform: translateY(-3%);
+    filter: brightness(1.5);
+  }
+  50% {
+    transform: translateY(0);
+    filter: brightness(1.2);
+  }
+  75% {
+    transform: translateY(-3%);
+    filter: brightness(1);
+  }
+}
+@keyframes px-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  15% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  40% {
+    transform: translateY(-6px);
+  }
+  65% {
+    transform: translateY(-12px);
+  }
+  85% {
+    transform: translateY(-18px);
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes px-ball {
+  0% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-18px);
+  }
+  50% {
+    transform: translateY(-30px);
+  }
+  75% {
+    transform: translateY(-18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet-sprite *,
+  .pet-sprite .pet-body {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+}

@@ -19,8 +19,8 @@ export default defineConfig({
     target: ["es2021", "safari15"],
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
-      // Main window, the desktop overview window, note windows and the iPhone app.
-      input: { main: "index.html", widget: "widget.html", note: "note.html", mobile: "mobile.html" },
+      // Main window, the desktop overview window, note windows, the desktop pet and the iPhone app.
+      input: { main: "index.html", widget: "widget.html", note: "note.html", mobile: "mobile.html", pet: "pet.html" },
     },
   },
 });

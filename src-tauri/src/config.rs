@@ -35,6 +35,7 @@ pub struct Config {
     /// Which service syncs the data folder, and the OneDrive / Dropbox connection.
     pub cloud: CloudConfig,
     pub widget: WidgetConfig,
+    pub pet: PetConfig,
     pub license: LicenseConfig,
     pub update: UpdateConfig,
     pub mail: MailConfig,
@@ -90,6 +91,32 @@ pub struct LicenseConfig {
     pub trial_started: Option<String>,
     /// Beta: why the last key stopped working (shown on the lock screen).
     pub notice: String,
+}
+
+/// The desktop pet's window (per machine: screens differ; the pet itself is in the data folder).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PetConfig {
+    pub enabled: bool,
+    /// Above other windows.
+    pub top: bool,
+    /// Scale of the pet, 0.6 – 1.6.
+    pub size: f64,
+    /// White sticker border.
+    pub sticker: bool,
+    /// Walks along the bottom of the screen now and then.
+    pub walk: bool,
+    /// Bubbles for upcoming events, deadlines, focus.
+    pub reminders: bool,
+    /// Logical position of the window.
+    pub x: Option<f64>,
+    pub y: Option<f64>,
+}
+
+impl Default for PetConfig {
+    fn default() -> Self {
+        Self { enabled: false, top: true, size: 1.0, sticker: true, walk: false, reminders: true, x: None, y: None }
+    }
 }
 
 /// The desktop overview window (per machine: screens differ).

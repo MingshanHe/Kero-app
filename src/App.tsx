@@ -15,6 +15,7 @@ import { MailView } from "./views/mail/MailView";
 import { ProjectsView } from "./views/projects/ProjectsView";
 import { SubmissionsView } from "./views/submissions/SubmissionsView";
 import { JobsView } from "./views/jobs/JobsView";
+import { PetHouse } from "./views/pet/PetHouse";
 import { TodayView } from "./views/TodayView";
 import { AssistantPanel } from "./components/AssistantPanel";
 import { UpdateDialog, UpdateToast } from "./components/UpdateDialog";
@@ -353,6 +354,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         {view === "expenses" && <ExpensesView info={info} jump={jump} />}
         {view === "courses" && <CoursesView info={info} jump={jump} />}
         {view === "jobs" && <JobsView info={info} />}
+        {view === "pet" && <PetHouse info={info} onInfo={onInfo} />}
         </ErrorBoundary>
       </main>
       {assistant && !focus && <PaneResizer id="assistant" target="next" min={300} max={900} />}
