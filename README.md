@@ -21,6 +21,43 @@
   - 内测用户：通过 AltStore Classic / SideStore 从网页安装。安装包放在内测许可证服务器，每个许可证有自己的源链接。
 - **许可证**：一个内测许可证可以同时用在一台电脑和一台手机上。
 
+## v1.0 桌面宠物、学术主页、编辑区缩放、文字颜色、AI 设置
+
+- **宠物引擎**（`src/lib/pet/engine.ts`，纯函数）：
+  - 状态按 10 分钟一步推算（离线也算），QQ 宠物的速率；生病 / 死亡 / 复活、打工 / 上课 / 寄养、研究奖励（每天 200 币上限）。
+  - 蛋：`pattern`、`seed`、`boost`。`HATCH_MS` 72 小时；摸摸每天最多提前 2 小时，研究活动最多提前 48 小时。孵化时 `speciesFor(seed)` 决定物种。
+  - 阶段：Lv < 4 幼年期，< 20 成长期，之后成熟期。
+- **像素画**（`src/lib/pet/pixel.ts`）：
+  - 32×32 网格，每像素 6 个单位。形状按部件栅格化，每个部件单独描边、加阴影，再盖上表情（眼睛 / 嘴的各状态、腮红）。
+  - 输出 rig SVG（`data-pixel="1"`）。装扮和道具也是像素画（装扮直接画进 SVG）。
+  - 数码蛋 6 种花纹、4 档裂纹、孵化画面；幼年期把物种上移，叠上原来那颗蛋的下半个蛋壳。
+- **动画**：`PetSprite` 遇到 `data-pixel` 时用整像素的 step 动画（`pet.css` 的 `.pixel.pixel` 规则），不旋转、不缩放。
+- **自己设计**（`custom.ts`、`views/pet/CustomMaker.tsx`）：
+  - 模型（用途 `avatar`）输出 `<pixelpet>` 文本：调色板（字母、颜色、部件）、32 行地图、眼睛和嘴的位置。提示词里附一只内置宠物做范例（`flatCells`）。
+  - `parseCustom` 自动修正行数、落地、居中、缺头部和缺眼睛的情况。
+  - 保存为 `pet/avatars/<id>.pixel`，导入导出 `.keropet`。
+- **宠物窗口**：
+  - `pet.html` → `src/pet/PetApp.tsx`，Rust `pet.rs`：透明置顶窗口；每 40 ms 按前端发来的可点击区域切换 `set_ignore_cursor_events`；Windows 用 `SHQueryUserNotificationState` 在全屏时隐藏。
+  - 聊天：`PetChat.tsx`，用途 `pet`。
+  - 记忆：`memory.ts`，`pet/memory.json`。
+  - 每日日记：`diary.ts`，`pet/diary/<年-月>.md`。
+  - 主动搭话不用 AI（localStorage `kero.pet.chatty`）。
+- **宠物小屋**：`views/pet/PetHouse.tsx`，侧栏「宠物」。
+- **数据**：`pet/` 目录，随同步：`profile.json`、`state.json`、`memory.json`、`chat.json`、`avatars/`、`diary/`。
+- **学术主页**（`src/lib/scholar.ts`、`views/library/ScholarPane.tsx`）：
+  - OpenAlex 经过 `research_fetch`：作者搜索 / ORCID、作品、`cites:` 过滤得到引用你的论文、关注作者的新论文、`related_works` 推荐。
+  - 缓存 `scholar/cache.json`，20 小时刷新一次；新增引用写 `scholar/news.json`，由宠物告诉你。
+  - 关联信息在 `scholar/links.json`。
+- **插件 1.1**：
+  - `extract.js` 识别 Scholar 个人主页（统计、每年引用、当前页的论文）和搜索结果页。
+  - 新接口 `POST /scholar`（`action: me | follow`）写 `scholar/google-me.json` / `google-follows.json`；多选导入逐条调用 `/import`。
+  - Kero 不在后台访问 Google Scholar。
+- **编辑区缩放**（`lib/editorZoom.ts`）：每类编辑区一个 `zoomKey`，按电脑保存在 localStorage `kero.zoom.<key>`。用 `--md-zoom` 换算字号和宽度，不用 CSS `zoom`。
+- **文字颜色**（`components/editor/color.ts`）：`<span style="color">` / `<mark style="background">` 和 markdown-it 规则互相转换；搜索索引（`index.rs`）和 AI 读取时去掉这些标签。
+- **AI**（`src-tauri/src/llm.rs`）：
+  - 同时支持 OpenAI 兼容接口和 Anthropic Messages（`cache_control`、thinking 块、SSE）。
+  - `model_for(cfg, purpose)` 按用途（assistant / pet / avatar）选模型；支持图片；被截断时发 `ai-stop` 事件。
+
 ## v0.18 新建日程选分类、日程汇总与无时间日程、Chrome 插件（Kero Connector）
 
 - **新建时的分类**（`CalendarView.tsx` 的 `useNewCategory`、`CategoryChips` / `CategorySelect`）：`suggestCategory`（`timeStats.ts`）先看关键词规则再看日历默认分类；选了就用选的，清掉建议记成 `"-"`（明确不分类）。建好后单个日程写 `calendar/marks/<yyyy-mm>.json`，重复日程写 `categories.json` 的 `series`（`account|calendarId|recurringEventId`）。

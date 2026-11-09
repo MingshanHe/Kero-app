@@ -1,3 +1,95 @@
+## Kero 1.0.0 — 桌面宠物（数码蛋）、学术主页、编辑区缩放、文字颜色、Claude 原生接口
+
+**中文**
+- **桌面宠物**：
+  - 先领一颗花纹随机的**数码蛋**，像开盲盒。它在桌面上陪你大约三天，裂纹一天天变多，快孵化时会发光；摸摸它、写日报、专注、完成任务都能让它早点孵化。
+  - 孵出来的伙伴是随机的：小恐龙、小猫、团子兔、小企鹅。刚出生时坐在自己那颗蛋的蛋壳里，之后随等级长成成长期、成熟期。全部是像素画。
+  - **照顾**（按 QQ 宠物的标准）：
+    - 它会饿、会脏、会累、会不开心，关着 Kero 也按真实时间变化；照顾不好会生病，甚至死去，可以用复活药或完成复活任务救回来，记忆还在。
+    - 你写日报、专注、完成任务、读论文、投稿都能赚到「蝌蚪币」，用来买吃的、洗澡用品、药、玩具和装扮；它也能打工、上课（智力、体力、魅力），出差时可以寄养。
+  - **在桌面上**：透明、置顶，只有点到它才算点它，其他地方可以点穿。单击打开菜单，双击打开 Kero，拖动就是把它拎起来，鼠标在它身上来回滑是摸摸。它会提醒快开始的日程，告诉你它饿了或病了，早上和你打招呼，偶尔说两句话（可以关掉）。Windows 上有全屏程序或在放演示时会自动躲起来。
+  - **聊天和记忆**：用 AI 设置里的「宠物聊天」模型和它聊天。它会记住关于你的事（可以在「宠物小屋 → 记忆与日记」里查看、修改、钉住、删除，也可以暂停记录）；每天写一篇日记，顺便整理记忆。
+  - **自己设计一只**：描述它，或者给一张图（自家猫狗、自己画的角色都行），AI 画出三只像素版本让你挑，还可以接着说「耳朵再大一点」来改；可以导出、导入 `.keropet` 文件。
+  - 「宠物小屋」在侧栏「宠物」里：照顾、商店、装扮、打工与上课、图鉴、记忆与日记、设置。
+- **学术主页**（文献库 → 学术主页）：
+  - **我的发表**：找到你在开放学术数据（OpenAlex）里的作者身份（姓名或 ORCID），就能看到总引用、h 指数、i10 指数、每年的引用，以及上次看过以后新增的引用、过去一年引用你的论文。
+  - **关注的作者**：他们最近两个月的新论文。
+  - **推荐**：和你引用最多的论文相关、还不在文献库里的文章。
+  - 每篇都可以一键加入文献库；论文多了引用时，宠物会告诉你。
+  - **Kero 不会自己访问 Google Scholar**：在 Chrome 里打开自己的 Scholar 主页，用插件「设为我的学术主页」，就能把 Scholar 上的数字一起带进来；打开别人的 Scholar 主页可以「关注这位作者」；Scholar 搜索结果页可以勾选多篇一起导入。
+- **Kero 文献助手插件 1.1**：支持上面的 Scholar 功能，请求里带版本号。Kero 发现插件版本比自带的旧时，会提示重新保存插件文件夹，再到 `chrome://extensions` 点刷新。
+- **编辑区缩放**：像 Chrome 一样放大、缩小正文：
+  - Ctrl / ⌘ + `=` / `-` / `0`，或 Ctrl + 滚轮、触控板捏合，档位 50–200%。
+  - 正文宽度跟着变宽，也可以「铺满宽度」。
+  - 日报、项目笔记、课程笔记、想法、卡片、阅读笔记、稿件笔记等各记各的比例。
+- **文字颜色和背景高亮**：工具栏的「A」和荧光笔，选中文字后的浮动菜单里也有；Ctrl / ⌘ + Shift + H 高亮。保存成普通 Markdown 的 `<span>` / `<mark>`，Obsidian、Typora 也能显示；深色模式下自动换成深色版本。
+- **文献库里的插件指引**：文献库顶部「从浏览器导入」，三步装好 Chrome 插件。
+- **AI 设置**：
+  - 服务类型可选「OpenAI 兼容」或「Claude」。Claude 走 Anthropic 原生接口，并缓存提示词：同样的长前缀只算一次，更快、更省钱。
+  - 助理、宠物聊天、生成宠物形象三个用途可以各选一个模型。
+  - 可以给 AI 发图片。
+  - 回答被截断时会提示，可以点「继续」。
+
+**English**
+- **A desktop pet**:
+  - It starts as a **digital egg** with a random pattern — a blind box. The egg keeps you company for about three days, cracking a little more each day and glowing when it's close; stroking it, writing your journal, focusing and finishing tasks make it hatch sooner.
+  - Who hatches is random: a little dino, a kitten, a mochi bunny or a little penguin. It sits in its own eggshell at first, then grows up as it levels up. All in pixel art.
+  - **Care**, QQ-pet style:
+    - It gets hungry, dirty, tired and sad, in real time even while Kero is closed. Neglected, it falls ill and can even die; revive it with medicine or a revival task, and it still remembers you.
+    - Journals, focus sessions, finished tasks, papers read and papers submitted earn coins for food, baths, medicine, toys and outfits. It can also take jobs and lessons (intelligence, strength, charm), and stay in a pet hotel while you travel.
+  - **On your desktop**: transparent and on top; only the pet itself takes clicks. Click for its menu, double-click to open Kero, drag to pick it up, move the mouse back and forth over it to stroke it. It reminds you of upcoming events, tells you when it's hungry or ill, says good morning and the odd word (can be turned off). On Windows it hides during full-screen apps and presentations.
+  - **Chat and memory**: talk to it with the "pet chat" model from the AI settings. It remembers things about you (see, edit, pin or delete them in the pet house, or pause it) and writes a diary every day while tidying its memory.
+  - **Design your own**: describe it or give a picture (your cat, a character you drew) and the AI draws three pixel versions to choose from; ask for changes ("bigger ears"); export and import `.keropet` files.
+  - The pet house is under "Pet" in the sidebar: care, shop, wardrobe, work & lessons, dex, memory & diary, settings.
+- **Academic homepage** (Library → Academic homepage):
+  - **My publications**: find yourself in open scholarly data (OpenAlex, by name or ORCID) for citations, h-index, i10-index and citations per year, plus new citations since you last looked and the papers that cited you in the past year.
+  - **Followed authors**: their new papers from the last two months.
+  - **Recommended**: papers related to your most cited ones that aren't in your library yet.
+  - Add anything to the library in one click; the pet tells you about new citations.
+  - **Kero never visits Google Scholar on its own**: open your Scholar profile in Chrome and click "Set as my academic homepage" in the extension to bring Scholar's numbers in. On anyone else's profile, "Follow this author". On a Scholar results page, tick several papers and import them together.
+- **Kero Connector 1.1** adds the Scholar features above and sends its version. When yours is older than the one built into Kero, Kero asks you to save the extension folder again and click reload in `chrome://extensions`.
+- **Zoom in the editors** like in Chrome:
+  - Ctrl / ⌘ + `=` / `-` / `0`, Ctrl + wheel or pinch, 50–200%.
+  - The text column widens with it, or fills the width.
+  - Each kind of editor (journal, project notes, course notes, ideas, cards, reading notes, manuscript notes…) keeps its own zoom.
+- **Text colour and highlight**: the "A" and highlighter buttons, also in the menu over selected text; Ctrl / ⌘ + Shift + H highlights. Saved as plain-Markdown `<span>` / `<mark>` that Obsidian and Typora show too, with dark-mode versions of each colour.
+- **Extension guide in the library**: "Import from browser" at the top of the library sets up the Chrome extension in three steps.
+- **AI settings**:
+  - Choose "OpenAI-compatible" or "Claude". Claude uses Anthropic's own API with prompt caching, so a long prefix that repeats is only paid for once: faster and cheaper.
+  - Pick a model for each use: the assistant, pet chat and drawing pets.
+  - Send pictures to the AI.
+  - A cut-off answer says so and can "continue".
+
+**日本語**：
+- **デスクトップペット**：
+  - ランダムな柄のデジタルたまご（ガチャ）から始まり、約3日で恐竜・ねこ・おもちうさぎ・ペンギンのどれかが生まれて、ドット絵で育ちます。
+  - QQペット式のお世話（空腹・清潔・気分・体力・健康、病気と復活）ができます。研究活動でコインがたまります。
+  - AI と会話でき、あなたのことを覚えて日記を書きます。
+  - 画像や説明からドット絵のペットを AI に描いてもらうこともできます。
+- **学術ホーム**（文献 → 学術ホーム）：
+  - OpenAlex で自分の業績・被引用・新しい引用、フォローした著者の新しい論文、おすすめを表示します。
+  - Google Scholar には Kero から直接アクセスせず、拡張機能 1.1 で自分の Scholar ページを取り込み、著者をフォローし、検索結果をまとめて取り込めます。
+- **その他**：
+  - エディターごとの拡大・縮小（50–200%）。
+  - 文字色と蛍光ペン。
+  - 文献画面の拡張機能ガイド。
+  - AI 設定の改善：Claude の公式 API とプロンプトキャッシュ、用途ごとのモデル、画像入力、途中で切れた回答の続き。
+
+**한국어**:
+- **데스크톱 펫**:
+  - 무늬가 랜덤인 디지털 알(랜덤 박스)로 시작해, 약 사흘 뒤 공룡·고양이·찹쌀떡 토끼·펭귄 중 하나가 태어나 픽셀 아트로 자랍니다.
+  - QQ 펫처럼 돌봐야 해요(배고픔·청결·기분·체력·건강, 질병과 부활). 연구 활동으로 코인을 법니다.
+  - AI와 대화하고, 나에 대해 기억하며 일기를 씁니다.
+  - 그림이나 설명으로 AI에게 픽셀 펫을 직접 그리게 할 수도 있어요.
+- **학술 홈**(문헌 → 학술 홈):
+  - OpenAlex로 내 논문·인용·새 인용, 팔로우한 저자의 새 논문, 추천 논문을 보여 줍니다.
+  - Kero는 Google Scholar에 직접 접속하지 않습니다. 확장 1.1로 내 Scholar 프로필을 가져오고, 저자를 팔로우하고, 검색 결과를 한꺼번에 가져올 수 있어요.
+- **그 밖에**:
+  - 편집기별 확대·축소(50–200%).
+  - 글자 색과 형광펜.
+  - 문헌 화면의 확장 프로그램 안내.
+  - AI 설정 개선: Claude 공식 API와 프롬프트 캐시, 용도별 모델, 이미지 입력, 잘린 답변 이어 받기.
+
 ## Kero 0.18.0 — 新建日程时选分类、日程汇总与「无时间」日程、Chrome 插件一键导入论文
 
 **中文**

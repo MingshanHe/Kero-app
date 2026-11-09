@@ -15228,3 +15228,6 @@ mark.hl {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.scholar .subsection-head {
+  gap: 8px;
+}

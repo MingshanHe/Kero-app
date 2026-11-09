@@ -1,6 +1,6 @@
 [package]
 name = "kero"
-version = "0.18.0"
+version = "1.0.0"
 description = "Kero — research management desktop app"
 authors = ["Mingshan He"]
 edition = "2021"
