@@ -2,7 +2,7 @@
 // what it needs) and its menu (feed, bathe, play, medicine, sleep, chat…). The window is
 // transparent and lets clicks through except on the pet and what's open next to it.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { getCurrentWindow, LogicalPosition } from "@tauri-apps/api/window";
+import { currentMonitor, getCurrentWindow, LogicalPosition } from "@tauri-apps/api/window";
 import { api, isTauri } from "../lib/api";
 import type { AppInfo, CalEvent } from "../lib/types";
 import { I18nProvider, useI18n, type TKey } from "../i18n";
@@ -174,7 +174,7 @@ function Stage({ info }: { info: AppInfo }) {
   const walk = async () => {
     if (!isTauri) return;
     const w = getCurrentWindow();
-    const [pos, scale, mon] = await Promise.all([w.outerPosition(), w.scaleFactor(), w.currentMonitor()]);
+    const [pos, scale, mon] = await Promise.all([w.outerPosition(), w.scaleFactor(), currentMonitor()]);
     if (!mon) return;
     const x0 = pos.x / scale;
     const y0 = pos.y / scale;

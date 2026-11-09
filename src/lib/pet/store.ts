@@ -21,12 +21,14 @@ import {
   type PetState,
   type Reward,
 } from "./engine";
-import { crackOf, eggSvg, petSvg, speciesColor, type PixelStage } from "./pixel";
+import { crackOf, drawSvg, eggSvg, petSvg, speciesColor, type PixelStage } from "./pixel";
+import { parseCustom, toDraw } from "./custom";
 
 export const PET_DIR = "pet";
 export const PROFILE_FILE = "pet/profile.json";
 export const STATE_FILE = "pet/state.json";
-export const avatarFile = (id: string) => `pet/avatars/${id}.svg`;
+/** A pet you designed (custom.ts text). */
+export const avatarFile = (id: string) => `pet/avatars/${id}.pixel`;
 
 export async function loadProfile(): Promise<PetProfile | null> {
   const raw = await api.dataRead(PROFILE_FILE).catch(() => "");
@@ -66,21 +68,25 @@ export function customAvatar(a: string | undefined): string | null {
  */
 export function usePetSvg(profile: PetProfile | null, state: PetState | null): string {
   const custom = customAvatar(profile?.avatar);
-  const [customSvg, setCustomSvg] = useState("");
+  const [customText, setCustomText] = useState("");
   useEffect(() => {
     if (!custom) {
-      setCustomSvg("");
+      setCustomText("");
       return;
     }
     let alive = true;
     void api
       .dataRead(avatarFile(custom))
       .catch(() => "")
-      .then((svg) => alive && setCustomSvg(svg.includes("<svg") ? svg : ""));
+      .then((text) => alive && setCustomText(text));
     return () => {
       alive = false;
     };
   }, [custom]);
+  const draw = useMemo(() => {
+    const p = customText ? parseCustom(customText).pet : null;
+    return p ? toDraw(p) : null;
+  }, [customText]);
   const stage = state ? stageOf(state) : "egg";
   const crack = state && !state.hatched ? crackOf(eggProgress(state)) : 0;
   const outfit = state?.outfit;
@@ -88,10 +94,10 @@ export function usePetSvg(profile: PetProfile | null, state: PetState | null): s
   return useMemo(() => {
     if (!state) return "";
     if (stage === "egg") return eggSvg(state.pattern, crack);
-    if (customSvg) return customSvg;
+    if (draw) return drawSvg(draw, stage as PixelStage, state.pattern, state.outfit);
     return petSvg(state.species ?? speciesFor(state.seed), stage as PixelStage, state.pattern, state.outfit);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state?.pattern, state?.species, state?.seed, stage, crack, customSvg, outfitKey]);
+  }, [state?.pattern, state?.species, state?.seed, stage, crack, draw, outfitKey]);
 }
 
 /** An accent colour for the pet (its species, or its egg). */

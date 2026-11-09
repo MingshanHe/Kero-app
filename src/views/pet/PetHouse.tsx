@@ -36,6 +36,7 @@ import { BOARD_PER_DAY, ITEMS, JOBS, LESSONS, nameOf, REVIVE_PRICE, type ItemKin
 import { EGG_PATTERNS, eggSvg, mysterySvg, petSvg, SPECIES, type PixelStage } from "../../lib/pet/pixel";
 import { diaryFile, loadMemory, saveMemory, type Memory, type MemoryStore } from "../../lib/pet/memory";
 import type { Act } from "../../components/pet/PetSprite";
+import { CustomMaker } from "./CustomMaker";
 
 type Tab = "home" | "shop" | "wardrobe" | "work" | "look" | "memory" | "settings";
 const TABS: Tab[] = ["home", "shop", "wardrobe", "work", "look", "memory", "settings"];
@@ -93,7 +94,7 @@ export function PetHouse({ info, onInfo }: { info: AppInfo; onInfo: (i: AppInfo)
           {tab === "shop" && <Shop state={pet.state} run={run} />}
           {tab === "wardrobe" && <Wardrobe state={pet.state} run={run} />}
           {tab === "work" && <Work state={pet.state} run={run} />}
-          {tab === "look" && <Look pet={pet} />}
+          {tab === "look" && <Look info={info} pet={pet} />}
           {tab === "memory" && <MemoryTab />}
           {tab === "settings" && <PetSettings info={info} onInfo={onInfo} pet={pet} />}
         </div>
@@ -440,7 +441,7 @@ function Work({ state, run }: { state: PetState; run: Run }) {
 
 // ---------------------------------------------------------------- 图鉴: how it grows, who else can hatch
 
-function Look({ pet }: { pet: Pet }) {
+function Look({ info, pet }: { info: AppInfo; pet: Pet }) {
   const { t } = useI18n();
   const s = pet.state!;
   const stage = stageOf(s);
@@ -488,6 +489,7 @@ function Look({ pet }: { pet: Pet }) {
           })}
         </div>
       </section>
+      <CustomMaker info={info} pet={pet} />
     </>
   );
 }

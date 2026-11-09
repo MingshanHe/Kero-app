@@ -84,7 +84,7 @@ interface Shape {
 }
 const S = (t: Test, f: string, s: string, part: string, o: Partial<Shape> = {}): Shape => ({ t, f, s, part, ...o });
 
-type Px = [number, number, string];
+export type Px = [number, number, string];
 
 // ---------------------------------------------------------------- faces
 type EyeKind = "open" | "closed" | "happy" | "sad";
@@ -763,4 +763,68 @@ export function pixelProps(act: string): string {
       return `<g class="${p.cls}">${out}</g>`;
     })
     .join("");
+}
+
+// ---------------------------------------------------------------- drawn by hand (or by a model)
+
+/** A creature as coloured cells per part (flat colours: shading and outlines are added). */
+export interface PixelDraw {
+  cells: Record<string, Px[]>;
+  /** Top-left of each 2×3 eye. */
+  eyes: { l: [number, number]; r: [number, number] };
+  /** Mouth: its 4 pixels start one left of x. */
+  mouth: [number, number];
+}
+
+const darken = (hex: string, k = 0.8) => {
+  const m = hex.match(/^#?([0-9a-f]{6})$/i);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const ch = (v: number) => Math.max(0, Math.min(255, Math.round(v * k)))
+    .toString(16)
+    .padStart(2, "0");
+  return `#${ch((n >> 16) & 255)}${ch((n >> 8) & 255)}${ch(n & 255)}`;
+};
+
+/** A built-in form as flat cells (the example a model is shown). */
+export function flatCells(id: SpeciesId, stage: "teen" | "adult"): PixelDraw {
+  const sp = species(id)[stage];
+  const cells: Record<string, Px[]> = {};
+  // Each part whole (later shapes of a part paint over earlier ones).
+  for (const s of sp.shapes) {
+    const list = (cells[s.part] ??= []);
+    for (let y = 0; y < G; y++)
+      for (let x = 0; x < G; x++) {
+        if (!s.t(x + 0.5, y + 0.5)) continue;
+        const k = list.findIndex((p) => p[0] === x && p[1] === y);
+        const c = s.fc ? s.fc(x + 0.5, y + 0.5)[0] : s.f;
+        if (k >= 0) list[k] = [x, y, c];
+        else list.push([x, y, c]);
+      }
+  }
+  return { cells, eyes: { l: sp.eyes!.l, r: sp.eyes!.r }, mouth: [sp.mouth!.x, sp.mouth!.y] };
+}
+
+/** Render a drawn creature at a stage: a baby sits in its egg's shell. */
+export function drawSvg(d: PixelDraw, stage: PixelStage, pattern: EggPattern, outfit?: PixelOutfit): string {
+  const lift = stage === "baby" ? Math.max(0, Math.min(10, d.mouth[1] + 3 - 24)) : 0;
+  const shapes: Shape[] = Object.entries(d.cells).map(([part, list]) => {
+    const map = new Map(list.map(([x, y, c]) => [`${x},${y}`, c]));
+    const at = (x: number, y: number) => map.get(`${Math.floor(x)},${Math.floor(y) + lift}`);
+    return S((x, y) => at(x, y) !== undefined, "#000", "#000", part, { fc: (x, y) => [at(x, y)!, darken(at(x, y)!)] });
+  });
+  if (stage === "baby") {
+    const P = PATTERNS[pattern] ?? PATTERNS.dots;
+    shapes.push(eggShape(P, and(EGG, (x, y) => y > 24 - (Math.floor(x) % 4 === 1 ? 1 : 0)), "shell", { hl: undefined }));
+  }
+  const spec: Spec = {
+    shapes,
+    eyes: { size: "m", l: [d.eyes.l[0], d.eyes.l[1] - lift], r: [d.eyes.r[0], d.eyes.r[1] - lift] },
+    mouth: { x: d.mouth[0], y: d.mouth[1] - lift },
+    blush: [
+      [d.eyes.l[0] - 3, d.eyes.l[1] + 3 - lift],
+      [d.eyes.r[0] + 3, d.eyes.r[1] + 3 - lift],
+    ],
+  };
+  return render(spec, outfit);
 }

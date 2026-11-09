@@ -14853,6 +14853,108 @@ mark.hl {
 .pet-dex-all figure.locked figcaption {
   color: var(--muted);
 }
+.pet-custom h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pet-custom .row-gap {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.pet-custom-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pet-custom-ask textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font: inherit;
+  background: var(--bg);
+  color: var(--text);
+}
+.pet-custom-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pet-custom-img {
+  position: relative;
+  display: inline-flex;
+}
+.pet-custom-img img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.pet-custom-img .icon-btn {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+.pet-custom-cands {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.pet-custom-cand {
+  width: 132px;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 6px;
+  color: var(--text);
+  cursor: pointer;
+}
+.pet-custom-cand.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.pet-custom-cand .error-text {
+  color: var(--error);
+  word-break: break-word;
+}
+.pet-custom-sel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.pet-custom-stages {
+  display: flex;
+  gap: 8px;
+}
+.pet-custom-stages figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.pet-custom-edit {
+  display: flex;
+  gap: 8px;
+}
+.pet-custom-edit input {
+  flex: 1;
+}
 .pet-adopt-how {
   margin: 0;
   padding-left: 20px;
