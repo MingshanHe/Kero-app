@@ -183,11 +183,19 @@ jobs:
           KERO_ONEDRIVE_CLIENT_ID: ${{ vars.KERO_ONEDRIVE_CLIENT_ID }}
         run: |
           set -o pipefail
-          if [ -n "${{ matrix.target }}" ]; then
-            npm run tauri build -- --target ${{ matrix.target }} 2>&1 | tee build.log
-          else
-            npm run tauri build 2>&1 | tee build.log
-          fi
+          # The bundler downloads its installer tools (WiX, NSIS and plugins) from GitHub releases,
+          # which sometimes answer 5xx. Only that is retried; the app is already compiled by then
+          # and tools that arrived are kept, so a retry just packages again.
+          for attempt in 1 2 3 4 5; do
+            if [ -n "${{ matrix.target }}" ]; then
+              npm run tauri build -- --target ${{ matrix.target }} 2>&1 | tee build.log && break
+            else
+              npm run tauri build 2>&1 | tee build.log && break
+            fi
+            if [[ $attempt == 5 ]] || ! grep -Eq 'http status: 5[0-9][0-9]' build.log; then exit 1; fi
+            echo "::warning title=Bundler download::GitHub answered $(grep -Eo 'http status: 5[0-9][0-9]' build.log | head -1) (attempt $attempt); trying again in 30 s"
+            sleep 30
+          done
       - name: Rust unit tests
         shell: bash
         run: |
