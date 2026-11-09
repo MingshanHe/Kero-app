@@ -346,6 +346,7 @@ async fn run_chat(app: &AppHandle, input: &ChatInput) -> Result<String> {
                     format!("Error: {e:#}")
                 }
             };
+            let result = crate::index::strip_color_tags(&result);
             messages.push(json!({ "role": "tool", "tool_call_id": c.id, "content": result }));
         }
         if !answer.is_empty() {

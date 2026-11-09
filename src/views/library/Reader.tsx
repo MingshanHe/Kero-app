@@ -300,6 +300,7 @@ export function Reader({ paper, collections, onBack, onChange, onDeleted, aiRead
                   onChange={notes.onChange}
                   placeholder={t("reader.notesPlaceholder")}
                   className="compact"
+                  zoomKey="reader"
                   assetBase={dataDir ? dataPath(dataDir, `library/${paper.id}`) : undefined}
                   attachDir={`library/${paper.id}/assets`}
                   onLink={openKeroHref}

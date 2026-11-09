@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -10,6 +10,8 @@ import { assetKind as assetKindOf, importBlob, importPath, isLocalHref, linkLabe
 import { KeroImage } from "./editor/image";
 import { insertRow, joinSideBySide, KeroTable, MediaItem, MediaRow } from "./editor/media";
 import { BlockMath, InlineMath, insertMath } from "./editor/math";
+import { Highlight, TextColor } from "./editor/color";
+import { ColorButtons, SelectionMenu } from "./editor/ColorTools";
 import { TableActions, TableInsertButton, TableMenuItems } from "./editor/TableTools";
 import { registerDropTarget } from "../lib/fileDrop";
 import TableRow from "@tiptap/extension-table-row";
@@ -34,8 +36,11 @@ import {
   Strikethrough,
   Sigma,
   SquareCode,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { useI18n } from "../i18n";
+import { clampZoom, stepZoom, useEditorZoom, zoomLabel, ZOOM_LEVELS } from "../lib/editorZoom";
 
 const ZWSP = "\u200b";
 
@@ -95,6 +100,11 @@ interface Props {
   attachDir?: string;
   /** Which insert buttons the toolbar shows when attachDir is set (default: image + file). */
   mediaButtons?: "all" | "attach" | "none";
+  /**
+   * Turns on browser-like zoom (⌘/Ctrl + = / - / 0, Ctrl + wheel, pinch). Editors with the same
+   * key share one level ("journal", "notebook"…), kept on this computer.
+   */
+  zoomKey?: string;
 }
 
 const ABSOLUTE = /^(https?:|data:|blob:|asset:|tauri:|file:)/i;
@@ -124,6 +134,7 @@ export function MarkdownEditor({
   extraToolbar,
   attachDir,
   mediaButtons = "all",
+  zoomKey,
 }: Props) {
   const { t } = useI18n();
   const attachRef = useRef(attachDir);
@@ -157,6 +168,102 @@ export function MarkdownEditor({
       window.removeEventListener("blur", close);
     };
   }, [tableMenu]);
+
+  // ---------------------------------------------------------------- zoom
+  const zoom = useEditorZoom(zoomKey);
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const [zoomFlash, setZoomFlash] = useState(0);
+  const hovered = useRef(false);
+  const applyZoom = useCallback(
+    (z: number) => {
+      if (!zoomKey) return;
+      zoomRef.current.set({ zoom: clampZoom(z) });
+      setZoomFlash(Date.now());
+    },
+    [zoomKey],
+  );
+  useEffect(() => {
+    if (!zoomFlash) return;
+    const id = window.setTimeout(() => setZoomFlash(0), 1600);
+    return () => window.clearTimeout(id);
+  }, [zoomFlash]);
+  // The page around some editors has its own maximum width: let it grow with the zoom too.
+  useEffect(() => {
+    const scope = zoomKey ? wrapRef.current?.parentElement?.closest<HTMLElement>(".page-editor, .doc-pane") : null;
+    if (!scope) return;
+    scope.style.setProperty("--md-zoom", String(zoom.zoom));
+    scope.classList.toggle("md-wide", zoom.wide);
+    return () => {
+      scope.style.removeProperty("--md-zoom");
+      scope.classList.remove("md-wide");
+    };
+  }, [zoomKey, zoom.zoom, zoom.wide]);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!zoomKey || !el) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const a = document.activeElement;
+      const inside = !!a && el.contains(a);
+      const idle = !a || a === document.body;
+      if (!inside && !(hovered.current && idle)) return;
+      const z = zoomRef.current.zoom;
+      let next: number | null = null;
+      // "+" is Shift + "=" on US keyboards and Shift + ";" on Japanese ones (Chrome takes both).
+      if (e.key === "=" || e.key === "+" || e.key === ";" || e.code === "NumpadAdd") next = stepZoom(z, 1);
+      else if (e.key === "-" || e.key === "_" || e.code === "NumpadSubtract") next = stepZoom(z, -1);
+      else if (e.key === "0" || e.code === "Digit0" || e.code === "Numpad0") next = 1;
+      if (next === null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      applyZoom(next);
+    };
+    let gesture = false;
+    let base = 1;
+    const onWheel = (e: WheelEvent) => {
+      // Ctrl + wheel, and a trackpad pinch in Chromium (WebView2), which arrives as Ctrl + wheel.
+      if (!e.ctrlKey || gesture) return;
+      e.preventDefault();
+      const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      const z = zoomRef.current.zoom;
+      // A mouse-wheel notch moves one level; a pinch sends many small deltas: follow it smoothly.
+      applyZoom(Math.abs(dy) >= 50 ? stepZoom(z, dy < 0 ? 1 : -1) : z * Math.exp(-dy / 120));
+    };
+    // A pinch in WebKit (macOS) comes as gesture events.
+    const onGestureStart = (e: Event) => {
+      e.preventDefault();
+      gesture = true;
+      base = zoomRef.current.zoom;
+    };
+    const onGestureChange = (e: Event) => {
+      e.preventDefault();
+      const scale = (e as unknown as { scale?: number }).scale ?? 1;
+      applyZoom(base * scale);
+    };
+    const onGestureEnd = (e: Event) => {
+      e.preventDefault();
+      gesture = false;
+    };
+    const enter = () => (hovered.current = true);
+    const leave = () => (hovered.current = false);
+    window.addEventListener("keydown", onKey, true);
+    el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("gesturestart", onGestureStart);
+    el.addEventListener("gesturechange", onGestureChange);
+    el.addEventListener("gestureend", onGestureEnd);
+    el.addEventListener("mouseenter", enter);
+    el.addEventListener("mouseleave", leave);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("gesturestart", onGestureStart);
+      el.removeEventListener("gesturechange", onGestureChange);
+      el.removeEventListener("gestureend", onGestureEnd);
+      el.removeEventListener("mouseenter", enter);
+      el.removeEventListener("mouseleave", leave);
+    };
+  }, [zoomKey, applyZoom]);
 
   const insertImages = (files: File[]) => {
     const save = imageRef.current;
@@ -253,6 +360,8 @@ export function MarkdownEditor({
       }),
       InlineMath,
       BlockMath,
+      TextColor,
+      Highlight,
       KeroTable.configure({ resizable: false }),
       TableRow,
       TableHeader,
@@ -424,7 +533,8 @@ export function MarkdownEditor({
   return (
     <div
       ref={wrapRef}
-      className={`md-editor ${readOnly ? "readonly" : ""} ${className ?? ""}`}
+      className={`md-editor ${readOnly ? "readonly" : ""} ${zoomKey && zoom.wide ? "wide" : ""} ${className ?? ""}`}
+      style={zoomKey ? ({ "--md-zoom": zoom.zoom } as CSSProperties) : undefined}
       onContextMenu={(e) => {
         // Right-click in a table: row / column actions.
         const cell = (e.target as HTMLElement).closest?.("td, th");
@@ -438,6 +548,7 @@ export function MarkdownEditor({
       {toolbar && !readOnly && editor && (
         <Toolbar
           editor={editor}
+          zoom={zoomKey ? <ZoomControl zoom={zoom.zoom} wide={zoom.wide} onZoom={applyZoom} onWide={(wide) => zoom.set({ wide })} /> : undefined}
           extra={
             media || extraToolbar ? (
               <>
@@ -449,7 +560,18 @@ export function MarkdownEditor({
         />
       )}
       <EditorContent editor={editor} className="md-content" />
+      {editor && !readOnly && <SelectionMenu editor={editor} />}
       {canAttach && <div className="md-drop-hint">{t("editor.dropHint")}</div>}
+      {zoomKey && zoomFlash > 0 && (
+        <div className="md-zoom-badge" onMouseDown={(e) => e.preventDefault()}>
+          <span>{zoomLabel(zoom.zoom)}</span>
+          {zoom.zoom !== 1 && (
+            <button type="button" className="link" onClick={() => applyZoom(1)}>
+              {t("zoom.reset")}
+            </button>
+          )}
+        </div>
+      )}
       {tableMenu && editor && (
         <div className="popover ctx-menu md-table-menu" style={{ left: tableMenu.x, top: tableMenu.y }} onMouseDown={(e) => e.stopPropagation()}>
           <TableMenuItems editor={editor} onDone={() => setTableMenu(null)} />
@@ -464,7 +586,66 @@ export function MarkdownEditor({
   );
 }
 
-function Toolbar({ editor, extra }: { editor: Editor; extra?: ReactNode }) {
+/** The toolbar's zoom button: current level; opens − / + , the levels, reset and full width. */
+function ZoomControl({ zoom, wide, onZoom, onWide }: { zoom: number; wide: boolean; onZoom: (z: number) => void; onWide: (wide: boolean) => void }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("mousedown", close);
+    return () => window.removeEventListener("mousedown", close);
+  }, [open]);
+  const changed = zoom !== 1 || wide;
+  return (
+    <div className="md-zoom" ref={ref}>
+      <button
+        type="button"
+        className={`tb-btn md-zoom-btn ${changed ? "active" : ""}`}
+        title={t("zoom.title")}
+        onMouseDown={(e) => {
+          e.preventDefault();
+          setOpen((o) => !o);
+        }}
+      >
+        {zoomLabel(zoom)}
+      </button>
+      {open && (
+        <div className="popover md-zoom-pop" onMouseDown={(e) => e.preventDefault()}>
+          <div className="md-zoom-row">
+            <button type="button" className="icon-btn" title={t("zoom.out")} onClick={() => onZoom(stepZoom(zoom, -1))}>
+              <ZoomOut size={15} />
+            </button>
+            <span className="md-zoom-val">{zoomLabel(zoom)}</span>
+            <button type="button" className="icon-btn" title={t("zoom.in")} onClick={() => onZoom(stepZoom(zoom, 1))}>
+              <ZoomIn size={15} />
+            </button>
+            <button type="button" className="btn small ghost" disabled={zoom === 1} onClick={() => onZoom(1)}>
+              {t("zoom.reset")}
+            </button>
+          </div>
+          <div className="md-zoom-levels">
+            {ZOOM_LEVELS.map((l) => (
+              <button type="button" key={l} className={Math.abs(l - zoom) < 0.005 ? "on" : ""} onClick={() => onZoom(l)}>
+                {zoomLabel(l)}
+              </button>
+            ))}
+          </div>
+          <label className="md-zoom-wide">
+            <input type="checkbox" checked={wide} onChange={(e) => onWide(e.target.checked)} />
+            {t("zoom.wide")}
+          </label>
+          <p className="muted small">{t("zoom.hint")}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Toolbar({ editor, extra, zoom }: { editor: Editor; extra?: ReactNode; zoom?: ReactNode }) {
   const { t } = useI18n();
   const btn = (label: string, active: boolean, run: () => void, icon: ReactNode) => (
     <button
@@ -491,6 +672,7 @@ function Toolbar({ editor, extra }: { editor: Editor; extra?: ReactNode }) {
       {btn(t("editor.italic"), editor.isActive("italic"), () => c().toggleItalic().run(), <Italic size={s} />)}
       {btn(t("editor.strike"), editor.isActive("strike"), () => c().toggleStrike().run(), <Strikethrough size={s} />)}
       {btn(t("editor.code"), editor.isActive("code"), () => c().toggleCode().run(), <Code size={s} />)}
+      <ColorButtons editor={editor} />
       <span className="tb-sep" />
       {btn(t("editor.bullet"), editor.isActive("bulletList"), () => c().toggleBulletList().run(), <List size={s} />)}
       {btn(t("editor.ordered"), editor.isActive("orderedList"), () => c().toggleOrderedList().run(), <ListOrdered size={s} />)}
@@ -509,6 +691,8 @@ function Toolbar({ editor, extra }: { editor: Editor; extra?: ReactNode }) {
       )}
       {extra && <span className="tb-sep" />}
       {extra}
+      {zoom && <span className="tb-grow" />}
+      {zoom}
     </div>
   );
 }

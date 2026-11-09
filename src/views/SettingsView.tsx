@@ -31,6 +31,7 @@ import { LANGS, useI18n, type TKey } from "../i18n";
 import { ACCENTS, FONT_SIZES, THEMES, usePrefs, type ThemeId } from "../lib/prefs";
 import { MarkdownEditor } from "../components/MarkdownEditor";
 import { CloudSyncCard, PROVIDER_NAME } from "../components/CloudSync";
+import { ConnectorState, ConnectorSteps, ConnectorUpdateNotice, useConnector } from "../components/ConnectorGuide";
 import { ymd } from "../lib/dates";
 
 interface Props {
@@ -1591,45 +1592,11 @@ function DiagnosticsCard() {
   );
 }
 
-/** Chrome Web Store page of Kero Connector (empty until it's listed). */
-const CONNECTOR_STORE_URL = "";
-
 function ConnectorSection() {
   const { t } = useI18n();
   const { prefs, setPrefs } = usePrefs();
-  const [st, setSt] = useState<{ port: number; lastOrigin: string; lastClient: string } | null>(null);
-  const [version, setVersion] = useState("");
-  const [saved, setSaved] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    const load = () => void api.connectorStatus().then(setSt).catch(() => setSt(null));
-    load();
-    void api.connectorExtensionVersion().then(setVersion).catch(() => {});
-    const id = window.setInterval(load, 5000);
-    return () => window.clearInterval(id);
-  }, []);
-  const exportExt = async () => {
-    setError(null);
-    const dir = await api.pickFolder(t("conn.pickFolder"));
-    if (!dir) return;
-    try {
-      const out = await api.connectorExportExtension(dir);
-      setSaved(out);
-      void api.revealInFolder(out).catch(() => {});
-    } catch (e) {
-      setError(errorText(e));
-    }
-  };
-  const copyUrl = async () => {
-    try {
-      await navigator.clipboard.writeText("chrome://extensions");
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
-    } catch {
-      /* clipboard unavailable */
-    }
-  };
+  const c = useConnector();
+  const st = c.st;
   const on = !prefs.connectorOff;
   return (
     <>
@@ -1648,40 +1615,17 @@ function ConnectorSection() {
             {!on ? t("conn.off") : st?.port ? t("conn.listening", { port: st.port }) : t("conn.noPort")}
           </span>
         </p>
-        {st?.lastOrigin && <p className="muted small">{t("conn.last", { client: st.lastClient || "browser", id: st.lastOrigin.replace(/^[a-z-]+:\/\//, "").slice(0, 12) })}</p>}
+        <p className="small">
+          <ConnectorState c={c} />
+        </p>
         <p className="muted small">{t("conn.safety")}</p>
       </section>
+      <ConnectorUpdateNotice c={c} />
       <section className="card">
         <h3>{t("conn.install")}</h3>
-        {CONNECTOR_STORE_URL ? (
-          <p>
-            <button className="btn primary" onClick={() => void api.openUrl(CONNECTOR_STORE_URL)}>
-              <ExternalLink size={14} /> {t("conn.addToChrome")}
-            </button>
-          </p>
-        ) : (
-          <p className="muted small">{t("conn.storeSoon")}</p>
-        )}
-        <ol className="connector-steps">
-          <li>
-            {t("conn.step1")}{" "}
-            <button className="btn small" onClick={() => void exportExt()}>
-              <FolderOpen size={13} /> {t("conn.saveFolder")}
-            </button>
-            {saved && <div className="muted small">{t("conn.savedAt", { path: saved })}</div>}
-          </li>
-          <li>
-            {t("conn.step2")} <code>chrome://extensions</code>{" "}
-            <button className="btn tiny ghost" onClick={() => void copyUrl()}>
-              <ClipboardCopy size={12} /> {copied ? t("book.copied") : t("common.copy")}
-            </button>
-          </li>
-          <li>{t("conn.step3")}</li>
-          <li>{t("conn.step4")}</li>
-          <li>{t("conn.step5")}</li>
-        </ol>
-        {error && <div className="banner error pre">{error}</div>}
-        <p className="muted small">{t("conn.update", { v: version })}</p>
+        <p className="muted small">{t("conn.folderInstall")}</p>
+        <ConnectorSteps c={c} />
+        <p className="muted small">{t("conn.update", { v: c.bundled })}</p>
       </section>
       <section className="card">
         <h3>{t("conn.useTitle")}</h3>

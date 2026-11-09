@@ -120,7 +120,7 @@ export function CardModal({ card, project, info, onChange, onDelete, onClose }: 
           </p>
         )}
         <div className="card-body">
-          <MarkdownEditor docKey={card.id} value={card.body} onChange={(body) => update({ body })} placeholder={t("proj.bodyPlaceholder")} />
+          <MarkdownEditor docKey={card.id} value={card.body} onChange={(body) => update({ body })} placeholder={t("proj.bodyPlaceholder")} zoomKey="card" />
         </div>
       </div>
     </div>

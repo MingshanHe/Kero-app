@@ -168,6 +168,7 @@ impl Index {
         }
         let raw = std::fs::read_to_string(path).unwrap_or_default();
         let (title, body) = extract_text(&kind, &raw);
+        let body = strip_color_tags(&body);
         let graph = crate::kgraph::analyze(&kind, &rel, &raw);
         let (node, info) = match &graph {
             Some(g) => (g.node.clone(), g.info.as_ref().map(|v| v.to_string()).unwrap_or_default()),
@@ -387,6 +388,43 @@ impl Index {
 }
 
 /// (title, searchable text) for a file.
+/// Removes the colour tags notes use for text colour and highlight (`<span style="color: …">`,
+/// `<mark …>` and their closing tags), so search and the AI see only the words.
+pub(crate) fn strip_color_tags(s: &str) -> String {
+    if !s.contains('<') {
+        return s.to_string();
+    }
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(i) = rest.find('<') {
+        out.push_str(&rest[..i]);
+        let tail = &rest[i..];
+        let lower: String = tail.chars().take(80).collect::<String>().to_ascii_lowercase();
+        let tag_len = if lower.starts_with("</span>") {
+            Some(7)
+        } else if lower.starts_with("</mark>") {
+            Some(7)
+        } else if lower.starts_with("<span ") || lower.starts_with("<mark") {
+            // up to the closing '>' of the tag, if it's one of ours
+            tail.find('>').filter(|&end| {
+                let t = &lower[..end.min(lower.len())];
+                (t.starts_with("<span ") && t.contains("color")) || t == "<mark" || (t.starts_with("<mark ") && t.contains("background"))
+            }).map(|end| end + 1)
+        } else {
+            None
+        };
+        match tag_len {
+            Some(n) => rest = &tail[n..],
+            None => {
+                out.push('<');
+                rest = &tail[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 pub(crate) fn extract_text(kind: &DocKind, raw: &str) -> (String, String) {
     match kind {
         DocKind::PaperMeta(id) => {
@@ -625,6 +663,16 @@ mod tests {
         assert_eq!(hits[0].kind, "paper-annotations");
         assert_eq!(hits[0].title, "Proximal Policy Optimization Algorithms");
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn color_tags_are_stripped() {
+        assert_eq!(
+            strip_color_tags(r#"a <span style="color: #D44C47">red</span> <mark style="background: #FBF3DB">hl</mark> <mark>x</mark> b < c <b>"#),
+            "a red hl x b < c <b>"
+        );
+        assert_eq!(strip_color_tags("no tags"), "no tags");
+        assert_eq!(strip_color_tags("中文<span style=\"color: #337EA9\">蓝</span>"), "中文蓝");
     }
 
     #[test]

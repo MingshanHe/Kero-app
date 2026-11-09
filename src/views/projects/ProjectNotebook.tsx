@@ -248,7 +248,7 @@ export function ProjectNotebook({ project, cards, papers, nb, dataDir, aiReady, 
             <h1 className="page-elsewhere-title">
               {pageIcon(page)} {page.title || t("nb.untitled")}
             </h1>
-            <MarkdownEditor docKey={`${page.id}:${page.updatedAt}`} value={page.body} readOnly toolbar={false} assetBase={projectBase(dataDir, project.id)} />
+            <MarkdownEditor docKey={`${page.id}:${page.updatedAt}`} value={page.body} readOnly toolbar={false} assetBase={projectBase(dataDir, project.id)} zoomKey="notebook" />
           </div>
         ) : page ? (
           <PageEditor
@@ -749,6 +749,7 @@ export function PageEditor({
           onChange={onBody}
           placeholder={t("nb.bodyPh")}
           className="nb-editor"
+          zoomKey="notebook"
           assetBase={assetBase}
           attachDir={assetsDir(project.id)}
           mediaButtons="attach"

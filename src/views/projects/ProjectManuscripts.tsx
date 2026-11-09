@@ -688,6 +688,7 @@ function MsPage({
           }}
           placeholder={t("ms.notesPh")}
           className="compact"
+          zoomKey="manuscript"
           assetBase={dataPath(dataDir, `projects/${project.id}`)}
           attachDir={`projects/${project.id}/assets`}
           onLink={openKeroHref}

@@ -293,6 +293,7 @@ function DailyPane({
           value={vd.doc.content}
           onChange={vd.onChange}
           placeholder={t("journal.placeholder")}
+          zoomKey="journal"
           assetBase={dataDir ? dataPath(dataDir, `journal/${date.slice(0, 4)}/${date.slice(5, 7)}`) : undefined}
           attachDir={`journal/${date.slice(0, 4)}/${date.slice(5, 7)}/assets`}
           onLink={openKeroHref}
@@ -524,6 +525,7 @@ function WeeklyPane({
             value={vd.doc.content}
             onChange={vd.onChange}
             placeholder={t("weekly.placeholder")}
+            zoomKey="weekly"
             assetBase={dataDir ? dataPath(dataDir, `weekly/${key.slice(0, 4)}`) : undefined}
             attachDir={`weekly/${key.slice(0, 4)}/assets`}
             onLink={openKeroHref}

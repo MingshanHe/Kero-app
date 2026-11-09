@@ -3,6 +3,8 @@
 // gets progress messages; the work goes on if the popup closes, and the toolbar badge shows the result.
 
 const PORTS = [23120, 23121, 23122, 23123, 23124];
+// Kero shows which version is installed and asks to update the folder when its copy is newer.
+const CLIENT = `chrome/${chrome.runtime.getManifest().version}`;
 
 async function withTimeout(promise, ms) {
   let timer;
@@ -19,7 +21,7 @@ async function findKero(force = false) {
   const order = keroPort && !force ? [keroPort, ...PORTS.filter((p) => p !== keroPort)] : PORTS;
   for (const port of order) {
     try {
-      const r = await withTimeout(fetch(`http://127.0.0.1:${port}/ping`, { headers: { "X-Kero-Client": "chrome" } }), 900);
+      const r = await withTimeout(fetch(`http://127.0.0.1:${port}/ping`, { headers: { "X-Kero-Client": CLIENT } }), 900);
       if (!r.ok && r.status !== 503) continue;
       const info = await r.json();
       if (info && info.app === "Kero") {
@@ -35,7 +37,7 @@ async function findKero(force = false) {
 }
 
 async function kero(port, path, init = {}) {
-  const r = await fetch(`http://127.0.0.1:${port}${path}`, { ...init, headers: { "X-Kero-Client": "chrome", ...(init.headers || {}) } });
+  const r = await fetch(`http://127.0.0.1:${port}${path}`, { ...init, headers: { "X-Kero-Client": CLIENT, ...(init.headers || {}) } });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.message || data.error || `Kero HTTP ${r.status}`);
   return data;

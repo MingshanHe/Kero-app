@@ -769,7 +769,7 @@ function SubmissionDetail({
 
       <h3 className="sub-section">{t("sub.notes")}</h3>
       <div className="sub-notes">
-        <MarkdownEditor docKey={sub.id} value={sub.body} onChange={(body) => update({ body })} placeholder={t("sub.notesPlaceholder")} className="compact" />
+        <MarkdownEditor docKey={sub.id} value={sub.body} onChange={(body) => update({ body })} placeholder={t("sub.notesPlaceholder")} className="compact" zoomKey="submission" />
       </div>
     </aside>
   );

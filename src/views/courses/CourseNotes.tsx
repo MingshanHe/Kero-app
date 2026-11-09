@@ -184,6 +184,7 @@ export function CourseNotes({
                 }}
                 placeholder={t("course.notesPh")}
                 className="nb-editor"
+                zoomKey="course"
                 assetBase={dataDir ? dataPath(dataDir, `courses/${course.id}`) : undefined}
                 attachDir={courseAssetsDir(course.id)}
                 mediaButtons="attach"

@@ -45,6 +45,18 @@ import type {
 } from "./types";
 import { mockApi } from "./mock";
 
+/** Kero's endpoint for the browser extension, and the extension that last talked to it. */
+export interface ConnectorStatus {
+  /** 0 = not listening. */
+  port: number;
+  lastOrigin: string;
+  lastClient: string;
+  /** "" = 1.0 (which didn't send its version) or nothing connected since Kero started. */
+  lastVersion: string;
+  /** RFC 3339, "" = nothing connected since Kero started. */
+  lastAt: string;
+}
+
 export const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 export const isMac = typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent);
@@ -186,7 +198,7 @@ export interface Api {
   manuscriptPathStatus(paths: string[]): Promise<PathStatus[]>;
 
   /** Kero Connector: the port it listens on (0 = none) and the last extension that connected. */
-  connectorStatus(): Promise<{ port: number; lastOrigin: string; lastClient: string }>;
+  connectorStatus(): Promise<ConnectorStatus>;
   /** Write the browser extension into `<dir>/Kero-Connector`; returns that folder. */
   connectorExportExtension(dir: string): Promise<string>;
   connectorExtensionVersion(): Promise<string>;

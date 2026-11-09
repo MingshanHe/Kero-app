@@ -352,6 +352,7 @@ function IdeaPanel({
           onChange={(body) => later({ body })}
           placeholder={t("idea.bodyPh")}
           className="nb-editor compact-toolbar"
+          zoomKey="idea"
           assetBase={assetBase}
           attachDir={IDEA_ASSETS}
           mediaButtons="attach"

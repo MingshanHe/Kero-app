@@ -32,7 +32,27 @@ pub const LAST_PORT: u16 = 23124;
 const MAX_BODY: usize = 300 * 1024 * 1024;
 
 static PORT: AtomicU16 = AtomicU16::new(0);
-static LAST: Mutex<Option<(String, String)>> = Mutex::new(None);
+/// The last extension that talked to Kero.
+static LAST: Mutex<Option<LastClient>> = Mutex::new(None);
+
+#[derive(Clone, Default)]
+struct LastClient {
+    origin: String,
+    /// "chrome", "edge"…
+    client: String,
+    /// The extension's version ("" = 1.0, which didn't send it).
+    version: String,
+    at: String,
+}
+
+/// "chrome/1.1.0" → ("chrome", "1.1.0"); "chrome" → ("chrome", "").
+fn split_client(header: &str) -> (String, String) {
+    let h: String = header.trim().chars().take(60).collect();
+    match h.split_once('/') {
+        Some((c, v)) if v.chars().all(|ch| ch.is_ascii_digit() || ch == '.') => (c.to_string(), v.to_string()),
+        _ => (h, String::new()),
+    }
+}
 
 /// Start listening (desktop, once at startup).
 pub fn start(app: AppHandle) {
@@ -175,9 +195,18 @@ fn handle(mut stream: TcpStream, app: &AppHandle, port: u16) -> Result<()> {
     if state.config_snapshot().ui.get("connectorOff").and_then(|v| v.as_bool()).unwrap_or(false) {
         return respond(&mut stream, 503, cors, &json!({ "error": "disabled", "message": "Kero 设置里关掉了浏览器插件连接" }));
     }
-    if let Some(o) = &origin {
-        let client = req.header("x-kero-client").unwrap_or("").chars().take(60).collect::<String>();
-        *LAST.lock().unwrap_or_else(|e| e.into_inner()) = Some((o.clone(), client));
+    // The extension names itself (and, from 1.1, its version) on every request; GET requests from an
+    // extension carry no Origin, so this is also how a plain /ping is recognised.
+    if let Some(h) = req.header("x-kero-client") {
+        let (client, version) = split_client(h);
+        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+        let prev_origin = last.as_ref().map(|l| l.origin.clone()).unwrap_or_default();
+        *last = Some(LastClient {
+            origin: origin.clone().unwrap_or(prev_origin),
+            client,
+            version,
+            at: chrono::Local::now().to_rfc3339(),
+        });
     }
     let result: Result<Value> = match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/ping") => Ok(json!({
@@ -390,12 +419,22 @@ pub struct ConnectorStatus {
     pub port: u16,
     pub last_origin: String,
     pub last_client: String,
+    /// Version of the extension that last connected ("" = 1.0 or none yet).
+    pub last_version: String,
+    /// When it last connected (RFC 3339, "" = not since Kero started).
+    pub last_at: String,
 }
 
 #[tauri::command]
 pub fn connector_status() -> ConnectorStatus {
     let last = LAST.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default();
-    ConnectorStatus { port: PORT.load(Ordering::Relaxed), last_origin: last.0, last_client: last.1 }
+    ConnectorStatus {
+        port: PORT.load(Ordering::Relaxed),
+        last_origin: last.origin,
+        last_client: last.client,
+        last_version: last.version,
+        last_at: last.at,
+    }
 }
 
 /// The extension's files, built into Kero (written out for "Load unpacked").
@@ -452,6 +491,13 @@ pub fn connector_export_extension(dir: String) -> crate::commands::CmdResult<Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn client_header() {
+        assert_eq!(split_client("chrome/1.1.0"), ("chrome".into(), "1.1.0".into()));
+        assert_eq!(split_client("chrome"), ("chrome".into(), String::new()));
+        assert_eq!(split_client("edge/x y"), ("edge/x y".into(), String::new()));
+    }
 
     #[test]
     fn origins_and_hosts() {

@@ -49,6 +49,7 @@ import { KnowledgeGraph } from "./KnowledgeGraph";
 import { PaperGraph } from "./PaperGraph";
 import { loadState, newCount } from "../../lib/feeds";
 import { PaneResizer } from "../../components/PaneResizer";
+import { ConnectorTip, LibraryConnectorButton } from "../../components/ConnectorGuide";
 import { collectionPath, collectionTree, descendantIds, moveCollection, parseCollections, rootOf, sortCollectionsByName, visibleRows } from "../../lib/collections";
 
 type Menu =
@@ -1116,10 +1117,12 @@ export function LibraryView({
           <button className="btn" onClick={() => setAddOpen(true)}>
             <Link2 size={15} /> {t("lib.addById")}
           </button>
+          <LibraryConnectorButton />
           <button className="btn primary" onClick={pickAndImport}>
             <FilePlus2 size={15} /> {t("lib.import")}
           </button>
         </header>
+        <ConnectorTip />
 
         {sel.length > 1 && (
           <div className="bulk-bar">
@@ -1157,6 +1160,7 @@ export function LibraryView({
                 <div className="empty-icon">📚</div>
                 <h2>{t("lib.emptyTitle")}</h2>
                 <p className="muted">{t("lib.emptyDesc")}</p>
+                <p className="muted small">{t("conn.emptyHint")}</p>
                 <button className="btn primary" onClick={pickAndImport}>
                   <Upload size={15} /> {t("lib.import")}
                 </button>

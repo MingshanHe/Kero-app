@@ -941,7 +941,13 @@ export const mockApi: Api = {
       { path: "main.tex", text: SAMPLE_TEX(v) },
       { path: "refs.bib", text: "@article{a, title={Slip detection}}\n@article{b, title={Shear sensing}}\n" },
     ]),
-  connectorStatus: async () => delay({ port: 23120, lastOrigin: "chrome-extension://abcdefghijklmnopabcdefghijklmnop", lastClient: "chrome" }),
+  // ?connector=none in the preview: no extension has connected yet.
+  connectorStatus: async () =>
+    delay(
+      /connector=none/.test(location.search)
+        ? { port: 23120, lastOrigin: "", lastClient: "", lastVersion: "", lastAt: "" }
+        : { port: 23120, lastOrigin: "chrome-extension://abcdefghijklmnopabcdefghijklmnop", lastClient: "chrome", lastVersion: "", lastAt: new Date(Date.now() - 3600e3).toISOString() },
+    ),
   connectorExportExtension: async (dir) => delay(`${dir}/Kero-Connector`, 300),
   connectorExtensionVersion: async () => "1.0.0",
   onConnectorImported: async () => () => {},

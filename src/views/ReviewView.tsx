@@ -399,6 +399,7 @@ export function ReviewPane({ anchor, aiReady, dataDir }: { anchor: Date; aiReady
               value={review}
               onChange={setReview}
               placeholder={t("review.placeholder")}
+              zoomKey="review"
               assetBase={dataDir ? dataPath(dataDir, "reviews") : undefined}
               attachDir="reviews/assets"
               onLink={openKeroHref}
