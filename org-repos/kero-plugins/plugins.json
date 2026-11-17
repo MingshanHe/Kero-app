@@ -1,0 +1,5 @@
+[
+  { "id": "github-activity", "repo": "Kero-Agent/kero-github-activity", "kind": "code", "name": { "zh": "GitHub 动态", "en": "GitHub activity" }, "description": { "zh": "项目绑定仓库的最近提交。", "en": "Recent commits of each project's repository." }, "author": "Kero-Agent", "tags": ["github", "code"] },
+  { "id": "pets-ocean", "repo": "Kero-Agent/kero-pets-ocean", "kind": "pet-pack", "name": { "zh": "海洋宠物", "en": "Ocean pets" }, "description": { "zh": "三只原创的海洋小伙伴。", "en": "Three original sea friends." }, "author": "Kero-Agent", "tags": ["pets"] },
+  { "id": "theme-forest", "repo": "Kero-Agent/kero-theme-forest", "kind": "theme", "name": { "zh": "森林", "en": "Forest" }, "description": { "zh": "低饱和的森林绿。", "en": "Soft forest greens." }, "author": "Kero-Agent", "tags": ["theme", "green"] }
+]

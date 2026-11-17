@@ -1,0 +1,24 @@
+{
+  "light": {
+    "--bg": "#f3f6f1",
+    "--panel": "#ffffff",
+    "--side": "#e8eee4",
+    "--border": "#d9e2d3",
+    "--border-strong": "#c5d1bd",
+    "--text": "#1e2a1f",
+    "--muted": "#55635a",
+    "--hover": "rgba(30, 60, 30, 0.06)",
+    "--accent": "#3f7d4f"
+  },
+  "dark": {
+    "--bg": "#151b16",
+    "--panel": "#1c241d",
+    "--side": "#121813",
+    "--border": "#2c382d",
+    "--border-strong": "#3b4a3c",
+    "--text": "#e3ece2",
+    "--muted": "#a3b3a2",
+    "--hover": "rgba(200, 255, 200, 0.06)",
+    "--accent": "#6fb57f"
+  }
+}

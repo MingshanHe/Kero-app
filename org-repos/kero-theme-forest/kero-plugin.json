@@ -1,0 +1,18 @@
+{
+  "id": "theme-forest",
+  "name": {
+    "zh": "森林",
+    "en": "Forest",
+    "ja": "森",
+    "ko": "숲"
+  },
+  "version": "1.0.0",
+  "minKero": "1.1.0",
+  "kind": "theme",
+  "author": "Kero-Agent",
+  "description": {
+    "zh": "低饱和的森林绿，适合长时间读论文。",
+    "en": "Soft forest greens for long reading sessions."
+  },
+  "repo": "Kero-Agent/kero-theme-forest"
+}

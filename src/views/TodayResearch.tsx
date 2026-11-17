@@ -292,7 +292,7 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
         )}
 
         {!isOff("projects") && week.length > 0 && (
-          <section className="card">
+          <section className="card today-week">
             <div className="card-head">
               <h3>
                 <CalendarRange size={15} /> {t("plan.thisWeek")}

@@ -1,0 +1,9 @@
+{
+  "id": "theme-paper",
+  "name": { "zh": "纸张", "en": "Paper" },
+  "version": "1.0.0",
+  "minKero": "1.1.0",
+  "kind": "theme",
+  "author": "kero-agent",
+  "description": { "zh": "暖白纸张色，适合长时间阅读。", "en": "Warm paper whites for long reading." }
+}

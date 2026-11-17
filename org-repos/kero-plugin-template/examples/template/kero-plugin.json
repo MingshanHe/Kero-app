@@ -1,0 +1,12 @@
+{
+  "id": "template-experiment-project",
+  "name": { "zh": "实验型项目模板", "en": "Experiment project template" },
+  "version": "1.0.0",
+  "minKero": "1.1.0",
+  "kind": "template",
+  "author": "kero-agent",
+  "description": { "zh": "文献、设计、实验、分析、写作五列和第一批任务。", "en": "Reading, design, experiments, analysis and writing, with first tasks." },
+  "contributes": {
+    "projectTemplates": [{ "id": "experiment", "name": { "zh": "实验型项目", "en": "Experiment project" }, "file": "experiment.json" }]
+  }
+}

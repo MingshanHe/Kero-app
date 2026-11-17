@@ -16,7 +16,7 @@ import { toPage } from "../notebook";
 import { cardState, columnFor, expState, stampCard } from "../plan";
 import { onSession } from "../focus";
 import type { PluginInfo, ViewId } from "../types";
-import { cmpVersion, METHOD_PERMISSION, parseManifest, text, type Manifest, type Permission } from "./manifest";
+import { cmpVersion, METHOD_PERMISSION, parseManifest, text, type Manifest, type Permission, type Text } from "./manifest";
 import { frameDoc, themeSnapshot, type FrameEnv } from "./sdk";
 
 export interface PluginEntry {
@@ -24,7 +24,36 @@ export interface PluginEntry {
   manifest: Manifest | null;
   errors: string[];
   /** Why its code isn't running right now (null: running, or nothing to run). */
-  blocked: null | "off" | "needsKero" | "permissions" | "safeMode" | "sandbox" | "unresponsive" | "invalid";
+  blocked: null | "off" | "needsKero" | "permissions" | "safeMode" | "sandbox" | "unresponsive" | "invalid" | "listed";
+  /** A newer version in the directory (installed from there). */
+  update?: IndexPlugin;
+}
+
+/** A plugin in the directory (Kero-Agent/kero-plugins index.json). */
+export interface IndexPlugin {
+  id: string;
+  repo: string;
+  kind: string;
+  name: Text;
+  description: Text;
+  author: string;
+  tags: string[];
+  version: string;
+  minKero: string;
+  permissions: string[];
+  network: string[];
+  url: string;
+  sha256: string;
+  size: number;
+  downloads: number;
+  publishedAt: string;
+}
+
+export interface PluginIndex {
+  updatedAt: string;
+  plugins: IndexPlugin[];
+  blocked: string[];
+  blockedVersions: string[];
 }
 
 export interface LogLine {
@@ -72,6 +101,16 @@ interface Ctx {
   setNavigator: (go: (v: ViewId) => void) => void;
   /** The plugins' own frames reload (development folder changed). */
   generation: (pluginId: string) => number;
+  /** The plugin directory (loaded once a day, or when asked). */
+  index: PluginIndex | null;
+  indexError: string | null;
+  loadIndex: (force: boolean) => Promise<void>;
+  /** Install (or update) from the directory. */
+  installFromIndex: (p: IndexPlugin) => Promise<void>;
+  /** Install a repository's latest plugin.zip (not in the directory). */
+  installFromGithub: (repo: string) => Promise<string>;
+  autoUpdate: boolean;
+  setAutoUpdate: (on: boolean) => void;
 }
 
 const C = createContext<Ctx | null>(null);
@@ -80,6 +119,8 @@ export const usePlugins = () => useContext(C);
 const BOOT = "kero.plugins.booting";
 const SAFE = "kero.plugins.safe";
 const AI_PER_DAY = 50;
+const INDEX_CACHE = "kero.plugins.index";
+const AUTO_UPDATE = "kero.plugins.autoUpdate";
 
 const lsGet = (k: string) => {
   try {
@@ -98,8 +139,10 @@ const lsSet = (k: string, v: string | null) => {
 };
 
 /** Running code is allowed: on, valid, new enough Kero, and every permission it asks for was given. */
-function blockedOf(info: PluginInfo, m: Manifest | null, version: string, safe: boolean, sandboxBroken: boolean, stopped: Set<string>): PluginEntry["blocked"] {
+function blockedOf(info: PluginInfo, m: Manifest | null, version: string, safe: boolean, sandboxBroken: boolean, stopped: Set<string>, index: PluginIndex | null): PluginEntry["blocked"] {
   if (!m) return "invalid";
+  // Taken off the directory (harmful): never runs, whatever the source.
+  if (index && (index.blocked.includes(info.id) || index.blockedVersions.includes(`${info.id}@${m.version}`))) return "listed";
   if (!info.enabled) return "off";
   if (m.minKero && cmpVersion(version.split("-")[0], m.minKero) < 0) return "needsKero";
   if (m.permissions.some((p) => !info.granted.includes(p))) return "permissions";
@@ -128,6 +171,16 @@ export function PluginProvider({ children, version, hasData }: { children: React
   const [registered, setRegistered] = useState<Set<string>>(new Set());
   const [logsVersion, setLogsVersion] = useState(0);
   const [gens, setGens] = useState<Record<string, number>>({});
+  const [index, setIndex] = useState<PluginIndex | null>(() => {
+    try {
+      const c = JSON.parse(lsGet(INDEX_CACHE) || "null") as { at: number; index: PluginIndex } | null;
+      return c?.index ?? null;
+    } catch {
+      return null;
+    }
+  });
+  const [indexError, setIndexError] = useState<string | null>(null);
+  const [autoUpdate, setAuto] = useState(() => lsGet(AUTO_UPDATE) !== "0");
   const frames = useRef(new Map<Window, Frame>());
   const logs = useRef(new Map<string, LogLine[]>());
   const subs = useRef(new Map<string, Set<string>>());
@@ -160,9 +213,11 @@ export function PluginProvider({ children, version, hasData }: { children: React
         const { manifest, errors } = parseManifest(info.manifest);
         if (manifest && manifest.id !== info.id) errors.push("id differs from its folder");
         const m = errors.length ? null : manifest;
-        return { info, manifest: m, errors, blocked: blockedOf(info, m, version, safeMode, sandboxBroken, stopped) };
+        const listed = index?.plugins.find((p) => p.id === info.id && p.repo.toLowerCase() === info.repo.toLowerCase());
+        const update = m && listed && cmpVersion(listed.version, m.version) > 0 && cmpVersion(version.split("-")[0], listed.minKero || "0.0.0") >= 0 ? listed : undefined;
+        return { info, manifest: m, errors, blocked: blockedOf(info, m, version, safeMode, sandboxBroken, stopped, index), update };
       }),
-    [infos, version, safeMode, sandboxBroken, stopped],
+    [infos, version, safeMode, sandboxBroken, stopped, index],
   );
   const entriesRef = useRef(entries);
   entriesRef.current = entries;
@@ -747,6 +802,84 @@ export function PluginProvider({ children, version, hasData }: { children: React
     [t],
   );
 
+  // ---------------------------------------------------------------- the directory
+
+  const loadIndex = useCallback(async (force: boolean) => {
+    try {
+      const c = JSON.parse(lsGet(INDEX_CACHE) || "null") as { at: number; index: PluginIndex } | null;
+      if (!force && c && Date.now() - c.at < 20 * 3600_000) {
+        setIndex(c.index);
+        return;
+      }
+    } catch {
+      /* fetch it */
+    }
+    try {
+      const raw = JSON.parse(await api.pluginIndexFetch()) as Partial<PluginIndex>;
+      const idx: PluginIndex = {
+        updatedAt: String(raw.updatedAt ?? ""),
+        plugins: Array.isArray(raw.plugins) ? raw.plugins.filter((p) => p && typeof p.id === "string" && typeof p.repo === "string" && typeof p.url === "string" && /^[0-9a-f]{64}$/.test(String(p.sha256))) : [],
+        blocked: Array.isArray(raw.blocked) ? raw.blocked.map(String) : [],
+        blockedVersions: Array.isArray(raw.blockedVersions) ? raw.blockedVersions.map(String) : [],
+      };
+      setIndex(idx);
+      setIndexError(null);
+      lsSet(INDEX_CACHE, JSON.stringify({ at: Date.now(), index: idx }));
+    } catch (e) {
+      setIndexError(errorText(e));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (loaded && hasData) void loadIndex(false);
+  }, [loaded, hasData, loadIndex]);
+
+  const installFromIndex = useCallback(
+    async (p: IndexPlugin) => {
+      await api.pluginInstallGithub(p.repo, p.url, p.sha256);
+      setGens((g) => ({ ...g, [p.id]: (g[p.id] ?? 0) + 1 }));
+      await reload();
+    },
+    [reload],
+  );
+
+  const installFromGithub = useCallback(
+    async (repo: string) => {
+      const m = (await api.pluginInstallGithub(repo)) as { id?: string };
+      await reload();
+      return String(m?.id ?? "");
+    },
+    [reload],
+  );
+
+  const setAutoUpdate = (on: boolean) => {
+    lsSet(AUTO_UPDATE, on ? null : "0");
+    setAuto(on);
+  };
+
+  // Updates from the directory, once the index is in (new permissions are asked for before it runs).
+  const updating = useRef(false);
+  const tried = useRef(new Set<string>());
+  useEffect(() => {
+    if (!autoUpdate || updating.current) return;
+    // Each version is tried once per session (no loop if a release doesn't match its listing).
+    const due = entries.filter((e) => e.update && e.info.source === "installed" && !tried.current.has(`${e.info.id}@${e.update.version}`));
+    if (!due.length) return;
+    updating.current = true;
+    for (const e of due) tried.current.add(`${e.info.id}@${e.update!.version}`);
+    void (async () => {
+      for (const e of due) {
+        try {
+          await installFromIndex(e.update!);
+          log(e.info.id, "info", `updated to ${e.update!.version}`);
+        } catch (err) {
+          log(e.info.id, "error", `update failed: ${errorText(err)}`);
+        }
+      }
+      updating.current = false;
+    })();
+  }, [entries, autoUpdate, installFromIndex, log]);
+
   const commands = useMemo<PluginCommand[]>(
     () =>
       entries.flatMap((e) =>
@@ -777,6 +910,13 @@ export function PluginProvider({ children, version, hasData }: { children: React
     setSetting,
     setNavigator: (go) => void (nav.current = go),
     generation: (id) => gens[id] ?? 0,
+    index,
+    indexError,
+    loadIndex,
+    installFromIndex,
+    installFromGithub,
+    autoUpdate,
+    setAutoUpdate,
   };
 
   return (

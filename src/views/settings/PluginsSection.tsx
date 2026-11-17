@@ -1,11 +1,13 @@
 // Settings → Plugins: what's installed (on / off, permissions, settings, log, remove), installing a
 // .zip, development folders (loaded as they are, reloaded on change), safe mode.
 import { useEffect, useState } from "react";
-import { AlertTriangle, ChevronDown, ChevronRight, FolderOpen, Loader2, Pin, Puzzle, RefreshCw, Trash2, Upload } from "lucide-react";
+import { AlertTriangle, ArrowDownCircle, ChevronDown, ChevronRight, Download, FolderOpen, Github, Loader2, Pin, Puzzle, RefreshCw, Search, Sparkles, Trash2, Upload } from "lucide-react";
 import { api, errorText } from "../../lib/api";
 import { useI18n, type TKey } from "../../i18n";
-import { usePlugins, PERMISSION_LABEL, type PluginEntry } from "../../lib/plugins/host";
-import { SENSITIVE, text, type Manifest, type SettingDef } from "../../lib/plugins/manifest";
+import { usePlugins, PERMISSION_LABEL, type IndexPlugin, type PluginEntry } from "../../lib/plugins/host";
+import { cmpVersion, SENSITIVE, text, type Manifest, type Permission, type SettingDef } from "../../lib/plugins/manifest";
+import { parseRepo } from "../../lib/repo";
+import { PluginWizard } from "./PluginWizard";
 import { newKey, useLayout, type NavItem } from "../../lib/modules";
 import { usePrefs } from "../../lib/prefs";
 
@@ -17,6 +19,17 @@ export function PluginsSection() {
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState<PluginEntry | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [justInstalled, setJustInstalled] = useState<string | null>(null);
+  const [wizard, setWizard] = useState(false);
+  // Right after installing: offer to turn it on (with the permission prompt).
+  useEffect(() => {
+    if (!justInstalled || !host) return;
+    const e = host.entries.find((x) => x.info.id === justInstalled);
+    if (!e) return;
+    setJustInstalled(null);
+    setOpen(e.info.id);
+    if (!e.info.enabled && e.manifest) toggle(e, true);
+  }, [justInstalled, host?.entries]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!host) return null;
 
   const pinViews = (e: PluginEntry) => {
@@ -52,8 +65,25 @@ export function PluginsSection() {
     void act("zip", async () => {
       const path = await api.pickZip(t("plg.installZip"));
       if (!path) return;
-      await api.pluginInstallFile(path);
+      const m = (await api.pluginInstallFile(path)) as { id?: string };
       await host.reload();
+      if (m?.id) setJustInstalled(m.id);
+    });
+
+  const installListed = (p: IndexPlugin) =>
+    void act(p.id, async () => {
+      const had = host.entries.some((e) => e.info.id === p.id);
+      await host.installFromIndex(p);
+      if (!had) setJustInstalled(p.id);
+    });
+
+  const installRepo = (input: string) =>
+    void act("github", async () => {
+      const repo = parseRepo(input);
+      if (!repo) throw new Error(t("plg.badRepo"));
+      if (!(await api.confirm(t("plg.unlistedConfirm", { repo })))) return;
+      const id = await host.installFromGithub(repo);
+      if (id) setJustInstalled(id);
     });
 
   const addDev = () =>
@@ -98,19 +128,30 @@ export function PluginsSection() {
         <p className="muted small">{t("plg.hint")}</p>
         {installed.length === 0 && <p className="muted small">{t("plg.none")}</p>}
         {installed.map((e) => (
-          <PluginRow key={e.info.id} e={e} open={open === e.info.id} onOpen={() => setOpen(open === e.info.id ? null : e.info.id)} busy={busy === e.info.id} onToggle={(on) => toggle(e, on)} onPin={() => pinViews(e)} onRemove={(withData) => void act(e.info.id, async () => {
+          <PluginRow key={e.info.id} e={e} open={open === e.info.id} onOpen={() => setOpen(open === e.info.id ? null : e.info.id)} busy={busy === e.info.id} onToggle={(on) => toggle(e, on)} onPin={() => pinViews(e)} onUpdate={e.update ? () => installListed(e.update!) : undefined} onRemove={(withData) => void act(e.info.id, async () => {
             await host.uninstall(e.info.id, withData);
             unpinViews(e.info.id);
           })} />
         ))}
       </section>
 
+      <label className="check plg-auto">
+        <input type="checkbox" checked={host.autoUpdate} onChange={(ev) => host.setAutoUpdate(ev.target.checked)} /> {t("plg.autoUpdate")}
+      </label>
+
+      <Browse busy={busy} onInstall={installListed} onInstallRepo={installRepo} />
+
       <section className="card">
         <div className="subsection-head">
           <h3>{t("plg.dev")}</h3>
-          <button className="btn small" disabled={!!busy} onClick={addDev}>
-            {busy === "dev" ? <Loader2 size={13} className="spin" /> : <FolderOpen size={13} />} {t("plg.devAdd")}
-          </button>
+          <div className="inline-row">
+            <button className="btn small primary" onClick={() => setWizard(true)}>
+              <Sparkles size={13} /> {t("plg.wizard")}
+            </button>
+            <button className="btn small" disabled={!!busy} onClick={addDev}>
+              {busy === "dev" ? <Loader2 size={13} className="spin" /> : <FolderOpen size={13} />} {t("plg.devAdd")}
+            </button>
+          </div>
         </div>
         <p className="muted small">{t("plg.devHint")}</p>
         {dev.map((e) => (
@@ -126,6 +167,7 @@ export function PluginsSection() {
         <p className="muted small">{t("plg.safeHint")}</p>
       </section>
       {error && <div className="banner error pre">{error}</div>}
+      {wizard && <PluginWizard onClose={() => setWizard(false)} onLoaded={() => void host.reload()} />}
       {asking?.manifest && (
         <PermissionDialog
           manifest={asking.manifest}
@@ -144,7 +186,7 @@ export function PluginsSection() {
   );
 }
 
-function PluginRow({ e, open, onOpen, busy, onToggle, onPin, onRemove }: { e: PluginEntry; open: boolean; onOpen: () => void; busy: boolean; onToggle: (on: boolean) => void; onPin: () => void; onRemove: (withData: boolean) => void }) {
+function PluginRow({ e, open, onOpen, busy, onToggle, onPin, onUpdate, onRemove }: { e: PluginEntry; open: boolean; onOpen: () => void; busy: boolean; onToggle: (on: boolean) => void; onPin: () => void; onUpdate?: () => void; onRemove: (withData: boolean) => void }) {
   const { t, lang } = useI18n();
   const host = usePlugins()!;
   const { prefs, setPrefs } = usePrefs();
@@ -175,6 +217,11 @@ function PluginRow({ e, open, onOpen, busy, onToggle, onPin, onRemove }: { e: Pl
           {m && <div className="muted small">{text(m.description, lang)}</div>}
         </div>
         {busy ? <Loader2 size={14} className="spin" /> : null}
+        {onUpdate && e.update && !busy && (
+          <button className="btn small" onClick={onUpdate} title={t("plg.updateHint")}>
+            <ArrowDownCircle size={13} /> {t("plg.updateTo", { v: e.update.version })}
+          </button>
+        )}
         <label className="switch">
           <input type="checkbox" checked={e.info.enabled} disabled={!m || busy} onChange={(ev) => onToggle(ev.target.checked)} />
           <span>{e.info.enabled ? t("mcpr.on") : t("mcpr.off")}</span>
@@ -201,9 +248,11 @@ function PluginRow({ e, open, onOpen, busy, onToggle, onPin, onRemove }: { e: Pl
             </div>
           )}
           {m.contributes.views.length > 0 && e.info.enabled && (
-            <button className="btn small ghost" onClick={onPin}>
-              <Pin size={13} /> {t("plg.pinViews")}
-            </button>
+            <div className="inline-row">
+              <button className="btn small ghost" onClick={onPin}>
+                <Pin size={13} /> {t("plg.pinViews")}
+              </button>
+            </div>
           )}
           {m.contributes.settings.length > 0 && <PluginSettings id={e.info.id} defs={m.contributes.settings} />}
           {m.kind === "code" && (
@@ -300,5 +349,102 @@ function PermissionDialog({ manifest, onAllow, onCancel }: { manifest: Manifest;
         </div>
       </div>
     </div>
+  );
+}
+
+/** The plugin directory: search, filter by kind, install; and installing from any GitHub repository. */
+function Browse({ busy, onInstall, onInstallRepo }: { busy: string | null; onInstall: (p: IndexPlugin) => void; onInstallRepo: (repo: string) => void }) {
+  const { t, lang } = useI18n();
+  const host = usePlugins()!;
+  const [q, setQ] = useState("");
+  const [kind, setKind] = useState("");
+  const [repo, setRepo] = useState("");
+  const [loading, setLoading] = useState(false);
+  const refresh = async () => {
+    setLoading(true);
+    await host.loadIndex(true);
+    setLoading(false);
+  };
+  const query = q.trim().toLowerCase();
+  const list = (host.index?.plugins ?? [])
+    .filter((p) => !host.index?.blocked.includes(p.id))
+    .filter((p) => !kind || p.kind === kind)
+    .filter((p) => !query || `${p.id} ${text(p.name, lang)} ${text(p.description, lang)} ${p.author} ${p.tags.join(" ")}`.toLowerCase().includes(query))
+    .sort((a, b) => b.downloads - a.downloads);
+  return (
+    <section className="card">
+      <div className="subsection-head">
+        <h3>{t("plg.browse")}</h3>
+        <button className="icon-btn" onClick={() => void refresh()} title={t("common.refresh")}>
+          {loading ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />}
+        </button>
+      </div>
+      <div className="plg-browse-bar">
+        <span className="plg-search">
+          <Search size={13} />
+          <input value={q} placeholder={t("plg.searchPh")} onChange={(e) => setQ(e.target.value)} />
+        </span>
+        <select value={kind} onChange={(e) => setKind(e.target.value)}>
+          <option value="">{t("plg.allKinds")}</option>
+          {(["code", "theme", "pet-pack", "template"] as const).map((k) => (
+            <option key={k} value={k}>
+              {t(`plg.kind.${k}` as TKey)}
+            </option>
+          ))}
+        </select>
+      </div>
+      {host.indexError && <div className="banner warn small">{t("plg.indexError", { error: host.indexError })}</div>}
+      {!host.index && !host.indexError && <Loader2 size={14} className="spin" />}
+      {host.index && list.length === 0 && <p className="muted small">{t("plg.noResults")}</p>}
+      <div className="plg-browse">
+        {list.map((p) => {
+          const have = host.entries.find((e) => e.info.id === p.id);
+          const newer = have?.manifest && cmpVersion(p.version, have.manifest.version) > 0;
+          return (
+            <div key={p.id} className="plg-card">
+              <div className="plg-card-head">
+                <Puzzle size={15} />
+                <b>{text(p.name, lang)}</b>
+                <span className="muted small">
+                  {p.version} · {t(`plg.kind.${p.kind}` as TKey)}
+                </span>
+              </div>
+              <p className="small">{text(p.description, lang)}</p>
+              <div className="plg-perms">
+                {p.permissions
+                  .filter((x) => x !== "storage")
+                  .map((x) => (
+                    <span key={x} className={`plg-perm ${SENSITIVE.includes(x as Permission) ? "sensitive" : ""}`}>
+                      {PERMISSION_LABEL[x as Permission] ? t(PERMISSION_LABEL[x as Permission] as TKey) : x}
+                    </span>
+                  ))}
+                {p.network.length > 0 && <span className="muted small">{p.network.join(", ")}</span>}
+              </div>
+              <div className="plg-card-foot">
+                <span className="muted small">
+                  {p.author} · <Download size={11} /> {p.downloads}
+                </span>
+                <span className="grow" />
+                {have && !newer ? (
+                  <span className="muted small">{t("plg.haveIt")}</span>
+                ) : (
+                  <button className="btn small primary" disabled={!!busy} onClick={() => onInstall(p)}>
+                    {busy === p.id ? <Loader2 size={13} className="spin" /> : <Download size={13} />} {newer ? t("plg.updateTo", { v: p.version }) : t("plg.install")}
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="plg-github">
+        <Github size={14} />
+        <input value={repo} placeholder={t("plg.githubPh")} onChange={(e) => setRepo(e.target.value)} onKeyDown={(e) => e.key === "Enter" && repo.trim() && onInstallRepo(repo)} />
+        <button className="btn small" disabled={!repo.trim() || !!busy} onClick={() => onInstallRepo(repo)}>
+          {busy === "github" ? <Loader2 size={13} className="spin" /> : null} {t("plg.installGithub")}
+        </button>
+      </div>
+      <p className="muted small">{t("plg.githubHint")}</p>
+    </section>
   );
 }

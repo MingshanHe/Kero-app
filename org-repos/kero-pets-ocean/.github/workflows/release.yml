@@ -1,0 +1,28 @@
+# Tag v1.2.3 → build, check and attach plugin.zip to a GitHub release (what Kero installs).
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm run check
+      - name: Version matches the tag
+        run: |
+          v=$(node -p "require('./kero-plugin.json').version")
+          if [ "v$v" != "${GITHUB_REF_NAME}" ]; then echo "::error::kero-plugin.json says $v but the tag is ${GITHUB_REF_NAME}"; exit 1; fi
+      - name: Pack
+        run: cd dist && zip -r -X ../plugin.zip . && cd .. && sha256sum plugin.zip
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" plugin.zip kero-plugin.json --title "${GITHUB_REF_NAME}" --generate-notes

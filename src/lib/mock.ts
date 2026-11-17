@@ -52,7 +52,7 @@ let info: AppInfo = {
   update: { autoCheck: true, skipVersion: "" },
   mail: { notify: true, intervalMin: 3 },
   feedback: { direct: true, issuesUrl: "https://github.com/MingshanHe/kero-feedback/issues" },
-  version: "0.7.0",
+  version: "1.1.0",
 };
 
 // Preview the beta lock screen: ?beta=1 (add &notice=revoked for a revoked key).
@@ -1042,6 +1042,24 @@ export const mockApi: Api = {
   pluginDevRemove: async (path) => void (mockPlugins = mockPlugins.filter((p) => p.path !== path)),
   onPluginDevChanged: async () => () => {},
   pickZip: async () => null,
+  pluginIndexFetch: async () =>
+    delay(
+      JSON.stringify({
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        plugins: [
+          { id: "github-activity", repo: "Kero-Agent/kero-github-activity", kind: "code", name: { zh: "GitHub 动态", en: "GitHub activity" }, description: { zh: "项目绑定仓库的最近提交。", en: "Recent commits of each project's repository." }, author: "Kero-Agent", tags: ["github"], version: "1.0.0", tag: "v1.0.0", minKero: "1.1.0", permissions: ["read:projects", "network"], network: ["api.github.com"], url: "https://github.com/Kero-Agent/kero-github-activity/releases/download/v1.0.0/plugin.zip", sha256: "0".repeat(64), size: 9000, downloads: 12, publishedAt: "2026-11-18T00:00:00Z" },
+          { id: "pets-ocean", repo: "Kero-Agent/kero-pets-ocean", kind: "pet-pack", name: { zh: "海洋宠物", en: "Ocean pets" }, description: { zh: "三只原创的海洋小伙伴。", en: "Three original sea friends." }, author: "Kero-Agent", tags: ["pets"], version: "1.0.0", tag: "v1.0.0", minKero: "1.1.0", permissions: [], network: [], url: "https://github.com/Kero-Agent/kero-pets-ocean/releases/download/v1.0.0/plugin.zip", sha256: "0".repeat(64), size: 6000, downloads: 30, publishedAt: "2026-11-18T00:00:00Z" },
+          { id: "forest-theme", repo: "Kero-Agent/kero-theme-pack", kind: "theme", name: { zh: "森林", en: "Forest" }, description: { zh: "低饱和的森林绿。", en: "Soft forest greens." }, author: "Kero-Agent", tags: ["theme"], version: "1.1.0", tag: "v1.1.0", minKero: "1.1.0", permissions: [], network: [], url: "https://github.com/Kero-Agent/kero-theme-pack/releases/download/v1.1.0/plugin.zip", sha256: "0".repeat(64), size: 2000, downloads: 51, publishedAt: "2026-11-18T00:00:00Z" },
+        ],
+        blocked: [],
+        blockedVersions: [],
+      }),
+    ),
+  pluginInstallGithub: async () => {
+    throw new Error("预览里不能下载插件");
+  },
+  pluginScaffold: async () => {},
   petSay: async (text) => void console.info("[pet]", text),
   onPetSay: async () => () => {},
   moduleRestore: async (id) => {

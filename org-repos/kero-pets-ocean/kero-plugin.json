@@ -1,0 +1,18 @@
+{
+  "id": "pets-ocean",
+  "name": {
+    "zh": "海洋宠物",
+    "en": "Ocean pets",
+    "ja": "海のペット",
+    "ko": "바다 펫"
+  },
+  "version": "1.0.0",
+  "minKero": "1.1.0",
+  "kind": "pet-pack",
+  "author": "Kero-Agent",
+  "description": {
+    "zh": "三只原创的海洋小伙伴：河豚、小章鱼和海豹宝宝。",
+    "en": "Three original sea friends: a puffer, a tiny octopus and a seal pup."
+  },
+  "repo": "Kero-Agent/kero-pets-ocean"
+}

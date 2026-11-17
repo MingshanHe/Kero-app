@@ -1,0 +1,72 @@
+{
+  "id": "github-activity",
+  "name": {
+    "zh": "GitHub 动态",
+    "en": "GitHub activity",
+    "ja": "GitHub の動き",
+    "ko": "GitHub 활동"
+  },
+  "version": "1.0.0",
+  "minKero": "1.1.0",
+  "kind": "code",
+  "author": "Kero-Agent",
+  "description": {
+    "zh": "项目绑定的 GitHub 仓库最近的提交，显示在一个页面和今天页。",
+    "en": "Recent commits of each project's GitHub repository, on a page and the Today page."
+  },
+  "repo": "Kero-Agent/kero-github-activity",
+  "main": "main.js",
+  "permissions": [
+    "read:projects",
+    "network"
+  ],
+  "network": [
+    "api.github.com"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "open",
+        "title": {
+          "zh": "打开 GitHub 动态",
+          "en": "Open GitHub activity"
+        }
+      }
+    ],
+    "views": [
+      {
+        "id": "feed",
+        "title": {
+          "zh": "GitHub 动态",
+          "en": "GitHub activity"
+        },
+        "entry": "views/feed.js"
+      }
+    ],
+    "todayCards": [
+      {
+        "id": "today",
+        "title": {
+          "zh": "今天的提交",
+          "en": "Commits today"
+        },
+        "entry": "views/today.js",
+        "height": 96
+      }
+    ],
+    "settings": [
+      {
+        "key": "token",
+        "type": "secret",
+        "label": {
+          "zh": "GitHub token（可选，私有仓库需要）",
+          "en": "GitHub token (optional, for private repositories)"
+        },
+        "hint": {
+          "zh": "只需要 repo 的只读权限。",
+          "en": "Read-only access to repositories is enough."
+        }
+      }
+    ]
+  }
+}

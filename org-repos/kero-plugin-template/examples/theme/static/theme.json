@@ -1,0 +1,4 @@
+{
+  "light": { "--bg": "#f6f2ea", "--panel": "#fffdf8", "--side": "#efe9dd", "--border": "#e3dccd", "--text": "#2b2620", "--muted": "#6b6256", "--accent": "#b5652b" },
+  "dark": { "--bg": "#1d1a16", "--panel": "#24211c", "--side": "#191612", "--border": "#363026", "--text": "#ece4d6", "--muted": "#a99f8f", "--accent": "#e09455" }
+}

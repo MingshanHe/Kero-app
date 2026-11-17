@@ -1,0 +1,55 @@
+{
+  "pets": [
+    {
+      "file": "pets/puffer-pal.keropet",
+      "name": {
+        "zh": "泡泡鲀",
+        "en": "Puffer pal",
+        "ja": "ぷくぷくフグ",
+        "ko": "뽀글 복어"
+      },
+      "intro": {
+        "zh": "一紧张就鼓起来，截稿前请多摸摸它。",
+        "en": "Puffs up when nervous — pet it often before deadlines."
+      },
+      "tags": [
+        "nervous",
+        "round"
+      ]
+    },
+    {
+      "file": "pets/tiny-octopus.keropet",
+      "name": {
+        "zh": "小章鱼",
+        "en": "Tiny octopus",
+        "ja": "ちびダコ",
+        "ko": "꼬마 문어"
+      },
+      "intro": {
+        "zh": "八只手同时开八个标签页。",
+        "en": "Eight arms, eight open tabs."
+      },
+      "tags": [
+        "busy",
+        "curious"
+      ]
+    },
+    {
+      "file": "pets/seal-pup.keropet",
+      "name": {
+        "zh": "海豹团子",
+        "en": "Seal pup",
+        "ja": "あざらしっこ",
+        "ko": "아기 물범"
+      },
+      "intro": {
+        "zh": "专注时会安静地趴在旁边陪你。",
+        "en": "Lies quietly next to you while you focus."
+      },
+      "tags": [
+        "calm",
+        "loyal"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "pets": [
+    {
+      "file": "pets/sprout-mochi.keropet",
+      "name": { "zh": "芽芽团子", "en": "Sprout mochi", "ja": "めばえもち", "ko": "새싹 찹쌀떡" },
+      "intro": { "zh": "头上长着小芽，读完一篇论文就长高一点。", "en": "A sprout on its head that grows a little with every paper you finish." },
+      "tags": ["gentle", "sleepy"]
+    }
+  ]
+}

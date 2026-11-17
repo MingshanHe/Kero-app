@@ -1,0 +1,20 @@
+{
+  "$schema": "https://kero-agent.github.io/kero-plugin-api/kero-plugin.schema.json",
+  "id": "my-plugin",
+  "name": { "zh": "我的插件", "en": "My plugin" },
+  "version": "0.1.0",
+  "minKero": "1.1.0",
+  "kind": "code",
+  "author": "your-github-name",
+  "description": { "zh": "一句话说明它做什么。", "en": "One sentence about what it does." },
+  "repo": "your-github-name/kero-my-plugin",
+  "main": "main.js",
+  "permissions": ["read:projects"],
+  "network": [],
+  "contributes": {
+    "commands": [{ "id": "hello", "title": { "zh": "打个招呼", "en": "Say hello" } }],
+    "views": [{ "id": "page", "title": { "zh": "我的插件", "en": "My plugin" }, "entry": "views/page.js" }],
+    "todayCards": [{ "id": "card", "title": { "zh": "我的插件", "en": "My plugin" }, "entry": "views/card.js", "height": 90 }],
+    "settings": [{ "key": "greeting", "type": "string", "label": { "zh": "问候语", "en": "Greeting" }, "default": "Hello" }]
+  }
+}

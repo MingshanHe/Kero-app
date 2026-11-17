@@ -1,0 +1,15 @@
+{
+  "description": { "zh": "从文献到论文的实验型项目。", "en": "An experimental project, from reading to writing." },
+  "columns": [
+    { "id": "todo", "name": { "zh": "待办", "en": "To do" }, "kind": "plan" },
+    { "id": "running", "name": { "zh": "进行中", "en": "Running" }, "kind": "doing" },
+    { "id": "analysis", "name": { "zh": "分析", "en": "Analysis" }, "kind": "doing" },
+    { "id": "done", "name": { "zh": "完成", "en": "Done" }, "kind": "done" }
+  ],
+  "cards": [
+    { "title": { "zh": "列出 5 篇最相关的论文", "en": "List the 5 most relevant papers" }, "column": "todo", "labels": ["reading"] },
+    { "title": { "zh": "写下研究问题和假设", "en": "Write down the question and hypothesis" }, "column": "todo", "labels": ["design"] },
+    { "title": { "zh": "设计第一组实验", "en": "Design the first experiments" }, "column": "todo", "labels": ["design"] },
+    { "title": { "zh": "搭好代码和数据", "en": "Set up code and data" }, "column": "todo", "labels": ["setup"] }
+  ]
+}

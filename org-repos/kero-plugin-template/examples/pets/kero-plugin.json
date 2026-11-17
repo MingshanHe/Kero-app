@@ -1,0 +1,9 @@
+{
+  "id": "pets-example",
+  "name": { "zh": "示例宠物包", "en": "Example pet pack" },
+  "version": "1.0.0",
+  "minKero": "1.1.0",
+  "kind": "pet-pack",
+  "author": "kero-agent",
+  "description": { "zh": "一只原创的小团子，演示宠物包的格式。", "en": "One original blob pet, showing the pack format." }
+}

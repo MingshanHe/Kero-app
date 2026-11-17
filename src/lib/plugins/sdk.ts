@@ -18,6 +18,7 @@ export const KERO_UI_CSS = `
 :root{color-scheme:var(--color-scheme,light)}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--panel);color:var(--text);font:14px/1.5 var(--font,system-ui,sans-serif)}
+body:not(.card-frame){padding:20px 24px}
 body.card-frame{background:transparent}
 a{color:var(--accent-strong)}
 h1{font-size:20px;margin:0 0 12px}h2{font-size:16px;margin:16px 0 8px}h3{font-size:14px;margin:12px 0 6px}

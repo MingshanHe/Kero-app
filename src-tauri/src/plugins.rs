@@ -113,13 +113,13 @@ fn read_manifest(dir: &Path) -> Result<Value> {
     Ok(v)
 }
 
-/// A development folder: the manifest at its top, or in dist/ (where the template builds to).
+/// A development folder: its dist/ (where the template builds to), or the folder itself.
 fn dev_root(path: &str) -> Option<PathBuf> {
     let p = PathBuf::from(path);
-    if p.join(MANIFEST).is_file() {
-        Some(p)
-    } else if p.join("dist").join(MANIFEST).is_file() {
+    if p.join("dist").join(MANIFEST).is_file() {
         Some(p.join("dist"))
+    } else if p.join(MANIFEST).is_file() {
+        Some(p)
     } else {
         None
     }
@@ -597,6 +597,131 @@ pub fn plugin_dev_remove(state: State<'_, AppState>, path: String) -> CmdResult<
     .map_err(to_err)
 }
 
+// ---------------------------------------------------------------- the plugin directory and GitHub
+
+const INDEX_URLS: &[&str] = &[
+    "https://raw.githubusercontent.com/Kero-Agent/kero-plugins/main/index.json",
+    // A mirror for places where GitHub is slow or blocked.
+    "https://cdn.jsdelivr.net/gh/Kero-Agent/kero-plugins@main/index.json",
+];
+
+fn valid_repo(repo: &str) -> bool {
+    let mut parts = repo.split('/');
+    let ok = |s: Option<&str>| s.map(|x| !x.is_empty() && x.len() <= 100 && x != "." && x != ".." && x.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))).unwrap_or(false);
+    ok(parts.next()) && ok(parts.next()) && parts.next().is_none()
+}
+
+async fn get_bytes(url: &str, limit: usize) -> Result<Vec<u8>> {
+    let mut resp = crate::github::http()
+        .get(url)
+        .timeout(Duration::from_secs(120))
+        .send()
+        .await
+        .map_err(|e| anyhow!("下载失败：{e}"))?;
+    if !resp.status().is_success() {
+        bail!("下载失败（{}）：{url}", resp.status());
+    }
+    let mut out = Vec::new();
+    while let Some(chunk) = resp.chunk().await.map_err(|e| anyhow!("下载中断：{e}"))? {
+        out.extend_from_slice(&chunk);
+        if out.len() > limit {
+            bail!("文件太大");
+        }
+    }
+    Ok(out)
+}
+
+/// The directory's index.json (from GitHub, or the mirror when GitHub can't be reached).
+#[tauri::command]
+pub async fn plugin_index_fetch() -> CmdResult<String> {
+    let mut last = String::new();
+    for url in INDEX_URLS {
+        match get_bytes(url, 8 * 1024 * 1024).await {
+            Ok(b) => {
+                let text = String::from_utf8_lossy(&b).into_owned();
+                if serde_json::from_str::<Value>(&text).is_ok() {
+                    return Ok(text);
+                }
+                last = format!("{url}: 格式不对");
+            }
+            Err(e) => last = format!("{e:#}"),
+        }
+    }
+    Err(to_err(anyhow!("连不上插件目录：{last}")))
+}
+
+/// Install from GitHub: a release asset the directory checked (url + sha256 must match), or the
+/// latest release's plugin.zip of any repository (not in the directory).
+#[tauri::command]
+pub async fn plugin_install_github(state: State<'_, AppState>, repo: String, url: Option<String>, sha256: Option<String>) -> CmdResult<Value> {
+    if !valid_repo(&repo) {
+        return Err(to_err(anyhow!("仓库地址不对：{repo}（应该是 owner/name）")));
+    }
+    let root = state.require_root().map_err(to_err)?;
+    let (zip_url, source) = match &url {
+        Some(u) => {
+            // Only the repository's own release downloads.
+            if !u.starts_with(&format!("https://github.com/{repo}/releases/download/")) {
+                return Err(to_err(anyhow!("不是这个仓库的发布文件：{u}")));
+            }
+            (u.clone(), "registry")
+        }
+        None => {
+            let rel: Value = crate::github::http()
+                .get(format!("https://api.github.com/repos/{repo}/releases/latest"))
+                .header("Accept", "application/vnd.github+json")
+                .send()
+                .await
+                .map_err(|e| to_err(anyhow!("连不上 GitHub：{e}")))?
+                .json()
+                .await
+                .map_err(|e| to_err(anyhow!("GitHub 的回应看不懂：{e}")))?;
+            let asset = rel
+                .get("assets")
+                .and_then(|a| a.as_array())
+                .and_then(|a| a.iter().find(|x| x.get("name").and_then(|n| n.as_str()) == Some("plugin.zip")))
+                .and_then(|x| x.get("browser_download_url").and_then(|u| u.as_str()).map(String::from));
+            match asset {
+                Some(u) => (u, "github"),
+                None => return Err(to_err(anyhow!("{repo} 的最新发布里没有 plugin.zip（用插件模板的发布流程生成）"))),
+            }
+        }
+    };
+    if url.is_some() && sha256.as_deref().map(|s| s.len() != 64).unwrap_or(true) {
+        return Err(to_err(anyhow!("缺少校验码")));
+    }
+    let bytes = get_bytes(&zip_url, MAX_ZIP as usize).await.map_err(to_err)?;
+    tauri::async_runtime::spawn_blocking(move || install_zip(&root, &bytes, source, &repo, sha256.as_deref()))
+        .await
+        .map_err(|e| to_err(anyhow!("{e}")))?
+        .map_err(to_err)
+}
+
+/// Write a new plugin from the template into an empty folder (the "Make a plugin" helper).
+#[tauri::command(async)]
+pub fn plugin_scaffold(dir: String, files: BTreeMap<String, String>) -> CmdResult<()> {
+    (|| -> Result<()> {
+        let root = PathBuf::from(&dir);
+        if root.exists() && std::fs::read_dir(&root)?.next().is_some() {
+            bail!("这个文件夹不是空的，请选一个空文件夹（或新建一个）。");
+        }
+        for (rel, content) in &files {
+            // Plain names; ".github" and ".gitignore" are the only hidden ones.
+            let ok = rel.split('/').all(|s| !s.is_empty() && s != ".." && (!s.starts_with('.') || s == ".github" || s == ".gitignore") && s.chars().all(|c| c.is_ascii_alphanumeric() || "-_.@".contains(c)));
+            if !ok || rel.len() > 200 {
+                bail!("不允许的文件：{rel}");
+            }
+            let path = root.join(rel);
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::write(&path, content)?;
+        }
+        Ok(())
+    })()
+    .map_err(to_err)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -672,6 +797,27 @@ mod tests {
         assert!(!root.join("plugins/ok-id").exists());
         assert!(!root.join("../escape.js").exists());
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn repos_and_scaffold() {
+        assert!(valid_repo("Kero-Agent/kero-plugins"));
+        assert!(!valid_repo("Kero-Agent"));
+        assert!(!valid_repo("a/b/c"));
+        assert!(!valid_repo("../etc"));
+        assert!(!valid_repo("a/.."));
+        let dir = tmp("scaffold");
+        let target = dir.join("new");
+        let mut files = BTreeMap::new();
+        files.insert("kero-plugin.json".to_string(), "{}".to_string());
+        files.insert(".github/workflows/release.yml".to_string(), "x".to_string());
+        plugin_scaffold(target.to_string_lossy().to_string(), files.clone()).unwrap();
+        assert!(target.join(".github/workflows/release.yml").is_file());
+        assert!(plugin_scaffold(target.to_string_lossy().to_string(), files).is_err(), "not empty");
+        let mut bad = BTreeMap::new();
+        bad.insert("../x".to_string(), "x".to_string());
+        assert!(plugin_scaffold(dir.join("other").to_string_lossy().to_string(), bad).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
