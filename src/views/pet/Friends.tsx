@@ -708,7 +708,8 @@ function PlazaCard({ social, flash }: { social: Social; flash: Flash }) {
   };
   const me = key(social.me?.login ?? "");
   const known = new Set([...Object.keys(social.friends.friends), ...Object.keys(social.friends.outgoing), ...social.friends.blocked, me]);
-  const pool = (plaza?.homes ?? []).filter((c) => !known.has(key(c.login)) && (!species || c.species === species) && c.level >= minLevel);
+  const picked = new Set((plaza?.featured ?? []).map((f) => key(f.login)));
+  const pool = (plaza?.homes ?? []).filter((c) => !known.has(key(c.login)) && !picked.has(key(c.login)) && (!species || c.species === species) && c.level >= minLevel);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const shown = useMemo(() => sample(pool, 30), [seed, species, minLevel, plaza]);
   const featured = (plaza?.featured ?? []).map((f) => ({ ...f, card: plaza?.homes.find((c) => key(c.login) === key(f.login)) })).filter((f) => f.card && !known.has(key(f.login)));
