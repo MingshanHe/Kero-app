@@ -43,6 +43,10 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--bo
 /** The `kero` object inside the frame. `__KERO_ENV__` is replaced with the frame's details. */
 const SDK = String.raw`(function(){
 "use strict";
+// WebRTC can reach the network past the CSP: not in plugins (no frame can bring it back either).
+["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel", "RTCSessionDescription", "RTCIceCandidate", "RTCRtpSender", "RTCRtpReceiver"].forEach(function(k){
+  try { Object.defineProperty(window, k, { value: undefined, writable: false, configurable: false }); } catch (e) {}
+});
 var ENV = __KERO_ENV__;
 var pending = new Map(), seq = 0, commands = new Map(), events = new Map(), bus = [], themeFns = [];
 function post(m){ m.kero = 1; top.postMessage(m, "*"); }
