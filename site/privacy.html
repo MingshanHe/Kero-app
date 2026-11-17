@@ -90,7 +90,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <!-- ================================================================ English -->
 <article lang="en" data-lang="en">
   <h1>Privacy Policy</h1>
-  <p class="date">Effective November 9, 2026</p>
+  <p class="date">Effective November 18, 2026</p>
 
   <div class="summary">
     <strong>In short</strong>
@@ -140,6 +140,12 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   <h3>Academic homepage</h3>
   <p>If you use Library → Academic homepage, Kero sends the name or ORCID you search for, the OpenAlex IDs of you and the authors you follow, and the IDs of your works to the public API of OpenAlex (api.openalex.org) to get publication lists, citation counts, citing papers and related papers. No account or personal information beyond those search terms is sent. Kero never contacts Google Scholar: Scholar data only comes from Scholar pages you open yourself in your browser and send with the Kero Connector extension. Everything is kept in your data folder (scholar/).</p>
 
+  <h3>Plugins</h3>
+  <p>Plugins are optional. When you browse plugins, Kero downloads the public plugin directory (index.json) from GitHub (raw.githubusercontent.com, or the jsDelivr mirror if GitHub can't be reached); installing or updating a plugin downloads its release file from GitHub. Code plugins run in a sandbox without access to your files, mail, AI keys or the network; they only get the data you allow when installing (for example your projects or your library), and can only reach the web addresses listed in their manifest, through Kero. A plugin with the AI permission uses your AI settings and your provider's quota. Plugins and their data are kept in your data folder (plugins/); tokens you give a plugin are kept in your system keychain. Plugins are made by their authors, not by us: read what a plugin asks for before allowing it.</p>
+
+  <h3>Pet friends</h3>
+  <p>Pet friends are optional and need a GitHub account. When you sign in, you authorize Kero's GitHub App, which is installed only on the public repository Kero-Agent/pet-plaza and can only read and write issues there — it cannot access your own repositories or gists. The sign-in token is kept in your system keychain. Your pet's home is a public issue in that repository: its card (the pet's name, look, level, mood, room, badges, the line you write about it, when Kero was last open, whether you are focusing, and a public key) and your GitHub username can be seen by anyone on GitHub, and appear in the plaza unless you turn that off. Friend requests, visits, gifts, notes and study invitations are comments in your friend's home, sealed with your friend's key so that only they can read them; anyone can see that you wrote in someone's home and when. The key that opens your messages is kept in your data folder (social/identity.json), along with your friends and what you sent and received — protect it like the rest of your data. When good friends' pets chat during a visit, the two pets' cards and your pet's personality are sent to your AI provider. Messages older than 30 days are deleted automatically. “Leave pet friends” deletes the messages you sent, empties and closes your home and deletes social/ on your computer; ask us if you want the issue itself deleted. The plaza's public lists are read from GitHub or jsDelivr without signing in. A .kerocard file contains only your pet's public card.</p>
+
   <h3>Focus timer</h3>
   <p>Focus sessions (start time, length and the goal you typed) are written to your data folder (focus/) and, if you choose, to that day's journal. Built-in sounds are generated on your computer; local music is played from the folder you pick and never uploaded.</p>
 
@@ -188,7 +194,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <!-- ================================================================ 中文 -->
 <article lang="zh-CN" data-lang="zh" hidden>
   <h1>隐私政策</h1>
-  <p class="date">生效日期：2026 年 11 月 9 日</p>
+  <p class="date">生效日期：2026 年 11 月 18 日</p>
 
   <div class="summary">
     <strong>简要说明</strong>
@@ -238,6 +244,12 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   <h3>学术主页</h3>
   <p>如果你使用「文献库 → 学术主页」，Kero 会把你搜索的姓名或 ORCID、你和你关注的作者在 OpenAlex 的编号、你的论文编号发送到 OpenAlex 的公开接口（api.openalex.org），用来获取论文列表、引用数、引用你的论文和相关论文。除这些搜索内容外，不会发送账号或个人信息。Kero 不会访问 Google Scholar：Scholar 的数据只来自你自己在浏览器里打开、并用 Kero 文献助手插件发送的 Scholar 页面。所有内容保存在你的数据文件夹（scholar/）里。</p>
 
+  <h3>插件</h3>
+  <p>插件是可选的。浏览插件时，Kero 会从 GitHub（raw.githubusercontent.com，连不上时用 jsDelivr 镜像）下载公开的插件目录（index.json）；安装或更新插件时从 GitHub 下载它的发布文件。代码插件在沙盒里运行，碰不到你的文件、邮件、AI 密钥，也不能自己联网；它只能拿到你安装时同意的数据（例如项目或文献库），只能通过 Kero 访问清单里写明的网址。有 AI 权限的插件会使用你的 AI 设置和服务商额度。插件和它们的数据保存在数据文件夹（plugins/）里，你给插件的 token 保存在系统钥匙串里。插件由各自的作者制作，不是我们：允许之前请看清它要什么。</p>
+
+  <h3>宠物朋友</h3>
+  <p>宠物朋友是可选的，需要 GitHub 账号。登录时你授权 Kero 的 GitHub App，它只装在公开仓库 Kero-Agent/pet-plaza 上，只能读写这个仓库的 issue，碰不到你自己的仓库和 gist。登录 token 保存在系统钥匙串里。你的宠物之家是这个仓库里的一条公开 issue：名片（宠物的名字、样子、等级、心情、小窝、徽章、你写的介绍、上次打开 Kero 的时间、是否在专注，以及一把公钥）和你的 GitHub 用户名，GitHub 上的任何人都能看到；除非你关掉，它还会出现在广场里。好友请求、串门、礼物、留言和自习邀请是朋友家里的评论，用朋友的公钥加密，只有朋友能解开；别人能看到的只有你在谁家、什么时候留过言。能解开你的留言的密钥和你的好友、收发记录一起保存在数据文件夹（social/identity.json 等），请像保护其他数据一样保护它。好朋友的宠物串门时用 AI 聊天，会把两只宠物的名片和你的宠物的性格发送给你的 AI 服务商。30 天前的留言会被自动删除。「退出宠物社交」会删掉你发过的留言，清空并关闭你的家，并删除你电脑上的 social/；需要连 issue 一起删除时请联系我们。广场的公开列表不登录也能从 GitHub 或 jsDelivr 读取。.kerocard 文件里只有宠物的公开名片。</p>
+
   <h3>专注计时</h3>
   <p>专注记录（开始时间、时长和你填写的目标）保存在你的数据文件夹（focus/），如果你选择，也会写入当天的日报。内置声音在本机生成；本地音乐只从你选择的文件夹播放，不会上传。</p>
 
@@ -286,7 +298,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <!-- ================================================================ 日本語 -->
 <article lang="ja" data-lang="ja" hidden>
   <h1>プライバシーポリシー</h1>
-  <p class="date">施行日：2026 年 11 月 9 日</p>
+  <p class="date">施行日：2026 年 11 月 18 日</p>
 
   <div class="summary">
     <strong>概要</strong>
@@ -336,6 +348,12 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   <h3>学術ホーム</h3>
   <p>「文献 → 学術ホーム」を使うと、検索した名前または ORCID、あなたとフォローした著者の OpenAlex ID、あなたの論文の ID が OpenAlex の公開 API（api.openalex.org）へ送信され、論文一覧・被引用数・引用した論文・関連論文を取得します。これらの検索内容以外のアカウント情報や個人情報は送信しません。Kero が Google Scholar にアクセスすることはなく、Scholar のデータはあなたがブラウザーで開き、Kero Connector 拡張機能で送信したページからのみ取り込まれます。すべてデータフォルダー（scholar/）に保存されます。</p>
 
+  <h3>プラグイン</h3>
+  <p>プラグインは任意です。プラグインを探すとき、Kero は公開のプラグインディレクトリ（index.json）を GitHub（raw.githubusercontent.com、つながらない場合は jsDelivr のミラー）からダウンロードします。インストールや更新では GitHub からリリースファイルをダウンロードします。コードプラグインはサンドボックスで動き、ファイル・メール・AI キーにアクセスできず、自分でネットワークにもつながりません。インストール時に許可したデータ（プロジェクトや文献など）だけを受け取り、マニフェストに書かれたアドレスにだけ Kero を通してアクセスできます。AI の権限を持つプラグインはあなたの AI 設定と利用枠を使います。プラグインとそのデータはデータフォルダー（plugins/）に、プラグインに渡したトークンはシステムのキーチェーンに保存されます。プラグインは各作者が作ったもので、私たちが作ったものではありません。許可する前に内容を確認してください。</p>
+
+  <h3>ペットのともだち</h3>
+  <p>ペットのともだちは任意で、GitHub アカウントが必要です。サインインすると Kero の GitHub App を承認します。この App は公開リポジトリ Kero-Agent/pet-plaza にだけインストールされ、そこの issue を読み書きすることしかできず、あなたのリポジトリや gist にはアクセスできません。トークンはシステムのキーチェーンに保存されます。ペットの家はこのリポジトリの公開 issue です。名刺（ペットの名前・見た目・レベル・気分・部屋・バッジ・紹介文・最後に Kero を開いた時刻・集中中かどうか・公開鍵）と GitHub ユーザー名は GitHub で誰でも見ることができ、オフにしない限り広場にも表示されます。リクエスト・訪問・プレゼント・メッセージ・勉強のおさそいは相手の家へのコメントで、相手の鍵で暗号化され、相手だけが読めます。誰がいつ誰の家に書いたかは誰でも見られます。メッセージを開く鍵は、ともだちや送受信の記録と一緒にデータフォルダー（social/identity.json など）に保存されます。ほかのデータと同じように守ってください。なかよしのペット同士が訪問中に AI で話すときは、2 匹の名刺とあなたのペットの性格が AI プロバイダーに送られます。30 日を過ぎたメッセージは自動的に削除されます。「ペットのともだちをやめる」は送ったメッセージを消し、家を空にして閉じ、パソコンの social/ を削除します。issue 自体の削除はご連絡ください。広場の公開リストはサインインなしで GitHub または jsDelivr から読み込みます。.kerocard ファイルにはペットの公開名刺だけが入っています。</p>
+
   <h3>集中タイマー</h3>
   <p>集中の記録（開始時刻、長さ、入力した目標）はデータフォルダ（focus/）に保存され、選択した場合はその日の日報にも書き込まれます。内蔵サウンドはコンピューター上で生成され、ローカル音楽は選んだフォルダから再生されるだけでアップロードされません。</p>
 
@@ -384,7 +402,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <!-- ================================================================ 한국어 -->
 <article lang="ko" data-lang="ko" hidden>
   <h1>개인정보 처리방침</h1>
-  <p class="date">시행일: 2026년 11월 9일</p>
+  <p class="date">시행일: 2026년 11월 18일</p>
 
   <div class="summary">
     <strong>요약</strong>
@@ -433,6 +451,12 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 
   <h3>학술 홈</h3>
   <p>‘문헌 → 학술 홈’을 사용하면, 검색한 이름이나 ORCID, 이용자와 팔로우한 저자의 OpenAlex ID, 이용자 논문의 ID가 OpenAlex 공개 API(api.openalex.org)로 전송되어 논문 목록, 인용 수, 인용한 논문, 관련 논문을 가져옵니다. 이 검색 내용 외에 계정이나 개인정보는 전송하지 않습니다. Kero는 Google Scholar에 접속하지 않으며, Scholar 데이터는 이용자가 브라우저에서 직접 열고 Kero Connector 확장 프로그램으로 보낸 페이지에서만 가져옵니다. 모든 내용은 데이터 폴더(scholar/)에 저장됩니다.</p>
+
+  <h3>플러그인</h3>
+  <p>플러그인은 선택 사항입니다. 플러그인을 둘러볼 때 Kero는 공개 플러그인 디렉터리(index.json)를 GitHub(raw.githubusercontent.com, 연결되지 않으면 jsDelivr 미러)에서 내려받고, 설치하거나 업데이트할 때 GitHub에서 릴리스 파일을 내려받습니다. 코드 플러그인은 샌드박스에서 실행되어 파일, 메일, AI 키에 접근할 수 없고 스스로 네트워크에 연결할 수도 없습니다. 설치할 때 허용한 데이터(프로젝트나 문헌 등)만 받고, 매니페스트에 적힌 주소에만 Kero를 통해 접근할 수 있습니다. AI 권한이 있는 플러그인은 이용자의 AI 설정과 사용량을 씁니다. 플러그인과 그 데이터는 데이터 폴더(plugins/)에, 플러그인에 준 토큰은 시스템 키체인에 저장됩니다. 플러그인은 각 작성자가 만든 것이며 저희가 만든 것이 아닙니다. 허용하기 전에 무엇을 요청하는지 확인하세요.</p>
+
+  <h3>펫 친구</h3>
+  <p>펫 친구는 선택 사항이며 GitHub 계정이 필요합니다. 로그인하면 Kero의 GitHub App을 승인하게 됩니다. 이 App은 공개 저장소 Kero-Agent/pet-plaza에만 설치되어 그곳의 issue만 읽고 쓸 수 있으며, 이용자의 저장소나 gist에는 접근할 수 없습니다. 로그인 토큰은 시스템 키체인에 저장됩니다. 펫의 집은 이 저장소의 공개 issue입니다. 명함(펫의 이름, 모습, 레벨, 기분, 방, 배지, 직접 쓴 소개, Kero를 마지막으로 연 시각, 집중 중인지 여부, 공개 키)과 GitHub 사용자 이름은 GitHub에서 누구나 볼 수 있고, 끄지 않으면 광장에도 표시됩니다. 친구 요청, 방문, 선물, 쪽지, 공부 초대는 친구 집에 남기는 댓글이며 친구의 키로 암호화되어 친구만 읽을 수 있습니다. 누가 언제 누구의 집에 썼는지는 누구나 볼 수 있습니다. 쪽지를 여는 키는 친구 목록, 주고받은 기록과 함께 데이터 폴더(social/identity.json 등)에 저장됩니다. 다른 데이터처럼 보호하세요. 친한 친구의 펫이 방문 중에 AI로 대화할 때는 두 펫의 명함과 내 펫의 성격이 AI 제공업체로 전송됩니다. 30일이 지난 쪽지는 자동으로 삭제됩니다. 「펫 친구 그만두기」는 보낸 쪽지를 지우고, 집을 비우고 닫으며, 컴퓨터의 social/을 삭제합니다. issue 자체를 지우려면 연락해 주세요. 광장의 공개 목록은 로그인 없이 GitHub 또는 jsDelivr에서 읽습니다. .kerocard 파일에는 펫의 공개 명함만 들어 있습니다.</p>
 
   <h3>집중 타이머</h3>
   <p>집중 세션 정보(시작 시각, 시간, 이용자가 입력한 목표)는 데이터 폴더(focus/)에 기록되며, 이용자가 원하는 경우 그날의 일지에도 기록됩니다. 내장 사운드는 이용자의 컴퓨터에서 생성되며, 로컬 음악은 이용자가 선택한 폴더에서 재생될 뿐 업로드되지 않습니다.</p>

@@ -1,3 +1,69 @@
+## Kero 1.1.0 — 侧边栏自定义、插件、总看板与时间线、宠物朋友
+
+**中文**
+- **侧边栏自己排**：
+  - 侧边栏底部的「编辑」（或右键任意一项）：拖动排序、隐藏、加分组标题和分隔线、固定某个项目、插件页面或网页链接，一键恢复默认。
+  - 设置 → 侧边栏与模块：每个模块可以**隐藏**（还在后台运行）、**关闭**（停止运行，例如邮件同步、论文追踪、桌面宠物）或**删除数据**（先备份到 Kero 的回收站，保留 30 天，可以恢复）。
+  - 布局随数据文件夹同步，也可以勾选「这台电脑单独设置」。Ctrl / ⌘ + K 里可以直接运行命令（输入 `>` 只看命令）。
+- **插件**（不检查 Pro）：
+  - 两类：**内容包**（主题、宠物包、项目模板，不含代码）和**代码插件**（在沙盒里运行，碰不到你的文件、邮件和 AI 密钥；要用什么数据，安装时用大白话列出来，你同意才给）。
+  - 设置 → 插件：浏览 Kero-Agent 的插件目录、从 GitHub 仓库安装（未收录的会提醒你确认作者）、自动更新（新增权限会再问你）、开发者可以加载文件夹，改了自动重载。
+  - 「做一个插件」向导：选类型、写一句要做什么，生成给 Claude Code / Codex 的提示词，可以直接把模板写到文件夹。
+  - 万一插件卡住，Kero 会停掉它；启动时卡过的话自动进入安全模式。
+- **总看板和时间线**（侧栏「总看板」）：
+  - 所有项目里的任务和实验，按「计划中 / 进行中 / 已完成」汇总，拖到另一列就改状态。
+  - 时间线（甘特图）：按日 / 周 / 月缩放，拖动条形改日期，拖两端改开始或结束，没排期的事项从右边拖进来；Ctrl / ⌘ + Z 撤销；可以导出图片。
+  - 任务新增「开始日」，进入进行中、已完成时自动记日期；列可以设成计划中 / 进行中 / 已完成。
+  - 项目页多了「时间线」标签，今天页多了「本周计划」，手机的待办里可以按状态看所有项目。
+- **宠物朋友**（不检查 Pro）：
+  - 用 GitHub 登录一次（Kero 的 GitHub App 只装在 Kero-Agent/pet-plaza 这一个仓库上，碰不到你自己的仓库）。你的宠物有一个「家」，名片是公开的：名字、样子、等级、心情、一句介绍和徽章。研究数据、日记、邮件、宠物的记忆都不会分享。
+  - 加朋友（输入 GitHub 用户名），然后**串门**（宠物去朋友家玩 30 分钟，朋友的桌面上会出现它，可以招待点心；回来时带回见闻和几个币）、**送礼物**、**留言**（朋友的宠物会说出来）。这些都是加密的，只有对方能看。
+  - **一起自习**：你专注时，正在专注的朋友的宠物会坐在你的宠物旁边看书；一起满 20 分钟多得币。也可以约朋友一起专注。
+  - 亲密度五级，「朋友」以上可以拍**合影**（导出 PNG）；「好朋友」以上，串门时两只宠物会用 AI 聊几句（只用两只宠物的名片）。
+  - **宠物广场**：随便逛逛别人的宠物，打招呼就是发好友请求；还有小**活动**和**徽章**。
+  - 不登录也能玩：导出名片文件（`.kerocard`）发给朋友，他打开后你的宠物会去他桌面玩一次。
+  - 可以拉黑，也可以一键退出：删掉你发过的留言，清空并关闭你的家。
+- **宠物的小窝**：商店里新增 12 件像素家具（书架、书桌、台灯、窗户、望远镜……），买了自动摆进小窝；朋友也能看到你的小窝。
+
+**English**
+- **Arrange the sidebar**:
+  - "Edit" at the bottom of the sidebar (or right-click any item): drag to reorder, hide, add group titles and separators, pin a project, a plugin page or a web link, reset in one click.
+  - Settings → Sidebar & modules: **hide** a module (it keeps running), **turn it off** (it stops: mail sync, paper tracking, the desktop pet…) or **delete its data** (first backed up to Kero's trash for 30 days, and restorable).
+  - The layout syncs with the data folder, or stays on one computer if you like. Ctrl / ⌘ + K runs commands too (type `>` for commands only).
+- **Plugins** (no Pro needed):
+  - Two kinds: **content packs** (themes, pet packs, project templates; no code) and **code plugins**, which run in a sandbox with no access to your files, mail or AI keys. What a plugin may use is listed in plain words when you install it, and it only gets what you allow.
+  - Settings → Plugins: browse the Kero-Agent directory, install from any GitHub repository (unlisted ones ask you to trust the author), automatic updates (new permissions ask again), and development folders that reload on save.
+  - "Make a plugin": pick a kind, say what it should do, and get a ready prompt for Claude Code or Codex — or write the template straight into a folder.
+  - A plugin that hangs is stopped; if Kero hung while starting, it starts in safe mode.
+- **Overview board and timeline** (sidebar → Overview):
+  - Every project's tasks and experiments by planned / in progress / done; drag between columns to change their state.
+  - A timeline (Gantt chart): day / week / month, drag a bar to move it, drag its ends to change the start or end, drag unscheduled items in from the side, Ctrl / ⌘ + Z to undo, export as an image.
+  - Tasks get a start date; moving to in progress or done records the date. Columns can be marked planned / in progress / done.
+  - Projects have a Timeline tab, Today a "this week" card, and the phone's to-do list shows every project by state.
+- **Pet friends** (no Pro needed):
+  - Sign in once with GitHub (Kero's GitHub App is installed only on Kero-Agent/pet-plaza and can't touch your own repositories). Your pet gets a home with a public card: name, look, level, mood, a line about it and badges. Your research, journal, mail and the pet's memory are never shared.
+  - Add friends by GitHub name, then **visit** (your pet spends half an hour on their desktop, where they can treat it to a snack; it comes back with a story and a few coins), send **gifts** and **notes** (their pet says them). All of it is sealed: only your friend can read it.
+  - **Study together**: while you focus, friends who are focusing too sit next to your pet and read; 20 minutes or more together earns extra coins. You can invite friends to study.
+  - Five levels of closeness: from "Friends", take **photos** of your two pets (PNG); from "Good friends", the pets chat a little when they visit (AI, using only the two pets' cards).
+  - The **pet plaza**: look around other people's pets and say hi (a friend request), plus small **events** and **badges**.
+  - Without signing in: export a card file (`.kerocard`) for a friend; when they open it, your pet visits their desktop once.
+  - Block anyone, or leave in one click: your messages are deleted and your home is emptied and closed.
+- **The pet's room**: 12 pieces of pixel furniture in the shop (bookshelf, desk, lamp, window, telescope…) go straight into the room; friends see it too.
+
+**日本語**：
+- **サイドバーのカスタマイズ**：並べ替え・非表示・グループ・固定。モジュールは「非表示」「オフ」「データ削除（30 日間バックアップ、復元可）」から選べます。
+- **プラグイン**（Pro 不要）：テーマ・ペットパック・テンプレートの「コンテンツパック」と、サンドボックスで動く「コードプラグイン」（使うデータはインストール時に確認）。Kero-Agent のディレクトリや GitHub からインストールでき、Claude Code / Codex 向けのプロンプトを作る「プラグインを作る」ガイドもあります。
+- **全体ボードとタイムライン**：全プロジェクトのタスクと実験を「計画中・進行中・完了」で一覧し、ガントチャートでドラッグして日程を決められます。
+- **ペットのともだち**（Pro 不要）：GitHub で一度サインイン（Kero の GitHub App は Kero-Agent/pet-plaza だけに入っています）。遊びに行く・プレゼント・メッセージ（暗号化）、いっしょに勉強、記念写真、ペット広場、イベント、バッジ。`.kerocard` ファイルならサインインなしでも遊べます。いつでもワンクリックでやめられます。
+- **ペットのお部屋**：ショップに 12 種類のドット絵家具。
+
+**한국어**:
+- **사이드바 꾸미기**: 순서 바꾸기·숨기기·그룹·고정. 모듈은 「숨기기」「끄기」「데이터 삭제(30일 백업, 복원 가능)」 중에서 고를 수 있어요.
+- **플러그인**(Pro 불필요): 테마·펫 팩·템플릿 같은 「콘텐츠 팩」과 샌드박스에서 실행되는 「코드 플러그인」(쓰는 데이터는 설치할 때 확인). Kero-Agent 디렉터리나 GitHub에서 설치할 수 있고, Claude Code / Codex용 프롬프트를 만들어 주는 「플러그인 만들기」 도우미도 있어요.
+- **전체 보드와 타임라인**: 모든 프로젝트의 작업과 실험을 「계획·진행 중·완료」로 모아 보고, 간트 차트에서 끌어서 일정을 정해요.
+- **펫 친구**(Pro 불필요): GitHub로 한 번 로그인(Kero GitHub App은 Kero-Agent/pet-plaza에만 설치돼요). 놀러 가기·선물·쪽지(암호화), 같이 공부, 기념사진, 펫 광장, 이벤트, 배지. `.kerocard` 파일로는 로그인 없이도 놀 수 있어요. 언제든 한 번에 그만둘 수 있어요.
+- **펫의 방**: 상점에 픽셀 가구 12종.
+
 ## Kero 1.0.0 — 桌面宠物（数码蛋）、学术主页、编辑区缩放、文字颜色、Claude 原生接口
 
 **中文**

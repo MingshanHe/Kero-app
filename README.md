@@ -21,6 +21,27 @@
   - 内测用户：通过 AltStore Classic / SideStore 从网页安装。安装包放在内测许可证服务器，每个许可证有自己的源链接。
 - **许可证**：一个内测许可证可以同时用在一台电脑和一台手机上。
 
+## v1.1 侧边栏与模块、插件、总看板与时间线、宠物朋友
+
+- **侧边栏与模块**（`src/lib/modules.tsx`、`components/Sidebar.tsx`、`views/settings/ModulesSection.tsx`、`src-tauri/src/modules.rs`）：
+  - 布局是「默认顺序 + 用户的条目」（模块、分组、分隔线、项目、链接、插件页面），存 `ui/sidebar.json`（随同步）或本机偏好 `sidebarLayout`。
+  - 三级：隐藏（只是不显示）→ 关闭（`cfg.ui.modulesOff`，Rust 端邮件监视、宠物窗口等据此停止）→ 删除数据（先移到 `.kero/trash/module-<id>-<时间>/`，带 `meta.json`，保留 30 天，可恢复）。
+  - Ctrl / ⌘ + K 的命令（`>` 前缀只看命令）。
+- **插件**（`src/lib/plugins/`、`components/PluginFrame.tsx`、`views/settings/PluginsSection.tsx`、`src-tauri/src/plugins.rs`，接口 `plugin-api/kero.d.ts`）：
+  - 内容包（主题：白名单变量 + 清理过的 CSS；宠物包：`.keropet`；项目模板）和代码插件。
+  - 代码插件跑在 `sandbox="allow-scripts"` 的 srcdoc iframe 里，文档最前面是 CSP（不能联网、不能 eval）；`kero.*` 走 postMessage，宿主按 `event.source` 认插件，按清单权限和用户授权检查每个方法；启动时探测沙盒，探测失败就停用所有代码插件。看门狗 + 安全模式（localStorage `kero.plugins.booting`）。
+  - Rust：zip 安装（大小、文件数、路径检查，爬出目录的路径直接拒绝，sha256）、`plugins/installed.json`、插件存储、按清单域名代发的 HTTPS 请求、钥匙串里的密钥、开发文件夹热重载、目录 `index.json`（GitHub，连不上用 jsDelivr）、从 GitHub Release 安装。
+  - Kero-Agent 组织的仓库内容在 `org-repos/`（插件目录及其 Actions、模板、文档、官方示例、宠物广场）。
+- **总看板与时间线**（`src/lib/plan.ts`、`views/board/`）：任务 `start` / `doneAt`、实验 `date` / `end`、列的 `kind`；Rust `overview()` 一次读出所有未归档项目（不读正文），`record_patch` 改 front matter 字段。日期一律是本地日期字符串，测试覆盖东京、纽约、柏林。
+- **宠物朋友**（`src-tauri/src/social.rs`、`src/lib/social/`、`views/pet/Friends.tsx`、`src/pet/useGuest.ts`）：
+  - 登录：Kero 的 GitHub App（只装在 `Kero-Agent/pet-plaza`，Issues 读写），设备码登录；token 存钥匙串，到期自动刷新。Rust 只代发 `/repos/Kero-Agent/pet-plaza/…` 和 `/user` 的请求。App 的 Client ID 写在 `social.rs` 的 `CLIENT_ID`（可以用设置 `socialClientId` 覆盖）。
+  - 家 = pet-plaza 里标题为 `home: <用户名>` 的 issue，正文末尾的 `<!-- kero-card v1 … -->` 是名片 JSON（逐字段检查）。留言 = 对方家里的评论，`<!-- kero-msg kero1:<发送者公钥>:<密文> -->`，crypto_box（X25519 + XSalsa20-Poly1305）；密钥在 `social/identity.json`（`data_read` 读不到）。收到时核对：评论作者 = 密文里的发送者，密文的公钥 = 作者自己名片上的公钥。
+  - 每 3 分钟读一次自己家的新评论（`since` + ETag），每 15 分钟看一次朋友的名片（专注时每 2 分钟），名片有变化最多每 10 分钟更新一次（专注时 5 分钟心跳）。
+  - 本地数据 `social/`：`me.json`、`friends.json`、`log.json`（亲密度、每日上限、徽章都从这里算）、`inbox.json`、`visitors.json`。礼物、活动、一起自习的奖励记在宠物的奖励账本里（`gift:` / `event:` / `cofocus:`），多台电脑不会重复领。
+  - 广场的 `homes.json` / `featured.json` / `events.json` / `blocklist.json` 由 `social_plaza_file` 读（GitHub，连不上用 jsDelivr），缓存一小时。
+  - 传输层是 `SocialTransport` 接口（`transport.ts`），以后可以换成自己的服务器。预览里是 `socialMock.ts` 的假广场。
+- **小窝**（`src/lib/pet/room.ts`、`views/pet/Room.tsx`）：12 件像素家具，各有固定位置，宠物站在中间；`PetState.room`。
+
 ## v1.0 桌面宠物、学术主页、编辑区缩放、文字颜色、AI 设置
 
 - **宠物引擎**（`src/lib/pet/engine.ts`，纯函数）：
