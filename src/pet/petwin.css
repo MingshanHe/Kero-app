@@ -347,3 +347,8 @@ html.pet-root #root {
     opacity: 0;
   }
 }
+.pet-guest.buddy {
+  cursor: default;
+  pointer-events: none;
+  margin-right: -4px;
+}

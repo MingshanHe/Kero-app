@@ -45,7 +45,8 @@ export interface Friends {
   blocked: string[];
 }
 
-export type EventKind = "note" | "gift" | "visit" | "friend";
+/** focus: minutes studied together (co-focus); invite: an invitation to study together. */
+export type EventKind = "note" | "gift" | "visit" | "friend" | "focus" | "invite";
 
 export interface SocialEvent {
   /** "c<comment id>" for what came in; a random id for what went out. */
@@ -59,6 +60,8 @@ export interface SocialEvent {
   gift?: Gift;
   treat?: boolean;
   until?: string;
+  /** Co-focus minutes, or the length of a study invitation. */
+  minutes?: number;
   /** The comment it was sent as (so leaving can take it back). */
   cid?: number;
 }
@@ -74,6 +77,8 @@ export interface Guest {
   login: string;
   card: PetCard;
   at: string;
+  /** Closeness level with its owner (good friends' pets chat a little). */
+  close?: number;
   /** "visit": sent over by a friend; "card": a .kerocard you opened. */
   source: "visit" | "card";
   treated?: boolean;
@@ -157,9 +162,10 @@ export const saveGuests = (g: Guest[]) => writeJson(VISITORS_FILE, { guests: g.s
 
 // ---------------------------------------------------------------- closeness and daily limits
 
-/** Points per thing done together; a friend gives at most `DAY_CAP` a day. */
+/** Points per thing done together (studying together: 5 per 25 minutes); a friend gives at most `DAY_CAP` a day. */
 const POINTS: Partial<Record<EventKind, number>> = { visit: 3, gift: 2, note: 1 };
-const DAY_CAP = 10;
+const pointsOf = (e: SocialEvent) => (e.kind === "focus" ? Math.floor((e.minutes ?? 0) / 5) : (POINTS[e.kind] ?? 0));
+const DAY_CAP = 15;
 /** Closeness levels: 认识, 朋友, 好朋友, 死党, 挚友. */
 export const CLOSE_LEVELS = [0, 10, 30, 70, 150];
 
@@ -167,7 +173,7 @@ export function closeness(events: SocialEvent[], who: string): number {
   const days: Record<string, number> = {};
   for (const e of events) {
     if (key(e.with) !== key(who)) continue;
-    const p = POINTS[e.kind] ?? 0;
+    const p = pointsOf(e);
     if (!p) continue;
     const d = localDate(new Date(e.at));
     days[d] = Math.min(DAY_CAP, (days[d] ?? 0) + p);
@@ -193,6 +199,9 @@ export function sentToday(events: SocialEvent[], kind: EventKind, now = new Date
 }
 
 export const coinsSentToday = (events: SocialEvent[], now = new Date()) => sentToday(events, "gift", now).reduce((n, e) => n + (e.gift?.coins ?? 0), 0);
+
+/** Minutes studied together with a friend (or everyone). */
+export const cofocusMinutes = (events: SocialEvent[], who?: string) => events.filter((e) => e.kind === "focus" && (!who || key(e.with) === key(who))).reduce((n, e) => n + (e.minutes ?? 0), 0);
 
 /** A guest is welcome for this long after its owner sent it. */
 export const GUEST_WINDOW_MS = 2 * 3600_000;

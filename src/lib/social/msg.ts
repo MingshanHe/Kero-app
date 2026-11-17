@@ -11,7 +11,8 @@ export type Payload =
   | { t: "bye" }
   | { t: "note"; text: string }
   | { t: "gift"; gift: Gift; treat?: boolean }
-  | { t: "visit"; until: string };
+  | { t: "visit"; until: string }
+  | { t: "focus"; minutes: number };
 
 export type Envelope = Payload & { v: 1; from: string; to: string; at: string };
 
@@ -59,6 +60,8 @@ export function parseEnvelope(json: string): Envelope | null {
       const gift: Gift = { ...(typeof g.item === "string" ? { item: g.item, n: Number(g.n ?? 1) } : {}), ...(typeof g.coins === "number" ? { coins: g.coins } : {}) };
       return giftOk(gift) ? { ...base, t: "gift", gift, ...(r.treat === true ? { treat: true } : {}) } : null;
     }
+    case "focus":
+      return typeof r.minutes === "number" && Number.isInteger(r.minutes) && r.minutes >= 5 && r.minutes <= 120 ? { ...base, t: "focus", minutes: r.minutes } : null;
     case "visit":
       return typeof r.until === "string" && !Number.isNaN(Date.parse(r.until)) ? { ...base, t: "visit", until: r.until } : null;
     default:

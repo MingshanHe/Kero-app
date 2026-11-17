@@ -3,7 +3,7 @@
 //    (a second one is closed, pointing to the first). Good homes get the "home" label.
 //  - A home that was closed (its owner left pet friends): all comments are deleted and the
 //    issue is locked.
-//  - homes.json: open homes shown in the plaza (login -> issue, name, look, level, last seen),
+//  - homes.json: open homes shown in the plaza (login -> issue, name, look, room, level, badges, last seen),
 //    without people in blocklist.json.
 import { writeFile } from "node:fs/promises";
 import { all, cardOf, gh, homeTitle, isHomeTitle, readJson, REPO } from "./lib.mjs";
@@ -50,6 +50,10 @@ for (const i of await all(`/repos/${REPO}/issues?state=open&labels=home`)) {
     species: typeof c.species === "string" ? c.species : null,
     stage: typeof c.stage === "string" ? c.stage : "egg",
     level: Number.isFinite(c.level) ? c.level : 1,
+    pattern: typeof c.pattern === "string" ? c.pattern : "dots",
+    outfit: c.outfit && typeof c.outfit === "object" ? Object.fromEntries(Object.entries(c.outfit).filter(([k, v]) => ["hat", "face", "neck"].includes(k) && typeof v === "string").map(([k, v]) => [k, v.slice(0, 32)])) : {},
+    room: Array.isArray(c.room) ? c.room.filter((x) => typeof x === "string").slice(0, 12).map((x) => x.slice(0, 32)) : [],
+    badges: Array.isArray(c.badges) ? c.badges.filter((x) => typeof x === "string").slice(0, 20).map((x) => x.slice(0, 32)) : [],
     seen: typeof c.seen === "string" ? c.seen : i.updated_at,
   };
 }

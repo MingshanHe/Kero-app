@@ -15,7 +15,8 @@ import { ITEMS, jobById, lessonById, nameOf, type ItemKind } from "../lib/pet/ca
 import { hatchingSvg } from "../lib/pet/pixel";
 import { PetChat } from "./PetChat";
 import { useGuest } from "./useGuest";
-import { cardSvg } from "../lib/social/card";
+import { cardSvg, cleanCard, type PetCard } from "../lib/social/card";
+import { petsTalk } from "../lib/social/talk";
 
 export function PetApp() {
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -152,12 +153,51 @@ function Stage({ info }: { info: AppInfo }) {
     setGuestAct(a);
     guestTimer.current = window.setTimeout(() => setGuestAct("idle"), ms);
   }, []);
+  const talked = useRef("");
   const { guest, leaving: guestLeaving, treated: guestTreated } = useGuest((g) => {
     const name = g.card.name || g.login || "🐾";
     guestPlay("wave", 4000);
     say({ id: `guest-${g.id}`, text: g.login ? t("social.say.guest", { name, who: g.login }) : t("social.say.guestCard", { name }), action: { label: t("social.treat"), run: () => setMenu("guest") }, ttl: 15000 });
+    // Good friends' pets have a little chat (with AI set up; only the two pets' cards are used).
+    if (g.source === "visit" && (g.close ?? 0) >= 2 && info.ai.hasKey && talked.current !== g.id) {
+      talked.current = g.id;
+      window.setTimeout(() => {
+        const { profile: p, state: s } = live.current;
+        if (!p || !s || s.dead || s.asleep) return;
+        void petsTalk(p, s, g.card, lang)
+          .then((lines) =>
+            lines.forEach((l, i) =>
+              window.setTimeout(() => {
+                if (l.who === "guest") {
+                  guestPlay("talk", 2600);
+                  say({ text: `${name}: ${l.text}`, ttl: 7000 });
+                } else {
+                  play("talk", 2600);
+                  say({ text: l.text, ttl: 7000 });
+                }
+              }, i * 4200),
+            ),
+          )
+          .catch(() => {});
+      }, 9000);
+    }
   });
   const guestSvg = useMemo(() => (guest ? cardSvg(guest.card) : ""), [guest]);
+
+  // Friends studying at the same time (only while you focus).
+  const [buddies, setBuddies] = useState<PetCard[]>([]);
+  useEffect(() => {
+    let alive = true;
+    let un: (() => void) | undefined;
+    void api
+      .onSocialBuddies((list) => setBuddies(list.map((c) => cleanCard(c, String((c as { login?: unknown })?.login ?? ""))).filter((c): c is PetCard => !!c).slice(0, 2)))
+      .then((u) => (alive ? (un = u) : u()));
+    return () => {
+      alive = false;
+      un?.();
+    };
+  }, []);
+  const buddySvgs = useMemo(() => buddies.map((c) => cardSvg(c)), [buddies]);
 
   // ---------------------------------------------------------------- what it does now
   const [tempAct, setTempAct] = useState<Act | null>(null);
@@ -767,6 +807,14 @@ function Stage({ info }: { info: AppInfo }) {
           </div>
         )}
         <div className="pet-spot" style={{ height: size }}>
+          {focus &&
+            !state.dead &&
+            buddies.slice(0, guest ? 1 : 2).map((b, i) => (
+              <div className="pet-guest buddy" key={b.login} title={t("social.studyingWith", { who: b.name || b.login })}>
+                <PetSprite svg={buddySvgs[i]} act="read" stage={b.stage} outfit={b.outfit} size={Math.round(size * 0.5)} />
+                <span className="pet-guest-tag">📚 {b.name || b.login}</span>
+              </div>
+            ))}
           {guest && guestSvg && !state.dead && (
             <div className={`pet-guest ${guestLeaving ? "leaving" : ""}`} ref={guestRef} onClick={() => setMenu((m) => (m === "guest" ? null : "guest"))}>
               <PetSprite svg={guestSvg} act={guestLeaving ? "walk" : guestAct} stage={guest.card.stage} outfit={guest.card.outfit} size={Math.round(size * 0.62)} flip={guestLeaving} />

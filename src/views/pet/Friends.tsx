@@ -1,6 +1,6 @@
 // 宠物小屋 → 朋友: sign in with GitHub (only the pet plaza), your pet's public card, friends and
 // requests, sending your pet over, gifts and notes, what came in, guests, card files, and leaving.
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Copy, ExternalLink, Loader2, RefreshCw } from "lucide-react";
 import { api } from "../../lib/api";
 import { useI18n, type TKey } from "../../i18n";
@@ -10,9 +10,15 @@ import { GIFT_COINS_MAX, receiveGift, stageOf, VISIT_MIN, type Gift } from "../.
 import { ITEMS, nameOf } from "../../lib/pet/catalog";
 import { errorOf, useSocial, type Social } from "../../lib/social/SocialProvider";
 import { BIO_MAX, cardSvg, isOnline, type PetCard } from "../../lib/social/card";
-import { closeLevel, closeness, CLOSE_LEVELS, COINS_SENT_PER_DAY, coinsSentToday, GIFTS_SENT_PER_DAY, GUEST_WINDOW_MS, key, sentToday, type SocialEvent } from "../../lib/social/local";
+import { closeLevel, closeness, CLOSE_LEVELS, COINS_SENT_PER_DAY, cofocusMinutes, coinsSentToday, GIFTS_SENT_PER_DAY, GUEST_WINDOW_MS, key, sentToday, type SocialEvent } from "../../lib/social/local";
 import { NOTE_MAX } from "../../lib/social/msg";
 import { homeUrl } from "../../lib/social/transport";
+import { BADGES, badgeById, earnedBadges } from "../../lib/social/badges";
+import { photoPng, photoSvg } from "../../lib/social/photo";
+import { eventProgress, isCurrent, loadPlaza, sample, type Plaza, type PlazaEvent } from "../../lib/social/plaza";
+import { grant, localDate } from "../../lib/pet/engine";
+import { startFocus, getFocus } from "../../lib/focus";
+import { RoomScene } from "./Room";
 
 type Pet = ReturnType<typeof usePet>;
 type Flash = (text: string, err?: boolean) => void;
@@ -66,10 +72,13 @@ export function Friends({ pet, flash }: { pet: Pet; flash: Flash }) {
       {status.ready && status.signedIn && social.me && (
         <>
           <MyHome social={social} pet={pet} flash={flash} />
+          <Events social={social} pet={pet} flash={flash} />
           <AddFriend social={social} flash={flash} />
           <Requests social={social} flash={flash} />
           <FriendList social={social} pet={pet} flash={flash} />
           <Activity social={social} pet={pet} flash={flash} />
+          <PlazaCard social={social} flash={flash} />
+          <Badges social={social} pet={pet} />
         </>
       )}
       {status.ready && status.signedIn && !social.me && (
@@ -160,6 +169,11 @@ function MyHome({ social, pet, flash }: { social: Social; pet: Pet; flash: Flash
           </button>
         </div>
       </div>
+      {social.buddies.length > 0 && (
+        <div className="banner ok social-buddies">
+          📚 {t("social.studyingWith", { who: social.buddies.map((b) => b.name || b.login).join(", ") })}
+        </div>
+      )}
       <label className="social-field">
         <span>{t("social.bio")}</span>
         <input
@@ -259,7 +273,7 @@ function statusText(t: ReturnType<typeof useI18n>["t"], fmt: ReturnType<typeof u
 function FriendList({ social, pet, flash }: { social: Social; pet: Pet; flash: Flash }) {
   const { t, fmt } = useI18n();
   const { busy, run } = useRun(flash);
-  const [open, setOpen] = useState<{ who: string; what: "gift" | "note" | "more" } | null>(null);
+  const [open, setOpen] = useState<{ who: string; what: "gift" | "note" | "more" | "photo" } | null>(null);
   const list = Object.values(social.friends.friends).sort((a, b) => closeness(social.log, b.login) - closeness(social.log, a.login));
   const away = !!pet.state?.away;
   return (
@@ -279,7 +293,13 @@ function FriendList({ social, pet, flash }: { social: Social; pet: Pet; flash: F
           return (
             <div className={`social-friend ${isOpen ? "open" : ""}`} key={k}>
               <div className="social-friend-row">
-                <div className="social-friend-pet">{c ? <CardPet card={c} /> : <span className="social-egg">🥚</span>}</div>
+                {c?.room?.length ? (
+                  <div className="social-friend-pet room">
+                    <FriendRoom card={c} />
+                  </div>
+                ) : (
+                  <div className="social-friend-pet">{c ? <CardPet card={c} /> : <span className="social-egg">🥚</span>}</div>
+                )}
                 <div className="social-friend-info">
                   <b>{c?.name || f.login}</b> <span className="muted small">@{f.login}</span>
                   {c && (
@@ -292,6 +312,16 @@ function FriendList({ social, pet, flash }: { social: Social; pet: Pet; flash: F
                     <em>{"♡".repeat(4 - lvl)}</em> {t(`social.close.${lvl}` as TKey)}
                   </span>
                   {c?.bio && <p className="small muted">{c.bio}</p>}
+                  {!!c?.badges.length && (
+                    <span className="social-badges">
+                      {c.badges.map((b) => badgeById(b)).filter((b) => !!b).map((b) => (
+                        <i key={b!.id} title={t(`badge.${b!.id}` as TKey)}>
+                          {b!.emoji}
+                        </i>
+                      ))}
+                    </span>
+                  )}
+                  {cofocusMinutes(social.log, f.login) > 0 && <span className="muted small">📚 {t("social.studiedWith", { h: (cofocusMinutes(social.log, f.login) / 60).toFixed(1) })}</span>}
                 </div>
               </div>
               <div className="social-friend-actions">
@@ -304,15 +334,22 @@ function FriendList({ social, pet, flash }: { social: Social; pet: Pet; flash: F
                 <button className={`btn small ${isOpen && open?.what === "note" ? "on" : ""}`} onClick={() => setOpen(isOpen && open?.what === "note" ? null : { who: k, what: "note" })}>
                   💌 {t("social.note")}
                 </button>
+                <button className="btn small" disabled={!!busy} title={t("social.inviteHint")} onClick={() => void run(`i${k}`, () => social.invite(f.login, 25), t("social.invited", { who: f.login }))}>
+                  📚 {t("social.invite")}
+                </button>
                 <button className="btn small" onClick={() => setOpen(isOpen && open?.what === "more" ? null : { who: k, what: "more" })}>
                   ⋯
                 </button>
               </div>
               {isOpen && open?.what === "gift" && <GiftForm social={social} pet={pet} who={f.login} flash={flash} onDone={() => setOpen(null)} />}
               {isOpen && open?.what === "note" && <NoteForm social={social} who={f.login} flash={flash} onDone={() => setOpen(null)} />}
+              {isOpen && open?.what === "photo" && c && <Photo pet={pet} friend={c} flash={flash} onDone={() => setOpen(null)} />}
               {isOpen && open?.what === "more" && (
                 <div className="social-more">
                   <span className="muted small">{t("social.since", { date: fmt.longDate(new Date(f.since)) })}</span>
+                  <button className="btn small" disabled={!c || lvl < 1 || !pet.state?.hatched} title={lvl < 1 ? t("social.photoLocked") : ""} onClick={() => setOpen({ who: k, what: "photo" })}>
+                    📷 {t("social.photo")}
+                  </button>
                   <button className="btn small" onClick={() => void api.openUrl(homeUrl(f.issue))}>
                     <ExternalLink size={13} /> {t("social.theirHome")}
                   </button>
@@ -435,6 +472,8 @@ function Activity({ social, pet, flash }: { social: Social; pet: Pet; flash: Fla
   const line = (e: SocialEvent) => {
     const who = e.with;
     if (e.kind === "friend") return t("social.ev.friend", { who });
+    if (e.kind === "focus") return t("social.ev.focus", { who, n: e.minutes ?? 0 });
+    if (e.kind === "invite") return e.dir === "in" ? t("social.ev.inviteIn", { who, n: e.minutes ?? 25 }) : t("social.ev.inviteOut", { who, n: e.minutes ?? 25 });
     if (e.kind === "note") return e.dir === "in" ? t("social.ev.noteIn", { who, text: e.text ?? "" }) : t("social.ev.noteOut", { who, text: e.text ?? "" });
     if (e.kind === "visit") return e.dir === "in" ? t("social.ev.visitIn", { who }) : t("social.ev.visitOut", { who });
     if (e.treat) return e.dir === "in" ? t("social.ev.treatIn", { who, gift: giftText(e.gift) }) : t("social.ev.treatOut", { who, gift: giftText(e.gift) });
@@ -452,6 +491,18 @@ function Activity({ social, pet, flash }: { social: Social; pet: Pet; flash: Fla
             </span>
             <span className="social-log-text">{line(e)}</span>
             {e.kind === "gift" && e.dir === "in" && e.gift && (awards[`gift:${e.id}`] ? <span className="muted small">{t("social.tookIt")}</span> : <button className="btn primary small" onClick={() => void take(e)}>{t("social.take")}</button>)}
+            {e.kind === "invite" && e.dir === "in" && Date.now() - Date.parse(e.at) < 30 * 60_000 && (
+              <button
+                className="btn primary small"
+                disabled={getFocus().phase === "focus"}
+                onClick={() => {
+                  startFocus(e.minutes ?? 25);
+                  flash(t("social.focusStarted", { n: e.minutes ?? 25 }));
+                }}
+              >
+                {t("social.startFocus")}
+              </button>
+            )}
           </li>
         ))}
       </ul>
@@ -572,3 +623,212 @@ function Leave({ social, flash }: { social: Social; flash: Flash }) {
     </section>
   );
 }
+
+// ---------------------------------------------------------------- rooms, photos, badges, the plaza, events
+
+function FriendRoom({ card }: { card: PetCard }) {
+  const svg = useMemo(() => cardSvg(card), [card]);
+  return <RoomScene placed={card.room ?? []} svg={svg} stage={card.stage} outfit={card.outfit} petSize={58} act={card.status === "focus" && isOnline(card) ? "read" : "idle"} />;
+}
+
+function Photo({ pet, friend, flash, onDone }: { pet: Pet; friend: PetCard; flash: Flash; onDone: () => void }) {
+  const { t, fmt } = useI18n();
+  const mine = usePetSvg(pet.profile, pet.state);
+  const svg = useMemo(
+    () => (mine ? photoSvg({ svg: mine, name: pet.profile?.name || "🐾" }, { svg: cardSvg(friend), name: friend.name || friend.login }, pet.state?.room ?? [], `${fmt.longDate(new Date())} · Kero`) : ""),
+    [mine, friend, pet.profile?.name, pet.state?.room, fmt],
+  );
+  const save = async () => {
+    try {
+      const png = await photoPng(svg);
+      const path = await api.saveFileDialog(t("social.photo"), `${(pet.profile?.name || "pet").replace(/[\\/:*?"<>|]/g, "")}-${(friend.name || friend.login).replace(/[\\/:*?"<>|]/g, "")}.png`);
+      if (!path) return;
+      await api.saveBase64File(path, png);
+      flash(t("social.photoSaved"));
+      onDone();
+    } catch (e) {
+      flash(String(e), true);
+    }
+  };
+  return (
+    <div className="social-form">
+      {svg && <img className="social-photo" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`} alt={t("social.photo")} />}
+      <div className="social-form-row">
+        <button className="btn primary small" onClick={() => void save()}>
+          {t("social.photoSave")}
+        </button>
+        <button className="btn small" onClick={onDone}>
+          {t("social.cancel")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Badges({ social, pet }: { social: Social; pet: Pet }) {
+  const { t } = useI18n();
+  if (!pet.state) return null;
+  const got = new Set(earnedBadges(pet.state, social.log, Object.keys(social.friends.friends).length));
+  return (
+    <section className="card">
+      <h3>
+        {t("social.badges")} <span className="muted small">{got.size} / {BADGES.length}</span>
+      </h3>
+      <div className="social-badge-grid">
+        {BADGES.map((b) => (
+          <div key={b.id} className={`social-badge ${got.has(b.id) ? "on" : ""}`} title={t(`badge.${b.id}.how` as TKey)}>
+            <span className="social-badge-emoji">{b.emoji}</span>
+            <span className="small">{t(`badge.${b.id}` as TKey)}</span>
+          </div>
+        ))}
+      </div>
+      <p className="small muted">{t("social.badgesNote")}</p>
+    </section>
+  );
+}
+
+const SPECIES_FILTER = ["", "dino", "cat", "bun", "peng"] as const;
+
+function PlazaCard({ social, flash }: { social: Social; flash: Flash }) {
+  const { t } = useI18n();
+  const { busy, run } = useRun(flash);
+  const [plaza, setPlaza] = useState<Plaza | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [species, setSpecies] = useState<string>("");
+  const [minLevel, setMinLevel] = useState(1);
+  const [seed, setSeed] = useState(0);
+  const load = async (force = false) => {
+    setLoading(true);
+    try {
+      setPlaza(await loadPlaza(force));
+      setSeed((x) => x + 1);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const me = key(social.me?.login ?? "");
+  const known = new Set([...Object.keys(social.friends.friends), ...Object.keys(social.friends.outgoing), ...social.friends.blocked, me]);
+  const pool = (plaza?.homes ?? []).filter((c) => !known.has(key(c.login)) && (!species || c.species === species) && c.level >= minLevel);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const shown = useMemo(() => sample(pool, 30), [seed, species, minLevel, plaza]);
+  const featured = (plaza?.featured ?? []).map((f) => ({ ...f, card: plaza?.homes.find((c) => key(c.login) === key(f.login)) })).filter((f) => f.card && !known.has(key(f.login)));
+  const hi = (login: string) => run(`hi${login}`, () => social.request(login, "👋"), t("social.requested", { who: login }));
+  const tile = (c: PetCard, note?: string) => (
+    <div className="social-plaza-pet" key={c.login}>
+      <CardPet card={c} size={72} />
+      <b className="small">{c.name || c.login}</b>
+      <span className="muted small">
+        @{c.login} · Lv {c.level}
+      </span>
+      {note && <span className="small social-featured">⭐ {note}</span>}
+      <button className="btn small" disabled={!!busy} onClick={() => void hi(c.login)}>
+        👋 {t("social.sayHi")}
+      </button>
+    </div>
+  );
+  return (
+    <section className="card">
+      <div className="subsection-head">
+        <h3>{t("social.plazaTitle")}</h3>
+        <button className="btn small" disabled={loading} onClick={() => void load(!!plaza)}>
+          {loading ? <Loader2 className="spin" size={14} /> : <RefreshCw size={14} />} {plaza ? t("social.plazaShuffle") : t("social.plazaOpen")}
+        </button>
+      </div>
+      {!plaza && <p className="small muted">{t("social.plazaDesc")}</p>}
+      {plaza && (
+        <>
+          <div className="social-form-row">
+            <label>
+              {t("social.species")}
+              <select value={species} onChange={(e) => setSpecies(e.target.value)}>
+                {SPECIES_FILTER.map((sp) => (
+                  <option key={sp} value={sp}>
+                    {sp ? t(`pet.sp.${sp}` as TKey) : t("social.any")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("social.minLevel")}
+              <select value={minLevel} onChange={(e) => setMinLevel(Number(e.target.value))}>
+                {[1, 5, 10, 20].map((n) => (
+                  <option key={n} value={n}>
+                    Lv {n}+
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span className="muted small">{t("social.plazaCount", { n: plaza.homes.length })}</span>
+          </div>
+          {featured.length > 0 && <div className="social-plaza">{featured.map((f) => tile(f.card!, f.note || t("social.featured")))}</div>}
+          <div className="social-plaza">{shown.map((c) => tile(c))}</div>
+          {!shown.length && <p className="small muted">{t("social.plazaEmpty")}</p>}
+        </>
+      )}
+    </section>
+  );
+}
+
+function Events({ social, pet, flash }: { social: Social; pet: Pet; flash: Flash }) {
+  const { t, lang, fmt } = useI18n();
+  const [events, setEvents] = useState<PlazaEvent[]>([]);
+  const today = localDate(new Date());
+  // The plaza's events (from the hourly cache; nothing to show when it can't be reached).
+  useEffect(() => {
+    let alive = true;
+    void loadPlaza()
+      .then((p) => alive && setEvents(p.events))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const current = events.filter((e) => isCurrent(e, today));
+  if (!current.length || !pet.state) return null;
+  const friends = Object.values(social.friends.friends);
+  const text = (m: Partial<Record<string, string>> | undefined) => (m ? (m[lang] ?? m.en ?? Object.values(m)[0] ?? "") : "");
+  return (
+    <section className="card">
+      <h3>🎪 {t("social.events")}</h3>
+      {current.map((e) => {
+        const done = Math.min(e.goal.n, eventProgress(e, social.log, friends));
+        const key = `event:${e.id}`;
+        const claimed = !!pet.state!.awards[key];
+        const reward = [e.reward.coins ? `🪙 ${e.reward.coins}` : "", e.reward.item ? `${ITEMS.find((i) => i.id === e.reward.item)?.emoji ?? "🎁"} ${nameOf(ITEMS.find((i) => i.id === e.reward.item)?.name ?? { zh: e.reward.item, en: e.reward.item, ja: e.reward.item, ko: e.reward.item }, lang)}` : ""].filter(Boolean).join(" + ");
+        return (
+          <div className="social-event" key={e.id}>
+            <div className="social-event-head">
+              <b>{text(e.title)}</b>
+              <span className="muted small">{t("social.eventUntil", { date: fmt.monthDay(new Date(`${e.end}T12:00:00`)) })}</span>
+            </div>
+            {text(e.desc) && <p className="small muted">{text(e.desc)}</p>}
+            <div className="pet-exp" title={`${done} / ${e.goal.n}`}>
+              <b style={{ width: `${Math.round((done / e.goal.n) * 100)}%` }} />
+            </div>
+            <div className="social-form-row">
+              <span className="small">
+                {t(`social.goal.${e.goal.kind}` as TKey, { n: e.goal.kind === "cofocus" ? Math.round(e.goal.n / 60) : e.goal.n })} · {e.goal.kind === "cofocus" ? `${Math.floor(done / 60)}h ${done % 60}m` : `${done} / ${e.goal.n}`}
+              </span>
+              <span className="small muted">{t("social.reward", { r: reward })}</span>
+              {claimed ? (
+                <span className="muted small">{t("social.tookIt")}</span>
+              ) : (
+                <button
+                  className="btn primary small"
+                  disabled={done < e.goal.n}
+                  onClick={async () => {
+                    const r = await pet.act((s) => grant(s, key, e.reward));
+                    flash(r.ok ? t("social.taken") : t(`pet.err.${r.error}` as TKey), !r.ok);
+                  }}
+                >
+                  {t("social.take")}
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+

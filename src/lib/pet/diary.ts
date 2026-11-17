@@ -21,6 +21,8 @@ const KIND_TEXT: Record<string, string> = {
   accepted: "a paper accepted",
   gift: "a gift from a friend",
   visit: "a visit to a friend's home",
+  cofocus: "studying together with a friend",
+  event: "a pet plaza event finished",
 };
 
 /** What happened on `day`, from the research rewards it noted. */

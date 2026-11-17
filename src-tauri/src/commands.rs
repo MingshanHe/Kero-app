@@ -359,6 +359,14 @@ pub fn save_text_file(path: String, content: String) -> CmdResult<()> {
     std::fs::write(&path, content).map_err(|e| format!("保存失败：{e}"))
 }
 
+/// Save an image made in the web view (a pet photo) where the user chose; `data` is base64.
+#[tauri::command(async)]
+pub fn save_base64_file(path: String, data: String) -> CmdResult<()> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(data.trim()).map_err(|e| format!("保存失败：{e}"))?;
+    std::fs::write(&path, bytes).map_err(|e| format!("保存失败：{e}"))
+}
+
 // ---------------------------------------------------------------- search
 
 /// Searches wait for the index on a blocking thread, not on one of the few async workers (while

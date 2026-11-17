@@ -7,7 +7,8 @@ import { api, errorText } from "../api";
 import type { DeviceCode, SocialStatus } from "../types";
 import { useI18n } from "../../i18n";
 import { actNow, avatarFile, customAvatar, loadProfile, loadState } from "../pet/store";
-import { giveAway, goVisit, recall, type Gift } from "../pet/engine";
+import { giveAway, goVisit, grant, recall, type Gift } from "../pet/engine";
+import { earnedBadges } from "./badges";
 import { getFocus } from "../focus";
 import { cardBody, cardKey, cleanCard, myCard, parseCard, type CardStatus, type PetCard } from "./card";
 import { commentBody, parseEnvelope, sealedOf, type Payload } from "./msg";
@@ -31,6 +32,8 @@ export interface Social {
   friends: L.Friends;
   log: L.SocialEvent[];
   guests: L.Guest[];
+  /** Friends studying at the same time as you, right now. */
+  buddies: PetCard[];
   conn: Conn;
   /** A device code to type in at github.com/login/device. */
   signin: DeviceCode | null;
@@ -50,6 +53,8 @@ export interface Social {
   note(who: string, text: string): Promise<void>;
   gift(who: string, gift: Gift): Promise<void>;
   visit(who: string): Promise<void>;
+  /** Ask a friend to study together (they get a note with a button to start). */
+  invite(who: string, minutes: number): Promise<void>;
   treat(guestId: string, item: string): Promise<void>;
   setBio(bio: string): Promise<void>;
   setPlaza(on: boolean): Promise<void>;
@@ -159,7 +164,8 @@ export function SocialProvider({ enabled, children, transport = githubTransport 
     if (!p || !s) return null;
     const custom = customAvatar(p.avatar);
     const avatar = custom ? await api.dataRead(avatarFile(custom)).catch(() => "") : "";
-    return myCard(p, s, { login, pk, bio, plaza, status: cardStatus(!!s.away), avatar: avatar || undefined });
+    const badges = earnedBadges(s, logRef.current, Object.keys(friendsRef.current.friends).length);
+    return myCard(p, s, { login, pk, bio, plaza, status: cardStatus(!!s.away), avatar: avatar || undefined, badges });
   }, []);
 
   const publishing = useRef(false);
@@ -182,7 +188,9 @@ export function SocialProvider({ enabled, children, transport = githubTransport 
             return null;
           }
         })();
-        const due = force || age >= 20 * MIN || (k !== m.card && age >= (was?.status !== card.status ? 2 * MIN : 10 * MIN));
+        // While you focus, friends check often (to study together): keep the card fresh.
+        const beat = card.status === "focus" ? 5 * MIN : 20 * MIN;
+        const due = force || age >= beat || (k !== m.card && age >= (was?.status !== card.status ? 2 * MIN : 10 * MIN));
         if (!due) return;
         try {
           await T.updateHome(m.issue, cardBody(card));
@@ -327,10 +335,13 @@ export function SocialProvider({ enabled, children, transport = githubTransport 
       } else if (env.t === "gift") {
         await addLog([{ id, at, kind: "gift", with: who, dir: "in", gift: env.gift, ...(env.treat ? { treat: true } : {}) }]);
         void api.petSay(tt(env.treat ? "social.say.treated" : "social.say.gift", { who: name }));
+      } else if (env.t === "focus") {
+        await addLog([{ id, at, kind: "invite", with: who, dir: "in", minutes: env.minutes }]);
+        void api.petSay(tt("social.say.invite", { who: name, n: env.minutes }));
       } else if (env.t === "visit") {
         await addLog([{ id, at, kind: "visit", with: who, dir: "in", until: env.until }]);
         if (Date.now() - Date.parse(at) < L.GUEST_WINDOW_MS) {
-          const guest: L.Guest = { id, login: who, card: sender.card, at, source: "visit" };
+          const guest: L.Guest = { id, login: who, card: sender.card, at, source: "visit", close: L.closeLevel(L.closeness(logRef.current, who)) };
           await mutGuests((g) => [...g.filter((x) => x.id !== id), guest]);
           void api.socialGuest(guest);
         }
@@ -410,19 +421,64 @@ export function SocialProvider({ enabled, children, transport = githubTransport 
     }
   }, [ensureHome, checkInbox, checkFriends, publish, fail]);
 
+  // ---------------------------------------------------------------- studying together
+  // Every minute you focus, friends whose card says they're focusing too (seen in the last few
+  // minutes) count as studying with you; when the session ends it goes in the log, and 20 minutes
+  // or more together gives a little bonus.
+  const [buddies, setBuddies] = useState<PetCard[]>([]);
+  const together = useRef<{ key: string; minutes: Record<string, number> }>({ key: "", minutes: {} });
+  const finishSession = useCallback(async () => {
+    const { key, minutes }: { key: string; minutes: Record<string, number> } = together.current;
+    together.current = { key: "", minutes: {} };
+    setBuddies([]);
+    void api.socialBuddies([]);
+    const at = new Date().toISOString();
+    const done: [string, number][] = Object.entries(minutes).filter(([, n]) => n >= 5);
+    if (!key || !done.length) return;
+    await addLog(done.map(([who, n]) => ({ id: `f${key}-${L.key(who)}`, at, kind: "focus" as const, with: who, dir: "out" as const, minutes: n })));
+    const best = Math.max(...done.map(([, n]) => n));
+    if (best >= 20) {
+      // A fifth more than a focus session's coins (15 per 25 minutes).
+      const coins = Math.max(3, Math.round((best / 25) * 3));
+      const r = await actNow((s) => grant(s, `cofocus:${key}`, { coins }));
+      const who = done.sort((a, b) => b[1] - a[1])[0][0];
+      const name = friendsRef.current.friends[L.key(who)]?.card?.name || who;
+      if (r.ok) void api.petSay(tRef.current("social.say.cofocus", { who: name, n: best, coins }));
+    }
+  }, [addLog]);
+
+  const minute = useCallback(async () => {
+    const f = getFocus();
+    const focusing = f.phase === "focus" && !f.paused;
+    if (!focusing) {
+      if (together.current.key) await finishSession();
+      await publish(false).catch(() => {});
+      return;
+    }
+    if (together.current.key && together.current.key !== f.startedAt) await finishSession();
+    together.current.key = f.startedAt;
+    await publish(false).catch(() => {});
+    if (Date.now() - friendsAt.current >= 2 * MIN) await checkFriends().catch(() => {});
+    const now = Date.now();
+    const list = (Object.values(friendsRef.current.friends) as L.Friend[]).map((x) => x.card).filter((c): c is PetCard => !!c && c.status === "focus" && now - Date.parse(c.seen) < 12 * MIN);
+    for (const c of list) together.current.minutes[c.login] = (together.current.minutes[c.login] ?? 0) + 1;
+    setBuddies(list);
+    void api.socialBuddies(list.slice(0, 2));
+  }, [finishSession, publish, checkFriends]);
+
   const signedIn = enabled && !!status?.signedIn && !!status.ready;
   useEffect(() => {
     if (!signedIn) return;
     const first = window.setTimeout(() => void poll(), 4000);
     const id = window.setInterval(() => void poll(), INBOX_EVERY);
     // Focus starting or ending shows on the card within a couple of minutes.
-    const st = window.setInterval(() => void publish(false).catch(() => {}), MIN);
+    const st = window.setInterval(() => void minute(), MIN);
     return () => {
       window.clearTimeout(first);
       window.clearInterval(id);
       window.clearInterval(st);
     };
-  }, [signedIn, poll, publish]);
+  }, [signedIn, poll, minute]);
 
   // ---------------------------------------------------------------- actions
   const guard = <R,>(fn: () => Promise<R>) =>
@@ -474,6 +530,7 @@ export function SocialProvider({ enabled, children, transport = githubTransport 
       friends,
       log,
       guests,
+      buddies,
       conn,
       signin,
       pending,
@@ -604,6 +661,13 @@ export function SocialProvider({ enabled, children, transport = githubTransport 
             throw e;
           }
         }),
+      invite: (who, minutes) =>
+        guard(async () => {
+          const to = friendTarget(who);
+          if (L.sentToday(logRef.current, "invite", new Date(), who).length >= 5) throw new SocialUserError("tooMany");
+          const cid = await sendTo(to, { t: "focus", minutes });
+          await addLog([{ id: rid(), at: new Date().toISOString(), kind: "invite", with: to.login, dir: "out", minutes, cid }]);
+        }),
       visit: (who) =>
         guard(async () => {
           const to = friendTarget(who);
@@ -672,7 +736,7 @@ export function SocialProvider({ enabled, children, transport = githubTransport 
     };
     return v;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, status, me, friends, log, guests, conn, signin, startLogin, cancelLogin, refreshStatus, poll, publish, buildCard, sendTo, mutFriends, addLog, mutGuests, T]);
+  }, [enabled, status, me, friends, log, guests, buddies, conn, signin, startLogin, cancelLogin, refreshStatus, poll, publish, buildCard, sendTo, mutFriends, addLog, mutGuests, T]);
 
   // The desktop pet treated a guest.
   const valueRef = useRef(value);

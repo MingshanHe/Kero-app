@@ -6,6 +6,7 @@ import { levelOf, stageOf, type PetProfile, type PetState, type Stage } from "..
 import { ITEMS } from "../pet/catalog";
 import { drawSvg, eggSvg, isPattern, isSpecies, petSvg, type EggPattern, type PixelOutfit, type PixelStage, type SpeciesId } from "../pet/pixel";
 import { parseCustom, toDraw } from "../pet/custom";
+import { isFurniture } from "../pet/room";
 
 export type CardStatus = "focus" | "online" | "away";
 
@@ -20,6 +21,8 @@ export interface PetCard {
   outfit: PixelOutfit;
   /** A pet you drew (the .keropet text), when it wears one. */
   avatar?: string;
+  /** Furniture out in its room. */
+  room?: string[];
   level: number;
   mood: number;
   status: CardStatus;
@@ -53,6 +56,7 @@ export function myCard(profile: PetProfile, state: PetState, opts: { login: stri
     pattern: state.pattern,
     outfit: cleanOutfit(state.outfit),
     ...(opts.avatar ? { avatar: opts.avatar.slice(0, AVATAR_MAX) } : {}),
+    ...(state.room?.length ? { room: state.room.filter(isFurniture).slice(0, 12) } : {}),
     level: levelOf(state.exp),
     mood: Math.round(state.stats.mood),
     status: opts.status,
@@ -140,6 +144,7 @@ export function cleanCard(raw: unknown, login: string): PetCard | null {
     pattern: isPattern(r.pattern) ? r.pattern : "dots",
     outfit: cleanOutfit(r.outfit),
     ...(avatar ? { avatar } : {}),
+    ...(Array.isArray(r.room) && r.room.some((x) => typeof x === "string" && isFurniture(x)) ? { room: [...new Set(r.room.filter((x): x is string => typeof x === "string" && isFurniture(x)))].slice(0, 12) } : {}),
     level: num(r.level, 1, 999, 1),
     mood: num(r.mood, 0, 100, 50),
     status: r.status === "focus" || r.status === "away" ? r.status : "online",

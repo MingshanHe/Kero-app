@@ -56,6 +56,8 @@ export interface PetState {
   /** Item id → how many (toys and outfits: 1). */
   items: Record<string, number>;
   outfit: { hat?: string; face?: string; neck?: string };
+  /** Furniture put out in the pet's room (owned items of kind "furniture"). */
+  room?: string[];
   away: Away | null;
   /** Research rewards already given: key → when. */
   awards: Record<string, string>;
@@ -182,6 +184,7 @@ export function normalizeState(raw: unknown): PetState | null {
     attrs: { ...base.attrs, ...(r.attrs ?? {}) },
     items: { ...(r.items ?? {}) },
     outfit: { ...(r.outfit ?? {}) },
+    room: Array.isArray(r.room) ? r.room.filter((x): x is string => typeof x === "string") : [],
     awards: { ...(r.awards ?? {}) },
     day: r.day ?? base.day,
     v: 1,
@@ -434,6 +437,19 @@ export function buy(state: PetState, id: string, n = 1, now = new Date()): Actio
   const s = touch(state, now);
   s.coins -= cost;
   s.items[id] = (s.items[id] ?? 0) + count;
+  // New furniture goes straight into the room.
+  if (item.kind === "furniture" && !(s.room ?? []).includes(id)) s.room = [...(s.room ?? []), id];
+  return { ok: true, state: s };
+}
+
+/** Put a piece of furniture out in the room, or away. */
+export function arrange(state: PetState, id: string, on: boolean, now = new Date()): ActionResult {
+  const item = itemById(id);
+  if (!item || item.kind !== "furniture") return { ok: false, error: "unknown" };
+  if (on && !state.items[id]) return { ok: false, error: "noItem" };
+  const s = touch(state, now);
+  const room = (s.room ?? []).filter((x) => x !== id);
+  s.room = on ? [...room, id] : room;
   return { ok: true, state: s };
 }
 
@@ -593,6 +609,29 @@ export function receiveGift(state: PetState, key: string, g: Gift, now = new Dat
   const s = touch(state, now);
   if (g.item) s.items[g.item] = (s.items[g.item] ?? 0) + (g.n ?? 1);
   s.coins += g.coins ?? 0;
+  if (s.hatched) s.stats.mood = clamp(s.stats.mood + 5);
+  s.awards = { ...s.awards, [key]: now.toISOString() };
+  return { ok: true, state: s, act: "happy" };
+}
+
+export interface Grant {
+  coins?: number;
+  item?: string;
+  n?: number;
+}
+
+/** A reward from pet friends (studying together, an event) — once per key, in the ledger. */
+export function grant(state: PetState, key: string, g: Grant, now = new Date()): ActionResult {
+  if (state.awards[key]) return { ok: true, state };
+  if (state.dead) return { ok: false, error: "dead" };
+  const item = g.item ? itemById(g.item) : undefined;
+  if (g.item && !item) return { ok: false, error: "unknown" };
+  const s = touch(state, now);
+  s.coins += Math.max(0, Math.min(500, Math.floor(g.coins ?? 0)));
+  if (item) {
+    s.items[item.id] = item.consumable ? (s.items[item.id] ?? 0) + Math.max(1, Math.min(5, g.n ?? 1)) : 1;
+    if (item.kind === "furniture" && !(s.room ?? []).includes(item.id)) s.room = [...(s.room ?? []), item.id];
+  }
   if (s.hatched) s.stats.mood = clamp(s.stats.mood + 5);
   s.awards = { ...s.awards, [key]: now.toISOString() };
   return { ok: true, state: s, act: "happy" };

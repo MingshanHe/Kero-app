@@ -233,6 +233,13 @@ export interface Api {
   /** A friend's pet came over: shown by the desktop pet. */
   socialGuest(guest: unknown): Promise<void>;
   onSocialGuest(cb: (guest: unknown) => void): Promise<Unlisten>;
+  /** Friends studying with you right now (shown by the desktop pet). */
+  socialBuddies(cards: unknown[]): Promise<void>;
+  onSocialBuddies(cb: (cards: unknown[]) => void): Promise<Unlisten>;
+  /** The pet plaza's public lists: homes.json, featured.json, events.json, blocklist.json. */
+  socialPlazaFile(name: string): Promise<string>;
+  /** Save a file the user picked a place for; data is base64 (a PNG photo). */
+  saveBase64File(path: string, data: string): Promise<void>;
   /** The desktop pet treated a guest (the main window sends it). */
   socialTreat(req: { guest: string; item: string }): Promise<void>;
   onSocialTreat(cb: (req: { guest: string; item: string }) => void): Promise<Unlisten>;
@@ -528,6 +535,10 @@ const tauriApi: Api = {
   socialOpen: (sealed) => invoke("social_open", { sealed }),
   socialGuest: (guest) => emit("social-guest", guest),
   onSocialGuest: (cb) => listen<unknown>("social-guest", (e) => cb(e.payload)),
+  socialBuddies: (cards) => emit("social-buddies", cards),
+  onSocialBuddies: (cb) => listen<unknown[]>("social-buddies", (e) => cb(Array.isArray(e.payload) ? e.payload : [])),
+  socialPlazaFile: (name) => invoke("social_plaza_file", { name }),
+  saveBase64File: (path, data) => invoke("save_base64_file", { path, data }),
   socialTreat: (req) => emit("social-treat", req),
   onSocialTreat: (cb) => listen<{ guest: string; item: string }>("social-treat", (e) => cb(e.payload)),
   cacheRead: (name) => invoke("cache_read", { name }),

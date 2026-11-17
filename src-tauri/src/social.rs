@@ -330,6 +330,39 @@ pub async fn social_api(state: State<'_, AppState>, method: String, path: String
     call(&state, &method, &path, body.as_ref(), etag.as_deref()).await.map_err(to_err)
 }
 
+/// The plaza's public lists (homes, featured pets, events, blocked users), from GitHub or its
+/// jsDelivr mirror (GitHub can be slow or unreachable in some places). No sign-in needed.
+#[tauri::command]
+pub async fn social_plaza_file(name: String) -> CmdResult<String> {
+    const FILES: &[&str] = &["homes.json", "featured.json", "events.json", "blocklist.json"];
+    if !FILES.contains(&name.as_str()) {
+        return Err(to_err(anyhow!("不允许的文件：{name}")));
+    }
+    let urls = [format!("https://raw.githubusercontent.com/{REPO}/main/{name}"), format!("https://cdn.jsdelivr.net/gh/{REPO}@main/{name}")];
+    let mut last = String::new();
+    for url in &urls {
+        let got = async {
+            let resp = crate::github::http().get(url).timeout(Duration::from_secs(30)).send().await?;
+            if !resp.status().is_success() {
+                bail!("{}", resp.status());
+            }
+            let bytes = resp.bytes().await?;
+            if bytes.len() > 4 * 1024 * 1024 {
+                bail!("文件太大");
+            }
+            let text = String::from_utf8_lossy(&bytes).into_owned();
+            serde_json::from_str::<Value>(&text)?;
+            Ok::<_, anyhow::Error>(text)
+        }
+        .await;
+        match got {
+            Ok(text) => return Ok(text),
+            Err(e) => last = format!("{url}: {e:#}"),
+        }
+    }
+    Err(to_err(anyhow!("连不上宠物广场：{last}")))
+}
+
 /// This computer's public key (made once, kept in the data folder).
 #[tauri::command(async)]
 pub fn social_public_key(state: State<'_, AppState>) -> CmdResult<String> {

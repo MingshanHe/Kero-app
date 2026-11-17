@@ -1435,6 +1435,7 @@ export const mockApi: Api = {
   pickFolder: async () => "/Users/demo/Dropbox/Kero-Data",
   pickPdfs: async () => ["/Users/demo/Downloads/sample-paper.pdf"],
   saveFileDialog: async (_t, name) => `/Users/demo/Downloads/${name}`,
+  saveBase64File: async () => {},
   saveTextFile: async () => {},
   onFileDrop: async () => () => {},
   confirm: async (message) => window.confirm(message),

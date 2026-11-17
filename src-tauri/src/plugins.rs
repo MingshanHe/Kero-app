@@ -251,6 +251,10 @@ pub fn install_zip(root: &Path, bytes: &[u8], source: &str, repo: &str, expected
         for i in 0..zip.len() {
             let mut e = zip.by_index(i)?;
             let name = e.name().replace('\\', "/");
+            // A path that climbs out of the folder (or starts at the root) means a broken or hostile zip.
+            if name.split('/').any(|p| p == "..") || name.starts_with('/') || e.enclosed_name().is_none() {
+                bail!("不允许的文件路径：{name}");
+            }
             if e.is_dir() || name.starts_with("__MACOSX/") || name.split('/').any(|p| p.starts_with('.')) {
                 continue;
             }

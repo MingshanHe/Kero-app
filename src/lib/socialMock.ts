@@ -41,6 +41,19 @@ const PETS: { login: string; pk: string; card: Record<string, unknown> }[] = [
   { login: "mina-codes", pk: keyOf(4), card: { name: "Sprout", species: "peng", stage: "baby", pattern: "waves", level: 2, mood: 90, bio: "New here, say hi!", seen: ago(200) } },
 ];
 
+/** Pets in the preview's plaza (homes.json). */
+const PLAZA: Record<string, Record<string, unknown>> = Object.fromEntries(
+  [
+    ["lin-chem", "Bubbles", "peng", "adult", 24, "waves", { hat: "crown" }, ["window", "plant", "fishtank", "rug"]],
+    ["omar-astro", "Comet", "dino", "teen", 11, "stars", { face: "sunglasses" }, ["telescope", "window", "poster"]],
+    ["sofia-bio", "Clover", "bun", "adult", 31, "hearts", { neck: "scarf" }, ["bookshelf", "desk", "lamp", "plant", "rug", "bed"]],
+    ["yuki-math", "Pi", "cat", "baby", 3, "dots", {}, []],
+    ["arjun-ml", "Tensor", "dino", "adult", 19, "zigzag", { hat: "gradcap" }, ["desk", "lamp", "globe"]],
+    ["mei-ling", "Dumpling", "bun", "teen", 8, "diamonds", { face: "glasses" }, ["beanbag", "rug"]],
+    ...PETS.map((p) => [p.login, p.card.name, p.card.species, p.card.stage, p.card.level, p.card.pattern, p.card.outfit ?? {}, []]),
+  ].map(([login, name, species, stage, level, pattern, outfit, room], i) => [login as string, { issue: 10 + i, name, species, stage, level, pattern, outfit, room, seen: ago(i * 37) }]),
+);
+
 export function makeSocialMock(forgetFiles: () => void) {
   let signedIn = false;
   let polls = 0;
@@ -50,6 +63,7 @@ export function makeSocialMock(forgetFiles: () => void) {
   const comments: Comment[] = [];
   const guestCbs = new Set<(g: unknown) => void>();
   const treatCbs = new Set<(r: { guest: string; item: string }) => void>();
+  const buddyCbs = new Set<(c: unknown[]) => void>();
 
   const myHome = () => issues.find((i) => i.user.login === ME && i.state === "open");
   /** A pet in the preview writes to you. */
@@ -80,6 +94,9 @@ export function makeSocialMock(forgetFiles: () => void) {
     | "onSocialGuest"
     | "socialTreat"
     | "onSocialTreat"
+    | "socialBuddies"
+    | "onSocialBuddies"
+    | "socialPlazaFile"
   > = {
     socialStatus: async () => ({ signedIn, login: signedIn ? ME : "", ready: true, repo: "Kero-Agent/pet-plaza" }),
     socialLoginStart: async () => ((polls = 0), { deviceCode: "preview", userCode: "KERO-2026", verificationUri: "https://github.com/login/device", expiresIn: 900, interval: 1 }),
@@ -101,6 +118,20 @@ export function makeSocialMock(forgetFiles: () => void) {
     },
     socialGuest: async (g) => guestCbs.forEach((cb) => cb(g)),
     onSocialGuest: async (cb) => (guestCbs.add(cb), () => void guestCbs.delete(cb)),
+    socialBuddies: async (c) => buddyCbs.forEach((cb) => cb(c)),
+    onSocialBuddies: async (cb) => (buddyCbs.add(cb), () => void buddyCbs.delete(cb)),
+    socialPlazaFile: async (name) => {
+      if (name === "homes.json") return JSON.stringify({ updated: now().slice(0, 10), homes: PLAZA });
+      if (name === "featured.json") return JSON.stringify([{ login: "lin-chem", note: "Pet of the week" }]);
+      if (name === "events.json") {
+        const d = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+        return JSON.stringify([
+          { id: "study-week", title: { zh: "一起自习周", en: "Study-together week", ja: "いっしょに勉強ウィーク", ko: "같이 공부 주간" }, desc: { zh: "这周和朋友一起专注满 5 小时", en: "Focus with friends for 5 hours this week" }, start: d(-2), end: d(4), goal: { kind: "cofocus", n: 300 }, reward: { coins: 120, item: "plant" } },
+          { id: "say-hi", title: { zh: "打个招呼", en: "Say hi", ja: "あいさつ", ko: "인사하기" }, start: d(-1), end: d(6), goal: { kind: "notes", n: 1 }, reward: { coins: 30 } },
+        ]);
+      }
+      return "[]";
+    },
     socialTreat: async (r) => treatCbs.forEach((cb) => cb(r)),
     onSocialTreat: async (cb) => (treatCbs.add(cb), () => void treatCbs.delete(cb)),
     socialApi: async (method, full, body, etag) => {

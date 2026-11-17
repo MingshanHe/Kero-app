@@ -1,11 +1,12 @@
 // What the pet can eat, use, wear and do: the shop, jobs and lessons. Names are in the four
 // languages right here (the catalogue is data, not interface text).
+import { FURNITURE } from "./room";
 import type { Lang } from "../../i18n";
 
 export type Names = Record<Lang, string>;
 export const nameOf = (n: Names, lang: Lang) => n[lang] ?? n.en;
 
-export type ItemKind = "food" | "clean" | "medicine" | "toy" | "hat" | "face" | "neck";
+export type ItemKind = "food" | "clean" | "medicine" | "toy" | "hat" | "face" | "neck" | "furniture";
 
 export interface Effect {
   hunger?: number;
@@ -136,6 +137,8 @@ export const ITEMS: Item[] = [
     name: { zh: "蝴蝶结", en: "Bow tie", ja: "蝶ネクタイ", ko: "나비넥타이" },
     svg: `<path d="M0 0 L-14 -8 L-14 8 Z" fill="#E86AA0" stroke="${OL}" stroke-width="2" stroke-linejoin="round"/><path d="M0 0 L14 -8 L14 8 Z" fill="#E86AA0" stroke="${OL}" stroke-width="2" stroke-linejoin="round"/><circle cx="0" cy="0" r="4" fill="#C84D84" stroke="${OL}" stroke-width="1.8"/>`,
   },
+  // furniture for the pet's room (room.ts draws it)
+  ...FURNITURE.map((f): Item => ({ id: f.id, kind: "furniture", name: f.name, price: f.price, emoji: f.emoji, consumable: false })),
 ];
 
 export const itemById = (id: string) => ITEMS.find((i) => i.id === id);

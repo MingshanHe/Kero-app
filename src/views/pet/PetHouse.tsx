@@ -41,6 +41,7 @@ import type { Act } from "../../components/pet/PetSprite";
 import { CustomMaker } from "./CustomMaker";
 import { PackPets } from "./PackPets";
 import { Friends, friendsNews } from "./Friends";
+import { RoomCard } from "./Room";
 import { useSocial } from "../../lib/social/SocialProvider";
 
 type Tab = "home" | "shop" | "wardrobe" | "work" | "friends" | "look" | "memory" | "settings";
@@ -245,6 +246,7 @@ function Home({ pet, run }: { pet: Pet; run: Run }) {
           {s.sick ? group("medicine", t("pet.meds")) : null}
         </section>
       )}
+      {s.hatched && <HomeRoom pet={pet} run={run} />}
       <section className="card">
         <h3>{t("pet.earnTitle")}</h3>
         <ul className="pet-earn">
@@ -258,6 +260,11 @@ function Home({ pet, run }: { pet: Pet; run: Run }) {
       </section>
     </>
   );
+}
+
+function HomeRoom({ pet, run }: { pet: Pet; run: Run }) {
+  const svg = usePetSvg(pet.profile, pet.state);
+  return <RoomCard state={pet.state!} svg={svg} stage={stageOf(pet.state!)} run={(fn) => run(fn)} />;
 }
 
 function EggCard({ s }: { s: PetState }) {
@@ -281,7 +288,7 @@ function EggCard({ s }: { s: PetState }) {
 
 function Shop({ state, run }: { state: PetState; run: Run }) {
   const { t, lang } = useI18n();
-  const kinds: ItemKind[] = ["food", "clean", "medicine", "toy", "hat", "face", "neck"];
+  const kinds: ItemKind[] = ["food", "clean", "medicine", "toy", "hat", "face", "neck", "furniture"];
   return (
     <>
       {kinds.map((k) => (
@@ -295,7 +302,7 @@ function Shop({ state, run }: { state: PetState; run: Run }) {
                   <span className="pet-item-emoji">{it.emoji}</span>
                   <div className="grow">
                     <b>{nameOf(it.name, lang)}</b>
-                    <div className="muted small">{effectText(it.effect, t)}</div>
+                    <div className="muted small">{it.kind === "furniture" ? t("pet.forRoom") : effectText(it.effect, t)}</div>
                   </div>
                   {have > 0 && <span className="muted small">{it.consumable ? `×${have}` : t("pet.owned")}</span>}
                   {(it.consumable || !have) && (
