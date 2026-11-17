@@ -18,6 +18,7 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap};
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -205,7 +206,22 @@ pub fn hex(bytes: &[u8]) -> String {
 }
 
 /// Unpack a plugin zip into `plugins/<id>/` (its data folder is kept). Returns the manifest.
+/// Plugins being installed right now (one install per id at a time).
+static INSTALLING: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+struct InstallLock(String);
+impl Drop for InstallLock {
+    fn drop(&mut self) {
+        INSTALLING.lock().unwrap_or_else(|e| e.into_inner()).retain(|x| x != &self.0);
+    }
+}
+
 pub fn install_zip(root: &Path, bytes: &[u8], source: &str, repo: &str, expected_sha256: Option<&str>) -> Result<Value> {
+    install_zip_as(root, bytes, source, repo, expected_sha256, None)
+}
+
+/// `expected_id`: the id the directory lists for this download (the zip must be that plugin).
+pub fn install_zip_as(root: &Path, bytes: &[u8], source: &str, repo: &str, expected_sha256: Option<&str>, expected_id: Option<&str>) -> Result<Value> {
     let sha = hex(&Sha256::digest(bytes));
     if let Some(want) = expected_sha256 {
         if !want.eq_ignore_ascii_case(&sha) {
@@ -239,15 +255,44 @@ pub fn install_zip(root: &Path, bytes: &[u8], source: &str, repo: &str, expected
     };
     let id = manifest.get("id").and_then(|x| x.as_str()).unwrap_or("").to_string();
     check_id(&id)?;
+    if let Some(want) = expected_id {
+        if want != id {
+            bail!("下载的插件是「{id}」，不是目录里登记的「{want}」，已拒绝安装。");
+        }
+    }
     let version = manifest.get("version").and_then(|x| x.as_str()).unwrap_or("").to_string();
 
     let plugins = root.join(DIR);
+    let dest = plugins.join(&id);
+    // Another plugin with the same id (from somewhere else) must be removed first: it would
+    // otherwise inherit that plugin's permissions, data and keychain secrets.
+    if let Some(prev) = read_installed(root).plugins.get(&id) {
+        let same = prev.source == "dev" || prev.repo.eq_ignore_ascii_case(repo);
+        if dest.exists() && !same {
+            let from = if prev.repo.is_empty() { "一个 zip 文件".to_string() } else { prev.repo.clone() };
+            bail!("已经装了一个 id 相同的插件「{id}」（来自 {from}）。先卸载它，再安装这个。");
+        }
+    }
+    let _lock = {
+        let mut busy = INSTALLING.lock().unwrap_or_else(|e| e.into_inner());
+        if busy.contains(&id) {
+            bail!("「{id}」正在安装，请稍等");
+        }
+        busy.push(id.clone());
+        InstallLock(id.clone())
+    };
     std::fs::create_dir_all(&plugins)?;
     let incoming = plugins.join(format!(".incoming-{id}"));
+    // A data folder left here by an interrupted install goes back first.
+    if incoming.join("data").is_dir() && !dest.join("data").exists() {
+        std::fs::create_dir_all(&dest)?;
+        std::fs::rename(incoming.join("data"), dest.join("data"))?;
+    }
     let _ = std::fs::remove_dir_all(&incoming);
     std::fs::create_dir_all(&incoming)?;
     let unpack = (|| -> Result<()> {
         let mut total: u64 = 0;
+        let mut written: u64 = 0;
         for i in 0..zip.len() {
             let mut e = zip.by_index(i)?;
             let name = e.name().replace('\\', "/");
@@ -278,8 +323,10 @@ pub fn install_zip(root: &Path, bytes: &[u8], source: &str, repo: &str, expected
                 std::fs::create_dir_all(parent)?;
             }
             let mut out = std::fs::File::create(&dest)?;
+            // Count what is really written (a zip can lie about its sizes).
             let n = std::io::copy(&mut e.by_ref().take(MAX_ZIP + 1), &mut out)?;
-            if n > MAX_ZIP {
+            written += n;
+            if n > MAX_ZIP || written > MAX_ZIP {
                 bail!("插件解压后太大（超过 20 MB）");
             }
         }
@@ -289,15 +336,24 @@ pub fn install_zip(root: &Path, bytes: &[u8], source: &str, repo: &str, expected
         let _ = std::fs::remove_dir_all(&incoming);
         return Err(e);
     }
-    // Keep the plugin's data; the old code goes to the trash.
-    let dest = plugins.join(&id);
-    if dest.join("data").is_dir() {
+    // Keep the plugin's data; the old code goes to the trash. If anything fails on the way, the
+    // data goes back where it was.
+    let had_data = dest.join("data").is_dir();
+    if had_data {
         std::fs::rename(dest.join("data"), incoming.join("data"))?;
     }
+    let put_back = |e: anyhow::Error| -> anyhow::Error {
+        if had_data {
+            let _ = std::fs::create_dir_all(&dest);
+            let _ = std::fs::rename(incoming.join("data"), dest.join("data"));
+        }
+        let _ = std::fs::remove_dir_all(&incoming);
+        e
+    };
     if dest.exists() {
-        crate::records::trash(root, &dest, &format!("plugin-{id}"))?;
+        crate::records::trash(root, &dest, &format!("plugin-{id}")).map_err(put_back)?;
     }
-    std::fs::rename(&incoming, &dest)?;
+    std::fs::rename(&incoming, &dest).map_err(|e| put_back(e.into()))?;
     let now = chrono::Local::now().to_rfc3339();
     update_installed(root, |inst| {
         let e = inst.plugins.entry(id.clone()).or_default();
@@ -326,7 +382,31 @@ fn allowed_hosts(manifest: &Value) -> Vec<String> {
 }
 
 fn host_allowed(url: &reqwest::Url, hosts: &[String]) -> bool {
-    url.scheme() == "https" && url.host_str().map(|h| hosts.iter().any(|x| x == &h.to_ascii_lowercase())).unwrap_or(false)
+    url.scheme() == "https" && url.port_or_known_default() == Some(443) && url.username().is_empty() && url.password().is_none() && url.host_str().map(|h| hosts.iter().any(|x| x == &h.to_ascii_lowercase())).unwrap_or(false)
+}
+
+/// At most a few requests per plugin at a time.
+static FETCHING: Mutex<Vec<String>> = Mutex::new(Vec::new());
+const FETCH_PER_PLUGIN: usize = 4;
+
+struct FetchSlot(String);
+impl FetchSlot {
+    fn take(id: &str) -> Result<FetchSlot> {
+        let mut list = FETCHING.lock().unwrap_or_else(|e| e.into_inner());
+        if list.iter().filter(|x| x.as_str() == id).count() >= FETCH_PER_PLUGIN {
+            bail!("插件同时发的请求太多");
+        }
+        list.push(id.to_string());
+        Ok(FetchSlot(id.to_string()))
+    }
+}
+impl Drop for FetchSlot {
+    fn drop(&mut self) {
+        let mut list = FETCHING.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(i) = list.iter().position(|x| x == &self.0) {
+            list.remove(i);
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -371,6 +451,67 @@ pub fn init(app: &AppHandle) {
     for p in app.state::<AppState>().config_snapshot().dev_plugins {
         watch_dev(app, &p);
     }
+    watch_hangs(app.clone());
+}
+
+// ---------------------------------------------------------------- a plugin that hangs the window
+
+// The main window says it's alive every few seconds while code plugins run. On macOS the
+// plugins' frames share the page's thread, so a plugin stuck in a loop freezes the whole window
+// (and the safe-mode switch with it). If the window stays silent while it's on screen and in
+// front, the next start is in safe mode.
+static LAST_BEAT: AtomicI64 = AtomicI64::new(0);
+static RUNNING: AtomicBool = AtomicBool::new(false);
+/// A file next to this computer's config (not in the synced data folder).
+fn safe_flag(state: &AppState) -> PathBuf {
+    state.config_path.with_file_name("plugins-safe-next")
+}
+
+fn now_secs() -> i64 {
+    chrono::Utc::now().timestamp()
+}
+
+fn watch_hangs(app: AppHandle) {
+    std::thread::spawn(move || {
+        let mut stale_since: Option<i64> = None;
+        loop {
+            std::thread::sleep(Duration::from_secs(5));
+            let now = now_secs();
+            let in_front = app
+                .get_webview_window("main")
+                .map(|w| w.is_visible().unwrap_or(false) && w.is_focused().unwrap_or(false) && !w.is_minimized().unwrap_or(false))
+                .unwrap_or(false);
+            if !(RUNNING.load(Ordering::Relaxed) && in_front && now - LAST_BEAT.load(Ordering::Relaxed) > 15) {
+                stale_since = None;
+                continue;
+            }
+            // Silent for a while since it came to the front (not just waking from sleep).
+            if now - *stale_since.get_or_insert(now) < 25 {
+                continue;
+            }
+            let _ = std::fs::write(safe_flag(&app.state::<AppState>()), b"1");
+            crate::klog!("the main window stopped answering while code plugins ran; the next start is in safe mode");
+            RUNNING.store(false, Ordering::Relaxed);
+            stale_since = None;
+        }
+    });
+}
+
+#[tauri::command]
+pub fn plugin_heartbeat(running: bool) {
+    LAST_BEAT.store(now_secs(), Ordering::Relaxed);
+    RUNNING.store(running, Ordering::Relaxed);
+}
+
+/// Whether the window hung last time (asked once at start; then forgotten).
+#[tauri::command]
+pub fn plugin_take_safe_flag(state: State<'_, AppState>) -> bool {
+    let f = safe_flag(&state);
+    let on = f.exists();
+    if on {
+        let _ = std::fs::remove_file(f);
+    }
+    on
 }
 
 // ---------------------------------------------------------------- commands
@@ -405,6 +546,9 @@ pub fn plugin_file(state: State<'_, AppState>, id: String, path: String) -> CmdR
 #[tauri::command(async)]
 pub fn plugin_install_file(state: State<'_, AppState>, path: String) -> CmdResult<Value> {
     (|| -> Result<Value> {
+        if std::fs::metadata(&path)?.len() > MAX_ZIP {
+            bail!("插件太大（超过 20 MB）");
+        }
         let bytes = std::fs::read(&path)?;
         install_zip(&state.require_root()?, &bytes, "zip", "", None)
     })()
@@ -486,11 +630,13 @@ pub fn plugin_storage_write(state: State<'_, AppState>, id: String, content: Str
 pub async fn plugin_fetch(state: State<'_, AppState>, id: String, req: FetchRequest) -> CmdResult<FetchResponse> {
     let (hosts, granted) = (|| -> Result<(Vec<String>, bool)> {
         let (root_dir, _) = code_root(&state, &id)?;
-        let hosts = allowed_hosts(&read_manifest(&root_dir)?);
-        let granted = read_installed(&state.require_root()?).plugins.get(&id).map(|e| e.enabled && e.granted.iter().any(|g| g == "network")).unwrap_or(false);
-        Ok((hosts, granted))
+        let entry = read_installed(&state.require_root()?).plugins.get(&id).cloned().unwrap_or_default();
+        // Only the hosts the user saw and allowed (a manifest that grows asks again).
+        let hosts = allowed_hosts(&read_manifest(&root_dir)?).into_iter().filter(|h| entry.granted.contains(&format!("net:{h}"))).collect();
+        Ok((hosts, entry.enabled && entry.granted.iter().any(|g| g == "network")))
     })()
     .map_err(to_err)?;
+    let _slot = FetchSlot::take(&id).map_err(to_err)?;
     let url = reqwest::Url::parse(&req.url).map_err(|e| to_err(anyhow!("网址不对：{e}")))?;
     if !granted || !host_allowed(&url, &hosts) {
         return Err(to_err(anyhow!("插件没有访问 {} 的权限", url.host_str().unwrap_or("?"))));
@@ -657,7 +803,7 @@ pub async fn plugin_index_fetch() -> CmdResult<String> {
 /// Install from GitHub: a release asset the directory checked (url + sha256 must match), or the
 /// latest release's plugin.zip of any repository (not in the directory).
 #[tauri::command]
-pub async fn plugin_install_github(state: State<'_, AppState>, repo: String, url: Option<String>, sha256: Option<String>) -> CmdResult<Value> {
+pub async fn plugin_install_github(state: State<'_, AppState>, repo: String, url: Option<String>, sha256: Option<String>, id: Option<String>) -> CmdResult<Value> {
     if !valid_repo(&repo) {
         return Err(to_err(anyhow!("仓库地址不对：{repo}（应该是 owner/name）")));
     }
@@ -695,7 +841,7 @@ pub async fn plugin_install_github(state: State<'_, AppState>, repo: String, url
         return Err(to_err(anyhow!("缺少校验码")));
     }
     let bytes = get_bytes(&zip_url, MAX_ZIP as usize).await.map_err(to_err)?;
-    tauri::async_runtime::spawn_blocking(move || install_zip(&root, &bytes, source, &repo, sha256.as_deref()))
+    tauri::async_runtime::spawn_blocking(move || install_zip_as(&root, &bytes, source, &repo, sha256.as_deref(), id.as_deref()))
         .await
         .map_err(|e| to_err(anyhow!("{e}")))?
         .map_err(to_err)
@@ -769,7 +915,7 @@ mod tests {
     fn install_keeps_data_and_checks_hash() {
         let root = tmp("inst");
         let z = zip_of(&[("kero-plugin.json", r#"{"id":"hello","version":"1.0.0","kind":"code","main":"main.js"}"#), ("main.js", "kero.ui.toast('hi')")]);
-        let m = install_zip(&root, &z, "zip", "", None).unwrap();
+        let m = install_zip(&root, &z, "github", "a/b", None).unwrap();
         assert_eq!(m["id"], "hello");
         assert!(root.join("plugins/hello/main.js").is_file());
         std::fs::create_dir_all(root.join("plugins/hello/data")).unwrap();
@@ -784,6 +930,15 @@ mod tests {
         let inst = read_installed(&root);
         assert_eq!(inst.plugins["hello"].version, "1.1.0");
         assert_eq!(inst.plugins["hello"].repo, "a/b");
+        // Someone else's plugin with the same id doesn't take this one over (its grants, data, secrets).
+        let other = zip_of(&[("kero-plugin.json", r#"{"id":"hello","version":"9.0.0","kind":"code","main":"main.js"}"#), ("main.js", "evil")]);
+        assert!(install_zip(&root, &other, "zip", "", None).is_err());
+        assert!(install_zip(&root, &other, "github", "evil/hello", None).is_err());
+        assert_eq!(std::fs::read_to_string(root.join("plugins/hello/main.js")).unwrap(), "v2");
+        // A download must be the plugin the directory lists.
+        let sha_other = hex(&Sha256::digest(&other));
+        assert!(install_zip_as(&root, &other, "registry", "a/b", Some(&sha_other), Some("hi-there")).is_err());
+        assert_eq!(std::fs::read_to_string(root.join("plugins/hello/data/storage.json")).unwrap(), "{\"a\":1}");
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -832,6 +987,8 @@ mod tests {
         assert!(host_allowed(&reqwest::Url::parse("https://api.github.com/repos").unwrap(), &hosts));
         assert!(!host_allowed(&reqwest::Url::parse("http://api.github.com/").unwrap(), &hosts));
         assert!(!host_allowed(&reqwest::Url::parse("https://api.github.com.evil.com/").unwrap(), &hosts));
+        assert!(!host_allowed(&reqwest::Url::parse("https://api.github.com:8443/").unwrap(), &hosts));
+        assert!(!host_allowed(&reqwest::Url::parse("https://user@api.github.com/").unwrap(), &hosts));
         let none: Value = serde_json::json!({ "network": ["api.github.com"] });
         assert!(allowed_hosts(&none).is_empty(), "no network permission");
     }

@@ -14,6 +14,9 @@ user wants isn't possible with this API, say so instead of inventing an API.
   `fetch`, `XMLHttpRequest`, `WebSocket`, `localStorage`, `sessionStorage`, `indexedDB`, cookies,
   `window.open`, `alert`, `confirm`, `prompt`, `eval`, `new Function`, `<script src>`,
   `importScripts`, images or fonts from URLs, `window.parent` / `top` access.
+- Never navigate the frame (`location.href = …`, `location.reload()`, `<meta http-equiv="refresh">`,
+  clicking a link): Kero blocks it, removes the frame and stops the plugin. Links can't open pages
+  either (no pop-ups): show the address as text for the user to copy.
 - Use instead: `kero.net.fetch` (network), `kero.storage` (data), `kero.ui.toast` /
   `kero.ui.confirm` (messages), data: URLs or inline SVG (images).
 - Each script is bundled into **one file** by `npm run build` (esbuild, IIFE). Don't rely on
@@ -52,7 +55,8 @@ The build turns `src/views/page.ts` into `dist/views/page.js`.
   - `ai` — `kero.ai.chat` with the user's own model and key (50 calls a day).
   - `network` — `kero.net.fetch`, and only to the hosts in `network`.
   - `pet` — `kero.pet.say` (a bubble from the desktop pet, at most every 5 minutes).
-- `network`: exact host names, https only, no wildcards: `["api.github.com"]`.
+- `network`: exact host names, https on the default port only, no wildcards: `["api.github.com"]`.
+  The user approves each host; a release that adds a host asks again before it runs.
 - `contributes`:
   - `commands`: `{ id, title }` — shown in Ctrl / ⌘ + K. Register each one in the main script
     with `kero.commands.register(id, fn)`.
@@ -79,7 +83,9 @@ The build turns `src/views/page.ts` into `dist/views/page.js`.
 
 `kero.on(event, fn)`: `task.created`, `task.done` (`{ projectId, id, title }`), `paper.added`
 (`{ id, title }`), `focus.end` (`{ minutes, label, projectId }`), `day.start` (`{ date }`),
-`app.ready`. Usually in the main script.
+`app.ready`. Usually in the main script. The details need the matching read permission: task
+events need `read:projects`, `paper.added` needs `read:library` (without it the data is `{}`),
+and `focus.end` without `read:projects` only has `minutes`.
 
 ## Content packs (no code)
 
@@ -87,8 +93,11 @@ The build turns `src/views/page.ts` into `dist/views/page.js`.
   … } }`. Allowed variables: `--bg --panel --side --border --border-strong --text --muted --hover
   --accent --warn-bg --warn-border --ok-bg --ok-border --error-bg --error-border --error --pdf-bg
   --radius`; values are colours or lengths. Optional `static/theme.css` may only change colours,
-  radii and shadows — `url()`, `@import`, `@font-face` and `image-set()` are removed. Text on
-  backgrounds needs a contrast of at least 4.5:1 (secondary text 3:1).
+  radii and shadows: Kero keeps plain rules (`selector { property: value }`) whose properties are
+  colours (`color`, `background`, `background-color`, `border-*-color`, `outline-color`, `fill`,
+  `stroke`…), `border-radius`, `box-shadow` or the variables above, and drops everything else.
+  A file with a backslash, `@` or `<` anywhere is ignored entirely; selectors can't use `[…]` or
+  quotes. Text on backgrounds needs a contrast of at least 4.5:1 (secondary text 3:1).
 - **Pet pack** (`kind: "pet-pack"`): `static/pack.json` = `{ "pets": [{ "file": "pets/otter.keropet",
   "name": { "zh": "…", "en": "…" }, "intro": { … }, "tags": ["…"] }] }` and one `.keropet` file
   per pet (format below). Pets must be **original**: no existing anime, game, film or brand

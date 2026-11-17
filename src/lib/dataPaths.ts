@@ -4,8 +4,8 @@
 // because pet/ was missing there). Keep the two lists the same.
 
 const PREFIXES = ["focus/", "feeds/", "mail/", "calendar/", "pet/", "scholar/", "ui/", "social/"];
-/** The message key: only the Rust side reads it. */
-const DENIED = ["social/identity.json"];
+/** The message key: only the Rust side reads it (any case: macOS and Windows don't care). */
+const denied = (rel: string) => rel.toLowerCase().startsWith("social/identity");
 const FILES = [
   "journal/marks.json",
   "expenses/settings.json",
@@ -23,8 +23,8 @@ export function dataPathAllowed(rel: string): boolean {
   const courseAnn = parts.length === 4 && parts[0] === "courses" && isId(parts[1]) && parts[2] === "files" && parts[3].endsWith(".ann.json");
   const review =
     parts.length === 6 && parts[0] === "projects" && isId(parts[1]) && parts[2] === "manuscripts" && isId(parts[3]) && isVersionDir(parts[4]) && parts[5] === "review.json";
-  const okPrefix = (PREFIXES.some((p) => rel.startsWith(p)) && !DENIED.includes(rel)) || FILES.includes(rel) || courseAnn || review;
-  const safe = parts.every((seg) => seg !== "" && seg !== ".." && !seg.startsWith(".") && /^[A-Za-z0-9._-]+$/.test(seg));
+  const okPrefix = (PREFIXES.some((p) => rel.startsWith(p)) && !denied(rel)) || FILES.includes(rel) || courseAnn || review;
+  const safe = parts.every((seg) => seg !== "" && seg !== ".." && !seg.startsWith(".") && !seg.endsWith(".") && /^[A-Za-z0-9._-]+$/.test(seg));
   return okPrefix && safe;
 }
 

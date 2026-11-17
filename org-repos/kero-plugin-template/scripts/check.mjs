@@ -32,6 +32,7 @@ const FORBIDDEN = [
   [/\beval\s*\(|\bnew\s+Function\s*\(/, "eval / new Function"],
   [/\bwindow\.open\s*\(|\balert\s*\(|\bconfirm\s*\(/, "window.open / alert / confirm — use kero.ui"],
   [/\bimportScripts\b|<script[^>]+src=/i, "loading scripts from files or the web"],
+  [/\blocation\s*\.\s*(href\s*=|assign|replace|reload)|\blocation\s*=|http-equiv\s*=\s*["']?refresh/i, "navigating the frame (Kero stops a plugin that leaves its page)"],
 ];
 for (const f of dist.filter((x) => /\.(js|html)$/.test(x))) {
   const code = readFileSync(f, "utf8").replace(/kero\.net\.fetch|kero\.ui\.confirm/g, "");

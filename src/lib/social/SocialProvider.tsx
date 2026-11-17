@@ -58,6 +58,8 @@ export interface Social {
   treat(guestId: string, item: string): Promise<void>;
   setBio(bio: string): Promise<void>;
   setPlaza(on: boolean): Promise<void>;
+  /** Show on the public card when you're online and focusing (needed to study together). */
+  setPresence(on: boolean): Promise<void>;
   exportCard(): Promise<string>;
   importCard(text: string): Promise<PetCard>;
 }
@@ -159,13 +161,13 @@ export function SocialProvider({ enabled, children, transport = githubTransport 
   }, [enabled, loadAll, refreshStatus]);
 
   // ---------------------------------------------------------------- your card
-  const buildCard = useCallback(async (login: string, pk: string, bio: string, plaza: boolean): Promise<PetCard | null> => {
+  const buildCard = useCallback(async (login: string, pk: string, bio: string, plaza: boolean, presence = false): Promise<PetCard | null> => {
     const [p, s] = await Promise.all([loadProfile(), loadState()]);
     if (!p || !s) return null;
     const custom = customAvatar(p.avatar);
     const avatar = custom ? await api.dataRead(avatarFile(custom)).catch(() => "") : "";
     const badges = earnedBadges(s, logRef.current, Object.keys(friendsRef.current.friends).length);
-    return myCard(p, s, { login, pk, bio, plaza, status: cardStatus(!!s.away), avatar: avatar || undefined, badges });
+    return myCard(p, s, { login, pk, bio, plaza, presence, status: cardStatus(!!s.away), avatar: avatar || undefined, badges });
   }, []);
 
   const publishing = useRef(false);
@@ -177,7 +179,7 @@ export function SocialProvider({ enabled, children, transport = githubTransport 
       publishing.current = true;
       try {
         const pk = await api.socialPublicKey();
-        const card = await buildCard(m.login, pk, m.bio, m.plaza);
+        const card = await buildCard(m.login, pk, m.bio, m.plaza, !!m.presence);
         if (!card) return;
         const k = cardKey(card);
         const age = Date.now() - (m.published ? Date.parse(m.published) : 0);
@@ -189,7 +191,7 @@ export function SocialProvider({ enabled, children, transport = githubTransport 
           }
         })();
         // While you focus, friends check often (to study together): keep the card fresh.
-        const beat = card.status === "focus" ? 5 * MIN : 20 * MIN;
+        const beat = !m.presence ? Infinity : card.status === "focus" ? 5 * MIN : 20 * MIN;
         const due = force || age >= beat || (k !== m.card && age >= (was?.status !== card.status ? 2 * MIN : 10 * MIN));
         if (!due) return;
         try {
@@ -264,12 +266,19 @@ export function SocialProvider({ enabled, children, transport = githubTransport 
 
   // ---------------------------------------------------------------- reading the inbox
   /** The sender's card, if the key that sealed the message is the one on it. */
+  /** Homes looked up during one read of the inbox (a flood from one account costs one lookup). */
+  const homeCache = useRef(new Map<string, Promise<Awaited<ReturnType<SocialTransport["findHome"]>>>>());
   const senderCard = useCallback(
     async (who: string, pk: string): Promise<{ card: PetCard; issue: number } | null> => {
       const k = L.key(who);
       const f = friendsRef.current.friends[k];
       if (f?.card?.pk === pk) return { card: f.card, issue: f.issue };
-      const home = await T.findHome(who);
+      let lookup = homeCache.current.get(k);
+      if (!lookup) {
+        lookup = T.findHome(who);
+        homeCache.current.set(k, lookup);
+      }
+      const home = await lookup;
       if (!home?.open) return null;
       const card = parseCard(home.body, home.author);
       if (!card || card.pk !== pk) return null;
@@ -310,9 +319,12 @@ export function SocialProvider({ enabled, children, transport = githubTransport 
       switch (env.t) {
         case "req":
           if (isFriend || fr.outgoing[k]) {
-            // Already friends (they started over), or you both asked: be friends.
+            // Already friends (they started over), or you both asked: be friends. Answered at
+            // most once a day (a stream of requests can't make your account post a stream of replies).
             if (!isFriend) await befriend();
-            await sendTo({ login: who, issue: sender.issue, pk: sender.card.pk }, { t: "accept" }).catch(() => {});
+            if (L.sentToday(logRef.current, "friend", new Date(), who).length) return;
+            const cid = await sendTo({ login: who, issue: sender.issue, pk: sender.card.pk }, { t: "accept" }).catch(() => undefined);
+            await addLog([{ id: rid(), at: new Date().toISOString(), kind: "friend", with: who, dir: "out", ...(cid ? { cid } : {}) }]);
             return;
           }
           await mutFriends((f) => ({ ...f, incoming: { ...f.incoming, [k]: { login: who, at, issue: sender.issue, card: sender.card, ...(env.text ? { text: env.text } : {}) } } }));
@@ -358,12 +370,29 @@ export function SocialProvider({ enabled, children, transport = githubTransport 
     if (!r) return;
     const seen = new Set<number>(ib.seen);
     const fresh = r.comments.filter((c) => !seen.has(c.id)).sort((a, b) => a.created.localeCompare(b.created));
+    homeCache.current = new Map();
+    const perAuthor = new Map<string, number>();
+    let complete = true;
     for (const c of fresh) {
-      if (L.key(c.author) !== L.key(m.login)) await handle(c, m).catch((e) => console.warn("[social]", e));
+      const who = L.key(c.author);
+      // Someone who isn't a friend gets a few messages read per check; the rest are skipped.
+      const n = (perAuthor.get(who) ?? 0) + 1;
+      perAuthor.set(who, n);
+      const skip = who === L.key(m.login) || (!friendsRef.current.friends[who] && n > 3);
+      if (!skip) {
+        try {
+          await handle(c, m);
+        } catch (e) {
+          // Couldn't finish (GitHub unreachable…): this one and the rest are read next time.
+          console.warn("[social]", e);
+          complete = false;
+          break;
+        }
+      }
       seen.add(c.id);
     }
-    const since = r.comments.reduce((s, c) => (c.updated > s ? c.updated : s), ib.since);
-    const next: L.Inbox = { since, etag: since === ib.since ? r.etag : "", seen: [...seen] };
+    const since = complete ? r.comments.reduce((s, c) => (c.updated > s ? c.updated : s), ib.since) : ib.since;
+    const next: L.Inbox = { since, etag: complete && since === ib.since ? r.etag : "", seen: [...seen] };
     inboxRef.current = next;
     await L.saveInbox(next);
   }, [T, handle]);
@@ -543,9 +572,17 @@ export function SocialProvider({ enabled, children, transport = githubTransport 
       leave: async () => {
         const m = meRef.current;
         if (m && statusRef.current?.signedIn) {
-          // Take back what you sent, then empty and close your home.
-          for (const e of logRef.current) if (e.dir === "out" && e.cid) await T.remove(e.cid).catch(() => {});
-          await T.updateHome(m.issue, "🐾 *（已离开 Kero 宠物社交 · Left Kero pet friends）*\n", true).catch(() => {});
+          // Take back what you sent (what the log remembers, and anything else of yours still in the
+          // plaza), then empty and close your home. If the home can't be closed, nothing local is
+          // deleted, so you can try again.
+          const ids = new Set<number>((logRef.current as L.SocialEvent[]).filter((e) => e.dir === "out" && e.cid).map((e) => e.cid!));
+          for (const id of await T.myComments(m.login).catch(() => [] as number[])) ids.add(id);
+          for (const id of ids) await T.remove(id).catch(() => {});
+          try {
+            await T.updateHome(m.issue, "🐾 *（已离开 Kero 宠物社交 · Left Kero pet friends）*\n", true);
+          } catch (e) {
+            if (!(e instanceof SocialError && (e.status === 404 || e.status === 410))) throw e;
+          }
         }
         await api.socialForget();
         meRef.current = null;
@@ -704,6 +741,12 @@ export function SocialProvider({ enabled, children, transport = githubTransport 
         const m = meRef.current;
         if (!m) return;
         await putMe({ ...m, bio: bio.slice(0, 140) });
+        await guard(() => publish(true));
+      },
+      setPresence: async (on) => {
+        const m = meRef.current;
+        if (!m) return;
+        await putMe({ ...m, presence: on });
         await guard(() => publish(true));
       },
       setPlaza: async (on) => {

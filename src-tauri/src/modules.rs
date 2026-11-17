@@ -175,6 +175,11 @@ fn list_trash(root: &Path, now: chrono::DateTime<chrono::Local>) -> Vec<TrashedM
     out
 }
 
+/// Any file under a folder (empty folders don't count).
+fn has_files(dir: &Path) -> bool {
+    walkdir::WalkDir::new(dir).into_iter().filter_map(|e| e.ok()).any(|e| e.file_type().is_file())
+}
+
 fn restore(root: &Path, id: &str) -> Result<TrashedModule> {
     plain_id(id)?;
     let src = trash_root(root).join(id);
@@ -185,8 +190,13 @@ fn restore(root: &Path, id: &str) -> Result<TrashedModule> {
         if !allowed.contains(&d.as_str()) {
             bail!("不正确的备份：{id}");
         }
-        if root.join(d).exists() {
-            bail!("「{d}」里已经有新的数据，不能直接恢复。先把它移走再试。");
+        let dest = root.join(d);
+        if dest.exists() {
+            // Kero recreates its empty folders at start: those don't count as new data.
+            if has_files(&dest) {
+                bail!("「{d}」里已经有新的数据，不能直接恢复。先把它移走再试。");
+            }
+            std::fs::remove_dir_all(&dest)?;
         }
         pairs.push((src.join(d), root.join(d)));
     }
@@ -267,6 +277,9 @@ mod tests {
         assert!(root.join("projects").exists(), "other modules are untouched");
         assert_eq!(list_trash(&root, Local::now()).len(), 1);
 
+        // Kero recreates its empty folders at the next start; that isn't new data.
+        std::fs::create_dir_all(root.join("journal")).unwrap();
+        std::fs::create_dir_all(root.join("weekly/empty")).unwrap();
         let back = restore(&root, &item.id).unwrap();
         assert_eq!(back.module, "journal");
         assert_eq!(std::fs::read_to_string(root.join("journal/2026/2026-11-18.md")).unwrap(), "hello");

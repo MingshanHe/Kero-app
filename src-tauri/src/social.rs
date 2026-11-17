@@ -162,20 +162,36 @@ struct Identity {
     sk: String,
 }
 
+fn read_identity(path: &std::path::Path) -> Result<SecretKey> {
+    let text = std::fs::read_to_string(path).context("读不了 social/identity.json")?;
+    let id: Identity = serde_json::from_str(&text).context("social/identity.json 格式不对")?;
+    let bytes: [u8; 32] = B64.decode(id.sk)?.try_into().map_err(|_| anyhow!("密钥长度不对"))?;
+    Ok(SecretKey::from(bytes))
+}
+
+/// The message key: made once, only when there is none (a key that can't be read is an error,
+/// never replaced — that would lose every message sealed for it).
 fn identity(root: &std::path::Path) -> Result<SecretKey> {
+    use std::io::Write;
     let path = root.join(IDENTITY);
-    if let Ok(text) = std::fs::read_to_string(&path) {
-        let id: Identity = serde_json::from_str(&text).context("social/identity.json 格式不对")?;
-        let bytes: [u8; 32] = B64.decode(id.sk)?.try_into().map_err(|_| anyhow!("密钥长度不对"))?;
-        return Ok(SecretKey::from(bytes));
+    if path.exists() {
+        return read_identity(&path);
     }
     let sk = SecretKey::generate(&mut rand::rngs::OsRng);
     let id = Identity { pk: B64.encode(sk.public_key().as_bytes()), sk: B64.encode(sk.to_bytes()) };
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    crate::fsutil::write_atomic(&path, serde_json::to_string_pretty(&id)?.as_bytes())?;
-    Ok(sk)
+    match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+        Ok(mut f) => {
+            f.write_all(serde_json::to_string_pretty(&id)?.as_bytes())?;
+            f.sync_all()?;
+            Ok(sk)
+        }
+        // Made a moment ago by another window: use that one.
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => read_identity(&path),
+        Err(e) => Err(e.into()),
+    }
 }
 
 fn public_key(b64: &str) -> Result<PublicKey> {
@@ -435,6 +451,10 @@ mod tests {
         let k1 = identity(&root).unwrap();
         let k2 = identity(&root).unwrap();
         assert_eq!(k1.public_key().as_bytes(), k2.public_key().as_bytes());
+        // A broken key file is an error, not replaced.
+        std::fs::write(root.join(IDENTITY), "oops").unwrap();
+        assert!(identity(&root).is_err());
+        assert_eq!(std::fs::read_to_string(root.join(IDENTITY)).unwrap(), "oops");
         let _ = std::fs::remove_dir_all(&root);
     }
 }

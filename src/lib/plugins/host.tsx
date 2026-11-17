@@ -17,7 +17,7 @@ import { cardState, columnFor, expState, stampCard } from "../plan";
 import { onSession } from "../focus";
 import type { PluginInfo, ViewId } from "../types";
 import { cmpVersion, METHOD_PERMISSION, parseManifest, text, type Manifest, type Permission, type Text } from "./manifest";
-import { frameDoc, themeSnapshot, type FrameEnv } from "./sdk";
+import { frameDoc, shellDoc, themeSnapshot, type FrameEnv } from "./sdk";
 
 export interface PluginEntry {
   info: PluginInfo;
@@ -117,6 +117,11 @@ const C = createContext<Ctx | null>(null);
 export const usePlugins = () => useContext(C);
 
 const BOOT = "kero.plugins.booting";
+
+/** Events that tell about your work, and the permission a plugin needs to hear the details. */
+const EVENT_PERMISSION: Record<string, string> = { "task.created": "read:projects", "task.done": "read:projects", "paper.added": "read:library", "focus.end": "read:projects" };
+/** What a plugin without that permission hears instead (nothing that names your work). */
+const EVENT_BARE: Record<string, (d: unknown) => unknown> = { "focus.end": (d) => ({ minutes: Number((d as { minutes?: unknown } | null)?.minutes) || 0 }) };
 const SAFE = "kero.plugins.safe";
 const AI_PER_DAY = 50;
 const INDEX_CACHE = "kero.plugins.index";
@@ -138,6 +143,11 @@ const lsSet = (k: string, v: string | null) => {
   }
 };
 
+/** What a plugin asks to be given: its permissions, and each web host it may reach ("net:<host>"). */
+export function grantsOf(m: Manifest): string[] {
+  return [...m.permissions, ...(m.permissions.includes("network") ? m.network.map((h) => `net:${h.toLowerCase()}`) : [])];
+}
+
 /** Running code is allowed: on, valid, new enough Kero, and every permission it asks for was given. */
 function blockedOf(info: PluginInfo, m: Manifest | null, version: string, safe: boolean, sandboxBroken: boolean, stopped: Set<string>, index: PluginIndex | null): PluginEntry["blocked"] {
   if (!m) return "invalid";
@@ -145,7 +155,7 @@ function blockedOf(info: PluginInfo, m: Manifest | null, version: string, safe: 
   if (index && (index.blocked.includes(info.id) || index.blockedVersions.includes(`${info.id}@${m.version}`))) return "listed";
   if (!info.enabled) return "off";
   if (m.minKero && cmpVersion(version.split("-")[0], m.minKero) < 0) return "needsKero";
-  if (m.permissions.some((p) => !info.granted.includes(p))) return "permissions";
+  if (grantsOf(m).some((p) => !info.granted.includes(p))) return "permissions";
   if (m.kind !== "code") return null;
   if (safe) return "safeMode";
   if (sandboxBroken) return "sandbox";
@@ -181,7 +191,10 @@ export function PluginProvider({ children, version, hasData }: { children: React
   });
   const [indexError, setIndexError] = useState<string | null>(null);
   const [autoUpdate, setAuto] = useState(() => lsGet(AUTO_UPDATE) !== "0");
+  /** The plugins' own windows (inside their shells), once they've said something. */
   const frames = useRef(new Map<Window, Frame>());
+  /** The shell frames Kero created (each holds one plugin frame; see shellDoc). */
+  const shells = useRef(new Map<Window, Frame>());
   const logs = useRef(new Map<string, LogLine[]>());
   const subs = useRef(new Map<string, Set<string>>());
   const stores = useRef(new Map<string, Record<string, unknown>>());
@@ -552,12 +565,48 @@ export function PluginProvider({ children, version, hasData }: { children: React
     const onMessage = (e: MessageEvent) => {
       const src = e.source as Window | null;
       if (!src) return;
-      const f = frames.current.get(src);
       const d = e.data as { kero?: number; type?: string; id?: number | string; method?: string; args?: unknown[]; level?: string; text?: string; reach?: Record<string, boolean>; error?: string };
-      if (!f || !d || d.kero !== 1) return;
+      if (!d || d.kero !== 1) return;
+      // A shell saw its plugin frame load a second page (it tried to navigate away): that frame
+      // is gone (the shell removed it) and the plugin is stopped.
+      const shellFrame = shells.current.get(src);
+      if (shellFrame) {
+        if (d.type === "navigated") {
+          for (const [w, x] of frames.current) if (x === shellFrame) frames.current.delete(w);
+          shells.current.delete(src);
+          if (shellFrame.kind === "main") setStopped((st) => new Set(st).add(shellFrame.pluginId));
+          log(shellFrame.pluginId, "error", "The plugin tried to leave its page; it was stopped.");
+        }
+        return;
+      }
+      let f = frames.current.get(src);
+      if (!f) {
+        // The first message from a plugin frame: find the shell it lives in.
+        for (const [shell, sf] of shells.current) {
+          let child: Window | null = null;
+          try {
+            child = shell.frames[0] ?? null;
+          } catch {
+            child = null;
+          }
+          if (child && child === src) {
+            frames.current.set(src, sf);
+            f = sf;
+            break;
+          }
+        }
+      }
+      if (!f) return;
       if (d.type === "ready") {
-        if (d.reach?.tauri || d.reach?.parent) {
-          // The sandbox leaks on this computer: no code plugins at all.
+        // Checked from here, not taken from the frame's word (any plugin could claim it): a frame
+        // whose document Kero can reach is not isolated.
+        let reachable = false;
+        try {
+          reachable = !!src.document;
+        } catch {
+          reachable = false;
+        }
+        if (reachable) {
           setSandboxBroken(true);
           log(f.pluginId, "error", "The sandbox is not isolated here; code plugins are stopped.");
         }
@@ -594,7 +643,14 @@ export function PluginProvider({ children, version, hasData }: { children: React
   // Events for plugins.
   useEffect(() => {
     emitter = (event, data) => {
-      for (const [w, f] of frames.current) if (!w.closed && subs.current.get(f.pluginId)?.has(event)) post(w, { type: "event", event, data });
+      for (const [w, f] of frames.current) {
+        if (w.closed || !subs.current.get(f.pluginId)?.has(event)) continue;
+        // What an event says about your work only goes to plugins allowed to read that.
+        const need = EVENT_PERMISSION[event];
+        const e = entriesRef.current.find((x) => x.info.id === f.pluginId);
+        const allowed = !need || (!!e?.manifest?.permissions.includes(need) && !!e.info.granted.includes(need));
+        post(w, { type: "event", event, data: allowed ? data : EVENT_BARE[event]?.(data) ?? {} });
+      }
     };
     const un = onSession((s) => emitter?.("focus.end", { minutes: s.minutes, label: s.label, projectId: s.projectId }));
     return () => {
@@ -614,14 +670,16 @@ export function PluginProvider({ children, version, hasData }: { children: React
     return () => obs.disconnect();
   }, []);
 
-  // Watchdog: a main script that stops answering is stopped.
+  // Watchdog: a main script that stops answering is stopped. Pings go to the plugin frame inside
+  // each main shell (even one that never said anything yet).
   useEffect(() => {
     const id = window.setInterval(() => {
       const now = Date.now();
-      for (const [w, f] of frames.current) {
-        // Frames that were removed (plugin turned off, page closed) are forgotten.
-        if (w.closed) {
-          frames.current.delete(w);
+      // Frames that were removed (plugin turned off, page closed) are forgotten.
+      for (const [w] of frames.current) if (w.closed) frames.current.delete(w);
+      for (const [shell, f] of shells.current) {
+        if (shell.closed) {
+          shells.current.delete(shell);
           continue;
         }
         if (f.kind !== "main") continue;
@@ -633,11 +691,39 @@ export function PluginProvider({ children, version, hasData }: { children: React
           lastPong.current.delete(f.pluginId);
           continue;
         }
-        post(w, { type: "ping", id: now });
+        let child: Window | null = null;
+        try {
+          child = shell.frames[0] ?? null;
+        } catch {
+          child = null;
+        }
+        if (child) post(child, { type: "ping", id: now });
       }
     }, 10_000);
     return () => window.clearInterval(id);
   }, [log, t]);
+
+  // The main window tells Kero it's alive while code plugins run: if a plugin freezes it, the
+  // next start is in safe mode (see plugins.rs). And if that happened last time, say so now.
+  const running = entries.some((e) => e.manifest?.kind === "code" && !e.blocked);
+  useEffect(() => {
+    const beat = () => void api.pluginHeartbeat(running).catch(() => {});
+    beat();
+    const id = window.setInterval(beat, 5000);
+    return () => window.clearInterval(id);
+  }, [running]);
+  useEffect(() => {
+    void api
+      .pluginTakeSafeFlag()
+      .then((hung) => {
+        if (!hung) return;
+        lsSet(SAFE, "1");
+        setSafe(true);
+        showToast({ text: t("plg.safeOn") });
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ---------------------------------------------------------------- frames
 
@@ -657,19 +743,27 @@ export function PluginProvider({ children, version, hasData }: { children: React
   const frameSource = useCallback(
     async (pluginId: string, kind: "view" | "card", entry: string, viewId?: string) => {
       const code = await api.pluginFile(pluginId, entry);
-      return /\.html?$/i.test(entry) ? frameDoc(env(pluginId, kind, viewId), "", { html: code }) : frameDoc(env(pluginId, kind, viewId), code);
+      return shellDoc(/\.html?$/i.test(entry) ? frameDoc(env(pluginId, kind, viewId), "", { html: code }) : frameDoc(env(pluginId, kind, viewId), code));
     },
     [env],
   );
 
+  /** `win` is the shell's window; the plugin's own window inside it is matched on its first message. */
   const registerFrame = useCallback((win: Window, f: Frame) => {
-    if (frames.current.has(win)) return;
+    if (shells.current.has(win)) return;
     // A reloaded main script replaces the old one.
-    if (f.kind === "main") for (const [w, x] of frames.current) if (x.pluginId === f.pluginId && x.kind === "main") frames.current.delete(w);
-    frames.current.set(win, f);
+    if (f.kind === "main") {
+      for (const [w, x] of shells.current) if (x.pluginId === f.pluginId && x.kind === "main") shells.current.delete(w);
+      for (const [w, x] of frames.current) if (x.pluginId === f.pluginId && x.kind === "main") frames.current.delete(w);
+    }
+    shells.current.set(win, f);
     if (f.kind === "main") lastPong.current.set(f.pluginId, Date.now());
   }, []);
-  const unregisterFrame = useCallback((win: Window) => void frames.current.delete(win), []);
+  const unregisterFrame = useCallback((win: Window) => {
+    const f = shells.current.get(win);
+    shells.current.delete(win);
+    if (f) for (const [w, x] of frames.current) if (x === f) frames.current.delete(w);
+  }, []);
 
   // The main scripts of the code plugins that may run.
   const runnable = entries.filter((e) => e.manifest?.kind === "code" && e.manifest.main && !e.blocked);
@@ -680,7 +774,7 @@ export function PluginProvider({ children, version, hasData }: { children: React
     void Promise.all(
       runnable.map(async (e) => {
         try {
-          return [e.info.id, frameDoc(env(e.info.id, "main"), await api.pluginFile(e.info.id, e.manifest!.main!), { body: "" })] as const;
+          return [e.info.id, shellDoc(frameDoc(env(e.info.id, "main"), await api.pluginFile(e.info.id, e.manifest!.main!), { body: "" }))] as const;
         } catch (err) {
           log(e.info.id, "error", errorText(err));
           return null;
@@ -769,7 +863,7 @@ export function PluginProvider({ children, version, hasData }: { children: React
     async (id: string, on: boolean) => {
       const e = entriesRef.current.find((x) => x.info.id === id);
       if (!e?.manifest) return;
-      await api.pluginSetState(id, on, on ? e.manifest.permissions : e.info.granted);
+      await api.pluginSetState(id, on, on ? grantsOf(e.manifest) : e.info.granted);
       if (on) setStopped((s) => new Set([...s].filter((x) => x !== id)));
       await reload();
     },
@@ -836,7 +930,7 @@ export function PluginProvider({ children, version, hasData }: { children: React
 
   const installFromIndex = useCallback(
     async (p: IndexPlugin) => {
-      await api.pluginInstallGithub(p.repo, p.url, p.sha256);
+      await api.pluginInstallGithub(p.repo, p.url, p.sha256, p.id);
       setGens((g) => ({ ...g, [p.id]: (g[p.id] ?? 0) + 1 }));
       await reload();
     },
@@ -944,18 +1038,38 @@ export function PluginProvider({ children, version, hasData }: { children: React
 
 /** Theme packs may set these (colours, radius); nothing else. */
 const THEME_KEYS = ["--bg", "--panel", "--side", "--border", "--border-strong", "--text", "--muted", "--hover", "--accent", "--warn-bg", "--warn-border", "--ok-bg", "--ok-border", "--error-bg", "--error-border", "--error", "--pdf-bg", "--radius"];
-const SAFE_VALUE = /^[#a-zA-Z0-9(),.%\s-]{1,60}$/;
+const SAFE_VALUE = /^(?!.*(url|image|expression|attr)\s*\()[#a-zA-Z0-9(),.%\s-]{1,60}$/i;
 
-/** A theme's extra CSS can't load anything (no url(), @import, fonts, image-set). */
+/** Properties a theme's extra CSS may set: colours, radius, shadows. */
+const CSS_PROPS = new Set(["color", "background", "background-color", "border-color", "border-top-color", "border-right-color", "border-bottom-color", "border-left-color", "border-radius", "box-shadow", "outline-color", "caret-color", "accent-color", "text-decoration-color", "fill", "stroke"]);
+const CSS_VALUE = /^[#a-zA-Z0-9(),.%\s\/-]{1,160}$/;
+const CSS_BAD_WORD = /url|image|src|expression|element|attr|paint|cross-fade|env/i;
+
+/**
+ * A theme's extra CSS, rebuilt from what is allowed: plain rules whose declarations are colours,
+ * radius and shadows. No escapes, at-rules, attribute selectors, `content`, `display`, or anything
+ * that can load a file — whatever doesn't fit is dropped, not "cleaned".
+ */
 export function cleanCss(css: string): string {
-  return css
-    .slice(0, 20_000)
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/@import[^;]*;?/gi, "")
-    .replace(/@font-face\s*{[^}]*}/gi, "")
-    .replace(/(url|image-set|-webkit-image-set|src|expression|image)\s*\(/gi, "invalid(")
-    .replace(/<\/?style/gi, "")
-    .replace(/\\/g, "");
+  const src = css.slice(0, 20_000).replace(/\/\*[\s\S]*?\*\//g, "");
+  if (/[\\@<]/.test(src)) return "";
+  const out: string[] = [];
+  for (const m of src.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const sel = m[1].trim();
+    if (!sel || sel.length > 200 || /[[\]"'`]/.test(sel)) continue;
+    const decls: string[] = [];
+    for (const raw of m[2].split(";")) {
+      const at = raw.indexOf(":");
+      if (at < 0) continue;
+      const prop = raw.slice(0, at).trim().toLowerCase();
+      const value = raw.slice(at + 1).trim().replace(/\s*!important$/i, "");
+      if (!(CSS_PROPS.has(prop) || THEME_KEYS.includes(prop))) continue;
+      if (!CSS_VALUE.test(value) || CSS_BAD_WORD.test(value)) continue;
+      decls.push(`${prop}:${value}`);
+    }
+    if (decls.length) out.push(`${sel}{${decls.join(";")}}`);
+  }
+  return out.join("\n");
 }
 
 /** Permissions as the user reads them. */

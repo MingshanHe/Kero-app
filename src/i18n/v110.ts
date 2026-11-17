@@ -396,7 +396,7 @@ export const zh110 = {
   "social.badgesNote": "徽章会显示在宠物的名片上。研究徽章来自宠物记下的奖励。",
   "social.studiedWith": "一起自习了 {h} 小时",
   "social.invite": "约自习",
-  "social.inviteHint": "邀请朋友一起专注 25 分钟：同时专注时，宠物会坐在一起看书，满 20 分钟双方多得币",
+  "social.inviteHint": "邀请朋友一起专注 25 分钟：两个人都打开了「在名片上显示我在专注」时，专注期间宠物会坐在一起看书，满 20 分钟双方多得币",
   "social.invited": "已邀请 {who} 一起自习",
   "social.startFocus": "开始专注",
   "social.focusStarted": "开始专注 {n} 分钟",
@@ -429,6 +429,9 @@ export const zh110 = {
   "social.reward": "奖励：{r}",
   "social.say.invite": "{who} 约我们一起自习 {n} 分钟！去宠物小屋点「开始专注」",
   "social.say.cofocus": "和 {who} 一起自习了 {n} 分钟，多得了 {coins} 个币！",
+  "social.presence": "在名片上显示我在线、在专注（一起自习需要打开）",
+  "social.presenceNote": "打开后，Kero 开着时每隔一段时间更新名片。GitHub 会保留名片的每次修改，所以别人能看出你大概什么时候在用 Kero、什么时候在专注。默认关闭。",
+  "social.emailNote": "GitHub 默认会把家里的新留言用邮件通知你（内容是加密的）。不想收邮件：在 GitHub 上打开你的家，点右侧的「Unsubscribe」。",
 };
 
 type Keys = Record<keyof typeof zh110, string>;
@@ -828,7 +831,7 @@ export const en110: Keys = {
   "social.badgesNote": "Badges show on your pet's card. Research badges come from the rewards your pet noted.",
   "social.studiedWith": "Studied together {h} h",
   "social.invite": "Study together",
-  "social.inviteHint": "Invite a friend to focus for 25 minutes: while you both focus your pets read together, and 20 minutes or more gives you both extra coins",
+  "social.inviteHint": "Invite a friend to focus for 25 minutes: when you both show focusing on your cards, your pets read together while you focus, and 20 minutes or more gives you both extra coins",
   "social.invited": "Invited {who} to study together",
   "social.startFocus": "Start focus",
   "social.focusStarted": "Focusing for {n} minutes",
@@ -861,6 +864,9 @@ export const en110: Keys = {
   "social.reward": "Reward: {r}",
   "social.say.invite": "{who} wants to study together for {n} minutes! Start focus in the pet house",
   "social.say.cofocus": "Studied with {who} for {n} minutes: {coins} extra coins!",
+  "social.presence": "Show on my card when I'm online or focusing (needed to study together)",
+  "social.presenceNote": "When on, the card is updated now and then while Kero is open. GitHub keeps every edit of it, so anyone could see roughly when you use Kero and when you focus. Off by default.",
+  "social.emailNote": "GitHub emails you about new messages in your home by default (they're sealed). To stop the emails, open your home on GitHub and click \"Unsubscribe\" on the right.",
 };
 
 export const ja110: Keys = {
@@ -1258,7 +1264,7 @@ export const ja110: Keys = {
   "social.badgesNote": "バッジはペットの名刺に表示されます。研究バッジはペットが記録したごほうびから決まります。",
   "social.studiedWith": "いっしょに勉強 {h} 時間",
   "social.invite": "いっしょに勉強",
-  "social.inviteHint": "友だちを 25 分の集中に誘う：同時に集中するとペットが並んで本を読み、20 分以上でコインが増えます",
+  "social.inviteHint": "友だちを 25 分の集中に誘う：ふたりとも名刺に集中中を表示していると、集中中にペットが並んで本を読み、20 分以上でコインが増えます",
   "social.invited": "{who} を勉強に誘いました",
   "social.startFocus": "集中を始める",
   "social.focusStarted": "{n} 分の集中を始めました",
@@ -1291,6 +1297,9 @@ export const ja110: Keys = {
   "social.reward": "ごほうび：{r}",
   "social.say.invite": "{who} が {n} 分いっしょに勉強しようって！ペットハウスで集中を始めてね",
   "social.say.cofocus": "{who} と {n} 分いっしょに勉強して、コインが {coins} 枚ふえたよ！",
+  "social.presence": "名刺にオンライン・集中中を表示する（いっしょに勉強に必要）",
+  "social.presenceNote": "オンにすると、Kero を開いている間ときどき名刺を更新します。GitHub は名刺の編集履歴をすべて残すので、いつ Kero を使い、いつ集中していたかがおおよそ分かります。初期設定はオフです。",
+  "social.emailNote": "GitHub は家への新しいメッセージを初期設定でメール通知します（内容は暗号化されています）。止めるには GitHub で家を開き、右側の「Unsubscribe」をクリックしてください。",
 };
 
 export const ko110: Keys = {
@@ -1688,7 +1697,7 @@ export const ko110: Keys = {
   "social.badgesNote": "배지는 펫 명함에 표시돼요. 연구 배지는 펫이 기록한 보상에서 정해져요.",
   "social.studiedWith": "같이 공부 {h}시간",
   "social.invite": "같이 공부",
-  "social.inviteHint": "친구에게 25분 집중을 제안해요: 같이 집중하면 펫이 나란히 책을 읽고, 20분 이상이면 둘 다 코인을 더 받아요",
+  "social.inviteHint": "친구에게 25분 집중을 제안해요: 둘 다 명함에 집중 중을 표시하면 집중하는 동안 펫이 나란히 책을 읽고, 20분 이상이면 둘 다 코인을 더 받아요",
   "social.invited": "{who}에게 같이 공부하자고 했어요",
   "social.startFocus": "집중 시작",
   "social.focusStarted": "{n}분 집중을 시작했어요",
@@ -1721,4 +1730,7 @@ export const ko110: Keys = {
   "social.reward": "보상: {r}",
   "social.say.invite": "{who}이(가) {n}분 같이 공부하재요! 펫 하우스에서 집중을 시작해요",
   "social.say.cofocus": "{who}와 {n}분 같이 공부해서 코인 {coins}개를 더 받았어요!",
+  "social.presence": "명함에 온라인·집중 중 표시 (같이 공부하려면 필요)",
+  "social.presenceNote": "켜면 Kero가 열려 있는 동안 가끔 명함을 업데이트해요. GitHub는 명함의 모든 수정 기록을 남기므로 언제 Kero를 쓰고 언제 집중했는지 대략 알 수 있어요. 기본값은 꺼짐이에요.",
+  "social.emailNote": "GitHub는 기본적으로 집에 온 새 쪽지를 메일로 알려 줘요 (내용은 암호화돼 있어요). 메일을 끄려면 GitHub에서 집을 열고 오른쪽의 「Unsubscribe」를 누르세요.",
 };

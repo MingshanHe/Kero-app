@@ -16,6 +16,9 @@ export interface Me {
   issue: number;
   bio: string;
   plaza: boolean;
+  /** Show on the public card when Kero is open and when you focus (off by default: GitHub keeps
+   * every edit of the card, so it would be a public record of when you work). */
+  presence?: boolean;
   /** The card last put on the home (cardKey), and when. */
   card?: string;
   published?: string;

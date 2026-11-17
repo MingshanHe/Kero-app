@@ -1061,6 +1061,8 @@ export const mockApi: Api = {
     throw new Error("预览里不能下载插件");
   },
   pluginScaffold: async () => {},
+  pluginHeartbeat: async () => {},
+  pluginTakeSafeFlag: async () => false,
   petSay: async (text) => void console.info("[pet]", text),
   onPetSay: async () => () => {},
   ...makeSocialMock(() => {

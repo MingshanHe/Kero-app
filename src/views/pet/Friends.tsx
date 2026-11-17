@@ -9,7 +9,7 @@ import { usePet, usePetSvg } from "../../lib/pet/store";
 import { GIFT_COINS_MAX, receiveGift, stageOf, VISIT_MIN, type Gift } from "../../lib/pet/engine";
 import { ITEMS, nameOf } from "../../lib/pet/catalog";
 import { errorOf, useSocial, type Social } from "../../lib/social/SocialProvider";
-import { BIO_MAX, cardSvg, isOnline, type PetCard } from "../../lib/social/card";
+import { BIO_MAX, cardSvg, isOnline, sharesPresence, type PetCard } from "../../lib/social/card";
 import { closeLevel, closeness, CLOSE_LEVELS, COINS_SENT_PER_DAY, cofocusMinutes, coinsSentToday, GIFTS_SENT_PER_DAY, GUEST_WINDOW_MS, key, sentToday, type SocialEvent } from "../../lib/social/local";
 import { NOTE_MAX } from "../../lib/social/msg";
 import { homeUrl } from "../../lib/social/transport";
@@ -187,7 +187,17 @@ function MyHome({ social, pet, flash }: { social: Social; pet: Pet; flash: Flash
       <label className="check">
         <input type="checkbox" checked={me.plaza} onChange={(e) => void run("plaza", () => social.setPlaza(e.target.checked))} /> {t("social.plaza")}
       </label>
+      <label className="check">
+        <input type="checkbox" checked={!!me.presence} onChange={(e) => void run("presence", () => social.setPresence(e.target.checked))} /> {t("social.presence")}
+      </label>
+      <p className="small muted">{t("social.presenceNote")}</p>
       <p className="small muted">{t("social.publicNote")}</p>
+      <p className="small muted">
+        {t("social.emailNote")}{" "}
+        <button className="link small" onClick={() => void api.openUrl(homeUrl(me.issue))}>
+          {t("social.openHome")}
+        </button>
+      </p>
     </section>
   );
 }
@@ -304,7 +314,13 @@ function FriendList({ social, pet, flash }: { social: Social; pet: Pet; flash: F
                   <b>{c?.name || f.login}</b> <span className="muted small">@{f.login}</span>
                   {c && (
                     <span className="small">
-                      Lv {c.level} · <span className={`social-st ${isOnline(c) ? c.status : "off"}`}>{statusText(t, fmt, c)}</span>
+                      Lv {c.level}
+                      {sharesPresence(c) && (
+                        <>
+                          {" · "}
+                          <span className={`social-st ${isOnline(c) ? c.status : "off"}`}>{statusText(t, fmt, c)}</span>
+                        </>
+                      )}
                     </span>
                   )}
                   <span className="social-close small" title={next ? t("social.closeNext", { n: next - pts }) : ""}>

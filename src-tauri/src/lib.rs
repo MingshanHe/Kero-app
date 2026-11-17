@@ -194,6 +194,8 @@ pub fn run() {
             plugins::plugin_index_fetch,
             plugins::plugin_install_github,
             plugins::plugin_scaffold,
+            plugins::plugin_heartbeat,
+            plugins::plugin_take_safe_flag,
             social::social_status,
             social::social_login_start,
             social::social_login_poll,

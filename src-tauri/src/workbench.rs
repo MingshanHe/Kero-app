@@ -88,7 +88,7 @@ fn data_file(root: &Path, rel: &str) -> Result<PathBuf> {
     // ui/: the sidebar layout and other settings shared by all your computers; social/: pet friends
     // (but not the message key, which only the Rust side reads).
     let ok_prefix = (["focus/", "feeds/", "mail/", "calendar/", "pet/", "scholar/", "ui/", "social/"].iter().any(|p| rel.starts_with(p))
-        && rel != "social/identity.json")
+        && !rel.to_ascii_lowercase().starts_with("social/identity"))
         || rel == "journal/marks.json"
         || rel == "expenses/settings.json"
         || rel == "templates/meetings.json"
@@ -99,7 +99,7 @@ fn data_file(root: &Path, rel: &str) -> Result<PathBuf> {
         || manuscript_review;
     let safe = rel
         .split('/')
-        .all(|seg| !seg.is_empty() && seg != ".." && !seg.starts_with('.') && seg.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)));
+        .all(|seg| !seg.is_empty() && seg != ".." && !seg.starts_with('.') && !seg.ends_with('.') && seg.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)));
     if !ok_prefix || !safe {
         bail!("不允许的文件：{rel}");
     }
@@ -108,9 +108,12 @@ fn data_file(root: &Path, rel: &str) -> Result<PathBuf> {
 
 /// Let the web view show files from this folder (images, music).
 pub fn allow_folder(app: &AppHandle, dir: &Path) {
-    if let Err(e) = app.asset_protocol_scope().allow_directory(dir, true) {
+    let scope = app.asset_protocol_scope();
+    if let Err(e) = scope.allow_directory(dir, true) {
         crate::klog!("asset scope for {}: {e}", dir.display());
     }
+    // Nothing of pet friends (the message key lives there; the app reads social/ through data_read).
+    let _ = scope.forbid_directory(dir.join("social"), true);
 }
 
 // ---------------------------------------------------------------- assets
@@ -774,6 +777,10 @@ mod tests {
         let root = std::path::Path::new("/data");
         assert!(super::data_file(root, "social/friends.json").is_ok());
         assert!(super::data_file(root, "social/identity.json").is_err());
+        // Windows and macOS don't care about case; Windows drops a trailing dot.
+        assert!(super::data_file(root, "social/IDENTITY.json").is_err());
+        assert!(super::data_file(root, "social/identity.json.").is_err());
+        assert!(super::data_file(root, "social/Identity.JSON").is_err());
     }
 
     use super::*;

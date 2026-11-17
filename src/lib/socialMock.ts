@@ -192,6 +192,7 @@ export function makeSocialMock(forgetFiles: () => void) {
         const tag = `"c${n}-${list.length}-${list[list.length - 1]?.id ?? 0}"`;
         return etag === tag ? reply(304, null, tag) : reply(200, list, tag);
       }
+      if (rest === "/issues/comments" && method === "GET") return reply(200, [...comments].reverse());
       if ((m = /^\/issues\/comments\/(\d+)$/.exec(rest)) && method === "DELETE") {
         const k = comments.findIndex((c) => c.id === Number(m![1]) && c.user.login === ME);
         if (k < 0) return reply(404, { message: "Not Found" });

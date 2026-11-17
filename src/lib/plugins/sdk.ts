@@ -45,7 +45,7 @@ const SDK = String.raw`(function(){
 "use strict";
 var ENV = __KERO_ENV__;
 var pending = new Map(), seq = 0, commands = new Map(), events = new Map(), bus = [], themeFns = [];
-function post(m){ m.kero = 1; parent.postMessage(m, "*"); }
+function post(m){ m.kero = 1; top.postMessage(m, "*"); }
 function call(method){ var args = Array.prototype.slice.call(arguments, 1); return new Promise(function(res, rej){ var id = ++seq; pending.set(id, {res: res, rej: rej}); post({type: "call", id: id, method: method, args: args}); }); }
 function applyTheme(vars){ var r = document.documentElement; for (var k in vars) r.style.setProperty(k, vars[k]); themeFns.forEach(function(f){ try { f(vars); } catch (e) { console.error(e); } }); }
 function show(x){ if (typeof x === "string") return x; if (x instanceof Error) return x.stack || x.message; try { return JSON.stringify(x); } catch (e) { return String(x); } }
@@ -53,7 +53,7 @@ function show(x){ if (typeof x === "string") return x; if (x instanceof Error) r
 window.addEventListener("error", function(e){ post({type: "log", level: "error", text: (e.message || "error") + (e.filename ? " (" + e.lineno + ":" + e.colno + ")" : "")}); });
 window.addEventListener("unhandledrejection", function(e){ post({type: "log", level: "error", text: "Unhandled: " + show(e.reason)}); });
 window.addEventListener("message", function(e){
-  if (e.source !== parent) return;
+  if (e.source !== top) return;
   var m = e.data; if (!m || m.kero !== 1) return;
   if (m.type === "result") { var p = pending.get(m.id); if (!p) return; pending.delete(m.id); if (m.error) p.rej(new Error(m.error)); else p.res(m.value); }
   else if (m.type === "command") { var f = commands.get(m.command); Promise.resolve().then(function(){ if (!f) throw new Error("No handler for command " + m.command); return f(m.args); }).then(function(v){ post({type: "commandResult", id: m.id}); }, function(err){ console.error(err); post({type: "commandResult", id: m.id, error: String(err && err.message || err)}); }); }
@@ -105,12 +105,29 @@ window.kero = kero;
 applyTheme(ENV.theme);
 // Tell Kero the frame is up, and what it can reach (Kero stops code plugins if the sandbox leaks).
 var reach = { tauri: typeof window.__TAURI__ !== "undefined" || typeof window.__TAURI_INTERNALS__ !== "undefined" || typeof window.__TAURI_IPC__ !== "undefined", parent: false, storage: false };
-try { reach.parent = !!parent.document; } catch (e) {}
+try { reach.parent = !!top.document; } catch (e) {}
 try { reach.storage = !!window.localStorage; } catch (e) {}
 post({type: "ready", reach: reach});
 })();`;
 
 const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
+
+/**
+ * The page around a plugin frame. A frame's own CSP doesn't cover where the frame itself navigates
+ * (a plugin could otherwise send what it read to any site just by loading it), but the embedding
+ * page's `frame-src` does: this shell lets its one frame show only the plugin's own page. If the
+ * frame loads anything else anyway, the shell removes it and tells Kero.
+ */
+export function shellDoc(inner: string): string {
+  const attr = inner.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  return (
+    `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="frame-src about:; child-src about:; form-action 'none'; base-uri 'none'">` +
+    `<style>html,body{margin:0;padding:0;height:100%;overflow:hidden;background:transparent}iframe{display:block;border:0;width:100%;height:100%}</style></head>` +
+    `<body><iframe sandbox="allow-scripts" srcdoc="${attr}"></iframe>` +
+    `<script>(function(){var f=document.querySelector("iframe"),n=0;f.addEventListener("load",function(){if(++n>1){f.remove();top.postMessage({kero:1,type:"navigated"},"*");}});})();</script>` +
+    `</body></html>`
+  );
+}
 
 /** Text placed inside <script> must not close it early. */
 const inScript = (code: string) => code.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");

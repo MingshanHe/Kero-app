@@ -209,7 +209,11 @@ export interface Api {
   /** The plugin directory's index.json (GitHub, or the jsDelivr mirror). */
   pluginIndexFetch(): Promise<string>;
   /** Install from GitHub: a checked release (url + sha256 from the directory) or a repository's latest plugin.zip. */
-  pluginInstallGithub(repo: string, url?: string, sha256?: string): Promise<unknown>;
+  pluginInstallGithub(repo: string, url?: string, sha256?: string, id?: string): Promise<unknown>;
+  /** The main window is alive (code plugins running or not); see plugins.rs. */
+  pluginHeartbeat(running: boolean): Promise<void>;
+  /** Whether the window hung last time while plugins ran (asked once at start). */
+  pluginTakeSafeFlag(): Promise<boolean>;
   /** Write a new plugin from the template into an empty folder. */
   pluginScaffold(dir: string, files: Record<string, string>): Promise<void>;
   /** Let the desktop pet say something (from a plugin). */
@@ -520,7 +524,9 @@ const tauriApi: Api = {
     return typeof res === "string" ? res : null;
   },
   pluginIndexFetch: () => invoke("plugin_index_fetch"),
-  pluginInstallGithub: (repo, url, sha256) => invoke("plugin_install_github", { repo, url: url ?? null, sha256: sha256 ?? null }),
+  pluginInstallGithub: (repo, url, sha256, id) => invoke("plugin_install_github", { repo, url: url ?? null, sha256: sha256 ?? null, id: id ?? null }),
+  pluginHeartbeat: (running) => invoke("plugin_heartbeat", { running }),
+  pluginTakeSafeFlag: () => invoke("plugin_take_safe_flag"),
   pluginScaffold: (dir, files) => invoke("plugin_scaffold", { dir, files }),
   petSay: (text) => emit("pet-say", text),
   onPetSay: (cb) => listen<string>("pet-say", (e) => cb(e.payload)),

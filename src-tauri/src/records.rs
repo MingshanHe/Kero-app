@@ -160,7 +160,14 @@ pub fn list_records(dir: &Path) -> Vec<Record> {
 pub(crate) fn trash(root: &Path, src: &Path, name: &str) -> Result<()> {
     let t = root.join(META_DIR).join("trash");
     std::fs::create_dir_all(&t)?;
-    let target = t.join(format!("{}-{name}", chrono::Local::now().format("%Y%m%d%H%M%S")));
+    let stamp = chrono::Local::now().format("%Y%m%d%H%M%S").to_string();
+    // Two things trashed in the same second don't collide.
+    let mut target = t.join(format!("{stamp}-{name}"));
+    let mut n = 2;
+    while target.exists() {
+        target = t.join(format!("{stamp}-{name}-{n}"));
+        n += 1;
+    }
     std::fs::rename(src, &target).with_context(|| format!("无法移动到回收站：{}", src.display()))
 }
 

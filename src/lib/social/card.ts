@@ -44,9 +44,12 @@ const SLOTS = ["hat", "face", "neck"] as const;
 
 /** A card is "online" while Kero is open (it is refreshed every 10–20 minutes). */
 export const ONLINE_MS = 35 * 60_000;
-export const isOnline = (c: Pick<PetCard, "seen">, now = Date.now()) => now - new Date(c.seen).getTime() < ONLINE_MS;
+/** `seen` of a card that doesn't share presence. */
+export const NEVER = new Date(0).toISOString();
+export const sharesPresence = (c: Pick<PetCard, "seen">) => new Date(c.seen).getTime() > 0;
+export const isOnline = (c: Pick<PetCard, "seen">, now = Date.now()) => sharesPresence(c) && now - new Date(c.seen).getTime() < ONLINE_MS;
 
-export function myCard(profile: PetProfile, state: PetState, opts: { login: string; pk: string; bio: string; plaza: boolean; status: CardStatus; avatar?: string; badges?: string[]; now?: Date }): PetCard {
+export function myCard(profile: PetProfile, state: PetState, opts: { login: string; pk: string; bio: string; plaza: boolean; status: CardStatus; presence?: boolean; avatar?: string; badges?: string[]; now?: Date }): PetCard {
   return {
     v: 1,
     login: opts.login,
@@ -58,9 +61,11 @@ export function myCard(profile: PetProfile, state: PetState, opts: { login: stri
     ...(opts.avatar ? { avatar: opts.avatar.slice(0, AVATAR_MAX) } : {}),
     ...(state.room?.length ? { room: state.room.filter(isFurniture).slice(0, 12) } : {}),
     level: levelOf(state.exp),
-    mood: Math.round(state.stats.mood),
-    status: opts.status,
-    seen: (opts.now ?? new Date()).toISOString(),
+    // In steps of 20, so the card doesn't change (and leave a public edit) every few minutes.
+    mood: Math.round(state.stats.mood / 20) * 20,
+    // Without presence, nothing on the card says when Kero is open.
+    status: opts.presence ? opts.status : "online",
+    seen: opts.presence ? (opts.now ?? new Date()).toISOString() : NEVER,
     bio: plain(opts.bio, BIO_MAX),
     badges: opts.badges ?? [],
     pk: opts.pk,

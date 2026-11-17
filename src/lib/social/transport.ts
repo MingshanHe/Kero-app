@@ -29,6 +29,8 @@ export interface SocialTransport {
   inbox(issue: number, since: string, etag?: string): Promise<{ comments: Comment[]; etag: string } | null>;
   post(issue: number, body: string): Promise<number>;
   remove(commentId: number): Promise<void>;
+  /** Ids of the comments one person left anywhere in the plaza (newest 2 000; older ones are cleaned up anyway). */
+  myComments(login: string): Promise<number[]>;
 }
 
 export class SocialError extends Error {
@@ -103,6 +105,16 @@ export const githubTransport: SocialTransport = {
   async post(issue, body) {
     const r = await call("POST", `${R}/issues/${issue}/comments`, { body });
     return Number((r.body as Raw).id);
+  },
+  async myComments(who) {
+    const out: number[] = [];
+    for (let page = 1; page <= 20; page++) {
+      const r = await call("GET", `${R}/issues/comments?per_page=100&page=${page}&sort=created&direction=desc`);
+      const list = (Array.isArray(r.body) ? r.body : []) as Raw[];
+      for (const c of list) if (login(c.user).toLowerCase() === who.toLowerCase()) out.push(Number(c.id));
+      if (list.length < 100) break;
+    }
+    return out;
   },
   async remove(id) {
     try {
