@@ -1,0 +1,24 @@
+name: Report a home · 举报
+description: A pet card or messages that break the code of conduct
+title: "report: "
+labels: [report]
+body:
+  - type: input
+    id: who
+    attributes:
+      label: GitHub name · 用户名
+      description: Whose home or messages? · 谁的家或留言？
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Link · 链接
+      description: The home issue or the comment · 那个家（issue）或那条评论的链接
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened · 发生了什么
+      description: Messages are sealed, so we can only see the card and who wrote where. If someone keeps writing to you, block them in Kero (Pet house → Friends). · 留言是加密的，我们只能看到名片和谁在谁家留过言。有人一直骚扰你，可以在 Kero 里拉黑（宠物小屋 → 朋友）。
+    validations:
+      required: true

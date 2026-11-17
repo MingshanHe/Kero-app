@@ -1,0 +1,20 @@
+# Deletes messages older than 30 days, and empties and locks closed homes.
+name: Clean up
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+permissions:
+  issues: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Delete old messages
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/cleanup.mjs

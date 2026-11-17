@@ -1,0 +1,36 @@
+# New homes are checked and labelled, closed homes are emptied and locked, and homes.json (the
+# plaza's list) is rebuilt every hour. Card updates (issue edits) don't run anything.
+name: Homes
+on:
+  issues:
+    types: [opened, closed]
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: homes
+  cancel-in-progress: false
+jobs:
+  homes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check homes and list them
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/homes.mjs
+      - name: Commit homes.json
+        run: |
+          if git diff --quiet -- homes.json; then echo "homes.json unchanged"; exit 0; fi
+          git config user.name "pet-plaza-bot"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add homes.json
+          git commit -m "Update homes.json"
+          git pull --rebase
+          git push

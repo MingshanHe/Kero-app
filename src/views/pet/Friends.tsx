@@ -347,7 +347,7 @@ function GiftForm({ social, pet, who, flash, onDone }: { social: Social; pet: Pe
   const { busy, run } = useRun(flash);
   const s = pet.state;
   const owned = ITEMS.filter((i) => i.consumable && (s?.items[i.id] ?? 0) > 0);
-  const [item, setItem] = useState(owned[0]?.id ?? "");
+  const [item, setItem] = useState("");
   const [n, setN] = useState(1);
   const [coins, setCoins] = useState(0);
   const left = GIFTS_SENT_PER_DAY - sentToday(social.log, "gift").length;
@@ -423,7 +423,6 @@ function Activity({ social, pet, flash }: { social: Social; pet: Pet; flash: Fla
   const awards = pet.state?.awards ?? {};
   const events = [...social.log].reverse().filter((e) => e.kind !== "friend" || e.dir === "in");
   const shown = all ? events.slice(0, 80) : events.slice(0, 8);
-  const nameOfFriend = (who: string) => social.friends.friends[key(who)]?.card?.name || who;
   const giftText = (g: Gift | undefined) => {
     if (!g) return "";
     const it = g.item ? ITEMS.find((i) => i.id === g.item) : undefined;
@@ -434,7 +433,7 @@ function Activity({ social, pet, flash }: { social: Social; pet: Pet; flash: Fla
     flash(r.ok ? t("social.taken") : t(`pet.err.${r.error}` as TKey), !r.ok);
   };
   const line = (e: SocialEvent) => {
-    const who = nameOfFriend(e.with);
+    const who = e.with;
     if (e.kind === "friend") return t("social.ev.friend", { who });
     if (e.kind === "note") return e.dir === "in" ? t("social.ev.noteIn", { who, text: e.text ?? "" }) : t("social.ev.noteOut", { who, text: e.text ?? "" });
     if (e.kind === "visit") return e.dir === "in" ? t("social.ev.visitIn", { who }) : t("social.ev.visitOut", { who });

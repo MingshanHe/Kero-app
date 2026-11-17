@@ -1444,3 +1444,7 @@ export const mockApi: Api = {
   onVaultChanged: async () => () => {},
   onVaultReady: async () => () => {},
 };
+
+// The browser preview only: scripts and tests can reach the pretend backend (e.g. to send a guest
+// to the desktop pet page).
+if (typeof window !== "undefined" && !("__TAURI_INTERNALS__" in window)) (window as unknown as { keroPreview?: Api }).keroPreview = mockApi;
