@@ -1,6 +1,8 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import type {
+  DataSize,
+  TrashedModule,
   SyncProvider,
   AiChatInput,
   AiSettingsInput,
@@ -172,6 +174,12 @@ export interface Api {
   dataRead(rel: string): Promise<string>;
   dataWrite(rel: string, content: string): Promise<void>;
   dataAppend(rel: string, line: string): Promise<void>;
+  /** How much data a built-in module has (before deleting it). */
+  moduleDataSize(module: string): Promise<DataSize>;
+  /** Move a module's folders to the trash (kept 30 days). */
+  moduleDeleteData(module: string): Promise<TrashedModule>;
+  moduleTrashList(): Promise<TrashedModule[]>;
+  moduleRestore(id: string): Promise<TrashedModule>;
   cacheRead(name: string): Promise<string>;
   cacheWrite(name: string, content: string): Promise<void>;
   researchFetch(url: string, apiKey?: string): Promise<string>;
@@ -424,6 +432,10 @@ const tauriApi: Api = {
   dataRead: (rel) => invoke("data_read", { rel }),
   dataWrite: (rel, content) => invoke("data_write", { rel, content }),
   dataAppend: (rel, line) => invoke("data_append", { rel, line }),
+  moduleDataSize: (module) => invoke("module_data_size", { module }),
+  moduleDeleteData: (module) => invoke("module_delete_data", { module }),
+  moduleTrashList: () => invoke("module_trash_list"),
+  moduleRestore: (id) => invoke("module_restore", { id }),
   cacheRead: (name) => invoke("cache_read", { name }),
   cacheWrite: (name, content) => invoke("cache_write", { name, content }),
   researchFetch: (url, apiKey) => invoke("research_fetch", { url, apiKey: apiKey ?? null }),

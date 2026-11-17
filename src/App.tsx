@@ -32,6 +32,10 @@ import { CoursesView } from "./views/courses/CoursesView";
 import { QuickCapture } from "./components/QuickCapture";
 import { PaneResizer } from "./components/PaneResizer";
 import { parseKeroLink, type KeroLink } from "./lib/notebook";
+import { firstShown, isModuleId, LayoutProvider, MODULES, moduleOfHit, useLayout } from "./lib/modules";
+import { ModuleOff } from "./components/ModuleOff";
+import type { PaletteCommand } from "./components/SearchPalette";
+import { Lightbulb, Maximize, PanelLeft, Pencil, Settings as SettingsIcon, Sparkles } from "lucide-react";
 
 export default function App() {
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -60,7 +64,9 @@ export default function App() {
             <BetaGate info={info} onInfo={setInfo} />
           ) : (
             <FocusModeProvider>
-              <Shell info={info} onInfo={setInfo} startView={prefs.startView} />
+              <LayoutProvider hasData={!!info.dataDir}>
+                <Shell info={info} onInfo={setInfo} startView={prefs.startView} />
+              </LayoutProvider>
             </FocusModeProvider>
           )}
         </I18nProvider>
@@ -71,7 +77,9 @@ export default function App() {
 
 function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo) => void; startView: ViewId }) {
   const { t } = useI18n();
-  const [view, setView] = useState<ViewId>(startView);
+  const nav = useLayout();
+  // The start page is hidden or turned off: the first module in the sidebar instead.
+  const [view, setView] = useState<ViewId>(() => (!isModuleId(startView) || nav.isShown(startView) ? startView : firstShown(nav.layout)));
   const [searchOpen, setSearchOpen] = useState(false);
   const [jump, setJump] = useState<JumpTarget | null>(null);
   const [assistant, setAssistant] = useState(false);
@@ -306,6 +314,19 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
       setJump({ kind: hit.kind === "weekly" ? "weekly" : "journal", key: hit.key, nonce });
     }
   }, []);
+  const openSidebarSettings = useCallback(() => {
+    setSettingsJump({ section: "sidebar", n: Date.now() });
+    setView("settings");
+  }, []);
+  const commands: PaletteCommand[] = [
+    ...MODULES.filter((m) => !nav.isOff(m.id)).map((m) => ({ id: `open.${m.id}`, title: t("cmd.open", { name: t(m.label) }), icon: m.icon, keywords: m.id, run: () => setView(m.id) })),
+    { id: "sidebar.edit", title: t("side.edit"), icon: Pencil, keywords: "sidebar", run: () => nav.setEditing(true) },
+    { id: "sidebar.settings", title: t("settings.nav.sidebar"), icon: PanelLeft, keywords: "modules sidebar", run: openSidebarSettings },
+    { id: "assistant", title: t("ai.assistant"), icon: Sparkles, keywords: "ai", run: () => setAssistant((a) => !a) },
+    ...(nav.isOff("ideas") ? [] : [{ id: "idea.capture", title: t("cmd.captureIdea"), icon: Lightbulb, keywords: "idea", run: () => setCapture(true) }]),
+    { id: "focus.mode", title: t("focusMode.enter"), icon: Maximize, keywords: "focus", run: toggleFocus },
+    { id: "settings", title: t("nav.settings"), icon: SettingsIcon, keywords: "settings preferences", run: () => setView("settings") },
+  ];
   const platformClass = isMac && isTauri ? "mac-overlay" : "";
 
   if (!info.dataDir)
@@ -333,6 +354,8 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         onFocusMode={toggleFocus}
         collapsed={prefs.navCollapsed}
         onToggleCollapsed={() => setPrefs({ navCollapsed: !prefs.navCollapsed })}
+        onGo={go}
+        onSidebarSettings={openSidebarSettings}
         onLicense={() => {
           setSettingsJump({ section: "license", n: Date.now() });
           setView("settings");
@@ -340,6 +363,10 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
       />
       <main className="main">
         <ErrorBoundary name={`view:${view}`} key={view}>
+        {isModuleId(view) && nav.isOff(view) ? (
+          <ModuleOff id={view} />
+        ) : (
+        <>
         {view === "today" && <TodayView info={info} onNavigate={setView} onOpenSettings={openSettings} onGo={go} />}
         {view === "journal" && <JournalView info={info} jump={jump} onOpenSettings={openSettings} />}
         {view === "calendar" && <CalendarView info={info} onInfo={onInfo} onOpenSettings={openSettings} />}
@@ -355,6 +382,8 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         {view === "courses" && <CoursesView info={info} jump={jump} />}
         {view === "jobs" && <JobsView info={info} />}
         {view === "pet" && <PetHouse info={info} onInfo={onInfo} />}
+        </>
+        )}
         </ErrorBoundary>
       </main>
       {assistant && !focus && <PaneResizer id="assistant" target="next" min={300} max={900} />}
@@ -407,6 +436,8 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
       )}
       {searchOpen && (
         <SearchPalette
+          commands={commands}
+          hideHit={(h) => nav.isOff(moduleOfHit(h.kind))}
           onClose={() => setSearchOpen(false)}
           onPick={(hit) => {
             setSearchOpen(false);

@@ -21,7 +21,15 @@ export interface UiPrefs {
   reportAffiliation: string;
   /** The browser extension may not connect (Kero Connector off). */
   connectorOff: boolean;
+  /** This computer has its own sidebar (otherwise ui/sidebar.json in the data folder). */
+  sidebarLocal: boolean;
+  /** The sidebar layout when it's this computer's own (see lib/modules). */
+  sidebarLayout: unknown;
+  /** Modules turned off, copied from the sidebar layout for the backend (mail checks, the pet). */
+  modulesOff: string[];
 }
+
+const START_VIEWS: ViewId[] = ["today", "journal", "calendar", "library", "mail", "projects", "courses", "ideas", "submissions", "jobs", "expenses", "pet"];
 
 export const ACCENTS: { id: string; color: string }[] = [
   { id: "green", color: "#2a9d6a" },
@@ -51,12 +59,15 @@ export function readPrefs(info: AppInfo | null): UiPrefs {
     theme: THEMES.includes(u.theme as ThemeId) ? (u.theme as ThemeId) : "system",
     accent: typeof u.accent === "string" && /^#[0-9a-f]{6}$/i.test(u.accent) ? u.accent : ACCENTS[0].color,
     editorFontSize: FONT_SIZES.includes(Number(u.editorFontSize)) ? Number(u.editorFontSize) : 15,
-    startView: (["today", "journal", "calendar", "library", "mail"] as ViewId[]).includes(u.startView as ViewId) ? (u.startView as ViewId) : "today",
+    startView: START_VIEWS.includes(u.startView as ViewId) ? (u.startView as ViewId) : "today",
     mathMacros: typeof u.mathMacros === "string" ? u.mathMacros : "",
     navCollapsed: u.navCollapsed === true,
     reportName: typeof u.reportName === "string" ? u.reportName : "",
     reportAffiliation: typeof u.reportAffiliation === "string" ? u.reportAffiliation : "",
     connectorOff: u.connectorOff === true,
+    sidebarLocal: u.sidebarLocal === true,
+    sidebarLayout: u.sidebarLayout ?? null,
+    modulesOff: Array.isArray(u.modulesOff) ? u.modulesOff.filter((x): x is string => typeof x === "string") : [],
   };
 }
 

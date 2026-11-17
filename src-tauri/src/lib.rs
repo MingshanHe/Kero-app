@@ -19,6 +19,7 @@ mod kgraph;
 mod library;
 mod manuscripts;
 mod license;
+mod modules;
 #[cfg(mobile)]
 mod mobile;
 mod records;
@@ -167,6 +168,10 @@ pub fn run() {
             workbench::paper_backlinks,
             workbench::data_read,
             workbench::data_write,
+            modules::module_data_size,
+            modules::module_delete_data,
+            modules::module_trash_list,
+            modules::module_restore,
             workbench::data_append,
             workbench::cache_read,
             workbench::cache_write,

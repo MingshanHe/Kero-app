@@ -1,9 +1,37 @@
-import { ArrowDownCircle, BookOpen, Briefcase, CalendarDays, ChevronLeft, ChevronRight, Cloud, CloudOff, GraduationCap, KanbanSquare, KeyRound, Lightbulb, Loader2, Mail, Maximize, MessageSquarePlus, NotebookPen, PawPrint, Receipt, Search, Send, Settings, Sparkles, Sun } from "lucide-react";
+import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  ArrowDownCircle,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Cloud,
+  CloudOff,
+  Eye,
+  EyeOff,
+  KanbanSquare,
+  GripVertical,
+  KeyRound,
+  Link2,
+  Loader2,
+  Maximize,
+  MessageSquarePlus,
+  Minus,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Search,
+  Settings,
+  SlidersHorizontal,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import type { LatestRelease, LicenseStatus, SyncStatus, ViewId } from "../lib/types";
-import { isMac } from "../lib/api";
-import { useI18n, type TKey } from "../i18n";
+import type { JumpTarget, LatestRelease, LicenseStatus, Project, SyncStatus, ViewId } from "../lib/types";
+import { api, isMac } from "../lib/api";
+import { useI18n } from "../i18n";
 import { FocusTimer } from "./FocusTimer";
+import { itemKey, moduleDef, moveItem, newKey, useLayout, visibleItems, type NavItem } from "../lib/modules";
 
 interface Props {
   view: ViewId;
@@ -25,25 +53,18 @@ interface Props {
   /** Icons only. */
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
+  /** Open something inside a module (pinned projects). */
+  onGo?: (v: ViewId, jump?: { kind: JumpTarget["kind"]; key: string }) => void;
+  /** Settings → sidebar and modules. */
+  onSidebarSettings?: () => void;
 }
 
-const NAV: { id: ViewId; label: TKey; icon: typeof NotebookPen; badge?: string }[] = [
-  { id: "today", label: "nav.today", icon: Sun },
-  { id: "journal", label: "nav.journal", icon: NotebookPen },
-  { id: "calendar", label: "nav.calendar", icon: CalendarDays },
-  { id: "library", label: "nav.library", icon: BookOpen },
-  { id: "mail", label: "nav.mail", icon: Mail },
-  { id: "projects", label: "nav.projects", icon: KanbanSquare },
-  { id: "courses", label: "nav.courses", icon: GraduationCap },
-  { id: "ideas", label: "nav.ideas", icon: Lightbulb },
-  { id: "submissions", label: "nav.submissions", icon: Send },
-  { id: "jobs", label: "nav.jobs", icon: Briefcase },
-  { id: "expenses", label: "nav.expenses", icon: Receipt },
-  { id: "pet", label: "nav.pet", icon: PawPrint },
-];
-
-export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync, license, onLicense, update, onUpdate, onFeedback, mailBadge, onFocusMode, collapsed, onToggleCollapsed }: Props) {
+export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync, license, onLicense, update, onUpdate, onFeedback, mailBadge, onFocusMode, collapsed: collapsedPref, onToggleCollapsed, onGo, onSidebarSettings }: Props) {
   const { t, locale } = useI18n();
+  const nav = useLayout();
+  const { layout, setLayout, editing } = nav;
+  // Editing needs the labels.
+  const collapsed = collapsedPref && !editing;
   const syncLabel = !sync
     ? ""
     : sync.state === "syncing"
@@ -71,18 +92,62 @@ export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, 
         <span>{t("search.button")}</span>
         <kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
-      <nav className="nav">
-        {NAV.map(({ id, label, icon: Icon, badge }) => {
-          const b = id === "mail" && mailBadge ? (mailBadge > 99 ? "99+" : String(mailBadge)) : badge;
-          return (
-            <button key={id} className={`nav-item ${view === id ? "active" : ""}`} onClick={() => onChange(id)} title={collapsed ? t(label) : undefined}>
-              <Icon size={17} />
-              <span>{t(label)}</span>
-              {b && <em className={`badge ${id === "mail" ? "mail-badge" : ""}`}>{b}</em>}
+      {editing ? (
+        <NavEditor onDone={() => nav.setEditing(false)} onSettings={onSidebarSettings} />
+      ) : (
+        <nav
+          className="nav"
+          onContextMenu={(e) => {
+            e.preventDefault();
+            nav.setEditing(true);
+          }}
+        >
+          {visibleItems(layout).map((it) => {
+            if (it.kind === "sep") return <div key={it.key} className="nav-sep" />;
+            if (it.kind === "group")
+              return (
+                <button
+                  key={it.key}
+                  className="nav-group"
+                  onClick={() => setLayout({ ...layout, items: layout.items.map((x) => (x.kind === "group" && x.key === it.key ? { ...x, collapsed: !x.collapsed } : x)) })}
+                  title={collapsed ? it.title : undefined}
+                >
+                  {it.collapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+                  <span>{it.title || t("side.group")}</span>
+                </button>
+              );
+            if (it.kind === "project")
+              return (
+                <button key={it.key} className="nav-item" onClick={() => onGo?.("projects", { kind: "project", key: it.projectId })} title={collapsed ? it.title : undefined}>
+                  <KanbanSquare size={17} style={it.color ? { color: it.color } : undefined} />
+                  <span>{it.title}</span>
+                </button>
+              );
+            if (it.kind === "link")
+              return (
+                <button key={it.key} className="nav-item" onClick={() => openLink(it.url)} title={collapsed ? it.title : it.url}>
+                  <Link2 size={17} />
+                  <span>{it.title || it.url}</span>
+                </button>
+              );
+            const def = moduleDef(it.id);
+            const Icon = def.icon;
+            const b = it.id === "mail" && mailBadge ? (mailBadge > 99 ? "99+" : String(mailBadge)) : undefined;
+            return (
+              <button key={it.id} className={`nav-item ${view === it.id ? "active" : ""}`} onClick={() => onChange(it.id)} title={collapsed ? t(def.label) : undefined}>
+                <Icon size={17} />
+                <span>{t(def.label)}</span>
+                {b && <em className="badge mail-badge">{b}</em>}
+              </button>
+            );
+          })}
+          {!collapsed && (
+            <button className="nav-edit-btn" onClick={() => nav.setEditing(true)} title={t("side.editHint")}>
+              <Pencil size={12} /> {t("side.edit")}
             </button>
-          );
-        })}
-      </nav>
+          )}
+        </nav>
+      )}
       <div className="sidebar-foot">
         <FocusTimer />
         {update && (
@@ -133,5 +198,182 @@ export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, 
         </button>
       )}
     </aside>
+  );
+}
+
+function openLink(url: string) {
+  if (/^kero:/i.test(url)) window.dispatchEvent(new CustomEvent("kero-open", { detail: url }));
+  else void api.openUrl(url).catch(() => {});
+}
+
+/** The sidebar in edit mode: drag to reorder, hide modules, add groups, separators, projects, links. */
+function NavEditor({ onDone, onSettings }: { onDone: () => void; onSettings?: () => void }) {
+  const { t } = useI18n();
+  const { layout, setLayout, reset } = useLayout();
+  const [drag, setDrag] = useState<{ key: string; over: string | null; after: boolean } | null>(null);
+  const [projects, setProjects] = useState<Project[] | null>(null);
+  const [adding, setAdding] = useState<"" | "project" | "link">("");
+  const [link, setLink] = useState({ title: "", url: "" });
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !(e.target as HTMLElement | null)?.closest("input") && onDone();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onDone]);
+
+  useEffect(() => {
+    if (adding === "project" && !projects) void api.projectsList().then(setProjects, () => setProjects([]));
+  }, [adding, projects]);
+
+  const items = layout.items.filter((it) => it.kind !== "module" || !layout.off.includes(it.id));
+  const patch = (key: string, p: Partial<NavItem>) => setLayout({ ...layout, items: layout.items.map((it) => (itemKey(it) === key ? ({ ...it, ...p } as NavItem) : it)) });
+  const remove = (key: string) => setLayout({ ...layout, items: layout.items.filter((it) => itemKey(it) !== key) });
+  const add = (it: NavItem) => setLayout({ ...layout, items: [...layout.items, it] });
+
+  const startDrag = (e: ReactPointerEvent, key: string) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    let over: string | null = null;
+    let after = false;
+    setDrag({ key, over: null, after: false });
+    const move = (ev: PointerEvent) => {
+      const row = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest<HTMLElement>("[data-nav-key]");
+      over = row?.dataset.navKey ?? null;
+      if (row) {
+        const r = row.getBoundingClientRect();
+        after = ev.clientY > r.top + r.height / 2;
+      }
+      setDrag({ key, over, after });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setDrag(null);
+      if (over && over !== key) setLayout(moveItem(layout, key, over, after));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const pinned = new Set(layout.items.flatMap((it) => (it.kind === "project" ? [it.projectId] : [])));
+  const linkOk = /^(https?:\/\/|kero:\/\/)\S+$/i.test(link.url.trim());
+  const addLink = () => {
+    if (!linkOk) return;
+    add({ kind: "link", key: newKey("l"), title: link.title.trim() || link.url.trim(), url: link.url.trim() });
+    setLink({ title: "", url: "" });
+    setAdding("");
+  };
+
+  return (
+    <div className="nav nav-editing">
+      <div className="nav-edit-list">
+        {items.map((it) => {
+          const key = itemKey(it);
+          const mark = drag?.over === key && drag.key !== key ? (drag.after ? "drop-after" : "drop-before") : "";
+          const hidden = it.kind === "module" && it.hidden;
+          return (
+            <div key={key} data-nav-key={key} className={`nav-edit-row ${it.kind} ${hidden ? "is-hidden" : ""} ${drag?.key === key ? "dragging" : ""} ${mark}`}>
+              <span className="nav-grip" onPointerDown={(e) => startDrag(e, key)} title={t("side.drag")}>
+                <GripVertical size={13} />
+              </span>
+              {it.kind === "module" ? (
+                <>
+                  {(() => {
+                    const Icon = moduleDef(it.id).icon;
+                    return <Icon size={15} />;
+                  })()}
+                  <span className="grow">{t(moduleDef(it.id).label)}</span>
+                  <button className="icon-btn tiny" onClick={() => patch(key, { hidden: !it.hidden } as Partial<NavItem>)} title={it.hidden ? t("side.show") : t("side.hide")}>
+                    {it.hidden ? <EyeOff size={13} /> : <Eye size={13} />}
+                  </button>
+                </>
+              ) : it.kind === "sep" ? (
+                <>
+                  <span className="nav-sep grow" />
+                  <button className="icon-btn tiny" onClick={() => remove(key)} title={t("common.delete")}>
+                    <X size={13} />
+                  </button>
+                </>
+              ) : (
+                <>
+                  {it.kind === "project" ? <KanbanSquare size={15} style={it.color ? { color: it.color } : undefined} /> : it.kind === "link" ? <Link2 size={15} /> : null}
+                  <input
+                    className="grow"
+                    value={it.title}
+                    placeholder={it.kind === "group" ? t("side.group") : ""}
+                    onChange={(e) => patch(key, { title: e.target.value } as Partial<NavItem>)}
+                  />
+                  <button className="icon-btn tiny" onClick={() => remove(key)} title={it.kind === "group" ? t("side.removeGroup") : t("side.unpin")}>
+                    <X size={13} />
+                  </button>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {adding === "project" && (
+        <div className="nav-edit-add">
+          {!projects ? (
+            <Loader2 size={14} className="spin" />
+          ) : projects.filter((p) => !p.archived && !pinned.has(p.id)).length === 0 ? (
+            <span className="muted small">{t("side.noProjects")}</span>
+          ) : (
+            projects
+              .filter((p) => !p.archived && !pinned.has(p.id))
+              .map((p) => (
+                <button
+                  key={p.id}
+                  className="nav-item"
+                  onClick={() => {
+                    add({ kind: "project", key: newKey("p"), projectId: p.id, title: p.name, color: p.color });
+                    setAdding("");
+                  }}
+                >
+                  <KanbanSquare size={15} style={{ color: p.color }} />
+                  <span>{p.name}</span>
+                </button>
+              ))
+          )}
+        </div>
+      )}
+      {adding === "link" && (
+        <div className="nav-edit-add">
+          <input autoFocus value={link.title} placeholder={t("side.linkTitle")} onChange={(e) => setLink({ ...link, title: e.target.value })} />
+          <input value={link.url} placeholder="https://…" onChange={(e) => setLink({ ...link, url: e.target.value })} onKeyDown={(e) => e.key === "Enter" && addLink()} />
+          <button className="btn tiny primary" disabled={!linkOk} onClick={addLink}>
+            {t("common.add")}
+          </button>
+        </div>
+      )}
+      <div className="nav-edit-tools">
+        <button className="chip" onClick={() => add({ kind: "group", key: newKey("g"), title: "" })}>
+          <Plus size={12} /> {t("side.addGroup")}
+        </button>
+        <button className="chip" onClick={() => add({ kind: "sep", key: newKey("s") })}>
+          <Minus size={12} /> {t("side.addSep")}
+        </button>
+        <button className={`chip ${adding === "project" ? "on" : ""}`} onClick={() => setAdding(adding === "project" ? "" : "project")}>
+          <KanbanSquare size={12} /> {t("side.addProject")}
+        </button>
+        <button className={`chip ${adding === "link" ? "on" : ""}`} onClick={() => setAdding(adding === "link" ? "" : "link")}>
+          <Link2 size={12} /> {t("side.addLink")}
+        </button>
+      </div>
+      <div className="nav-edit-foot">
+        <button className="icon-btn" onClick={reset} title={t("side.reset")}>
+          <RotateCcw size={14} />
+        </button>
+        {onSettings && (
+          <button className="icon-btn" onClick={onSettings} title={t("side.more")}>
+            <SlidersHorizontal size={14} />
+          </button>
+        )}
+        <span className="grow" />
+        <button className="btn small primary" onClick={onDone}>
+          <Check size={13} /> {t("side.done")}
+        </button>
+      </div>
+    </div>
   );
 }

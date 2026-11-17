@@ -6,6 +6,7 @@ import { hm, parseEventTime, ymd } from "../lib/dates";
 import { daysUntil } from "../lib/records";
 import type { AppInfo, BriefData, JumpTarget, ViewId } from "../lib/types";
 import { TodayResearch } from "./TodayResearch";
+import { useLayout } from "../lib/modules";
 import { useI18n, type TKey } from "../i18n";
 import { MarkdownEditor } from "../components/MarkdownEditor";
 import { STATUS_KEY } from "./submissions/SubmissionsView";
@@ -47,6 +48,8 @@ export function briefContext(b: BriefData): string {
 
 export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
   const { t, fmt } = useI18n();
+  // Cards of modules that are turned off are left out.
+  const { isOff: off } = useLayout();
   const today = ymd(new Date());
   const [data, setData] = useState<BriefData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -195,6 +198,7 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
 
         {data && (
           <div className="today-grid">
+            {!off("calendar") && (
             <section className="card">
               <div className="card-head">
                 <h3>
@@ -221,7 +225,9 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
                 </div>
               ))}
             </section>
+            )}
 
+            {!off("projects") && (
             <section className="card">
               <div className="card-head">
                 <h3>
@@ -258,7 +264,9 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
                 </div>
               ))}
             </section>
+            )}
 
+            {!off("mail") && (
             <section className="card">
               <div className="card-head">
                 <h3>
@@ -277,7 +285,9 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
                 </div>
               ))}
             </section>
+            )}
 
+            {!off("submissions") && (
             <section className="card">
               <div className="card-head">
                 <h3>
@@ -304,8 +314,9 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
                 );
               })}
             </section>
+            )}
 
-            {watchDl.length > 0 && (
+            {watchDl.length > 0 && !off("submissions") && (
               <section className="card">
                 <div className="card-head">
                   <h3>
@@ -341,7 +352,7 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
               </section>
             )}
 
-            {jobs.length > 0 && (
+            {jobs.length > 0 && !off("jobs") && (
               <section className="card">
                 <div className="card-head">
                   <h3>
@@ -368,6 +379,7 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
               </section>
             )}
 
+            {!off("library") && (
             <section className="card">
               <div className="card-head">
                 <h3>
@@ -386,7 +398,9 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
                 </div>
               ))}
             </section>
+            )}
 
+            {!off("journal") && (
             <section className="card">
               <div className="card-head">
                 <h3>
@@ -403,6 +417,7 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
                 <p className="muted small">{t("today.noPlan")}</p>
               )}
             </section>
+            )}
           </div>
         )}
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BellRing, CalendarRange, GraduationCap, Lightbulb, Play, Receipt, Shuffle, Timer } from "lucide-react";
 import { api } from "../lib/api";
 import { checkIfDue, loadState, type FeedItem } from "../lib/feeds";
+import { useLayout } from "../lib/modules";
 import { minutesByDay, onSession, sessionsBetween, startFocus, useFocus, mmss, remainingMs } from "../lib/focus";
 import { fromIdea, IDEAS_DIR, REVIEWS_DIR, toIdea } from "../lib/notebook";
 import { anniversaries, useMarks } from "../lib/marks";
@@ -26,6 +27,8 @@ function hash(s: string) {
 export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTarget["kind"]; key: string }) => void }) {
   const { t, fmt, lang } = useI18n();
   const focus = useFocus();
+  // Parts of modules that are turned off are left out (and paper tracking doesn't run).
+  const { isOff } = useLayout();
   const [focusMin, setFocusMin] = useState<{ min: number; n: number } | null>(null);
   const [feed, setFeed] = useState<FeedItem[] | null>(null);
   const [ideas, setIdeas] = useState<Idea[]>([]);
@@ -44,7 +47,7 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
   useEffect(() => {
     let alive = true;
     void loadState().then((s) => alive && setFeed(s.items.filter((i) => i.state === "new")));
-    void checkIfDue(() => api.libraryList()).then((r) => alive && r && setFeed(r.state.items.filter((i) => i.state === "new")));
+    if (!isOff("library")) void checkIfDue(() => api.libraryList()).then((r) => alive && r && setFeed(r.state.items.filter((i) => i.state === "new")));
     api
       .recordsList(IDEAS_DIR)
       .then((rs) => alive && setIdeas(rs.map(toIdea)))
@@ -133,7 +136,10 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
 
   const running = focus.phase !== "idle";
   const { marks } = useMarks();
-  const annis = useMemo(() => anniversaries(marks, new Date(), 7), [marks]);
+  const annis = useMemo(() => (isOff("journal") ? [] : anniversaries(marks, new Date(), 7)), [marks, isOff]);
+  const showClasses = isOff("courses") ? [] : classes;
+  const showWork = isOff("courses") ? [] : coursework;
+  const showActions = isOff("projects") ? [] : actions;
 
   return (
     <>
@@ -151,7 +157,7 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
           ))}
         </div>
       )}
-      {owed && (
+      {owed && !isOff("expenses") && (
         <div className="banner info exp-today">
           <Receipt size={15} />
           <span className="grow">
@@ -165,7 +171,7 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
           </button>
         </div>
       )}
-      {reviewDue && (
+      {reviewDue && !isOff("journal") && (
         <div className="banner info review-due">
           <CalendarRange size={15} />
           <span className="grow">{t("today.reviewDue", { month: reviewDue.label })}</span>
@@ -177,14 +183,14 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
           </button>
         </div>
       )}
-      {(classes.length > 0 || coursework.length > 0 || actions.length > 0) && (
+      {(showClasses.length > 0 || showWork.length > 0 || showActions.length > 0) && (
         <section className="card today-courses">
           <div className="card-head">
             <h3>
               <GraduationCap size={15} /> {t("today.classes")}
             </h3>
           </div>
-          {classes.map((c) => (
+          {showClasses.map((c) => (
             <button key={`${c.course.id}-${c.start}`} className="today-row today-class" onClick={() => go("courses", { kind: "course", key: c.course.id })}>
               <i style={{ background: c.course.color }} />
               <b>
@@ -196,7 +202,7 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
               {c.room && <span className="muted small">{c.room}</span>}
             </button>
           ))}
-          {coursework.map(({ course, task }) => {
+          {showWork.map(({ course, task }) => {
             const n = daysUntil(task.due) ?? 0;
             return (
               <button key={task.id} className="today-row" onClick={() => go("courses", { kind: "course", key: course.id })}>
@@ -208,7 +214,7 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
               </button>
             );
           })}
-          {actions.map((a) => {
+          {showActions.map((a) => {
             const n = daysUntil(a.due) ?? 0;
             return (
               <button key={`${a.page}-${a.text}`} className="today-row" onClick={() => go("projects", { kind: "page", key: `${a.pid}/${a.page}` })}>
@@ -247,6 +253,7 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
           </div>
         </section>
 
+        {!isOff("library") && (
         <section className="card">
           <div className="card-head">
             <h3>
@@ -273,7 +280,9 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
             </>
           )}
         </section>
+        )}
 
+        {!isOff("ideas") && (
         <section className="card">
           <div className="card-head">
             <h3>
@@ -306,6 +315,7 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
             <p className="muted small">{t("today.noIdeas")}</p>
           )}
         </section>
+        )}
       </div>
     </>
   );

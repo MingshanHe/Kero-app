@@ -15231,3 +15231,249 @@ mark.hl {
 .scholar .subsection-head {
   gap: 8px;
 }
+
+/* ---------------------------------------------------------------- sidebar layout (v1.1) */
+.nav {
+  overflow-y: auto;
+  min-height: 0;
+}
+.nav-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 6px 8px;
+  flex-shrink: 0;
+}
+.nav-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  padding: 10px 9px 4px;
+  text-align: left;
+  width: 100%;
+  border-radius: 6px;
+}
+.nav-group:hover {
+  color: var(--text);
+}
+.nav-group span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar.collapsed .nav-group {
+  justify-content: center;
+  padding: 8px 0 2px;
+}
+.sidebar.collapsed .nav-group span {
+  display: none;
+}
+.nav-edit-btn {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 6px 9px;
+  margin-top: 4px;
+  border-radius: 6px;
+  align-self: flex-start;
+}
+.nav:hover .nav-edit-btn {
+  display: inline-flex;
+}
+.nav-edit-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.nav-editing {
+  gap: 6px;
+}
+.nav-edit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 2px;
+  border-radius: 7px;
+  font-size: 13px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  position: relative;
+}
+.nav-edit-row > svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.nav-edit-row .grow {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nav-edit-row input {
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  font-size: 13px;
+  border-radius: 4px;
+}
+.nav-edit-row input:focus {
+  background: var(--bg);
+  outline: 1px solid var(--accent);
+}
+.nav-edit-row.group input {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.4px;
+}
+.nav-edit-row.sep .nav-sep {
+  margin: 0 4px;
+}
+.nav-edit-row.is-hidden {
+  opacity: 0.5;
+}
+.nav-edit-row.dragging {
+  opacity: 0.35;
+}
+.nav-edit-row.drop-before::before,
+.nav-edit-row.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.nav-edit-row.drop-before::before {
+  top: -3px;
+}
+.nav-edit-row.drop-after::after {
+  bottom: -3px;
+}
+.nav-grip {
+  cursor: grab;
+  color: var(--muted);
+  display: inline-flex;
+  padding: 2px;
+  touch-action: none;
+}
+.nav-edit-add {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+}
+.nav-edit-add input {
+  font-size: 12px;
+  padding: 4px 6px;
+}
+.nav-edit-add .nav-item {
+  font-size: 13px;
+  padding: 5px 7px;
+}
+.nav-edit-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.nav-edit-tools .chip {
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.nav-edit-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.module-off {
+  max-width: 460px;
+  margin: 18vh auto 0;
+  text-align: center;
+  padding: 0 24px;
+}
+.module-off svg {
+  color: var(--muted);
+}
+.module-off h2 {
+  margin: 12px 0 6px;
+  font-size: 18px;
+}
+.modules-table {
+  display: flex;
+  flex-direction: column;
+}
+.modules-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 2px;
+  border-top: 1px solid var(--border);
+}
+.modules-row:first-child {
+  border-top: none;
+}
+.modules-row > svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.modules-row .modules-name {
+  flex: 1;
+  min-width: 0;
+}
+.modules-row .modules-name small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.modules-row.off .modules-name > span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.modules-row .seg {
+  flex-shrink: 0;
+}
+.trash-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.trash-row:first-of-type {
+  border-top: none;
+}
+.trash-row .grow {
+  flex: 1;
+  min-width: 0;
+}
+.palette-cmd .hit-head svg {
+  color: var(--muted);
+}
+.palette-tip {
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--muted);
+}

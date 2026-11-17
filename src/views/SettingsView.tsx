@@ -16,6 +16,7 @@ import {
   Loader2,
   LogIn,
   Palette,
+  PanelLeft,
   Pencil,
   Puzzle,
   RefreshCw,
@@ -33,17 +34,20 @@ import { MarkdownEditor } from "../components/MarkdownEditor";
 import { CloudSyncCard, PROVIDER_NAME } from "../components/CloudSync";
 import { ConnectorState, ConnectorSteps, ConnectorUpdateNotice, useConnector } from "../components/ConnectorGuide";
 import { ymd } from "../lib/dates";
+import { ModulesSection } from "./settings/ModulesSection";
+import { MODULES, useLayout } from "../lib/modules";
 
 interface Props {
   info: AppInfo;
   onInfo: (i: AppInfo) => void;
 }
 
-export type Section = "general" | "appearance" | "templates" | "data" | "sync" | "desktop" | "accounts" | "browser" | "ai" | "license" | "about";
+export type Section = "general" | "appearance" | "sidebar" | "templates" | "data" | "sync" | "desktop" | "accounts" | "browser" | "ai" | "license" | "about";
 
 const SECTIONS: { id: Section; label: TKey; icon: typeof Globe }[] = [
   { id: "general", label: "settings.nav.general", icon: Globe },
   { id: "appearance", label: "settings.nav.appearance", icon: Palette },
+  { id: "sidebar", label: "settings.nav.sidebar", icon: PanelLeft },
   { id: "templates", label: "settings.nav.templates", icon: FileText },
   { id: "data", label: "settings.nav.data", icon: FolderSync },
   { id: "sync", label: "settings.nav.sync", icon: GitBranch },
@@ -89,6 +93,7 @@ export function SettingsView({
         <div className="settings-drag" data-tauri-drag-region />
         {section === "general" && <GeneralSection />}
         {section === "appearance" && <AppearanceSection />}
+        {section === "sidebar" && <ModulesSection />}
         {section === "templates" && <TemplatesSection />}
         {section === "data" && <DataFolderSection info={info} onInfo={onInfo} />}
         {section === "sync" && <SyncSection info={info} onInfo={onInfo} sync={sync} />}
@@ -108,13 +113,8 @@ export function SettingsView({
 function GeneralSection() {
   const { t } = useI18n();
   const { prefs, setPrefs } = usePrefs();
-  const views: { id: ViewId; label: TKey }[] = [
-    { id: "today", label: "nav.today" },
-    { id: "journal", label: "nav.journal" },
-    { id: "calendar", label: "nav.calendar" },
-    { id: "library", label: "nav.library" },
-    { id: "mail", label: "nav.mail" },
-  ];
+  const nav = useLayout();
+  const views: { id: ViewId; label: TKey }[] = MODULES.filter((m) => !nav.isOff(m.id)).map((m) => ({ id: m.id, label: m.label }));
   return (
     <>
       <h2 className="section-title">{t("settings.nav.general")}</h2>

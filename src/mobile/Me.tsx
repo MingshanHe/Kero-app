@@ -5,6 +5,7 @@ import { useM, type MeScreenId } from "./context";
 import { LargeTitle, Row, Section, Toggle } from "./ui";
 import { IdeasScreen, JournalScreen, SubmissionsScreen } from "./Reader";
 import { AboutScreen, AppearanceScreen, GoogleScreen, LanguageScreen, LicenseScreen, RemindersScreen, SyncScreen } from "./Settings";
+import { shownIn, useStoredLayout } from "../lib/modules";
 
 const icon = (Icon: typeof Bell, bg: string) => (
   <span className="m-sq" style={{ background: bg }}>
@@ -17,6 +18,8 @@ export function MeScreen() {
   const m = useM();
   const go = (s: MeScreenId) => m.setMeScreen(s);
   const back = () => m.setMeScreen(null);
+  // Modules hidden or turned off in the desktop sidebar are left out here too.
+  const layout = useStoredLayout();
 
   switch (m.meScreen) {
     case "journal":
@@ -50,11 +53,13 @@ export function MeScreen() {
   return (
     <div className="m-screen">
       <LargeTitle title={t("m.tab.me")} />
-      <Section>
-        <Row icon={icon(BookText, "#ff9500")} title={t("m.me.journal")} chevron onClick={() => go("journal")} />
-        <Row icon={icon(Lightbulb, "#ffcc00")} title={t("m.me.ideas")} value={m.data.ideas.length || undefined} chevron onClick={() => go("ideas")} />
-        <Row icon={icon(FileText, "#ff3b30")} title={t("m.me.submissions")} value={activeSubs || undefined} chevron onClick={() => go("submissions")} />
-      </Section>
+      {(shownIn(layout, "journal") || shownIn(layout, "ideas") || shownIn(layout, "submissions")) && (
+        <Section>
+          {shownIn(layout, "journal") && <Row icon={icon(BookText, "#ff9500")} title={t("m.me.journal")} chevron onClick={() => go("journal")} />}
+          {shownIn(layout, "ideas") && <Row icon={icon(Lightbulb, "#ffcc00")} title={t("m.me.ideas")} value={m.data.ideas.length || undefined} chevron onClick={() => go("ideas")} />}
+          {shownIn(layout, "submissions") && <Row icon={icon(FileText, "#ff3b30")} title={t("m.me.submissions")} value={activeSubs || undefined} chevron onClick={() => go("submissions")} />}
+        </Section>
+      )}
       <Section>
         <Row icon={icon(Bell, "#ff3b30")} title={t("m.me.reminders")} value={m.permission === "granted" ? t("m.rem.count", { n: m.scheduled }) : t("m.rem.offShort")} chevron onClick={() => go("reminders")} />
         <Row icon={icon(CalendarDays, "#007aff")} title={t("m.me.google")} value={m.info.accounts.length ? String(m.info.accounts.length) : t("m.notConnected")} chevron onClick={() => go("google")} />

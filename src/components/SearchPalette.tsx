@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { ChevronRight, Search, type LucideIcon } from "lucide-react";
 import { api, errorText } from "../lib/api";
 import type { SearchHit } from "../lib/types";
 import { useI18n, type TKey } from "../i18n";
@@ -19,10 +19,25 @@ const KIND_LABEL: Record<SearchHit["kind"], TKey> = {
   manuscript: "kind.manuscript",
 };
 
+/** Something Ctrl / ⌘ + K can do: open a module, edit the sidebar, a plugin's command. */
+export interface PaletteCommand {
+  id: string;
+  title: string;
+  icon?: LucideIcon;
+  /** Extra words it can be found by. */
+  keywords?: string;
+  run: () => void;
+}
+
 interface Props {
   onClose: () => void;
   onPick: (hit: SearchHit) => void;
+  commands?: PaletteCommand[];
+  /** Results of modules that are turned off are left out. */
+  hideHit?: (hit: SearchHit) => boolean;
 }
+
+const match = (c: PaletteCommand, q: string) => !q || `${c.title} ${c.keywords ?? ""} ${c.id}`.toLowerCase().includes(q);
 
 export function Snippet({ text }: { text: string }) {
   const parts: ReactNode[] = [];
@@ -42,10 +57,15 @@ export function Snippet({ text }: { text: string }) {
   return <>{parts}</>;
 }
 
-export function SearchPalette({ onClose, onPick }: Props) {
+export function SearchPalette({ onClose, onPick, commands = [], hideHit }: Props) {
   const { t } = useI18n();
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<SearchHit[]>([]);
+  const [found, setHits] = useState<SearchHit[]>([]);
+  const onlyCommands = q.startsWith(">");
+  const cq = (onlyCommands ? q.slice(1) : q).trim().toLowerCase();
+  const cmds = useMemo(() => (onlyCommands ? commands.filter((c) => match(c, cq)) : cq ? commands.filter((c) => match(c, cq)).slice(0, 4) : []), [commands, cq, onlyCommands]);
+  const hits = onlyCommands ? [] : hideHit ? found.filter((h) => !hideHit(h)) : found;
+  const total = cmds.length + hits.length;
   const [active, setActive] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -54,7 +74,7 @@ export function SearchPalette({ onClose, onPick }: Props) {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      if (!q.trim()) {
+      if (!q.trim() || q.startsWith(">")) {
         setHits([]);
         return;
       }
@@ -74,14 +94,22 @@ export function SearchPalette({ onClose, onPick }: Props) {
     if (e.key === "Escape") onClose();
     else if (e.key === "ArrowDown") {
       e.preventDefault();
-      setActive((a) => Math.min(a + 1, hits.length - 1));
+      setActive((a) => Math.min(a + 1, total - 1));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
-    } else if (e.key === "Enter" && hits[active]) {
-      onPick(hits[active]);
+    } else if (e.key === "Enter") {
+      if (active < cmds.length) runCmd(cmds[active]);
+      else if (hits[active - cmds.length]) onPick(hits[active - cmds.length]);
     }
   };
+
+  const runCmd = (c: PaletteCommand) => {
+    onClose();
+    c.run();
+  };
+
+  useEffect(() => setActive(0), [cq, onlyCommands]);
 
   return (
     <div className="overlay" onMouseDown={onClose}>
@@ -91,15 +119,30 @@ export function SearchPalette({ onClose, onPick }: Props) {
           <input
             ref={inputRef}
             value={q}
-            placeholder={t("search.placeholder")}
+            placeholder={commands.length ? t("search.placeholderCmd") : t("search.placeholder")}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKey}
           />
         </div>
         <div className="palette-results">
           {error && <div className="palette-empty error">{error}</div>}
-          {!error && q.trim() && hits.length === 0 && <div className="palette-empty">{t("search.empty")}</div>}
-          {hits.map((h, i) => (
+          {!q.trim() && commands.length > 0 && <div className="palette-tip">{t("search.cmdTip")}</div>}
+          {!error && q.trim() && total === 0 && <div className="palette-empty">{t("search.empty")}</div>}
+          {cmds.map((c, i) => {
+            const Icon = c.icon ?? ChevronRight;
+            return (
+              <button key={`cmd:${c.id}`} className={`palette-hit palette-cmd ${i === active ? "active" : ""}`} onMouseEnter={() => setActive(i)} onClick={() => runCmd(c)}>
+                <div className="hit-head">
+                  <Icon size={14} />
+                  <span className="hit-key">{c.title}</span>
+                  <span className="tag">{t("search.cmd")}</span>
+                </div>
+              </button>
+            );
+          })}
+          {hits.map((h, k) => {
+            const i = k + cmds.length;
+            return (
             <button
               key={`${h.kind}:${h.path}`}
               className={`palette-hit ${i === active ? "active" : ""}`}
@@ -114,7 +157,8 @@ export function SearchPalette({ onClose, onPick }: Props) {
                 <Snippet text={h.snippet} />
               </div>
             </button>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

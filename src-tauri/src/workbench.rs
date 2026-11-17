@@ -84,8 +84,9 @@ fn data_file(root: &Path, rel: &str) -> Result<PathBuf> {
     // Highlights and questions on a version of one of the project's papers.
     let manuscript_review = matches!(parts.as_slice(), ["projects", pid, "manuscripts", mid, v, "review.json"]
         if crate::vault::is_paper_id(pid) && crate::vault::is_paper_id(mid) && crate::manuscripts::is_version_dir(v));
-    // pet/: the desktop pet (profile, state, memory, chat, diary, designs); scholar/: the academic homepage.
-    let ok_prefix = ["focus/", "feeds/", "mail/", "calendar/", "pet/", "scholar/"].iter().any(|p| rel.starts_with(p))
+    // pet/: the desktop pet (profile, state, memory, chat, diary, designs); scholar/: the academic homepage;
+    // ui/: the sidebar layout and other settings shared by all your computers.
+    let ok_prefix = ["focus/", "feeds/", "mail/", "calendar/", "pet/", "scholar/", "ui/"].iter().any(|p| rel.starts_with(p))
         || rel == "journal/marks.json"
         || rel == "expenses/settings.json"
         || rel == "templates/meetings.json"
@@ -753,6 +754,15 @@ mod tests {
             assert!(super::data_file(root, ok).is_ok(), "{ok}");
         }
         for bad in ["pet/../config.json", "pet/.hidden", "scholarx/a.json", "petx/a.json"] {
+            assert!(super::data_file(root, bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn ui_files_allowed() {
+        let root = std::path::Path::new("/data");
+        assert!(super::data_file(root, "ui/sidebar.json").is_ok());
+        for bad in ["ui/../journal/x.md", "ui/.x", "uix/sidebar.json", "ui"] {
             assert!(super::data_file(root, bad).is_err(), "{bad}");
         }
     }

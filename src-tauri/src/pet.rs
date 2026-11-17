@@ -60,6 +60,11 @@ fn on_screen(app: &AppHandle, x: f64, y: f64) -> bool {
 }
 
 pub fn open(app: &AppHandle) -> Result<()> {
+    // The pet module is turned off (sidebar settings): no window until it's back on.
+    if crate::modules::is_off(&app.state::<AppState>().config_snapshot(), "pet") {
+        close(app);
+        return Ok(());
+    }
     let cfg = app.state::<AppState>().config_snapshot().pet;
     if let Some(w) = app.get_webview_window(LABEL) {
         let _ = w.show();
@@ -93,6 +98,18 @@ pub fn open(app: &AppHandle) -> Result<()> {
 pub fn close(app: &AppHandle) {
     if let Some(w) = app.get_webview_window(LABEL) {
         let _ = w.destroy();
+    }
+}
+
+/// The pet module was turned on or off: close the window, or bring it back if the pet is on.
+pub fn apply_module(app: &AppHandle) {
+    let cfg = app.state::<AppState>().config_snapshot();
+    if crate::modules::is_off(&cfg, "pet") {
+        close(app);
+    } else if cfg.pet.enabled && crate::license::status_of(&cfg).pro && app.get_webview_window(LABEL).is_none() {
+        if let Err(e) = open(app) {
+            crate::klog!("cannot open the pet: {e:#}");
+        }
     }
 }
 

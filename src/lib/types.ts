@@ -950,3 +950,20 @@ export interface BriefData {
   yesterdayPlan: string;
   journalToday: boolean;
 }
+
+/** Files and bytes a built-in module keeps in the data folder. */
+export interface DataSize {
+  files: number;
+  bytes: number;
+}
+
+/** A module's data moved to the trash (kept 30 days, can be restored). */
+export interface TrashedModule {
+  id: string;
+  module: string;
+  /** RFC 3339. */
+  at: string;
+  files: number;
+  bytes: number;
+  dirs: string[];
+}

@@ -3,12 +3,14 @@ import { ja08 } from "./v08";
 import { ja010 } from "./v010";
 import { ja011 } from "./v011";
 import { ja012 } from "./v012";
+import { ja110 } from "./v110";
 
 export const ja: Dict = {
   ...ja08,
   ...ja010,
   ...ja011,
   ...ja012,
+  ...ja110,
   "fmt.longDate": "yyyy年M月d日（EEEE）",
   "fmt.month": "yyyy年M月",
   "fmt.monthDay": "M月d日",

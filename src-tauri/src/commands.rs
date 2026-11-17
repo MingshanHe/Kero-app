@@ -149,6 +149,9 @@ pub fn set_ui_prefs(app: AppHandle, state: State<'_, AppState>, prefs: serde_jso
     let cfg = state.update_config(|c| c.ui = prefs).map_err(to_err)?;
     // The desktop overview follows the app's theme and language.
     let _ = app.emit_to("widget", "widget-config", ());
+    // The pet module may have been turned on or off.
+    #[cfg(desktop)]
+    crate::pet::apply_module(&app);
     Ok(AppInfo::from_config(&cfg))
 }
 

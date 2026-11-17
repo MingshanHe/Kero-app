@@ -364,7 +364,9 @@ pub fn start(app: AppHandle) {
             let due = woken || last.map(|t| t.elapsed() >= every).unwrap_or(true);
             let locked = crate::license::status_of(&cfg).locked;
             let has_gmail = !gmail_accounts(&app.state::<AppState>(), &[]).is_empty();
-            if due && has_gmail && !locked {
+            // Mail turned off in the sidebar settings: no checks until it's back on.
+            let off = crate::modules::is_off(&cfg, "mail");
+            if due && has_gmail && !locked && !off {
                 last = Some(Instant::now());
                 tauri::async_runtime::block_on(check(&app));
             }

@@ -1,6 +1,7 @@
 // Korean (v0.12). Same layering as zh.ts: the older feature dictionaries, then v0.12, then the base keys.
 import type { Dict } from "./zh";
 import { ko012 } from "./v012";
+import { ko110 } from "./v110";
 
 const koFeatures = {
   "nav.ideas": "아이디어",
@@ -618,6 +619,7 @@ const koFeatures = {
 export const ko: Dict = {
   ...koFeatures,
   ...ko012,
+  ...ko110,
   "fmt.longDate": "yyyy년 M월 d일 EEEE",
   "fmt.month": "yyyy년 M월",
   "fmt.monthDay": "M월 d일",

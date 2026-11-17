@@ -2,7 +2,8 @@
 // without Tauri). Lets the interface be developed and previewed quickly.
 import { addDays, format, startOfDay } from "date-fns";
 import type { Api } from "./api";
-import type { AppInfo, RepoInfo, SyncStatus, CalEvent, CalendarInfo, KEdge, KNode, MailMessage, PaperMeta, Project, RecordFile, SearchHit, ThreadSummary } from "./types";
+import type { AppInfo, RepoInfo, SyncStatus, CalEvent, CalendarInfo, KEdge, KNode, MailMessage, PaperMeta, Project, RecordFile, SearchHit, ThreadSummary, TrashedModule } from "./types";
+import { checkDataPath } from "./dataPaths";
 import { GMAIL_SCOPE } from "./types";
 import { SAMPLE_PDF_BASE64 } from "./samplePdf";
 import { occurrences, parseRRule } from "./rrule";
@@ -62,6 +63,7 @@ if (typeof location !== "undefined" && /[?&]beta=1/.test(location.search)) {
 
 const projectNotes: Record<string, string> = {};
 const dataFiles: Record<string, string> = {};
+const mockTrash: TrashedModule[] = [];
 
 const mockLatest = {
   version: "0.7.1",
@@ -899,9 +901,22 @@ export const mockApi: Api = {
   },
   assetTrash: async () => {},
   openDataFile: async (path) => void console.info("[open]", path),
-  dataRead: async (rel) => delay(dataFiles[rel] ?? ""),
-  dataWrite: async (rel, content) => void (dataFiles[rel] = content),
-  dataAppend: async (rel, line) => void (dataFiles[rel] = (dataFiles[rel] ?? "") + line + "\n"),
+  // Same allowed folders as the app (lib/dataPaths), so a missing folder shows up here too.
+  dataRead: async (rel) => (checkDataPath(rel), delay(dataFiles[rel] ?? "")),
+  dataWrite: async (rel, content) => (checkDataPath(rel), void (dataFiles[rel] = content)),
+  dataAppend: async (rel, line) => (checkDataPath(rel), void (dataFiles[rel] = (dataFiles[rel] ?? "") + line + "\n")),
+  moduleDataSize: async () => delay({ files: 12, bytes: 48_000 }),
+  moduleDeleteData: async (module) => {
+    const item = { id: `module-${module}-${Date.now()}`, module, at: new Date().toISOString(), files: 12, bytes: 48_000, dirs: [module] };
+    mockTrash.unshift(item);
+    return delay(item);
+  },
+  moduleTrashList: async () => delay([...mockTrash]),
+  moduleRestore: async (id) => {
+    const i = mockTrash.findIndex((x) => x.id === id);
+    if (i < 0) throw new Error(`找不到备份：${id}`);
+    return delay(mockTrash.splice(i, 1)[0]);
+  },
   cacheRead: async (name) => delay(dataFiles[`cache:${name}`] ?? ""),
   cacheWrite: async (name, content) => void (dataFiles[`cache:${name}`] = content),
   confDeadlinesFetch: async () => {
