@@ -119,7 +119,7 @@ export const usePlugins = () => useContext(C);
 const BOOT = "kero.plugins.booting";
 
 /** Events that tell about your work, and the permission a plugin needs to hear the details. */
-const EVENT_PERMISSION: Record<string, string> = { "task.created": "read:projects", "task.done": "read:projects", "paper.added": "read:library", "focus.end": "read:projects" };
+const EVENT_PERMISSION: Record<string, Permission> = { "task.created": "read:projects", "task.done": "read:projects", "paper.added": "read:library", "focus.end": "read:projects" };
 /** What a plugin without that permission hears instead (nothing that names your work). */
 const EVENT_BARE: Record<string, (d: unknown) => unknown> = { "focus.end": (d) => ({ minutes: Number((d as { minutes?: unknown } | null)?.minutes) || 0 }) };
 const SAFE = "kero.plugins.safe";
