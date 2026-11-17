@@ -39,6 +39,7 @@ import { EGG_PATTERNS, eggSvg, mysterySvg, petSvg, SPECIES, type PixelStage } fr
 import { diaryFile, loadMemory, saveMemory, type Memory, type MemoryStore } from "../../lib/pet/memory";
 import type { Act } from "../../components/pet/PetSprite";
 import { CustomMaker } from "./CustomMaker";
+import { PackPets } from "./PackPets";
 
 type Tab = "home" | "shop" | "wardrobe" | "work" | "look" | "memory" | "settings";
 const TABS: Tab[] = ["home", "shop", "wardrobe", "work", "look", "memory", "settings"];
@@ -492,6 +493,7 @@ function Look({ info, pet }: { info: AppInfo; pet: Pet }) {
           })}
         </div>
       </section>
+      <PackPets pet={pet} />
       <CustomMaker info={info} pet={pet} />
     </>
   );

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import {
   AlertTriangle,
+  Package,
   Check,
   ClipboardCopy,
   ExternalLink,
@@ -35,6 +36,9 @@ import { CloudSyncCard, PROVIDER_NAME } from "../components/CloudSync";
 import { ConnectorState, ConnectorSteps, ConnectorUpdateNotice, useConnector } from "../components/ConnectorGuide";
 import { ymd } from "../lib/dates";
 import { ModulesSection } from "./settings/ModulesSection";
+import { PluginsSection } from "./settings/PluginsSection";
+import { usePlugins } from "../lib/plugins/host";
+import { text as ptext } from "../lib/plugins/manifest";
 import { MODULES, useLayout } from "../lib/modules";
 
 interface Props {
@@ -42,12 +46,13 @@ interface Props {
   onInfo: (i: AppInfo) => void;
 }
 
-export type Section = "general" | "appearance" | "sidebar" | "templates" | "data" | "sync" | "desktop" | "accounts" | "browser" | "ai" | "license" | "about";
+export type Section = "general" | "appearance" | "sidebar" | "plugins" | "templates" | "data" | "sync" | "desktop" | "accounts" | "browser" | "ai" | "license" | "about";
 
 const SECTIONS: { id: Section; label: TKey; icon: typeof Globe }[] = [
   { id: "general", label: "settings.nav.general", icon: Globe },
   { id: "appearance", label: "settings.nav.appearance", icon: Palette },
   { id: "sidebar", label: "settings.nav.sidebar", icon: PanelLeft },
+  { id: "plugins", label: "settings.nav.plugins", icon: Package },
   { id: "templates", label: "settings.nav.templates", icon: FileText },
   { id: "data", label: "settings.nav.data", icon: FolderSync },
   { id: "sync", label: "settings.nav.sync", icon: GitBranch },
@@ -94,6 +99,7 @@ export function SettingsView({
         {section === "general" && <GeneralSection />}
         {section === "appearance" && <AppearanceSection />}
         {section === "sidebar" && <ModulesSection />}
+        {section === "plugins" && <PluginsSection />}
         {section === "templates" && <TemplatesSection />}
         {section === "data" && <DataFolderSection info={info} onInfo={onInfo} />}
         {section === "sync" && <SyncSection info={info} onInfo={onInfo} sync={sync} />}
@@ -154,11 +160,28 @@ const THEME_LABEL: Record<ThemeId, TKey> = {
 };
 
 function AppearanceSection() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { prefs, setPrefs } = usePrefs();
+  const packs = (usePlugins()?.entries ?? []).filter((e) => e.manifest?.kind === "theme" && !e.blocked);
   return (
     <>
       <h2 className="section-title">{t("settings.nav.appearance")}</h2>
+      {packs.length > 0 && (
+        <section className="card">
+          <h3>{t("plg.themePacks")}</h3>
+          <p className="muted small">{t("plg.themePacksHint")}</p>
+          <div className="choice-row">
+            <button className={`choice ${!prefs.themePack ? "on" : ""}`} onClick={() => setPrefs({ themePack: "" })}>
+              {!prefs.themePack && <Check size={14} />} {t("plg.noThemePack")}
+            </button>
+            {packs.map((e) => (
+              <button key={e.info.id} className={`choice ${prefs.themePack === e.info.id ? "on" : ""}`} onClick={() => setPrefs({ themePack: e.info.id })}>
+                {prefs.themePack === e.info.id && <Check size={14} />} {ptext(e.manifest!.name, lang)}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       <section className="card">
         <h3>{t("settings.appearance.theme")}</h3>
         <div className="theme-grid">

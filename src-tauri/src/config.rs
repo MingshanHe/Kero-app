@@ -39,6 +39,8 @@ pub struct Config {
     pub license: LicenseConfig,
     pub update: UpdateConfig,
     pub mail: MailConfig,
+    /// Folders on this computer with plugins being developed (loaded as they are, reloaded on change).
+    pub dev_plugins: Vec<String>,
 }
 
 /// New-mail check in the background (per machine).

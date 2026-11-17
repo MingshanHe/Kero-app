@@ -35,8 +35,11 @@ import { parseKeroLink, type KeroLink } from "./lib/notebook";
 import { firstShown, isModuleId, LayoutProvider, MODULES, moduleOfHit, useLayout } from "./lib/modules";
 import { ModuleOff } from "./components/ModuleOff";
 import { BoardView } from "./views/board/BoardView";
+import { emitPluginEvent, PluginProvider, usePlugins } from "./lib/plugins/host";
+import { PluginView } from "./components/PluginFrame";
+import { text as ptext } from "./lib/plugins/manifest";
 import type { PaletteCommand } from "./components/SearchPalette";
-import { Lightbulb, Maximize, PanelLeft, Pencil, Settings as SettingsIcon, Sparkles } from "lucide-react";
+import { Lightbulb, Maximize, PanelLeft, Pencil, Puzzle, Settings as SettingsIcon, Sparkles } from "lucide-react";
 
 export default function App() {
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -66,7 +69,9 @@ export default function App() {
           ) : (
             <FocusModeProvider>
               <LayoutProvider hasData={!!info.dataDir}>
-                <Shell info={info} onInfo={setInfo} startView={prefs.startView} />
+                <PluginProvider version={info.version} hasData={!!info.dataDir}>
+                  <Shell info={info} onInfo={setInfo} startView={prefs.startView} />
+                </PluginProvider>
               </LayoutProvider>
             </FocusModeProvider>
           )}
@@ -79,6 +84,7 @@ export default function App() {
 function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo) => void; startView: ViewId }) {
   const { t } = useI18n();
   const nav = useLayout();
+  const plugins = usePlugins();
   // The start page is hidden or turned off: the first module in the sidebar instead.
   const [view, setView] = useState<ViewId>(() => (!isModuleId(startView) || nav.isShown(startView) ? startView : firstShown(nav.layout)));
   const [searchOpen, setSearchOpen] = useState(false);
@@ -171,6 +177,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
     void api
       .onConnectorImported((e) => {
         if (e.identify) void identifyPaper(e.id).catch(() => {});
+        emitPluginEvent("paper.added", { id: e.id, title: e.title });
         showToast({
           text: e.pdf ? t("conn.toastPdf", { title: e.title }) : t("conn.toast", { title: e.title }),
           actions: [{ label: t("common.open"), onClick: () => go("library", { kind: "paper", key: e.id }) }],
@@ -315,6 +322,11 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
       setJump({ kind: hit.kind === "weekly" ? "weekly" : "journal", key: hit.key, nonce });
     }
   }, []);
+  useEffect(() => plugins?.setNavigator(setView), [plugins]);
+  const openPluginSettings = useCallback(() => {
+    setSettingsJump({ section: "plugins", n: Date.now() });
+    setView("settings");
+  }, []);
   const openSidebarSettings = useCallback(() => {
     setSettingsJump({ section: "sidebar", n: Date.now() });
     setView("settings");
@@ -327,6 +339,19 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
     ...(nav.isOff("ideas") ? [] : [{ id: "idea.capture", title: t("cmd.captureIdea"), icon: Lightbulb, keywords: "idea", run: () => setCapture(true) }]),
     { id: "focus.mode", title: t("focusMode.enter"), icon: Maximize, keywords: "focus", run: toggleFocus },
     { id: "settings", title: t("nav.settings"), icon: SettingsIcon, keywords: "settings preferences", run: () => setView("settings") },
+    { id: "plugins", title: t("settings.nav.plugins"), icon: Puzzle, keywords: "plugins extensions", run: openPluginSettings },
+    ...(plugins?.commands ?? []).map((c) => ({
+      id: `plugin.${c.id}`,
+      title: c.title,
+      icon: Puzzle,
+      keywords: c.pluginId,
+      run: () => void plugins!.runCommand(c.pluginId, c.command).catch((e) => showToast({ text: errorText(e) })),
+    })),
+    ...(plugins?.entries ?? []).flatMap((e) =>
+      e.manifest && !e.blocked
+        ? e.manifest.contributes.views.map((v) => ({ id: `plugin.view.${e.info.id}.${v.id}`, title: t("cmd.open", { name: ptext(v.title, prefs.lang) }), icon: Puzzle, keywords: e.info.id, run: () => setView(`plugin:${e.info.id}/${v.id}`) }))
+        : [],
+    ),
   ];
   const platformClass = isMac && isTauri ? "mac-overlay" : "";
 
@@ -377,6 +402,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         )}
         {view === "mail" && <MailView info={info} onInfo={onInfo} onOpenSettings={openSettings} />}
         {view === "board" && <BoardView onGo={go} />}
+        {view.startsWith("plugin:") && <PluginView view={view} onSettings={openPluginSettings} />}
         {view === "projects" && <ProjectsView info={info} jump={jump} onOpenHit={openHit} onOpenSettings={openSettings} onOpenLink={openKero} />}
         {view === "ideas" && <IdeasView info={info} jump={jump} onOpenLink={openKero} onOpenSettings={openSettings} onCapture={() => setCapture(true)} />}
         {view === "submissions" && <SubmissionsView info={info} jump={jump} />}

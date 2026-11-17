@@ -1,0 +1,140 @@
+// What runs inside a plugin's sandboxed frame before its own code: the `kero` object (every call
+// is a message to Kero, which checks it), console forwarding, and Kero's look (colours + a few
+// styles). The frame has no same-origin access, no network (CSP connect-src 'none'), no eval.
+
+/** Kero's colour variables, copied into the frame so plugins look at home in light and dark. */
+export const THEME_VARS = ["--bg", "--panel", "--side", "--border", "--border-strong", "--text", "--muted", "--hover", "--accent", "--accent-soft", "--accent-strong", "--error", "--error-bg", "--ok-bg", "--warn-bg", "--radius", "--font", "--mono"];
+
+export function themeSnapshot(): Record<string, string> {
+  const cs = getComputedStyle(document.documentElement);
+  const out: Record<string, string> = {};
+  for (const v of THEME_VARS) out[v] = cs.getPropertyValue(v).trim();
+  out["--color-scheme"] = document.documentElement.dataset.theme === "dark" || document.documentElement.dataset.theme === "midnight" ? "dark" : "light";
+  return out;
+}
+
+/** A small set of styles (kero-ui.css): buttons, inputs, cards, lists. */
+export const KERO_UI_CSS = `
+:root{color-scheme:var(--color-scheme,light)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--panel);color:var(--text);font:14px/1.5 var(--font,system-ui,sans-serif)}
+body.card-frame{background:transparent}
+a{color:var(--accent-strong)}
+h1{font-size:20px;margin:0 0 12px}h2{font-size:16px;margin:16px 0 8px}h3{font-size:14px;margin:12px 0 6px}
+p{margin:0 0 8px}
+.muted{color:var(--muted)}.small{font-size:12px}
+button,.btn{font:inherit;font-size:13px;border:1px solid var(--border-strong);background:var(--panel);color:var(--text);border-radius:7px;padding:5px 11px;cursor:pointer}
+button:hover,.btn:hover{background:var(--hover)}
+button.primary,.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:inherit;font-size:13px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);border-radius:7px;padding:5px 8px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:8px}
+.list{display:flex;flex-direction:column}
+.list>*{padding:7px 2px;border-top:1px solid var(--border)}
+.list>*:first-child{border-top:none}
+.tag{font-size:11px;background:var(--hover);border-radius:5px;padding:1px 6px}
+.error{color:var(--error)}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--border);padding:6px 8px;text-align:left;font-size:13px}
+`;
+
+/** The `kero` object inside the frame. `__KERO_ENV__` is replaced with the frame's details. */
+const SDK = String.raw`(function(){
+"use strict";
+var ENV = __KERO_ENV__;
+var pending = new Map(), seq = 0, commands = new Map(), events = new Map(), bus = [], themeFns = [];
+function post(m){ m.kero = 1; parent.postMessage(m, "*"); }
+function call(method){ var args = Array.prototype.slice.call(arguments, 1); return new Promise(function(res, rej){ var id = ++seq; pending.set(id, {res: res, rej: rej}); post({type: "call", id: id, method: method, args: args}); }); }
+function applyTheme(vars){ var r = document.documentElement; for (var k in vars) r.style.setProperty(k, vars[k]); themeFns.forEach(function(f){ try { f(vars); } catch (e) { console.error(e); } }); }
+function show(x){ if (typeof x === "string") return x; if (x instanceof Error) return x.stack || x.message; try { return JSON.stringify(x); } catch (e) { return String(x); } }
+["log", "info", "warn", "error"].forEach(function(level){ var orig = console[level]; console[level] = function(){ var a = Array.prototype.slice.call(arguments); try { post({type: "log", level: level, text: a.map(show).join(" ").slice(0, 4000)}); } catch (e) {} if (orig) orig.apply(console, a); }; });
+window.addEventListener("error", function(e){ post({type: "log", level: "error", text: (e.message || "error") + (e.filename ? " (" + e.lineno + ":" + e.colno + ")" : "")}); });
+window.addEventListener("unhandledrejection", function(e){ post({type: "log", level: "error", text: "Unhandled: " + show(e.reason)}); });
+window.addEventListener("message", function(e){
+  if (e.source !== parent) return;
+  var m = e.data; if (!m || m.kero !== 1) return;
+  if (m.type === "result") { var p = pending.get(m.id); if (!p) return; pending.delete(m.id); if (m.error) p.rej(new Error(m.error)); else p.res(m.value); }
+  else if (m.type === "command") { var f = commands.get(m.command); Promise.resolve().then(function(){ if (!f) throw new Error("No handler for command " + m.command); return f(m.args); }).then(function(v){ post({type: "commandResult", id: m.id}); }, function(err){ console.error(err); post({type: "commandResult", id: m.id, error: String(err && err.message || err)}); }); }
+  else if (m.type === "event") { (events.get(m.event) || []).forEach(function(f){ try { f(m.data); } catch (err) { console.error(err); } }); }
+  else if (m.type === "bus") { bus.forEach(function(f){ try { f(m.data); } catch (err) { console.error(err); } }); }
+  else if (m.type === "theme") { applyTheme(m.vars); }
+  else if (m.type === "ping") { post({type: "pong", id: m.id}); }
+});
+var kero = {
+  env: ENV,
+  commands: { register: function(id, fn){ commands.set(id, fn); return call("commands.register", id); } },
+  on: function(event, fn){ var l = events.get(event) || []; l.push(fn); events.set(event, l); call("events.subscribe", event); return function(){ events.set(event, (events.get(event) || []).filter(function(x){ return x !== fn; })); }; },
+  onTheme: function(fn){ themeFns.push(fn); },
+  ui: {
+    toast: function(text){ return call("ui.toast", String(text)); },
+    confirm: function(text){ return call("ui.confirm", String(text)); },
+    openView: function(id){ return call("ui.openView", id); },
+    setHeight: function(px){ return call("ui.setHeight", px); }
+  },
+  storage: {
+    get: function(key){ return call("storage.get", key); },
+    set: function(key, value){ return call("storage.set", key, value); },
+    "delete": function(key){ return call("storage.delete", key); },
+    keys: function(){ return call("storage.keys"); }
+  },
+  settings: { get: function(key){ return call("settings.get", key); } },
+  secrets: { get: function(key){ return call("secrets.get", key); } },
+  projects: { list: function(){ return call("projects.list"); } },
+  tasks: {
+    list: function(filter){ return call("tasks.list", filter || {}); },
+    create: function(task){ return call("tasks.create", task); },
+    update: function(projectId, id, patch){ return call("tasks.update", projectId, id, patch); }
+  },
+  experiments: { list: function(filter){ return call("experiments.list", filter || {}); } },
+  library: {
+    search: function(q){ return call("library.search", q); },
+    get: function(id){ return call("library.get", id); },
+    add: function(paper){ return call("library.add", paper); }
+  },
+  calendar: { events: function(from, to){ return call("calendar.events", from, to); } },
+  journal: { get: function(date){ return call("journal.get", date); } },
+  ai: { chat: function(input){ return call("ai.chat", input); } },
+  net: { fetch: function(url, init){ return call("net.fetch", url, init || {}); } },
+  pet: { say: function(text){ return call("pet.say", String(text)); } },
+  bus: { post: function(data){ return call("bus.post", data); }, on: function(fn){ bus.push(fn); } }
+};
+Object.freeze(kero);
+window.kero = kero;
+applyTheme(ENV.theme);
+// Tell Kero the frame is up, and what it can reach (Kero stops code plugins if the sandbox leaks).
+var reach = { tauri: typeof window.__TAURI__ !== "undefined" || typeof window.__TAURI_INTERNALS__ !== "undefined" || typeof window.__TAURI_IPC__ !== "undefined", parent: false, storage: false };
+try { reach.parent = !!parent.document; } catch (e) {}
+try { reach.storage = !!window.localStorage; } catch (e) {}
+post({type: "ready", reach: reach});
+})();`;
+
+const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
+
+/** Text placed inside <script> must not close it early. */
+const inScript = (code: string) => code.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
+const inStyle = (css: string) => css.replace(/<\/(style)/gi, "<\\/$1");
+
+export interface FrameEnv {
+  pluginId: string;
+  /** "main", "view" or "card". */
+  frame: string;
+  viewId?: string;
+  lang: string;
+  version: string;
+  platform: string;
+  theme: Record<string, string>;
+}
+
+/** The whole document of a plugin frame: CSP, Kero's styles, the SDK, then the plugin's script. */
+export function frameDoc(env: FrameEnv, script: string, opts: { body?: string; html?: string } = {}): string {
+  const sdk = SDK.replace("__KERO_ENV__", JSON.stringify(env).replace(/</g, "\\u003c"));
+  const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${inStyle(KERO_UI_CSS)}</style><script>${inScript(sdk)}</script>`;
+  if (opts.html !== undefined) {
+    // An .html entry: Kero's head (with the CSP) always comes first, before anything of the plugin
+    // can run; its own scripts must be inline (no files can be loaded).
+    const html = opts.html.replace(/<!doctype[^>]*>/gi, "").replace(/<meta[^>]+http-equiv=["']?content-security-policy[^>]*>/gi, "");
+    return `<!doctype html><html><head>${head}</head><body class="${env.frame === "card" ? "card-frame" : ""}">${html}</body></html>`;
+  }
+  return `<!doctype html><html><head>${head}</head><body class="${env.frame === "card" ? "card-frame" : ""}">${opts.body ?? '<div id="app"></div>'}<script>${inScript(script)}</script></body></html>`;
+}

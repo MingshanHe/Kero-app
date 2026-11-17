@@ -22,6 +22,8 @@ import { showToast } from "../../components/Toast";
 import { setMainLocation } from "../../lib/noteWindows";
 import { pageLink } from "../../lib/notebook";
 import { columnKind, expItem, PLAN_STATES, stampCard, taskItem, type PlanState } from "../../lib/plan";
+import { emitPluginEvent, usePlugins } from "../../lib/plugins/host";
+import { parseProjectTemplate, text as ptext } from "../../lib/plugins/manifest";
 import { Timeline } from "../board/Timeline";
 
 const PROJECT_COLORS = ["#2a9d6a", "#3b6fe0", "#7c5ce0", "#e07a2e", "#d6458f", "#1597a5", "#5f6b7a"];
@@ -55,7 +57,7 @@ export function ProjectsView({
   onOpenSettings: () => void;
   onOpenLink: (link: KeroLink) => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [tab, setTab] = useState<ProjectTab>("overview");
   const [kinds, saveKinds] = useMeetingKinds();
   const [kindsOpen, setKindsOpen] = useState(false);
@@ -69,6 +71,15 @@ export function ProjectsView({
   const [openCard, setOpenCard] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [newProject, setNewProject] = useState<string | null>(null);
+  /** "<plugin>/<template>" chosen for the next new project ("" = empty). */
+  const [template, setTemplate] = useState("");
+  const plugins = usePlugins();
+  const templates = (plugins?.entries ?? []).flatMap((e) => (e.manifest && !e.blocked ? e.manifest.contributes.projectTemplates.map((tp) => ({ key: `${e.info.id}/${tp.id}`, name: ptext(tp.name, lang), pluginId: e.info.id, file: tp.file })) : []));
+  const loadProjectTemplate = async (key: string) => {
+    const tp = templates.find((x) => x.key === key);
+    if (!tp) return null;
+    return parseProjectTemplate(await api.pluginFile(tp.pluginId, tp.file), lang);
+  };
   const [adding, setAdding] = useState<{ col: string; title: string } | null>(null);
   const [editingCol, setEditingCol] = useState<{ id: string; name: string } | null>(null);
   const [menu, setMenu] = useState(false);
@@ -261,8 +272,20 @@ export function ProjectsView({
       ],
       createdAt: new Date().toISOString(),
     };
+    // From a template plugin: its columns, description and first tasks.
+    const tpl = template ? await loadProjectTemplate(template).catch((e) => (setError(errorText(e)), null)) : null;
+    setTemplate("");
+    if (tpl) {
+      if (tpl.columns.length) p.columns = tpl.columns;
+      if (tpl.description) p.description = tpl.description;
+    }
     try {
       await api.projectSave(p);
+      if (tpl) {
+        const now = new Date().toISOString();
+        for (const [i, c] of tpl.cards.entries())
+          await api.recordSave(cardsDir(p.id), fromCard({ id: newId("c"), title: c.title, column: p.columns.some((x) => x.id === c.column) ? c.column : p.columns[0].id, order: (i + 1) * 1000, due: "", labels: c.labels, papers: [], createdAt: now, updatedAt: now, body: c.body }));
+      }
       setProjects((ps) => [...ps, p]);
       setProjectId(p.id);
     } catch (e) {
@@ -288,7 +311,12 @@ export function ProjectsView({
       if (!projectId) return;
       // Moved to an "in progress" or "done" column: note the day (for the timeline).
       const proj = projectsRef.current.find((p) => p.id === projectId);
-      const c = proj ? stampCard(card, cardsRef.current.find((x) => x.id === card.id), proj) : card;
+      const before = cardsRef.current.find((x) => x.id === card.id);
+      const c = proj ? stampCard(card, before, proj) : card;
+      // For plugins: a new task, a task done.
+      const ev = { projectId, id: c.id, title: c.title };
+      if (!before) emitPluginEvent("task.created", ev);
+      else if (c.doneAt && !before.doneAt) emitPluginEvent("task.done", ev);
       setCards((cs) => (cs.some((x) => x.id === c.id) ? cs.map((x) => (x.id === c.id ? c : x)) : [...cs, c]));
       try {
         await api.recordSave(cardsDir(projectId), fromCard(c));
@@ -468,18 +496,34 @@ export function ProjectsView({
               </button>
             ))}
           {newProject !== null && (
-            <input
-              className="lib-inline-input"
-              autoFocus
-              placeholder={t("proj.name")}
-              value={newProject}
-              onChange={(e) => setNewProject(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void createProject(newProject);
-                if (e.key === "Escape") setNewProject(null);
-              }}
-              onBlur={() => void createProject(newProject)}
-            />
+            <>
+              <input
+                className="lib-inline-input"
+                autoFocus
+                placeholder={t("proj.name")}
+                value={newProject}
+                onChange={(e) => setNewProject(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void createProject(newProject);
+                  if (e.key === "Escape") setNewProject(null);
+                }}
+                onBlur={(e) => {
+                  // Picking a template keeps the name being typed.
+                  if ((e.relatedTarget as HTMLElement | null)?.closest(".proj-new-tpl")) return;
+                  void createProject(newProject);
+                }}
+              />
+              {templates.length > 0 && (
+                <select className="proj-new-tpl" value={template} onChange={(e) => setTemplate(e.target.value)} title={t("plg.template")}>
+                  <option value="">{t("plg.templateNone")}</option>
+                  {templates.map((tp) => (
+                    <option key={tp.key} value={tp.key}>
+                      {tp.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </>
           )}
           {projects.length === 0 && newProject === null && <div className="muted small pad">{t("proj.none")}</div>}
         </div>

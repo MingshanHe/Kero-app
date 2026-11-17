@@ -1,0 +1,688 @@
+//! Plugins. An installed plugin lives in the data folder (`plugins/<id>/`, synced, its own data in
+//! `plugins/<id>/data/`), listed in `plugins/installed.json` with whether it's on and which
+//! permissions it was given. A plugin being developed is loaded from a folder on this computer and
+//! reloaded when its files change.
+//!
+//! Code plugins run in a sandboxed frame in the window; the frontend checks every call. What can
+//! only happen here is checked again here: a plugin reads only its own files and data, and the
+//! network only reaches the hosts its manifest names, and only when it was given "network".
+#![cfg_attr(mobile, allow(dead_code))]
+
+use crate::commands::{to_err, CmdResult};
+use crate::fsutil::write_atomic;
+use crate::state::AppState;
+use anyhow::{anyhow, bail, Context, Result};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, HashMap};
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::Duration;
+use tauri::{AppHandle, Emitter, Manager, State};
+
+pub const DIR: &str = "plugins";
+const MANIFEST: &str = "kero-plugin.json";
+const MAX_ZIP: u64 = 20 * 1024 * 1024;
+const MAX_FILES: usize = 600;
+const MAX_FILE_READ: u64 = 8 * 1024 * 1024;
+const MAX_STORAGE: usize = 1024 * 1024;
+const MAX_FETCH: usize = 5 * 1024 * 1024;
+const KEYRING_SERVICE: &str = "app.kero.desktop.plugins";
+
+pub fn valid_id(id: &str) -> bool {
+    let b = id.as_bytes();
+    (2..=50).contains(&b.len())
+        && b[0].is_ascii_lowercase()
+        && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+fn check_id(id: &str) -> Result<()> {
+    if valid_id(id) {
+        Ok(())
+    } else {
+        bail!("不正确的插件 id：{id}")
+    }
+}
+
+/// A path inside a plugin: plain names only (no "..", nothing hidden).
+fn safe_rel(rel: &str) -> Result<()> {
+    let ok = !rel.is_empty()
+        && rel.len() <= 300
+        && rel.split('/').all(|s| !s.is_empty() && s != ".." && !s.starts_with('.') && s.chars().all(|c| c.is_ascii_alphanumeric() || "-_.@".contains(c)));
+    if !ok {
+        bail!("不允许的插件文件：{rel}");
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------- installed.json
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct InstalledEntry {
+    pub enabled: bool,
+    /// Permissions the user agreed to.
+    pub granted: Vec<String>,
+    pub version: String,
+    /// Of the zip it was installed from.
+    pub sha256: String,
+    /// "zip", "registry", "github" or "dev".
+    pub source: String,
+    /// "owner/name" on GitHub, when it came from there.
+    pub repo: String,
+    pub installed_at: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Installed {
+    pub plugins: BTreeMap<String, InstalledEntry>,
+}
+
+fn installed_path(root: &Path) -> PathBuf {
+    root.join(DIR).join("installed.json")
+}
+
+pub fn read_installed(root: &Path) -> Installed {
+    std::fs::read_to_string(installed_path(root))
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+static INSTALLED_WRITE: Mutex<()> = Mutex::new(());
+
+fn update_installed<F: FnOnce(&mut Installed)>(root: &Path, f: F) -> Result<Installed> {
+    let _g = INSTALLED_WRITE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut cur = read_installed(root);
+    f(&mut cur);
+    std::fs::create_dir_all(root.join(DIR))?;
+    write_atomic(&installed_path(root), serde_json::to_string_pretty(&cur)?.as_bytes())?;
+    Ok(cur)
+}
+
+// ---------------------------------------------------------------- where a plugin's files are
+
+fn read_manifest(dir: &Path) -> Result<Value> {
+    let text = std::fs::read_to_string(dir.join(MANIFEST)).with_context(|| format!("找不到 {MANIFEST}：{}", dir.display()))?;
+    let v: Value = serde_json::from_str(&text).map_err(|e| anyhow!("{MANIFEST} 格式不对：{e}"))?;
+    let id = v.get("id").and_then(|x| x.as_str()).unwrap_or("");
+    check_id(id)?;
+    Ok(v)
+}
+
+/// A development folder: the manifest at its top, or in dist/ (where the template builds to).
+fn dev_root(path: &str) -> Option<PathBuf> {
+    let p = PathBuf::from(path);
+    if p.join(MANIFEST).is_file() {
+        Some(p)
+    } else if p.join("dist").join(MANIFEST).is_file() {
+        Some(p.join("dist"))
+    } else {
+        None
+    }
+}
+
+/// Where the plugin's code is: a development folder of this computer wins over an installed copy.
+fn code_root(state: &AppState, id: &str) -> Result<(PathBuf, bool)> {
+    check_id(id)?;
+    let cfg = state.config_snapshot();
+    for path in &cfg.dev_plugins {
+        if let Some(r) = dev_root(path) {
+            if read_manifest(&r).ok().and_then(|m| m.get("id").and_then(|x| x.as_str()).map(|s| s == id)).unwrap_or(false) {
+                return Ok((r, true));
+            }
+        }
+    }
+    let dir = state.require_root()?.join(DIR).join(id);
+    if dir.join(MANIFEST).is_file() {
+        Ok((dir, false))
+    } else {
+        bail!("没有安装这个插件：{id}")
+    }
+}
+
+fn data_dir(state: &AppState, id: &str) -> Result<PathBuf> {
+    check_id(id)?;
+    Ok(state.require_root()?.join(DIR).join(id).join("data"))
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginInfo {
+    pub id: String,
+    /// "installed" or "dev".
+    pub source: String,
+    /// The folder its code is in.
+    pub path: String,
+    pub manifest: Value,
+    pub enabled: bool,
+    pub granted: Vec<String>,
+    pub sha256: String,
+    pub repo: String,
+    pub installed_at: String,
+}
+
+fn list(state: &AppState) -> Result<Vec<PluginInfo>> {
+    let root = state.require_root()?;
+    let inst = read_installed(&root);
+    let mut out: Vec<PluginInfo> = Vec::new();
+    let entry = |id: &str| inst.plugins.get(id).cloned().unwrap_or_default();
+    for path in &state.config_snapshot().dev_plugins {
+        let Some(r) = dev_root(path) else { continue };
+        let Ok(m) = read_manifest(&r) else { continue };
+        let id = m["id"].as_str().unwrap_or("").to_string();
+        if out.iter().any(|p| p.id == id) {
+            continue;
+        }
+        let e = entry(&id);
+        out.push(PluginInfo { id, source: "dev".into(), path: path.clone(), manifest: m, enabled: e.enabled, granted: e.granted, sha256: String::new(), repo: e.repo, installed_at: e.installed_at });
+    }
+    if let Ok(rd) = std::fs::read_dir(root.join(DIR)) {
+        for d in rd.flatten() {
+            let id = d.file_name().to_string_lossy().to_string();
+            if !valid_id(&id) || out.iter().any(|p| p.id == id) {
+                continue;
+            }
+            let Ok(m) = read_manifest(&d.path()) else { continue };
+            if m["id"].as_str() != Some(id.as_str()) {
+                continue;
+            }
+            let e = entry(&id);
+            out.push(PluginInfo { id, source: "installed".into(), path: d.path().to_string_lossy().to_string(), manifest: m, enabled: e.enabled, granted: e.granted, sha256: e.sha256, repo: e.repo, installed_at: e.installed_at });
+        }
+    }
+    out.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(out)
+}
+
+// ---------------------------------------------------------------- installing from a zip
+
+pub fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Unpack a plugin zip into `plugins/<id>/` (its data folder is kept). Returns the manifest.
+pub fn install_zip(root: &Path, bytes: &[u8], source: &str, repo: &str, expected_sha256: Option<&str>) -> Result<Value> {
+    let sha = hex(&Sha256::digest(bytes));
+    if let Some(want) = expected_sha256 {
+        if !want.eq_ignore_ascii_case(&sha) {
+            bail!("下载的插件和目录里登记的不一样（校验码不符），已拒绝安装。");
+        }
+    }
+    if bytes.len() as u64 > MAX_ZIP {
+        bail!("插件太大（超过 20 MB）");
+    }
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|e| anyhow!("无法读取插件压缩包：{e}"))?;
+    if zip.len() > MAX_FILES {
+        bail!("插件里的文件太多（超过 {MAX_FILES} 个）");
+    }
+    // The manifest: at the top, or in a single top folder.
+    let mut names: Vec<String> = (0..zip.len()).filter_map(|i| zip.by_index(i).ok().map(|e| e.name().replace('\\', "/"))).collect();
+    names.retain(|n| !n.starts_with("__MACOSX/") && !n.split('/').any(|p| p.starts_with('.')));
+    let prefix = if names.iter().any(|n| n == MANIFEST) {
+        String::new()
+    } else {
+        let hits: Vec<&String> = names.iter().filter(|n| n.ends_with(&format!("/{MANIFEST}")) && n.matches('/').count() == 1).collect();
+        match hits.as_slice() {
+            [one] => one.trim_end_matches(MANIFEST).to_string(),
+            _ => bail!("压缩包里找不到 {MANIFEST}"),
+        }
+    };
+    let manifest: Value = {
+        let mut f = zip.by_name(&format!("{prefix}{MANIFEST}")).map_err(|e| anyhow!("{e}"))?;
+        let mut s = String::new();
+        f.by_ref().take(256 * 1024).read_to_string(&mut s)?;
+        serde_json::from_str(&s).map_err(|e| anyhow!("{MANIFEST} 格式不对：{e}"))?
+    };
+    let id = manifest.get("id").and_then(|x| x.as_str()).unwrap_or("").to_string();
+    check_id(&id)?;
+    let version = manifest.get("version").and_then(|x| x.as_str()).unwrap_or("").to_string();
+
+    let plugins = root.join(DIR);
+    std::fs::create_dir_all(&plugins)?;
+    let incoming = plugins.join(format!(".incoming-{id}"));
+    let _ = std::fs::remove_dir_all(&incoming);
+    std::fs::create_dir_all(&incoming)?;
+    let unpack = (|| -> Result<()> {
+        let mut total: u64 = 0;
+        for i in 0..zip.len() {
+            let mut e = zip.by_index(i)?;
+            let name = e.name().replace('\\', "/");
+            if e.is_dir() || name.starts_with("__MACOSX/") || name.split('/').any(|p| p.starts_with('.')) {
+                continue;
+            }
+            let Some(rel) = name.strip_prefix(&prefix) else { continue };
+            if rel.is_empty() {
+                continue;
+            }
+            safe_rel(rel)?;
+            if rel == "data" || rel.starts_with("data/") {
+                bail!("插件里不能有 data/ 文件夹（那是留给插件自己的数据的）");
+            }
+            if e.enclosed_name().is_none() {
+                bail!("不允许的文件路径：{name}");
+            }
+            total += e.size();
+            if total > MAX_ZIP {
+                bail!("插件解压后太大（超过 20 MB）");
+            }
+            let dest = incoming.join(rel);
+            if let Some(parent) = dest.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            let mut out = std::fs::File::create(&dest)?;
+            let n = std::io::copy(&mut e.by_ref().take(MAX_ZIP + 1), &mut out)?;
+            if n > MAX_ZIP {
+                bail!("插件解压后太大（超过 20 MB）");
+            }
+        }
+        Ok(())
+    })();
+    if let Err(e) = unpack {
+        let _ = std::fs::remove_dir_all(&incoming);
+        return Err(e);
+    }
+    // Keep the plugin's data; the old code goes to the trash.
+    let dest = plugins.join(&id);
+    if dest.join("data").is_dir() {
+        std::fs::rename(dest.join("data"), incoming.join("data"))?;
+    }
+    if dest.exists() {
+        crate::records::trash(root, &dest, &format!("plugin-{id}"))?;
+    }
+    std::fs::rename(&incoming, &dest)?;
+    let now = chrono::Local::now().to_rfc3339();
+    update_installed(root, |inst| {
+        let e = inst.plugins.entry(id.clone()).or_default();
+        e.version = version;
+        e.sha256 = sha;
+        e.source = source.to_string();
+        e.repo = repo.to_string();
+        e.installed_at = now;
+    })?;
+    Ok(manifest)
+}
+
+// ---------------------------------------------------------------- network
+
+/// The hosts a plugin may reach: listed in its manifest, and "network" among its permissions.
+fn allowed_hosts(manifest: &Value) -> Vec<String> {
+    let has_perm = manifest.get("permissions").and_then(|p| p.as_array()).map(|a| a.iter().any(|x| x.as_str() == Some("network"))).unwrap_or(false);
+    if !has_perm {
+        return Vec::new();
+    }
+    manifest
+        .get("network")
+        .and_then(|n| n.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str()).map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty() && !s.contains('*') && !s.contains('/')).collect())
+        .unwrap_or_default()
+}
+
+fn host_allowed(url: &reqwest::Url, hosts: &[String]) -> bool {
+    url.scheme() == "https" && url.host_str().map(|h| hosts.iter().any(|x| x == &h.to_ascii_lowercase())).unwrap_or(false)
+}
+
+#[derive(Debug, Deserialize)]
+pub struct FetchRequest {
+    pub url: String,
+    pub method: Option<String>,
+    pub headers: Option<BTreeMap<String, String>>,
+    pub body: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct FetchResponse {
+    pub status: u16,
+    pub headers: BTreeMap<String, String>,
+    pub body: String,
+}
+
+// ---------------------------------------------------------------- development folders (live reload)
+
+static DEV_WATCHERS: Mutex<Option<HashMap<String, notify_debouncer_mini::Debouncer<notify_debouncer_mini::notify::RecommendedWatcher>>>> = Mutex::new(None);
+
+fn watch_dev(app: &AppHandle, path: &str) {
+    use notify_debouncer_mini::notify::RecursiveMode;
+    let Some(root) = dev_root(path) else { return };
+    let id = read_manifest(&root).ok().and_then(|m| m["id"].as_str().map(String::from)).unwrap_or_default();
+    let app2 = app.clone();
+    let made = notify_debouncer_mini::new_debouncer(Duration::from_millis(400), move |res: notify_debouncer_mini::DebounceEventResult| {
+        if res.is_ok() {
+            let _ = app2.emit("plugin-dev-changed", id.clone());
+        }
+    });
+    let Ok(mut deb) = made else { return };
+    if deb.watcher().watch(&root, RecursiveMode::Recursive).is_err() {
+        return;
+    }
+    let mut g = DEV_WATCHERS.lock().unwrap_or_else(|e| e.into_inner());
+    g.get_or_insert_with(HashMap::new).insert(path.to_string(), deb);
+}
+
+/// Start watching this computer's development folders (at start-up).
+pub fn init(app: &AppHandle) {
+    for p in app.state::<AppState>().config_snapshot().dev_plugins {
+        watch_dev(app, &p);
+    }
+}
+
+// ---------------------------------------------------------------- commands
+
+#[tauri::command(async)]
+pub fn plugins_list(state: State<'_, AppState>) -> CmdResult<Vec<PluginInfo>> {
+    list(&state).map_err(to_err)
+}
+
+/// A text file of the plugin (its code, views, theme, pets).
+#[tauri::command(async)]
+pub fn plugin_file(state: State<'_, AppState>, id: String, path: String) -> CmdResult<String> {
+    (|| -> Result<String> {
+        safe_rel(&path)?;
+        let (root, _) = code_root(&state, &id)?;
+        let file = root.join(&path);
+        // A development folder may contain links: stay inside it.
+        let real_root = std::fs::canonicalize(&root)?;
+        let real = std::fs::canonicalize(&file).with_context(|| format!("找不到插件文件：{path}"))?;
+        if !real.starts_with(&real_root) {
+            bail!("不允许的插件文件：{path}");
+        }
+        if std::fs::metadata(&real)?.len() > MAX_FILE_READ {
+            bail!("插件文件太大：{path}");
+        }
+        Ok(std::fs::read_to_string(&real)?)
+    })()
+    .map_err(to_err)
+}
+
+/// Install a plugin from a .zip file on this computer.
+#[tauri::command(async)]
+pub fn plugin_install_file(state: State<'_, AppState>, path: String) -> CmdResult<Value> {
+    (|| -> Result<Value> {
+        let bytes = std::fs::read(&path)?;
+        install_zip(&state.require_root()?, &bytes, "zip", "", None)
+    })()
+    .map_err(to_err)
+}
+
+/// Remove a plugin; its data is kept unless asked (then everything goes to the trash).
+#[tauri::command(async)]
+pub fn plugin_uninstall(state: State<'_, AppState>, id: String, delete_data: bool) -> CmdResult<()> {
+    (|| -> Result<()> {
+        check_id(&id)?;
+        let root = state.require_root()?;
+        let dir = root.join(DIR).join(&id);
+        if dir.is_dir() {
+            if delete_data || !dir.join("data").is_dir() {
+                crate::records::trash(&root, &dir, &format!("plugin-{id}"))?;
+            } else {
+                for e in std::fs::read_dir(&dir)?.flatten() {
+                    if e.file_name() != "data" {
+                        let p = e.path();
+                        if p.is_dir() {
+                            std::fs::remove_dir_all(&p)?;
+                        } else {
+                            std::fs::remove_file(&p)?;
+                        }
+                    }
+                }
+            }
+        }
+        update_installed(&root, |inst| {
+            inst.plugins.remove(&id);
+        })?;
+        Ok(())
+    })()
+    .map_err(to_err)
+}
+
+/// Turn a plugin on or off, with the permissions the user agreed to.
+#[tauri::command(async)]
+pub fn plugin_set_state(state: State<'_, AppState>, id: String, enabled: bool, granted: Vec<String>) -> CmdResult<()> {
+    (|| -> Result<()> {
+        check_id(&id)?;
+        let (root_dir, dev) = code_root(&state, &id)?;
+        let version = read_manifest(&root_dir).ok().and_then(|m| m["version"].as_str().map(String::from)).unwrap_or_default();
+        update_installed(&state.require_root()?, |inst| {
+            let e = inst.plugins.entry(id.clone()).or_default();
+            e.enabled = enabled;
+            e.granted = granted;
+            if dev {
+                e.source = "dev".into();
+                e.version = version;
+            }
+        })?;
+        Ok(())
+    })()
+    .map_err(to_err)
+}
+
+#[tauri::command(async)]
+pub fn plugin_storage_read(state: State<'_, AppState>, id: String) -> CmdResult<String> {
+    (|| -> Result<String> { Ok(std::fs::read_to_string(data_dir(&state, &id)?.join("storage.json")).unwrap_or_default()) })().map_err(to_err)
+}
+
+#[tauri::command(async)]
+pub fn plugin_storage_write(state: State<'_, AppState>, id: String, content: String) -> CmdResult<()> {
+    (|| -> Result<()> {
+        if content.len() > MAX_STORAGE {
+            bail!("插件存储超过 1 MB");
+        }
+        let d = data_dir(&state, &id)?;
+        std::fs::create_dir_all(&d)?;
+        write_atomic(&d.join("storage.json"), content.as_bytes())
+    })()
+    .map_err(to_err)
+}
+
+/// A request for a plugin, only to the hosts it declared (https, 30 s, 5 MB).
+#[tauri::command]
+pub async fn plugin_fetch(state: State<'_, AppState>, id: String, req: FetchRequest) -> CmdResult<FetchResponse> {
+    let (hosts, granted) = (|| -> Result<(Vec<String>, bool)> {
+        let (root_dir, _) = code_root(&state, &id)?;
+        let hosts = allowed_hosts(&read_manifest(&root_dir)?);
+        let granted = read_installed(&state.require_root()?).plugins.get(&id).map(|e| e.enabled && e.granted.iter().any(|g| g == "network")).unwrap_or(false);
+        Ok((hosts, granted))
+    })()
+    .map_err(to_err)?;
+    let url = reqwest::Url::parse(&req.url).map_err(|e| to_err(anyhow!("网址不对：{e}")))?;
+    if !granted || !host_allowed(&url, &hosts) {
+        return Err(to_err(anyhow!("插件没有访问 {} 的权限", url.host_str().unwrap_or("?"))));
+    }
+    let hosts2 = hosts.clone();
+    let client = reqwest::Client::builder()
+        .user_agent(concat!("Kero/", env!("CARGO_PKG_VERSION"), " plugin"))
+        .timeout(Duration::from_secs(30))
+        .redirect(reqwest::redirect::Policy::custom(move |a| {
+            if a.previous().len() > 5 || !host_allowed(a.url(), &hosts2) {
+                a.stop()
+            } else {
+                a.follow()
+            }
+        }))
+        .build()
+        .map_err(|e| to_err(anyhow!("{e}")))?;
+    let method = reqwest::Method::from_bytes(req.method.as_deref().unwrap_or("GET").to_ascii_uppercase().as_bytes()).map_err(|e| to_err(anyhow!("{e}")))?;
+    let mut rb = client.request(method, url);
+    for (k, v) in req.headers.unwrap_or_default() {
+        let lk = k.to_ascii_lowercase();
+        if lk == "host" || lk == "cookie" || lk.starts_with("proxy-") {
+            continue;
+        }
+        rb = rb.header(k, v);
+    }
+    if let Some(b) = req.body {
+        if b.len() > MAX_FETCH {
+            return Err(to_err(anyhow!("请求太大")));
+        }
+        rb = rb.body(b);
+    }
+    let mut resp = rb.send().await.map_err(|e| to_err(anyhow!("请求失败：{e}")))?;
+    let status = resp.status().as_u16();
+    let headers = resp.headers().iter().filter_map(|(k, v)| v.to_str().ok().map(|v| (k.as_str().to_string(), v.to_string()))).collect();
+    let mut body: Vec<u8> = Vec::new();
+    while let Some(chunk) = resp.chunk().await.map_err(|e| to_err(anyhow!("读取失败：{e}")))? {
+        body.extend_from_slice(&chunk);
+        if body.len() > MAX_FETCH {
+            return Err(to_err(anyhow!("回应超过 5 MB")));
+        }
+    }
+    Ok(FetchResponse { status, headers, body: String::from_utf8_lossy(&body).into_owned() })
+}
+
+fn secret_entry(id: &str, key: &str) -> Result<keyring::Entry> {
+    check_id(id)?;
+    if key.is_empty() || key.len() > 60 || !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        bail!("不正确的设置项：{key}");
+    }
+    keyring::Entry::new(KEYRING_SERVICE, &format!("{id}/{key}")).map_err(|e| anyhow!("无法访问系统钥匙串：{e}"))
+}
+
+#[tauri::command(async)]
+pub fn plugin_secret_get(id: String, key: String) -> CmdResult<Option<String>> {
+    (|| -> Result<Option<String>> {
+        match secret_entry(&id, &key)?.get_password() {
+            Ok(v) => Ok(Some(v)),
+            Err(keyring::Error::NoEntry) => Ok(None),
+            Err(e) => Err(anyhow!("无法读取系统钥匙串：{e}")),
+        }
+    })()
+    .map_err(to_err)
+}
+
+#[tauri::command(async)]
+pub fn plugin_secret_set(id: String, key: String, value: String) -> CmdResult<()> {
+    (|| -> Result<()> {
+        let e = secret_entry(&id, &key)?;
+        if value.is_empty() {
+            match e.delete_credential() {
+                Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+                Err(err) => Err(anyhow!("无法删除：{err}")),
+            }
+        } else {
+            e.set_password(&value).map_err(|err| anyhow!("无法保存到系统钥匙串：{err}"))
+        }
+    })()
+    .map_err(to_err)
+}
+
+/// Load a plugin from a folder on this computer (while developing it).
+#[tauri::command(async)]
+pub fn plugin_dev_add(app: AppHandle, state: State<'_, AppState>, path: String) -> CmdResult<Value> {
+    (|| -> Result<Value> {
+        let root = dev_root(&path).with_context(|| format!("这个文件夹里没有 {MANIFEST}（也不在 dist/ 里）"))?;
+        let m = read_manifest(&root)?;
+        state.update_config(|c| {
+            if !c.dev_plugins.contains(&path) {
+                c.dev_plugins.push(path.clone());
+            }
+        })?;
+        watch_dev(&app, &path);
+        Ok(m)
+    })()
+    .map_err(to_err)
+}
+
+#[tauri::command(async)]
+pub fn plugin_dev_remove(state: State<'_, AppState>, path: String) -> CmdResult<()> {
+    (|| -> Result<()> {
+        state.update_config(|c| c.dev_plugins.retain(|p| p != &path))?;
+        if let Some(m) = DEV_WATCHERS.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+            m.remove(&path);
+        }
+        Ok(())
+    })()
+    .map_err(to_err)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    fn zip_of(files: &[(&str, &str)]) -> Vec<u8> {
+        let mut buf = std::io::Cursor::new(Vec::new());
+        {
+            let mut z = zip::ZipWriter::new(&mut buf);
+            let opts = zip::write::SimpleFileOptions::default();
+            for (name, content) in files {
+                z.start_file(*name, opts).unwrap();
+                z.write_all(content.as_bytes()).unwrap();
+            }
+            z.finish().unwrap();
+        }
+        buf.into_inner()
+    }
+
+    fn tmp(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("kero-plug-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn ids_and_paths() {
+        assert!(valid_id("github-activity"));
+        assert!(!valid_id("Bad"));
+        assert!(!valid_id("../x"));
+        assert!(!valid_id("1abc"));
+        assert!(safe_rel("views/feed.js").is_ok());
+        assert!(safe_rel("../x").is_err());
+        assert!(safe_rel(".env").is_err());
+        assert!(safe_rel("a//b").is_err());
+        assert!(safe_rel("/etc/passwd").is_err());
+    }
+
+    #[test]
+    fn install_keeps_data_and_checks_hash() {
+        let root = tmp("inst");
+        let z = zip_of(&[("kero-plugin.json", r#"{"id":"hello","version":"1.0.0","kind":"code","main":"main.js"}"#), ("main.js", "kero.ui.toast('hi')")]);
+        let m = install_zip(&root, &z, "zip", "", None).unwrap();
+        assert_eq!(m["id"], "hello");
+        assert!(root.join("plugins/hello/main.js").is_file());
+        std::fs::create_dir_all(root.join("plugins/hello/data")).unwrap();
+        std::fs::write(root.join("plugins/hello/data/storage.json"), "{\"a\":1}").unwrap();
+        // An update in a top folder, as GitHub zips are.
+        let z2 = zip_of(&[("hello-1.1/kero-plugin.json", r#"{"id":"hello","version":"1.1.0","kind":"code","main":"main.js"}"#), ("hello-1.1/main.js", "v2")]);
+        let sha = hex(&Sha256::digest(&z2));
+        assert!(install_zip(&root, &z2, "registry", "a/b", Some("00")).is_err(), "wrong hash");
+        install_zip(&root, &z2, "registry", "a/b", Some(&sha)).unwrap();
+        assert_eq!(std::fs::read_to_string(root.join("plugins/hello/main.js")).unwrap(), "v2");
+        assert_eq!(std::fs::read_to_string(root.join("plugins/hello/data/storage.json")).unwrap(), "{\"a\":1}");
+        let inst = read_installed(&root);
+        assert_eq!(inst.plugins["hello"].version, "1.1.0");
+        assert_eq!(inst.plugins["hello"].repo, "a/b");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn install_rejects_bad_zips() {
+        let root = tmp("bad");
+        let no_manifest = zip_of(&[("main.js", "x")]);
+        assert!(install_zip(&root, &no_manifest, "zip", "", None).is_err());
+        let bad_id = zip_of(&[("kero-plugin.json", r#"{"id":"../evil"}"#)]);
+        assert!(install_zip(&root, &bad_id, "zip", "", None).is_err());
+        let traversal = zip_of(&[("kero-plugin.json", r#"{"id":"ok-id"}"#), ("../escape.js", "x")]);
+        assert!(install_zip(&root, &traversal, "zip", "", None).is_err());
+        let data = zip_of(&[("kero-plugin.json", r#"{"id":"ok-id"}"#), ("data/storage.json", "{}")]);
+        assert!(install_zip(&root, &data, "zip", "", None).is_err());
+        assert!(!root.join("plugins/ok-id").exists());
+        assert!(!root.join("../escape.js").exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn network_only_to_declared_hosts() {
+        let m: Value = serde_json::json!({ "permissions": ["network"], "network": ["api.github.com", "*.evil.com", "x.org/path"] });
+        let hosts = allowed_hosts(&m);
+        assert_eq!(hosts, vec!["api.github.com".to_string()]);
+        assert!(host_allowed(&reqwest::Url::parse("https://api.github.com/repos").unwrap(), &hosts));
+        assert!(!host_allowed(&reqwest::Url::parse("http://api.github.com/").unwrap(), &hosts));
+        assert!(!host_allowed(&reqwest::Url::parse("https://api.github.com.evil.com/").unwrap(), &hosts));
+        let none: Value = serde_json::json!({ "network": ["api.github.com"] });
+        assert!(allowed_hosts(&none).is_empty(), "no network permission");
+    }
+}

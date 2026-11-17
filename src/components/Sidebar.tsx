@@ -19,6 +19,7 @@ import {
   Minus,
   Pencil,
   Plus,
+  Puzzle,
   RotateCcw,
   Search,
   Settings,
@@ -32,6 +33,8 @@ import { api, isMac } from "../lib/api";
 import { useI18n } from "../i18n";
 import { FocusTimer } from "./FocusTimer";
 import { itemKey, moduleDef, moveItem, newKey, useLayout, visibleItems, type NavItem } from "../lib/modules";
+import { usePlugins } from "../lib/plugins/host";
+import { text as ptext } from "../lib/plugins/manifest";
 
 interface Props {
   view: ViewId;
@@ -60,9 +63,16 @@ interface Props {
 }
 
 export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, sync, onSync, license, onLicense, update, onUpdate, onFeedback, mailBadge, onFocusMode, collapsed: collapsedPref, onToggleCollapsed, onGo, onSidebarSettings }: Props) {
-  const { t, locale } = useI18n();
+  const { t, locale, lang } = useI18n();
   const nav = useLayout();
+  const plugins = usePlugins();
   const { layout, setLayout, editing } = nav;
+  /** A plugin page's title, or null when the plugin isn't running (then it's not shown). */
+  const pluginTitle = (it: Extract<NavItem, { kind: "plugin" }>) => {
+    const e = plugins?.entries.find((x) => x.info.id === it.plugin);
+    const v = e?.manifest?.contributes.views.find((x) => x.id === it.view);
+    return e && v && !e.blocked ? ptext(v.title, lang) : null;
+  };
   // Editing needs the labels.
   const collapsed = collapsedPref && !editing;
   const syncLabel = !sync
@@ -123,6 +133,17 @@ export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, 
                   <span>{it.title}</span>
                 </button>
               );
+            if (it.kind === "plugin") {
+              const title = pluginTitle(it);
+              if (!title) return null;
+              const id = `plugin:${it.plugin}/${it.view}` as ViewId;
+              return (
+                <button key={it.key} className={`nav-item ${view === id ? "active" : ""}`} onClick={() => onChange(id)} title={collapsed ? title : undefined}>
+                  <Puzzle size={17} />
+                  <span>{title}</span>
+                </button>
+              );
+            }
             if (it.kind === "link")
               return (
                 <button key={it.key} className="nav-item" onClick={() => openLink(it.url)} title={collapsed ? it.title : it.url}>
@@ -296,13 +317,17 @@ function NavEditor({ onDone, onSettings }: { onDone: () => void; onSettings?: ()
                 </>
               ) : (
                 <>
-                  {it.kind === "project" ? <KanbanSquare size={15} style={it.color ? { color: it.color } : undefined} /> : it.kind === "link" ? <Link2 size={15} /> : null}
+                  {it.kind === "project" ? <KanbanSquare size={15} style={it.color ? { color: it.color } : undefined} /> : it.kind === "link" ? <Link2 size={15} /> : it.kind === "plugin" ? <Puzzle size={15} /> : null}
+                  {it.kind === "plugin" ? (
+                    <span className="grow">{it.title || it.view}</span>
+                  ) : (
                   <input
                     className="grow"
                     value={it.title}
                     placeholder={it.kind === "group" ? t("side.group") : ""}
                     onChange={(e) => patch(key, { title: e.target.value } as Partial<NavItem>)}
                   />
+                  )}
                   <button className="icon-btn tiny" onClick={() => remove(key)} title={it.kind === "group" ? t("side.removeGroup") : t("side.unpin")}>
                     <X size={13} />
                   </button>

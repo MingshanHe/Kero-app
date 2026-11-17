@@ -7,6 +7,7 @@ import { toCard, toSubmission, SUBMISSIONS_DIR } from "../../lib/records";
 import { toPage } from "../../lib/notebook";
 import { columnFor, expItem, stampCard, stampExp, taskItem, type PlanItem, type PlanState } from "../../lib/plan";
 import type { Experiment, Project } from "../../lib/types";
+import { emitPluginEvent } from "../../lib/plugins/host";
 
 export interface Milestone {
   day: string;
@@ -115,6 +116,7 @@ export function usePlan(enabled = true): PlanData {
         }
         const last = itemsRef.current.filter((x) => x.projectId === it.projectId && x.kind === "task" && x.card?.column === col.id).reduce((m, x) => Math.max(m, x.card!.order), 0);
         const card = stampCard({ ...it.card, column: col.id, order: last + 1000 }, it.card, project);
+        if (card.doneAt && !it.card.doneAt) emitPluginEvent("task.done", { projectId: project.id, id: card.id, title: card.title });
         await apply(taskItem(project, card), `projects/${project.id}/cards`, { column: col.id, order: card.order, start: card.start ?? null, doneAt: card.doneAt ?? null });
       } else if (it.page?.exp) {
         const exp = stampExp({ ...it.page.exp, status: EXP_STATUS[state] }, it.page.exp);

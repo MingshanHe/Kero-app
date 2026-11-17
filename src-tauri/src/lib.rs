@@ -34,6 +34,8 @@ mod notewin;
 #[cfg(desktop)]
 mod pet;
 #[cfg(desktop)]
+mod plugins;
+#[cfg(desktop)]
 mod widget;
 mod workbench;
 
@@ -66,6 +68,7 @@ pub fn run() {
             {
                 widget::init(&handle);
                 pet::init(&handle);
+                plugins::init(&handle);
                 workbench::init_shortcut(&handle);
                 connector::start(handle.clone());
                 update::start(handle.clone());
@@ -174,6 +177,18 @@ pub fn run() {
             modules::module_delete_data,
             modules::module_trash_list,
             modules::module_restore,
+            plugins::plugins_list,
+            plugins::plugin_file,
+            plugins::plugin_install_file,
+            plugins::plugin_uninstall,
+            plugins::plugin_set_state,
+            plugins::plugin_storage_read,
+            plugins::plugin_storage_write,
+            plugins::plugin_fetch,
+            plugins::plugin_secret_get,
+            plugins::plugin_secret_set,
+            plugins::plugin_dev_add,
+            plugins::plugin_dev_remove,
             workbench::data_append,
             workbench::cache_read,
             workbench::cache_write,

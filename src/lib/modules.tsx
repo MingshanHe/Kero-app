@@ -71,7 +71,9 @@ export type NavItem =
   | { kind: "group"; key: string; title: string; collapsed?: boolean }
   | { kind: "sep"; key: string }
   | { kind: "project"; key: string; projectId: string; title: string; color?: string }
-  | { kind: "link"; key: string; title: string; url: string };
+  | { kind: "link"; key: string; title: string; url: string }
+  /** A plugin's page. */
+  | { kind: "plugin"; key: string; plugin: string; view: string; title: string };
 
 export interface SidebarLayout {
   v: 1;
@@ -105,6 +107,8 @@ export function normalize(raw: unknown): SidebarLayout {
     else if (o.kind === "sep" && str(o.key, 40)) it = { kind: "sep", key: str(o.key, 40) };
     else if (o.kind === "project" && str(o.key, 40) && str(o.projectId, 80))
       it = { kind: "project", key: str(o.key, 40), projectId: str(o.projectId, 80), title: str(o.title, 80), ...(str(o.color, 20) ? { color: str(o.color, 20) } : {}) };
+    else if (o.kind === "plugin" && str(o.key, 40) && /^[a-z][a-z0-9-]{1,49}$/.test(str(o.plugin, 50)) && str(o.view, 50))
+      it = { kind: "plugin", key: str(o.key, 40), plugin: str(o.plugin, 50), view: str(o.view, 50), title: str(o.title, 80) };
     else if (o.kind === "link" && str(o.key, 40) && /^(https?:|kero:)/i.test(str(o.url, 2000)))
       it = { kind: "link", key: str(o.key, 40), title: str(o.title, 60), url: str(o.url, 2000) };
     if (!it || seen.has(itemKey(it))) continue;

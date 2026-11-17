@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kero-agent.github.io/kero-plugin-api/kero-plugin.schema.json",
+  "title": "Kero plugin manifest (kero-plugin.json)",
+  "type": "object",
+  "required": ["id", "name", "version", "kind"],
+  "additionalProperties": false,
+  "$defs": {
+    "text": {
+      "description": "Plain text, or text per language.",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "object", "minProperties": 1, "properties": { "zh": { "type": "string" }, "en": { "type": "string" }, "ja": { "type": "string" }, "ko": { "type": "string" } }, "additionalProperties": false }
+      ]
+    },
+    "subId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,49}$" },
+    "file": { "type": "string", "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9._@/-]{1,200}$" }
+  },
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,49}$", "description": "Unique, lowercase; usually the repository name without 'kero-'." },
+    "name": { "$ref": "#/$defs/text" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$" },
+    "minKero": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "kind": { "enum": ["code", "theme", "pet-pack", "template"] },
+    "author": { "type": "string" },
+    "description": { "$ref": "#/$defs/text" },
+    "repo": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$" },
+    "main": { "$ref": "#/$defs/file", "description": "code: the background script (registers commands, listens to events)." },
+    "theme": { "$ref": "#/$defs/file", "description": "theme: the colour file (default theme.json)." },
+    "pack": { "$ref": "#/$defs/file", "description": "pet-pack: the pack file (default pack.json)." },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["storage", "read:projects", "write:projects", "read:library", "write:library", "read:calendar", "read:journal", "ai", "network", "pet"] }
+    },
+    "network": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Exact host names the plugin may reach over https (needs the 'network' permission).",
+      "items": { "type": "string", "pattern": "^([a-z0-9-]+\\.)+[a-z]{2,}$" }
+    },
+    "contributes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "commands": { "type": "array", "items": { "type": "object", "required": ["id", "title"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/subId" }, "title": { "$ref": "#/$defs/text" } } } },
+        "views": { "type": "array", "items": { "type": "object", "required": ["id", "title", "entry"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/subId" }, "title": { "$ref": "#/$defs/text" }, "icon": { "type": "string" }, "entry": { "$ref": "#/$defs/file" } } } },
+        "todayCards": { "type": "array", "items": { "type": "object", "required": ["id", "entry"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/subId" }, "title": { "$ref": "#/$defs/text" }, "entry": { "$ref": "#/$defs/file" }, "height": { "type": "integer", "minimum": 40, "maximum": 600 } } } },
+        "settings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["key", "type", "label"],
+            "additionalProperties": false,
+            "properties": {
+              "key": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,60}$" },
+              "type": { "enum": ["string", "number", "boolean", "select", "secret"] },
+              "label": { "$ref": "#/$defs/text" },
+              "hint": { "$ref": "#/$defs/text" },
+              "default": { "type": ["string", "number", "boolean"] },
+              "options": { "type": "array", "items": { "type": "object", "required": ["value", "label"], "properties": { "value": { "type": "string" }, "label": { "$ref": "#/$defs/text" } } } }
+            }
+          }
+        },
+        "projectTemplates": { "type": "array", "items": { "type": "object", "required": ["id", "name", "file"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/subId" }, "name": { "$ref": "#/$defs/text" }, "file": { "$ref": "#/$defs/file" } } } }
+      }
+    }
+  }
+}

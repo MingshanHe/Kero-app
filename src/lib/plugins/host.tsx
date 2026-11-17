@@ -1,0 +1,833 @@
+// Runs the plugins. Each code plugin's main script lives in a hidden sandboxed frame; its pages and
+// Today cards are frames too (PluginFrame). Frames talk to Kero only by messages, and every call is
+// checked here against what the plugin declared and the user allowed.
+//
+// Also here: content packs (themes, pets, project templates), the command list for Ctrl / ⌘ + K,
+// events for plugins (task done, paper added, focus ended, a new day), a watchdog, safe mode (after
+// a start that hung) and a check that the sandbox really is one on this computer.
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { api, errorText, isMac } from "../api";
+import { useI18n, type Lang } from "../../i18n";
+import { usePrefs } from "../prefs";
+import { runAi } from "../ai";
+import { showToast } from "../../components/Toast";
+import { cardsDir, fromCard, newId, toCard, today as todayStr } from "../records";
+import { toPage } from "../notebook";
+import { cardState, columnFor, expState, stampCard } from "../plan";
+import { onSession } from "../focus";
+import type { PluginInfo, ViewId } from "../types";
+import { cmpVersion, METHOD_PERMISSION, parseManifest, text, type Manifest, type Permission } from "./manifest";
+import { frameDoc, themeSnapshot, type FrameEnv } from "./sdk";
+
+export interface PluginEntry {
+  info: PluginInfo;
+  manifest: Manifest | null;
+  errors: string[];
+  /** Why its code isn't running right now (null: running, or nothing to run). */
+  blocked: null | "off" | "needsKero" | "permissions" | "safeMode" | "sandbox" | "unresponsive" | "invalid";
+}
+
+export interface LogLine {
+  at: number;
+  level: string;
+  text: string;
+}
+
+interface Frame {
+  pluginId: string;
+  kind: "main" | "view" | "card";
+  viewId?: string;
+  onHeight?: (px: number) => void;
+}
+
+export interface PluginCommand {
+  id: string;
+  pluginId: string;
+  command: string;
+  title: string;
+}
+
+interface Ctx {
+  entries: PluginEntry[];
+  loaded: boolean;
+  safeMode: boolean;
+  setSafeMode: (on: boolean) => void;
+  sandboxBroken: boolean;
+  reload: () => Promise<void>;
+  /** Turn on (with the permissions the plugin asks for) or off. */
+  setEnabled: (id: string, on: boolean) => Promise<void>;
+  uninstall: (id: string, deleteData: boolean) => Promise<void>;
+  commands: PluginCommand[];
+  runCommand: (pluginId: string, command: string) => Promise<void>;
+  logs: (pluginId: string) => LogLine[];
+  logsVersion: number;
+  /** The document of a page or card frame. */
+  frameSource: (pluginId: string, kind: "view" | "card", entry: string, viewId?: string) => Promise<string>;
+  registerFrame: (win: Window, f: Frame) => void;
+  unregisterFrame: (win: Window) => void;
+  /** Settings of a plugin (not the secret ones). */
+  getSettings: (pluginId: string) => Promise<Record<string, unknown>>;
+  setSetting: (pluginId: string, key: string, value: unknown) => Promise<void>;
+  /** Where "Open" of a plugin page goes (set by the shell). */
+  setNavigator: (go: (v: ViewId) => void) => void;
+  /** The plugins' own frames reload (development folder changed). */
+  generation: (pluginId: string) => number;
+}
+
+const C = createContext<Ctx | null>(null);
+export const usePlugins = () => useContext(C);
+
+const BOOT = "kero.plugins.booting";
+const SAFE = "kero.plugins.safe";
+const AI_PER_DAY = 50;
+
+const lsGet = (k: string) => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const lsSet = (k: string, v: string | null) => {
+  try {
+    if (v === null) localStorage.removeItem(k);
+    else localStorage.setItem(k, v);
+  } catch {
+    /* ignore */
+  }
+};
+
+/** Running code is allowed: on, valid, new enough Kero, and every permission it asks for was given. */
+function blockedOf(info: PluginInfo, m: Manifest | null, version: string, safe: boolean, sandboxBroken: boolean, stopped: Set<string>): PluginEntry["blocked"] {
+  if (!m) return "invalid";
+  if (!info.enabled) return "off";
+  if (m.minKero && cmpVersion(version.split("-")[0], m.minKero) < 0) return "needsKero";
+  if (m.permissions.some((p) => !info.granted.includes(p))) return "permissions";
+  if (m.kind !== "code") return null;
+  if (safe) return "safeMode";
+  if (sandboxBroken) return "sandbox";
+  if (stopped.has(info.id)) return "unresponsive";
+  return null;
+}
+
+// Events for plugins, from anywhere in the app.
+type Emitter = (event: string, data: unknown) => void;
+let emitter: Emitter | null = null;
+export function emitPluginEvent(event: string, data: unknown) {
+  emitter?.(event, data);
+}
+
+export function PluginProvider({ children, version, hasData }: { children: ReactNode; version: string; hasData: boolean }) {
+  const { t, lang } = useI18n();
+  const { prefs } = usePrefs();
+  const [infos, setInfos] = useState<PluginInfo[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [safeMode, setSafe] = useState(() => lsGet(SAFE) === "1" || lsGet(BOOT) !== null);
+  const [sandboxBroken, setSandboxBroken] = useState(false);
+  const [stopped, setStopped] = useState<Set<string>>(new Set());
+  const [registered, setRegistered] = useState<Set<string>>(new Set());
+  const [logsVersion, setLogsVersion] = useState(0);
+  const [gens, setGens] = useState<Record<string, number>>({});
+  const frames = useRef(new Map<Window, Frame>());
+  const logs = useRef(new Map<string, LogLine[]>());
+  const subs = useRef(new Map<string, Set<string>>());
+  const stores = useRef(new Map<string, Record<string, unknown>>());
+  const storeTimers = useRef(new Map<string, number>());
+  const nav = useRef<(v: ViewId) => void>(() => {});
+  const pending = useRef(new Map<string, { res: () => void; rej: (e: Error) => void; timer: number }>());
+  const lastPong = useRef(new Map<string, number>());
+  const lastPetSay = useRef(new Map<string, number>());
+  const libCache = useRef<{ at: number; list: Awaited<ReturnType<typeof api.libraryList>> } | null>(null);
+
+  const reload = useCallback(async () => {
+    if (!hasData) return;
+    try {
+      setInfos(await api.pluginsList());
+    } catch {
+      setInfos([]);
+    } finally {
+      setLoaded(true);
+    }
+  }, [hasData]);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  const entries = useMemo<PluginEntry[]>(
+    () =>
+      infos.map((info) => {
+        const { manifest, errors } = parseManifest(info.manifest);
+        if (manifest && manifest.id !== info.id) errors.push("id differs from its folder");
+        const m = errors.length ? null : manifest;
+        return { info, manifest: m, errors, blocked: blockedOf(info, m, version, safeMode, sandboxBroken, stopped) };
+      }),
+    [infos, version, safeMode, sandboxBroken, stopped],
+  );
+  const entriesRef = useRef(entries);
+  entriesRef.current = entries;
+  const langRef = useRef<Lang>(lang);
+  langRef.current = lang;
+
+  // Synced from another computer, or a development folder changed.
+  useEffect(() => {
+    let alive = true;
+    const uns: (() => void)[] = [];
+    void api.onVaultChanged((paths) => paths.some((p) => p === "plugins/installed.json" || /^plugins\/[^/]+\/kero-plugin\.json$/.test(p)) && void reload()).then((u) => (alive ? uns.push(u) : u()));
+    void api
+      .onPluginDevChanged((id) => {
+        setGens((g) => ({ ...g, [id]: (g[id] ?? 0) + 1 }));
+        setRegistered((r) => new Set([...r].filter((x) => !x.startsWith(`${id}:`))));
+        void reload();
+      })
+      .then((u) => (alive ? uns.push(u) : u()));
+    return () => {
+      alive = false;
+      uns.forEach((u) => u());
+    };
+  }, [reload]);
+
+  // Safe mode after a start that hung: the flag is cleared once plugins ran for a while.
+  useEffect(() => {
+    if (safeMode || !entries.some((e) => e.manifest?.kind === "code" && !e.blocked)) return;
+    lsSet(BOOT, String(Date.now()));
+    const id = window.setTimeout(() => lsSet(BOOT, null), 20_000);
+    return () => window.clearTimeout(id);
+  }, [safeMode, entries]);
+
+  const setSafeMode = (on: boolean) => {
+    lsSet(SAFE, on ? "1" : null);
+    lsSet(BOOT, null);
+    setSafe(on);
+  };
+
+  // ---------------------------------------------------------------- logs
+
+  const log = useCallback((pluginId: string, level: string, line: string) => {
+    const list = logs.current.get(pluginId) ?? [];
+    list.push({ at: Date.now(), level, text: line });
+    if (list.length > 300) list.splice(0, list.length - 300);
+    logs.current.set(pluginId, list);
+    setLogsVersion((v) => v + 1);
+  }, []);
+
+  // ---------------------------------------------------------------- storage (debounced writes)
+
+  const store = useCallback(async (pluginId: string) => {
+    let s = stores.current.get(pluginId);
+    if (!s) {
+      const raw = await api.pluginStorageRead(pluginId).catch(() => "");
+      try {
+        s = raw.trim() ? (JSON.parse(raw) as Record<string, unknown>) : {};
+      } catch {
+        s = {};
+      }
+      stores.current.set(pluginId, s);
+    }
+    return s;
+  }, []);
+
+  const saveStore = useCallback((pluginId: string) => {
+    window.clearTimeout(storeTimers.current.get(pluginId));
+    storeTimers.current.set(
+      pluginId,
+      window.setTimeout(() => {
+        const s = stores.current.get(pluginId) ?? {};
+        void api.pluginStorageWrite(pluginId, JSON.stringify(s)).catch((e) => log(pluginId, "error", `storage: ${errorText(e)}`));
+      }, 300),
+    );
+  }, [log]);
+
+  const getSettings = useCallback(
+    async (pluginId: string) => {
+      const m = entriesRef.current.find((e) => e.info.id === pluginId)?.manifest;
+      const saved = ((await store(pluginId)).__settings ?? {}) as Record<string, unknown>;
+      const out: Record<string, unknown> = {};
+      for (const s of m?.contributes.settings ?? []) if (s.type !== "secret") out[s.key] = s.key in saved ? saved[s.key] : s.default ?? (s.type === "boolean" ? false : "");
+      return out;
+    },
+    [store],
+  );
+
+  const setSetting = useCallback(
+    async (pluginId: string, key: string, value: unknown) => {
+      const m = entriesRef.current.find((e) => e.info.id === pluginId)?.manifest;
+      const def = m?.contributes.settings.find((s) => s.key === key);
+      if (!def) return;
+      if (def.type === "secret") {
+        await api.pluginSecretSet(pluginId, key, String(value ?? ""));
+        return;
+      }
+      const s = await store(pluginId);
+      s.__settings = { ...((s.__settings as Record<string, unknown>) ?? {}), [key]: value };
+      saveStore(pluginId);
+    },
+    [store, saveStore],
+  );
+
+  // ---------------------------------------------------------------- the calls plugins make
+
+  const post = (win: Window, msg: Record<string, unknown>) => {
+    try {
+      win.postMessage({ kero: 1, ...msg }, "*");
+    } catch {
+      /* the frame is gone */
+    }
+  };
+
+  const framesOf = (pluginId: string) => [...frames.current.entries()].filter(([, f]) => f.pluginId === pluginId);
+
+  const library = async () => {
+    if (!libCache.current || Date.now() - libCache.current.at > 30_000) libCache.current = { at: Date.now(), list: await api.libraryList() };
+    return libCache.current.list;
+  };
+  const paperOut = (p: Awaited<ReturnType<typeof api.libraryList>>[number]) => ({
+    id: p.id,
+    title: p.title,
+    authors: p.authors,
+    year: p.year,
+    venue: p.venue,
+    doi: p.doi,
+    arxiv: p.arxiv,
+    url: p.url,
+    tags: p.tags,
+    status: p.status,
+    addedAt: p.addedAt,
+  });
+
+  const handleCall = async (pluginId: string, src: Window, method: string, args: unknown[]): Promise<unknown> => {
+    const entry = entriesRef.current.find((e) => e.info.id === pluginId);
+    const m = entry?.manifest;
+    if (!entry || !m) throw new Error("plugin not loaded");
+    if (!(method in METHOD_PERMISSION)) throw new Error(`unknown call: ${method}`);
+    const need = METHOD_PERMISSION[method];
+    if (need && !(m.permissions.includes(need) && entry.info.granted.includes(need))) throw new Error(`"${need}" permission needed for ${method}`);
+    const a = (i: number) => args[i];
+    const name = text(m.name, langRef.current);
+    switch (method) {
+      case "commands.register": {
+        const cid = String(a(0));
+        if (!m.contributes.commands.some((c) => c.id === cid)) throw new Error(`command "${cid}" is not in contributes.commands`);
+        setRegistered((r) => new Set(r).add(`${pluginId}:${cid}`));
+        return null;
+      }
+      case "events.subscribe": {
+        const set = subs.current.get(pluginId) ?? new Set<string>();
+        set.add(String(a(0)));
+        subs.current.set(pluginId, set);
+        return null;
+      }
+      case "ui.toast":
+        showToast({ text: `${name}: ${String(a(0)).slice(0, 300)}` });
+        return null;
+      case "ui.confirm":
+        return api.confirm(`${name}\n\n${String(a(0)).slice(0, 1000)}`);
+      case "ui.openView": {
+        const vid = String(a(0));
+        if (!m.contributes.views.some((v) => v.id === vid)) throw new Error(`view "${vid}" is not in contributes.views`);
+        nav.current(`plugin:${pluginId}/${vid}` as ViewId);
+        return null;
+      }
+      case "ui.setHeight": {
+        const f = frames.current.get(src);
+        f?.onHeight?.(Math.max(40, Math.min(600, Number(a(0)) || 0)));
+        return null;
+      }
+      case "storage.get":
+        return (await store(pluginId))[String(a(0))] ?? null;
+      case "storage.set": {
+        const k = String(a(0));
+        if (k.startsWith("__")) throw new Error("keys starting with __ are Kero's");
+        (await store(pluginId))[k] = a(1);
+        saveStore(pluginId);
+        return null;
+      }
+      case "storage.delete":
+        delete (await store(pluginId))[String(a(0))];
+        saveStore(pluginId);
+        return null;
+      case "storage.keys":
+        return Object.keys(await store(pluginId)).filter((k) => !k.startsWith("__"));
+      case "settings.get":
+        return (await getSettings(pluginId))[String(a(0))] ?? null;
+      case "secrets.get": {
+        const key = String(a(0));
+        if (!m.contributes.settings.some((s) => s.key === key && s.type === "secret")) throw new Error(`"${key}" is not a secret setting`);
+        return api.pluginSecretGet(pluginId, key);
+      }
+      case "bus.post":
+        for (const [w] of framesOf(pluginId)) if (w !== src) post(w, { type: "bus", data: a(0) });
+        return null;
+      case "projects.list":
+        return (await api.projectsList()).filter((p) => !p.archived).map((p) => ({ id: p.id, name: p.name, color: p.color, description: p.description, question: p.question ?? "", keywords: p.keywords ?? [], repo: p.repo ?? "" }));
+      case "tasks.list":
+      case "experiments.list": {
+        const f = (a(0) ?? {}) as { projectId?: string };
+        const [ps, recs] = await Promise.all([api.projectsList(), api.overview()]);
+        const byId = new Map(ps.filter((p) => !p.archived).map((p) => [p.id, p]));
+        const out: unknown[] = [];
+        for (const r of recs) {
+          const p = byId.get(r.project);
+          if (!p || (f.projectId && f.projectId !== p.id)) continue;
+          if (method === "tasks.list" && r.dir === "cards") {
+            const c = toCard({ id: r.id, meta: r.meta, body: "" });
+            out.push({ projectId: p.id, id: c.id, title: c.title, column: c.column, state: cardState(c, p), start: c.start ?? "", due: c.due, doneAt: c.doneAt ?? "", labels: c.labels });
+          } else if (method === "experiments.list" && r.dir === "pages") {
+            const pg = toPage({ id: r.id, meta: r.meta, body: "" });
+            if (pg.exp) out.push({ projectId: p.id, id: pg.id, title: pg.title, status: pg.exp.status, state: expState(pg.exp), start: pg.exp.date, end: pg.exp.end ?? "", goal: pg.exp.goal, result: pg.exp.result });
+          }
+        }
+        return out;
+      }
+      case "tasks.create": {
+        const x = (a(0) ?? {}) as { projectId?: string; title?: string; due?: string; start?: string; labels?: string[]; state?: "plan" | "doing" | "done" };
+        const p = (await api.projectsList()).find((q) => q.id === x.projectId);
+        if (!p) throw new Error("no such project");
+        const col = columnFor(p, x.state ?? "plan") ?? p.columns[0];
+        const now = new Date().toISOString();
+        const day = /^\d{4}-\d{2}-\d{2}$/;
+        const card = stampCard(
+          { id: newId("c"), title: String(x.title ?? "").slice(0, 300) || "(untitled)", column: col?.id ?? "todo", order: Date.now(), due: day.test(x.due ?? "") ? x.due! : "", start: day.test(x.start ?? "") ? x.start : undefined, labels: (x.labels ?? []).map(String).slice(0, 10), papers: [], createdAt: now, updatedAt: now, body: "", source: undefined },
+          undefined,
+          p,
+        );
+        await api.recordSave(cardsDir(p.id), fromCard(card));
+        return { projectId: p.id, id: card.id };
+      }
+      case "tasks.update": {
+        const pid = String(a(0));
+        const id = String(a(1));
+        const x = (a(2) ?? {}) as { title?: string; due?: string; start?: string; labels?: string[]; state?: "plan" | "doing" | "done" };
+        const p = (await api.projectsList()).find((q) => q.id === pid);
+        if (!p) throw new Error("no such project");
+        const patch: Record<string, unknown> = {};
+        if (typeof x.title === "string") patch.title = x.title.slice(0, 300);
+        if (typeof x.due === "string") patch.due = x.due;
+        if (typeof x.start === "string") patch.start = x.start || null;
+        if (Array.isArray(x.labels)) patch.labels = x.labels.map(String).slice(0, 10);
+        if (x.state) {
+          const col = columnFor(p, x.state);
+          if (!col) throw new Error(`no column for "${x.state}"`);
+          patch.column = col.id;
+          if (x.state === "done") patch.doneAt = todayStr();
+        }
+        await api.recordPatch(cardsDir(pid), id, patch);
+        return null;
+      }
+      case "library.search": {
+        const q = String(a(0) ?? "").toLowerCase().trim();
+        const list = await library();
+        return list
+          .filter((p) => !q || `${p.title} ${p.authors.join(" ")} ${p.venue} ${p.tags.join(" ")} ${p.doi}`.toLowerCase().includes(q))
+          .slice(0, 50)
+          .map(paperOut);
+      }
+      case "library.get": {
+        const p = (await library()).find((x) => x.id === String(a(0)));
+        return p ? { ...paperOut(p), abstract: p.abstract } : null;
+      }
+      case "library.add": {
+        const x = (a(0) ?? {}) as { title?: string; authors?: string[]; year?: number; venue?: string; doi?: string; url?: string; abstract?: string; tags?: string[] };
+        if (!x.title) throw new Error("title is required");
+        const now = new Date().toISOString();
+        const created = await api.libraryCreate({
+          id: "",
+          title: String(x.title).slice(0, 500),
+          authors: (x.authors ?? []).map(String).slice(0, 100),
+          year: typeof x.year === "number" ? x.year : null,
+          venue: String(x.venue ?? ""),
+          entryType: "article",
+          volume: "",
+          issue: "",
+          pages: "",
+          publisher: "",
+          doi: String(x.doi ?? ""),
+          arxiv: "",
+          url: String(x.url ?? ""),
+          abstract: String(x.abstract ?? "").slice(0, 10000),
+          tags: (x.tags ?? []).map(String).slice(0, 20),
+          collections: [] as string[],
+          status: "unread",
+          favorite: false,
+          addedAt: now,
+          updatedAt: now,
+          pdf: null,
+          sha256: "",
+          originalName: "",
+        });
+        libCache.current = null;
+        return { id: created.id };
+      }
+      case "calendar.events": {
+        const evs = await api.calendarEvents(String(a(0)), String(a(1)));
+        return evs.slice(0, 500).map((e) => ({ title: e.title, start: e.start, end: e.end, allDay: e.allDay, location: e.location ?? "" }));
+      }
+      case "journal.get":
+        return (await api.journalRead(String(a(0)))) ?? "";
+      case "ai.chat": {
+        const x = (a(0) ?? {}) as { messages?: { role: string; content: string }[]; system?: string };
+        const key = `kero.plugins.ai.${pluginId}.${todayStr()}`;
+        const used = Number(lsGet(key) || 0);
+        if (used >= AI_PER_DAY) throw new Error(`AI limit for today reached (${AI_PER_DAY})`);
+        lsSet(key, String(used + 1));
+        const messages = (x.messages ?? []).filter((mm) => mm && (mm.role === "user" || mm.role === "assistant")).map((mm) => ({ role: mm.role as "user" | "assistant", content: String(mm.content).slice(0, 50_000) }));
+        if (!messages.length) throw new Error("messages are empty");
+        return runAi({ messages, purpose: "assistant", system: x.system ? String(x.system).slice(0, 20_000) : undefined }).promise;
+      }
+      case "net.fetch": {
+        const init = (a(1) ?? {}) as { method?: string; headers?: Record<string, string>; body?: string };
+        return api.pluginFetch(pluginId, { url: String(a(0)), method: init.method, headers: init.headers, body: typeof init.body === "string" ? init.body : undefined });
+      }
+      case "pet.say": {
+        const last = lastPetSay.current.get(pluginId) ?? 0;
+        if (Date.now() - last < 5 * 60_000) return false;
+        lastPetSay.current.set(pluginId, Date.now());
+        await api.petSay(String(a(0)).slice(0, 140));
+        return true;
+      }
+    }
+    throw new Error(`unknown call: ${method}`);
+  };
+  const handleCallRef = useRef(handleCall);
+  handleCallRef.current = handleCall;
+
+  // ---------------------------------------------------------------- messages from frames
+
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      const src = e.source as Window | null;
+      if (!src) return;
+      const f = frames.current.get(src);
+      const d = e.data as { kero?: number; type?: string; id?: number | string; method?: string; args?: unknown[]; level?: string; text?: string; reach?: Record<string, boolean>; error?: string };
+      if (!f || !d || d.kero !== 1) return;
+      if (d.type === "ready") {
+        if (d.reach?.tauri || d.reach?.parent) {
+          // The sandbox leaks on this computer: no code plugins at all.
+          setSandboxBroken(true);
+          log(f.pluginId, "error", "The sandbox is not isolated here; code plugins are stopped.");
+        }
+        lastPong.current.set(f.pluginId, Date.now());
+        if (f.kind === "main") log(f.pluginId, "info", "started");
+      } else if (d.type === "log") {
+        log(f.pluginId, String(d.level ?? "log"), String(d.text ?? ""));
+      } else if (d.type === "pong") {
+        lastPong.current.set(f.pluginId, Date.now());
+      } else if (d.type === "commandResult") {
+        const p = pending.current.get(String(d.id));
+        if (p) {
+          window.clearTimeout(p.timer);
+          pending.current.delete(String(d.id));
+          if (d.error) p.rej(new Error(d.error));
+          else p.res();
+        }
+      } else if (d.type === "call" && typeof d.method === "string") {
+        const id = d.id;
+        handleCallRef
+          .current(f.pluginId, src, d.method, Array.isArray(d.args) ? d.args : [])
+          .then((value) => post(src, { type: "result", id, value: value === undefined ? null : value }))
+          .catch((err) => {
+            const msg = errorText(err);
+            log(f.pluginId, "error", `${d.method}: ${msg}`);
+            post(src, { type: "result", id, error: msg });
+          });
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [log]);
+
+  // Events for plugins.
+  useEffect(() => {
+    emitter = (event, data) => {
+      for (const [w, f] of frames.current) if (!w.closed && subs.current.get(f.pluginId)?.has(event)) post(w, { type: "event", event, data });
+    };
+    const un = onSession((s) => emitter?.("focus.end", { minutes: s.minutes, label: s.label, projectId: s.projectId }));
+    return () => {
+      emitter = null;
+      un();
+    };
+  }, []);
+
+  // The theme follows Kero (light / dark / accent).
+  useEffect(() => {
+    const send = () => {
+      const vars = themeSnapshot();
+      for (const [w] of frames.current) post(w, { type: "theme", vars });
+    };
+    const obs = new MutationObserver(send);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style"] });
+    return () => obs.disconnect();
+  }, []);
+
+  // Watchdog: a main script that stops answering is stopped.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      for (const [w, f] of frames.current) {
+        // Frames that were removed (plugin turned off, page closed) are forgotten.
+        if (w.closed) {
+          frames.current.delete(w);
+          continue;
+        }
+        if (f.kind !== "main") continue;
+        const last = lastPong.current.get(f.pluginId) ?? now;
+        if (now - last > 25_000) {
+          setStopped((s) => new Set(s).add(f.pluginId));
+          log(f.pluginId, "error", "Not responding; stopped.");
+          showToast({ text: t("plg.unresponsive", { name: f.pluginId }) });
+          lastPong.current.delete(f.pluginId);
+          continue;
+        }
+        post(w, { type: "ping", id: now });
+      }
+    }, 10_000);
+    return () => window.clearInterval(id);
+  }, [log, t]);
+
+  // ---------------------------------------------------------------- frames
+
+  const env = useCallback(
+    (pluginId: string, frame: string, viewId?: string): FrameEnv => ({
+      pluginId,
+      frame,
+      viewId,
+      lang: langRef.current,
+      version,
+      platform: isMac ? "macos" : navigator.userAgent.includes("Windows") ? "windows" : "other",
+      theme: themeSnapshot(),
+    }),
+    [version],
+  );
+
+  const frameSource = useCallback(
+    async (pluginId: string, kind: "view" | "card", entry: string, viewId?: string) => {
+      const code = await api.pluginFile(pluginId, entry);
+      return /\.html?$/i.test(entry) ? frameDoc(env(pluginId, kind, viewId), "", { html: code }) : frameDoc(env(pluginId, kind, viewId), code);
+    },
+    [env],
+  );
+
+  const registerFrame = useCallback((win: Window, f: Frame) => {
+    if (frames.current.has(win)) return;
+    // A reloaded main script replaces the old one.
+    if (f.kind === "main") for (const [w, x] of frames.current) if (x.pluginId === f.pluginId && x.kind === "main") frames.current.delete(w);
+    frames.current.set(win, f);
+    if (f.kind === "main") lastPong.current.set(f.pluginId, Date.now());
+  }, []);
+  const unregisterFrame = useCallback((win: Window) => void frames.current.delete(win), []);
+
+  // The main scripts of the code plugins that may run.
+  const runnable = entries.filter((e) => e.manifest?.kind === "code" && e.manifest.main && !e.blocked);
+  const [mainDocs, setMainDocs] = useState<Record<string, string>>({});
+  const runKey = runnable.map((e) => `${e.info.id}@${e.manifest!.version}#${gens[e.info.id] ?? 0}`).join(",");
+  useEffect(() => {
+    let alive = true;
+    void Promise.all(
+      runnable.map(async (e) => {
+        try {
+          return [e.info.id, frameDoc(env(e.info.id, "main"), await api.pluginFile(e.info.id, e.manifest!.main!), { body: "" })] as const;
+        } catch (err) {
+          log(e.info.id, "error", errorText(err));
+          return null;
+        }
+      }),
+    ).then((list) => alive && setMainDocs(Object.fromEntries(list.filter((x): x is readonly [string, string] => !!x))));
+    return () => {
+      alive = false;
+    };
+  }, [runKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A new day, and the app is ready (once the main scripts had a moment).
+  useEffect(() => {
+    if (!Object.keys(mainDocs).length) return;
+    const id = window.setTimeout(() => {
+      emitPluginEvent("app.ready", {});
+      const day = todayStr();
+      if (lsGet("kero.plugins.day") !== day) {
+        lsSet("kero.plugins.day", day);
+        emitPluginEvent("day.start", { date: day });
+      }
+    }, 1500);
+    return () => window.clearTimeout(id);
+  }, [mainDocs]);
+
+  // ---------------------------------------------------------------- themes (content packs)
+
+  const themeCss = useRef<string[]>([]);
+  useEffect(() => {
+    const id = prefs.themePack;
+    const e = entries.find((x) => x.info.id === id && x.manifest?.kind === "theme" && !x.blocked);
+    const root = document.documentElement;
+    const clear = () => {
+      for (const v of themeCss.current) root.style.removeProperty(v);
+      themeCss.current = [];
+      document.getElementById("kero-theme-pack")?.remove();
+    };
+    if (!e) {
+      clear();
+      return;
+    }
+    let alive = true;
+    const apply = async () => {
+      const raw = await api.pluginFile(e.info.id, e.manifest!.theme ?? "theme.json").catch(() => "");
+      const css = await api.pluginFile(e.info.id, "theme.css").catch(() => "");
+      if (!alive) return;
+      let parsed: { light?: Record<string, string>; dark?: Record<string, string> } = {};
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        log(e.info.id, "error", "theme.json is not valid JSON");
+      }
+      const draw = () => {
+        clear();
+        const dark = root.dataset.theme === "dark" || root.dataset.theme === "midnight";
+        const vars = (dark ? parsed.dark : parsed.light) ?? {};
+        for (const [k, v] of Object.entries(vars)) {
+          if (!THEME_KEYS.includes(k) || typeof v !== "string" || !SAFE_VALUE.test(v)) continue;
+          root.style.setProperty(k, v);
+          themeCss.current.push(k);
+        }
+        if (css.trim()) {
+          const st = document.createElement("style");
+          st.id = "kero-theme-pack";
+          st.textContent = cleanCss(css);
+          document.head.appendChild(st);
+        }
+      };
+      draw();
+      const obs = new MutationObserver(draw);
+      obs.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+      cleanup = () => obs.disconnect();
+    };
+    let cleanup = () => {};
+    void apply();
+    return () => {
+      alive = false;
+      cleanup();
+      clear();
+    };
+  }, [prefs.themePack, entries, log]);
+
+  // ---------------------------------------------------------------- actions
+
+  const setEnabled = useCallback(
+    async (id: string, on: boolean) => {
+      const e = entriesRef.current.find((x) => x.info.id === id);
+      if (!e?.manifest) return;
+      await api.pluginSetState(id, on, on ? e.manifest.permissions : e.info.granted);
+      if (on) setStopped((s) => new Set([...s].filter((x) => x !== id)));
+      await reload();
+    },
+    [reload],
+  );
+
+  const uninstall = useCallback(
+    async (id: string, deleteData: boolean) => {
+      await api.pluginUninstall(id, deleteData);
+      stores.current.delete(id);
+      await reload();
+    },
+    [reload],
+  );
+
+  const runCommand = useCallback(
+    async (pluginId: string, command: string) => {
+      const main = [...frames.current.entries()].find(([, f]) => f.pluginId === pluginId && f.kind === "main");
+      if (!main) throw new Error(t("plg.notRunning"));
+      const id = `${Date.now()}${Math.random()}`;
+      await new Promise<void>((res, rej) => {
+        const timer = window.setTimeout(() => {
+          pending.current.delete(id);
+          rej(new Error(t("plg.timeout")));
+        }, 60_000);
+        pending.current.set(id, { res, rej, timer });
+        post(main[0], { type: "command", id, command });
+      });
+    },
+    [t],
+  );
+
+  const commands = useMemo<PluginCommand[]>(
+    () =>
+      entries.flatMap((e) =>
+        e.manifest && !e.blocked && e.manifest.kind === "code"
+          ? e.manifest.contributes.commands.filter((c) => registered.has(`${e.info.id}:${c.id}`)).map((c) => ({ id: `${e.info.id}:${c.id}`, pluginId: e.info.id, command: c.id, title: text(c.title, lang) }))
+          : [],
+      ),
+    [entries, registered, lang],
+  );
+
+  const value: Ctx = {
+    entries,
+    loaded,
+    safeMode,
+    setSafeMode,
+    sandboxBroken,
+    reload,
+    setEnabled,
+    uninstall,
+    commands,
+    runCommand,
+    logs: (id) => logs.current.get(id) ?? [],
+    logsVersion,
+    frameSource,
+    registerFrame,
+    unregisterFrame,
+    getSettings,
+    setSetting,
+    setNavigator: (go) => void (nav.current = go),
+    generation: (id) => gens[id] ?? 0,
+  };
+
+  return (
+    <C.Provider value={value}>
+      {children}
+      <div className="plugin-mains" aria-hidden>
+        {runnable.map((e) =>
+          mainDocs[e.info.id] ? (
+            <iframe
+              key={`${e.info.id}#${gens[e.info.id] ?? 0}`}
+              title={e.info.id}
+              sandbox="allow-scripts"
+              srcDoc={mainDocs[e.info.id]}
+              ref={(el) => {
+                const w = el?.contentWindow;
+                if (w) registerFrame(w, { pluginId: e.info.id, kind: "main" });
+              }}
+            />
+          ) : null,
+        )}
+      </div>
+    </C.Provider>
+  );
+}
+
+/** Theme packs may set these (colours, radius); nothing else. */
+const THEME_KEYS = ["--bg", "--panel", "--side", "--border", "--border-strong", "--text", "--muted", "--hover", "--accent", "--warn-bg", "--warn-border", "--ok-bg", "--ok-border", "--error-bg", "--error-border", "--error", "--pdf-bg", "--radius"];
+const SAFE_VALUE = /^[#a-zA-Z0-9(),.%\s-]{1,60}$/;
+
+/** A theme's extra CSS can't load anything (no url(), @import, fonts, image-set). */
+export function cleanCss(css: string): string {
+  return css
+    .slice(0, 20_000)
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/@import[^;]*;?/gi, "")
+    .replace(/@font-face\s*{[^}]*}/gi, "")
+    .replace(/(url|image-set|-webkit-image-set|src|expression|image)\s*\(/gi, "invalid(")
+    .replace(/<\/?style/gi, "")
+    .replace(/\\/g, "");
+}
+
+/** Permissions as the user reads them. */
+export const PERMISSION_LABEL: Record<Permission, `plg.perm.${string}`> = {
+  storage: "plg.perm.storage",
+  "read:projects": "plg.perm.readProjects",
+  "write:projects": "plg.perm.writeProjects",
+  "read:library": "plg.perm.readLibrary",
+  "write:library": "plg.perm.writeLibrary",
+  "read:calendar": "plg.perm.readCalendar",
+  "read:journal": "plg.perm.readJournal",
+  ai: "plg.perm.ai",
+  network: "plg.perm.network",
+  pet: "plg.perm.pet",
+};

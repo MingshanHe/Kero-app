@@ -402,6 +402,23 @@ function Stage({ info }: { info: AppInfo }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!state?.hatched]);
 
+  // A plugin asked the pet to say something (they can only do so now and then).
+  useEffect(() => {
+    let un: (() => void) | undefined;
+    let alive = true;
+    void api
+      .onPetSay((text) => {
+        const s = live.current.state;
+        if (!s?.hatched || s.dead || s.asleep) return;
+        say({ text: String(text).slice(0, 140), ttl: 8000 });
+      })
+      .then((u) => (alive ? (un = u) : u()));
+    return () => {
+      alive = false;
+      un?.();
+    };
+  }, [say]);
+
   // ---------------------------------------------------------------- yesterday's diary (once a day, with AI)
   const aiReady = info.ai.hasKey && info.license.pro;
   useEffect(() => {

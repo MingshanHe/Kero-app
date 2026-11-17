@@ -3,6 +3,7 @@ import { emit, listen } from "@tauri-apps/api/event";
 import type {
   DataSize,
   OverviewRecord,
+  PluginInfo,
   TrashedModule,
   SyncProvider,
   AiChatInput,
@@ -185,6 +186,27 @@ export interface Api {
   moduleDeleteData(module: string): Promise<TrashedModule>;
   moduleTrashList(): Promise<TrashedModule[]>;
   moduleRestore(id: string): Promise<TrashedModule>;
+  /** Installed plugins and the ones loaded from development folders. */
+  pluginsList(): Promise<PluginInfo[]>;
+  /** A text file of a plugin (code, view, theme, pets). */
+  pluginFile(id: string, path: string): Promise<string>;
+  pluginInstallFile(path: string): Promise<unknown>;
+  pluginUninstall(id: string, deleteData: boolean): Promise<void>;
+  pluginSetState(id: string, enabled: boolean, granted: string[]): Promise<void>;
+  pluginStorageRead(id: string): Promise<string>;
+  pluginStorageWrite(id: string, content: string): Promise<void>;
+  pluginFetch(id: string, req: { url: string; method?: string; headers?: Record<string, string>; body?: string }): Promise<{ status: number; headers: Record<string, string>; body: string }>;
+  pluginSecretGet(id: string, key: string): Promise<string | null>;
+  pluginSecretSet(id: string, key: string, value: string): Promise<void>;
+  pluginDevAdd(path: string): Promise<unknown>;
+  pluginDevRemove(path: string): Promise<void>;
+  /** A development folder changed (the plugin's id). */
+  onPluginDevChanged(cb: (id: string) => void): Promise<Unlisten>;
+  /** Pick a plugin .zip. */
+  pickZip(title: string): Promise<string | null>;
+  /** Let the desktop pet say something (from a plugin). */
+  petSay(text: string): Promise<void>;
+  onPetSay(cb: (text: string) => void): Promise<Unlisten>;
   cacheRead(name: string): Promise<string>;
   cacheWrite(name: string, content: string): Promise<void>;
   researchFetch(url: string, apiKey?: string): Promise<string>;
@@ -443,6 +465,26 @@ const tauriApi: Api = {
   moduleDeleteData: (module) => invoke("module_delete_data", { module }),
   moduleTrashList: () => invoke("module_trash_list"),
   moduleRestore: (id) => invoke("module_restore", { id }),
+  pluginsList: () => invoke("plugins_list"),
+  pluginFile: (id, path) => invoke("plugin_file", { id, path }),
+  pluginInstallFile: (path) => invoke("plugin_install_file", { path }),
+  pluginUninstall: (id, deleteData) => invoke("plugin_uninstall", { id, deleteData }),
+  pluginSetState: (id, enabled, granted) => invoke("plugin_set_state", { id, enabled, granted }),
+  pluginStorageRead: (id) => invoke("plugin_storage_read", { id }),
+  pluginStorageWrite: (id, content) => invoke("plugin_storage_write", { id, content }),
+  pluginFetch: (id, req) => invoke("plugin_fetch", { id, req }),
+  pluginSecretGet: (id, key) => invoke("plugin_secret_get", { id, key }),
+  pluginSecretSet: (id, key, value) => invoke("plugin_secret_set", { id, key, value }),
+  pluginDevAdd: (path) => invoke("plugin_dev_add", { path }),
+  pluginDevRemove: (path) => invoke("plugin_dev_remove", { path }),
+  onPluginDevChanged: (cb) => listen<string>("plugin-dev-changed", (e) => cb(e.payload)),
+  pickZip: async (title) => {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const res = await open({ multiple: false, title, filters: [{ name: "Kero plugin", extensions: ["zip"] }] });
+    return typeof res === "string" ? res : null;
+  },
+  petSay: (text) => emit("pet-say", text),
+  onPetSay: (cb) => listen<string>("pet-say", (e) => cb(e.payload)),
   cacheRead: (name) => invoke("cache_read", { name }),
   cacheWrite: (name, content) => invoke("cache_write", { name, content }),
   researchFetch: (url, apiKey) => invoke("research_fetch", { url, apiKey: apiKey ?? null }),
@@ -592,7 +634,9 @@ const tauriApi: Api = {
   },
   saveFileDialog: async (title, defaultName) => {
     const { save } = await import("@tauri-apps/plugin-dialog");
-    const res = await save({ title, defaultPath: defaultName, filters: [{ name: "BibTeX", extensions: ["bib"] }] });
+    // The file type follows the suggested name (.bib, .csv, .svg, .keropet …).
+    const ext = /\.([A-Za-z0-9]+)$/.exec(defaultName)?.[1]?.toLowerCase() ?? "bib";
+    const res = await save({ title, defaultPath: defaultName, filters: [{ name: ext === "bib" ? "BibTeX" : ext.toUpperCase(), extensions: [ext] }] });
     return res ?? null;
   },
   saveTextFile: (path, content) => invoke("save_text_file", { path, content }),

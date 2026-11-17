@@ -27,6 +27,8 @@ export interface UiPrefs {
   sidebarLayout: unknown;
   /** Modules turned off, copied from the sidebar layout for the backend (mail checks, the pet). */
   modulesOff: string[];
+  /** A theme plugin's colours on top of the theme ("" = none). */
+  themePack: string;
 }
 
 const START_VIEWS: ViewId[] = ["today", "journal", "calendar", "library", "mail", "projects", "board", "courses", "ideas", "submissions", "jobs", "expenses", "pet"];
@@ -68,6 +70,7 @@ export function readPrefs(info: AppInfo | null): UiPrefs {
     sidebarLocal: u.sidebarLocal === true,
     sidebarLayout: u.sidebarLayout ?? null,
     modulesOff: Array.isArray(u.modulesOff) ? u.modulesOff.filter((x): x is string => typeof x === "string") : [],
+    themePack: typeof u.themePack === "string" ? u.themePack : "",
   };
 }
 

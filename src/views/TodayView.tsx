@@ -7,6 +7,7 @@ import { daysUntil } from "../lib/records";
 import type { AppInfo, BriefData, JumpTarget, ViewId } from "../lib/types";
 import { TodayResearch } from "./TodayResearch";
 import { useLayout } from "../lib/modules";
+import { PluginCards } from "../components/PluginFrame";
 import { useI18n, type TKey } from "../i18n";
 import { MarkdownEditor } from "../components/MarkdownEditor";
 import { STATUS_KEY } from "./submissions/SubmissionsView";
@@ -195,6 +196,7 @@ export function TodayView({ info, onNavigate, onOpenSettings, onGo }: Props) {
         </section>
 
         <TodayResearch go={onGo} />
+        <PluginCards />
 
         {data && (
           <div className="today-grid">

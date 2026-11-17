@@ -335,7 +335,7 @@ export interface DayDoc {
   content: string;
 }
 
-export type ViewId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "board" | "courses" | "submissions" | "ideas" | "expenses" | "jobs" | "pet" | "settings";
+export type ViewId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "board" | "courses" | "submissions" | "ideas" | "expenses" | "jobs" | "pet" | "settings" | `plugin:${string}`;
 
 export interface JumpTarget {
   kind: "journal" | "weekly" | "paper" | "project" | "card" | "submission" | "page" | "idea" | "review" | "feeds" | "graph" | "expense" | "course" | "manuscript";
@@ -986,4 +986,19 @@ export interface OverviewRecord {
   dir: "cards" | "pages";
   id: string;
   meta: Record<string, unknown>;
+}
+
+/** A plugin as the app knows it (lib/plugins): installed in the data folder or loaded from a development folder. */
+export interface PluginInfo {
+  id: string;
+  source: "installed" | "dev";
+  /** The folder its code is in. */
+  path: string;
+  /** kero-plugin.json as written (checked by lib/plugins/manifest). */
+  manifest: unknown;
+  enabled: boolean;
+  granted: string[];
+  sha256: string;
+  repo: string;
+  installedAt: string;
 }

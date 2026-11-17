@@ -2,7 +2,7 @@
 // without Tauri). Lets the interface be developed and previewed quickly.
 import { addDays, format, startOfDay } from "date-fns";
 import type { Api } from "./api";
-import type { AppInfo, RepoInfo, SyncStatus, CalEvent, CalendarInfo, KEdge, KNode, MailMessage, PaperMeta, Project, RecordFile, SearchHit, ThreadSummary, TrashedModule } from "./types";
+import type { AppInfo, RepoInfo, SyncStatus, CalEvent, CalendarInfo, KEdge, KNode, MailMessage, PaperMeta, PluginInfo, Project, RecordFile, SearchHit, ThreadSummary, TrashedModule } from "./types";
 import { checkDataPath } from "./dataPaths";
 import { GMAIL_SCOPE } from "./types";
 import { SAMPLE_PDF_BASE64 } from "./samplePdf";
@@ -64,6 +64,84 @@ if (typeof location !== "undefined" && /[?&]beta=1/.test(location.search)) {
 const projectNotes: Record<string, string> = {};
 const dataFiles: Record<string, string> = {};
 const mockTrash: TrashedModule[] = [];
+
+// Preview: a sample code plugin and a theme pack, to try the plugin pages.
+const mockPluginFiles: Record<string, string> = {
+  "research-stats/main.js": `kero.commands.register("count", async () => {
+  const tasks = await kero.tasks.list();
+  const doing = tasks.filter((t) => t.state === "doing").length;
+  await kero.ui.toast(doing + " tasks in progress, " + tasks.length + " in all");
+});
+kero.on("task.done", (t) => kero.pet.say("Done: " + t.title + "!"));
+console.log("research-stats ready");`,
+  "research-stats/views/stats.js": `(async () => {
+  const app = document.getElementById("app");
+  app.innerHTML = "<h1>Research stats</h1><p class='muted'>Tasks per project, from kero.tasks.list().</p><div class='card'><table id='t'><tr><th>Project</th><th>Planned</th><th>In progress</th><th>Done</th></tr></table></div><button class='primary' id='b'>Count again</button>";
+  const draw = async () => {
+    const [projects, tasks] = await Promise.all([kero.projects.list(), kero.tasks.list()]);
+    const t = document.getElementById("t");
+    t.querySelectorAll("tr.r").forEach((r) => r.remove());
+    for (const p of projects) {
+      const n = (s) => tasks.filter((x) => x.projectId === p.id && x.state === s).length;
+      const tr = document.createElement("tr");
+      tr.className = "r";
+      tr.innerHTML = "<td>" + p.name + "</td><td>" + n("plan") + "</td><td>" + n("doing") + "</td><td>" + n("done") + "</td>";
+      t.appendChild(tr);
+    }
+  };
+  document.getElementById("b").onclick = () => draw().then(() => kero.ui.toast("Updated"));
+  await draw();
+})();`,
+  "research-stats/views/card.js": `(async () => {
+  const tasks = await kero.tasks.list();
+  const doing = tasks.filter((t) => t.state === "doing");
+  document.getElementById("app").innerHTML = "<b style='font-size:22px'>" + doing.length + "</b> <span class='muted'>tasks in progress</span><div class='small muted'>" + doing.slice(0, 2).map((t) => t.title).join(" · ") + "</div>";
+})();`,
+  "forest-theme/theme.json": JSON.stringify({
+    light: { "--bg": "#f3f6f1", "--panel": "#ffffff", "--side": "#e8eee4", "--border": "#d9e2d3", "--text": "#1e2a1f", "--muted": "#5d6b5e", "--accent": "#3f7d4f" },
+    dark: { "--bg": "#151b16", "--panel": "#1c241d", "--side": "#121813", "--border": "#2c382d", "--text": "#e3ece2", "--muted": "#9aab99", "--accent": "#6fb57f" },
+  }),
+};
+let mockPlugins: PluginInfo[] = [
+  {
+    id: "research-stats",
+    source: "dev",
+    path: "~/code/kero-research-stats",
+    manifest: {
+      id: "research-stats",
+      name: { zh: "研究统计", en: "Research stats" },
+      version: "0.1.0",
+      minKero: "1.1.0",
+      kind: "code",
+      author: "kero-agent",
+      description: { zh: "每个项目的任务统计，今天页卡片和一个命令。", en: "Task counts per project, a Today card and a command." },
+      main: "main.js",
+      permissions: ["read:projects", "pet"],
+      contributes: {
+        commands: [{ id: "count", title: { zh: "数一数进行中的任务", en: "Count tasks in progress" } }],
+        views: [{ id: "stats", title: { zh: "研究统计", en: "Research stats" }, entry: "views/stats.js" }],
+        todayCards: [{ id: "doing", title: { zh: "进行中", en: "In progress" }, entry: "views/card.js", height: 86 }],
+      },
+    },
+    enabled: false,
+    granted: [],
+    sha256: "",
+    repo: "",
+    installedAt: "",
+  },
+  {
+    id: "forest-theme",
+    source: "installed",
+    path: "plugins/forest-theme",
+    manifest: { id: "forest-theme", name: { zh: "森林", en: "Forest" }, version: "1.0.0", kind: "theme", author: "kero-agent", description: { zh: "低饱和的绿色，适合长时间读论文。", en: "Soft greens for long reading sessions." } },
+    enabled: true,
+    granted: ["storage"],
+    sha256: "",
+    repo: "Kero-Agent/kero-theme-pack",
+    installedAt: new Date().toISOString(),
+  },
+];
+const mockPluginStore: Record<string, string> = {};
 
 const mockLatest = {
   version: "0.7.1",
@@ -940,6 +1018,32 @@ export const mockApi: Api = {
     return delay(item);
   },
   moduleTrashList: async () => delay([...mockTrash]),
+  pluginsList: async () => delay(mockPlugins.map((p) => ({ ...p }))),
+  pluginFile: async (id, path) => {
+    const f = mockPluginFiles[`${id}/${path}`];
+    if (f === undefined) throw new Error(`找不到插件文件：${path}`);
+    return delay(f);
+  },
+  pluginInstallFile: async () => {
+    throw new Error("预览里不能安装插件");
+  },
+  pluginUninstall: async (id) => void (mockPlugins = mockPlugins.filter((p) => p.id !== id)),
+  pluginSetState: async (id, enabled, granted) => void (mockPlugins = mockPlugins.map((p) => (p.id === id ? { ...p, enabled, granted } : p))),
+  pluginStorageRead: async (id) => delay(mockPluginStore[id] ?? ""),
+  pluginStorageWrite: async (id, content) => void (mockPluginStore[id] = content),
+  pluginFetch: async () => {
+    throw new Error("预览里不能联网");
+  },
+  pluginSecretGet: async () => null,
+  pluginSecretSet: async () => {},
+  pluginDevAdd: async () => {
+    throw new Error("预览里不能加载文件夹");
+  },
+  pluginDevRemove: async (path) => void (mockPlugins = mockPlugins.filter((p) => p.path !== path)),
+  onPluginDevChanged: async () => () => {},
+  pickZip: async () => null,
+  petSay: async (text) => void console.info("[pet]", text),
+  onPetSay: async () => () => {},
   moduleRestore: async (id) => {
     const i = mockTrash.findIndex((x) => x.id === id);
     if (i < 0) throw new Error(`找不到备份：${id}`);
