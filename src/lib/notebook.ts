@@ -30,6 +30,7 @@ function toExperiment(v: unknown): Experiment | undefined {
     goal: str(o.goal),
     status,
     date: str(o.date),
+    ...(str(o.end) ? { end: str(o.end) } : {}),
     params,
     data: str(o.data),
     commit: str(o.commit),

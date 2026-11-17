@@ -32,6 +32,7 @@ import { today } from "../../lib/records";
 import { pickAndSaveImages, saveImage } from "../../lib/images";
 import type { Card, Experiment, Highlight, Idea, Meeting, NotePage, PageStatus, PaperMeta, Project } from "../../lib/types";
 import { buildModel, noteCount, planMove, sectionList, typeSection, visibleNodes } from "../../lib/nbTree";
+import { stampExp } from "../../lib/plan";
 import { NotebookTree } from "./NotebookTree";
 import { FolderView, NbMoveDialog } from "./NbFolder";
 import { KIND_COLOR } from "./StoryBoard";
@@ -918,7 +919,8 @@ function ExperimentForm({ exp, repo, onChange }: { exp: Experiment; repo?: strin
   }, []);
 
   const set = (patch: Partial<Experiment>, now = false) => {
-    const next = { ...latest.current, ...patch };
+    // Started or finished: the start / end day is filled in (shown on the timeline).
+    const next = patch.status ? stampExp({ ...latest.current, ...patch }, latest.current) : { ...latest.current, ...patch };
     setDraft(next);
     latest.current = next;
     window.clearTimeout(timer.current);
@@ -956,8 +958,12 @@ function ExperimentForm({ exp, repo, onChange }: { exp: Experiment; repo?: strin
           </select>
         </label>
         <label className="field">
-          <span>{t("exp.date")}</span>
+          <span>{t("exp.start")}</span>
           <DateField value={draft.date} onChange={(v) => set({ date: v }, true)} />
+        </label>
+        <label className="field">
+          <span>{t("exp.end")}</span>
+          <DateField value={draft.end ?? ""} onChange={(v) => set({ end: v || undefined }, true)} />
         </label>
       </div>
       <div className="exp-params">

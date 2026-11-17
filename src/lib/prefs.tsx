@@ -29,7 +29,7 @@ export interface UiPrefs {
   modulesOff: string[];
 }
 
-const START_VIEWS: ViewId[] = ["today", "journal", "calendar", "library", "mail", "projects", "courses", "ideas", "submissions", "jobs", "expenses", "pet"];
+const START_VIEWS: ViewId[] = ["today", "journal", "calendar", "library", "mail", "projects", "board", "courses", "ideas", "submissions", "jobs", "expenses", "pet"];
 
 export const ACCENTS: { id: string; color: string }[] = [
   { id: "green", color: "#2a9d6a" },

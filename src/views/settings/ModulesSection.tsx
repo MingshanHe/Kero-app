@@ -114,7 +114,7 @@ export function ModulesSection() {
                     </button>
                   )}
                 </div>
-                {m.id !== "today" ? (
+                {!m.noData ? (
                   <button className="icon-btn" disabled={!!busy} onClick={() => void del(m)} title={t("mod.delete")}>
                     {busy === m.id ? <Loader2 size={14} className="spin" /> : <Trash2 size={14} />}
                   </button>

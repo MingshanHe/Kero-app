@@ -3,7 +3,7 @@ import { BookOpen, CalendarClock, Mail, MoreHorizontal, Plus, Trash2, X } from "
 import { api, errorText } from "../../lib/api";
 import { cardsDir, daysUntil, fromCard, newId, toCard, today } from "../../lib/records";
 import type { AppInfo, Card, JumpTarget, PaperMeta, Project, SearchHit } from "../../lib/types";
-import { useI18n } from "../../i18n";
+import { useI18n, type TKey } from "../../i18n";
 import { CardModal } from "./CardModal";
 import { ProjectOverview, ProjectPapers, ProjectTabsBar, projectPaperIds, type ProjectTab } from "./ProjectTabs";
 import { ProjectNotebook } from "./ProjectNotebook";
@@ -21,6 +21,8 @@ import { findPageProject, movePages, previewMove } from "../../lib/nbMove";
 import { showToast } from "../../components/Toast";
 import { setMainLocation } from "../../lib/noteWindows";
 import { pageLink } from "../../lib/notebook";
+import { columnKind, expItem, PLAN_STATES, stampCard, taskItem, type PlanState } from "../../lib/plan";
+import { Timeline } from "../board/Timeline";
 
 const PROJECT_COLORS = ["#2a9d6a", "#3b6fe0", "#7c5ce0", "#e07a2e", "#d6458f", "#1597a5", "#5f6b7a"];
 
@@ -62,6 +64,8 @@ export function ProjectsView({
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [cards, setCards] = useState<Card[]>([]);
+  const cardsRef = useRef(cards);
+  cardsRef.current = cards;
   const [openCard, setOpenCard] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [newProject, setNewProject] = useState<string | null>(null);
@@ -280,8 +284,11 @@ export function ProjectsView({
   };
 
   const saveCard = useCallback(
-    async (c: Card) => {
+    async (card: Card) => {
       if (!projectId) return;
+      // Moved to an "in progress" or "done" column: note the day (for the timeline).
+      const proj = projectsRef.current.find((p) => p.id === projectId);
+      const c = proj ? stampCard(card, cardsRef.current.find((x) => x.id === card.id), proj) : card;
       setCards((cs) => (cs.some((x) => x.id === c.id) ? cs.map((x) => (x.id === c.id ? c : x)) : [...cs, c]));
       try {
         await api.recordSave(cardsDir(projectId), fromCard(c));
@@ -607,6 +614,20 @@ export function ProjectsView({
                 onMoveToProject={(ids, pid, parent) => void moveToProject(ids, pid, parent)}
               />
             )}
+            {tab === "timeline" && (
+              <div className="project-timeline">
+                <Timeline
+                  items={[...cards.map((c) => taskItem(project, c)), ...nb.pages.flatMap((p) => expItem(project, p) ?? [])]}
+                  projects={[project]}
+                  grouped={false}
+                  onDates={async (it, start, end) => {
+                    if (it.card) await saveCard({ ...it.card, start: start || undefined, due: end });
+                    else if (it.page?.exp) await nb.save({ ...it.page, exp: { ...it.page.exp, date: start, end: end || undefined } });
+                  }}
+                  onOpen={(it) => (it.kind === "task" ? setOpenCard(it.id) : openPage(it.id))}
+                />
+              </div>
+            )}
             {tab === "experiments" && (
               <ProjectExperiments
                 pages={nb.pages}
@@ -669,6 +690,18 @@ export function ProjectsView({
                         </span>
                       )}
                       <em>{list.length}</em>
+                      <select
+                        className={`col-kind ${columnKind(col)}`}
+                        value={columnKind(col)}
+                        title={t("plan.colKindHint")}
+                        onChange={(e) => saveProject({ ...project, columns: project.columns.map((c) => (c.id === col.id ? { ...c, kind: e.target.value as PlanState } : c)) })}
+                      >
+                        {PLAN_STATES.map((k) => (
+                          <option key={k} value={k}>
+                            {t(`plan.state.${k}` as TKey)}
+                          </option>
+                        ))}
+                      </select>
                       <span className="spacer" />
                       <button className="mini" title={t("proj.addCard")} onClick={() => setAdding({ col: col.id, title: "" })}>
                         <Plus size={14} />

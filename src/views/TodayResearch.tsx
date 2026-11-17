@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { BellRing, CalendarRange, GraduationCap, Lightbulb, Play, Receipt, Shuffle, Timer } from "lucide-react";
+import { BellRing, CalendarRange, CheckSquare, FlaskConical, GraduationCap, Lightbulb, Play, Receipt, Shuffle, Timer } from "lucide-react";
 import { api } from "../lib/api";
 import { checkIfDue, loadState, type FeedItem } from "../lib/feeds";
 import { useLayout } from "../lib/modules";
+import { usePlan } from "./board/usePlan";
+import { addDays, isOverdue, weekStart } from "../lib/plan";
 import { minutesByDay, onSession, sessionsBetween, startFocus, useFocus, mmss, remainingMs } from "../lib/focus";
 import { fromIdea, IDEAS_DIR, REVIEWS_DIR, toIdea } from "../lib/notebook";
 import { anniversaries, useMarks } from "../lib/marks";
@@ -140,6 +142,13 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
   const showClasses = isOff("courses") ? [] : classes;
   const showWork = isOff("courses") ? [] : coursework;
   const showActions = isOff("projects") ? [] : actions;
+  // This week's plan: in progress, starting today, or due by Sunday (all projects).
+  const plan = usePlan(!isOff("projects"));
+  const weekEnd = addDays(weekStart(today), 6);
+  const week = plan.items
+    .filter((it) => it.state === "doing" || (it.state === "plan" && ((it.start && it.start <= today) || (it.end && it.end <= weekEnd))))
+    .sort((a, b) => (a.end || "9999").localeCompare(b.end || "9999"))
+    .slice(0, 6);
 
   return (
     <>
@@ -280,6 +289,34 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
             </>
           )}
         </section>
+        )}
+
+        {!isOff("projects") && week.length > 0 && (
+          <section className="card">
+            <div className="card-head">
+              <h3>
+                <CalendarRange size={15} /> {t("plan.thisWeek")}
+              </h3>
+              <span className="spacer" />
+              <button className="link" onClick={() => go(isOff("board") ? "projects" : "board")}>
+                {t("today.open")}
+              </button>
+            </div>
+            {week.map((it) => {
+              const late = isOverdue(it, today);
+              return (
+                <button
+                  key={it.key}
+                  className="today-row"
+                  onClick={() => go("projects", it.kind === "task" ? { kind: "card", key: `${it.projectId}/${it.id}` } : { kind: "page", key: `${it.projectId}/${it.id}` })}
+                >
+                  {it.kind === "task" ? <CheckSquare size={13} /> : <FlaskConical size={13} />}
+                  <span className="grow ellipsis">{it.title}</span>
+                  <span className={`due ${late ? "overdue" : it.state === "doing" ? "" : "soon"}`}>{it.state === "doing" ? t("plan.state.doing") : it.end ? it.end.slice(5) : t("plan.startsToday")}</span>
+                </button>
+              );
+            })}
+          </section>
         )}
 
         {!isOff("ideas") && (

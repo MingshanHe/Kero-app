@@ -335,7 +335,7 @@ export interface DayDoc {
   content: string;
 }
 
-export type ViewId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "courses" | "submissions" | "ideas" | "expenses" | "jobs" | "pet" | "settings";
+export type ViewId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "board" | "courses" | "submissions" | "ideas" | "expenses" | "jobs" | "pet" | "settings";
 
 export interface JumpTarget {
   kind: "journal" | "weekly" | "paper" | "project" | "card" | "submission" | "page" | "idea" | "review" | "feeds" | "graph" | "expense" | "course" | "manuscript";
@@ -351,7 +351,10 @@ export type ExperimentStatus = "planned" | "running" | "done" | "failed";
 export interface Experiment {
   goal: string;
   status: ExperimentStatus;
+  /** The start day (YYYY-MM-DD). */
   date: string;
+  /** Planned or actual last day (YYYY-MM-DD). */
+  end?: string;
   params: Record<string, string>;
   data: string;
   commit: string;
@@ -661,9 +664,14 @@ export interface RecordFile {
   body: string;
 }
 
+/** Where a column stands on the overview board: planned, in progress or done. */
+export type ColumnKind = "plan" | "doing" | "done";
+
 export interface Column {
   id: string;
   name: string;
+  /** Set by hand in the column menu; otherwise guessed from the id and name (lib/plan). */
+  kind?: ColumnKind;
 }
 
 export interface Project {
@@ -770,7 +778,11 @@ export interface Card {
   title: string;
   column: string;
   order: number;
+  /** Planned start day (YYYY-MM-DD); the end is `due`. */
+  start?: string;
   due: string;
+  /** The day it was moved to a "done" column (set automatically). */
+  doneAt?: string;
   labels: string[];
   papers: string[];
   createdAt: string;
@@ -966,4 +978,12 @@ export interface TrashedModule {
   files: number;
   bytes: number;
   dirs: string[];
+}
+
+/** A task (dir "cards") or experiment page (dir "pages") of a project, without its text. */
+export interface OverviewRecord {
+  project: string;
+  dir: "cards" | "pages";
+  id: string;
+  meta: Record<string, unknown>;
 }

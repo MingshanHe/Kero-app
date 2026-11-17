@@ -8,6 +8,7 @@ import { TagInput } from "../../components/TagInput";
 import { AddToCalendar } from "../../components/AddToCalendar";
 import { PaperPicker } from "../../components/PaperPicker";
 import { DateField } from "../../components/DateField";
+import { stampCard } from "../../lib/plan";
 
 interface Props {
   card: Card;
@@ -35,7 +36,8 @@ export function CardModal({ card, project, info, onChange, onDelete, onClose }: 
   };
 
   const update = (patch: Partial<Card>, immediate = false) => {
-    const next = { ...latest.current, ...patch };
+    // Moved to "in progress" / "done": the start / done day is filled in (shown on the timeline).
+    const next = patch.column ? stampCard({ ...latest.current, ...patch }, latest.current, project) : { ...latest.current, ...patch };
     latest.current = next;
     setDraft(next);
     window.clearTimeout(timer.current);
@@ -88,6 +90,10 @@ export function CardModal({ card, project, info, onChange, onDelete, onClose }: 
                 </option>
               ))}
             </select>
+          </label>
+          <label className="field">
+            <span>{t("plan.start")}</span>
+            <DateField value={draft.start ?? ""} onChange={(v) => update({ start: v || undefined }, true)} />
           </label>
           <label className="field">
             <span>{t("proj.due")}</span>

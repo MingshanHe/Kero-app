@@ -385,10 +385,10 @@ const mailMessages: Record<string, MailMessage[]> = {
 
 const records = new Map<string, RecordFile[]>([
   ["projects/pr-grasp/cards", [
-    { id: "c-1", meta: { title: L("整理 baseline 实验数据", "Clean up baseline experiment data", "baseline 実験データの整理"), column: "doing", order: 1000, due: "", labels: [L("实验", "experiment", "実験")], papers: [], createdAt: new Date().toISOString() }, body: L("- 第 3 组数据\n- 画 reward 曲线", "- run #3 data\n- plot reward curves", "- 第 3 組のデータ\n- 報酬曲線を描く") },
-    { id: "c-2", meta: { title: L("写 Related Work", "Write Related Work", "Related Work を書く"), column: "todo", order: 1000, due: new Date(now + 4 * 86400e3).toISOString().slice(0, 10), labels: [L("论文", "paper", "論文")], papers: ["p-20261011-a1b2c3d4"], createdAt: new Date().toISOString() }, body: "" },
+    { id: "c-1", meta: { title: L("整理 baseline 实验数据", "Clean up baseline experiment data", "baseline 実験データの整理"), column: "doing", order: 1000, start: new Date(now - 3 * 86400e3).toISOString().slice(0, 10), due: new Date(now + 2 * 86400e3).toISOString().slice(0, 10), labels: [L("实验", "experiment", "実験")], papers: [], createdAt: new Date().toISOString() }, body: L("- 第 3 组数据\n- 画 reward 曲线", "- run #3 data\n- plot reward curves", "- 第 3 組のデータ\n- 報酬曲線を描く") },
+    { id: "c-2", meta: { title: L("写 Related Work", "Write Related Work", "Related Work を書く"), column: "todo", order: 1000, start: new Date(now + 1 * 86400e3).toISOString().slice(0, 10), due: new Date(now + 4 * 86400e3).toISOString().slice(0, 10), labels: [L("论文", "paper", "論文")], papers: ["p-20261011-a1b2c3d4"], createdAt: new Date().toISOString() }, body: "" },
     { id: "c-3", meta: { title: L("和导师确认实验设计", "Confirm experiment design with advisor", "指導教員と実験設計を確認"), column: "todo", order: 2000, due: "", labels: [], papers: [], createdAt: new Date().toISOString() }, body: "" },
-    { id: "c-4", meta: { title: L("搭建仿真环境", "Set up the simulator", "シミュレータの構築"), column: "done", order: 1000, due: "", labels: [L("实验", "experiment", "実験")], papers: [], createdAt: new Date().toISOString() }, body: "" },
+    { id: "c-4", meta: { title: L("搭建仿真环境", "Set up the simulator", "シミュレータの構築"), column: "done", order: 1000, start: new Date(now - 14 * 86400e3).toISOString().slice(0, 10), due: new Date(now - 7 * 86400e3).toISOString().slice(0, 10), doneAt: new Date(now - 6 * 86400e3).toISOString().slice(0, 10), labels: [L("实验", "experiment", "実験")], papers: [], createdAt: new Date().toISOString() }, body: "" },
   ]],
   ["submissions", [
     { id: "s-iros", meta: { title: "Learning Diverse and Stable Grasps", venue: "IROS 2027", status: "under_review", manuscriptId: "1432",
@@ -491,9 +491,9 @@ const records = new Map<string, RecordFile[]>([
   records.set("projects/pr-grasp/pages", [
     page("pg-plan", { title: L("研究计划", "Research plan", "研究計画"), order: 0, status: "active" }, L("## 目标\n\n在 IROS 2027 前完成抓取稳定性实验。\n\n稳定性指标定义为 $s = \\frac{F_n}{\\mu F_t}$。", "## Goal\n\nFinish the grasp-stability experiments before IROS 2027.\n\nThe stability score is $s = \\frac{F_n}{\\mu F_t}$.", "## 目標\n\nIROS 2027 までに把持安定性の実験を終える。\n\n安定性指標は $s = \\frac{F_n}{\\mu F_t}$ とする。")),
     page("ex-3", { title: L("Baseline 第 3 组", "Baseline run #3", "Baseline 第 3 組"), order: 10, type: "experiment", icon: "🧪",
-      exp: { status: "done", date: d(3), goal: L("复现 baseline", "Reproduce the baseline", "baseline の再現"), params: { lr: "3e-4", seed: "3" }, data: "~/runs/b3", commit: "", result: "success 71%", conclusion: "" } }),
+      exp: { status: "done", date: d(5), end: d(3), goal: L("复现 baseline", "Reproduce the baseline", "baseline の再現"), params: { lr: "3e-4", seed: "3" }, data: "~/runs/b3", commit: "", result: "success 71%", conclusion: "" } }),
     page("ex-4", { title: L("加入稳定性奖励", "With the stability reward", "安定性報酬あり", "안정성 보상 추가"), order: 20, type: "experiment", icon: "🧪",
-      exp: { status: "running", date: d(1), goal: L("验证稳定性奖励能否提高新物体成功率", "Does the stability reward help on unseen objects?", "安定性報酬で未知物体の成功率が上がるか", "안정성 보상이 새 물체 성공률을 높이는지"), params: { lr: "3e-4", w_s: "0.5" }, data: "~/runs/s1", commit: "", result: L("初步：84%", "Preliminary: 84%", "暫定：84%", "잠정: 84%"), conclusion: "" } }),
+      exp: { status: "running", date: d(1), end: d(-6), goal: L("验证稳定性奖励能否提高新物体成功率", "Does the stability reward help on unseen objects?", "安定性報酬で未知物体の成功率が上がるか", "안정성 보상이 새 물체 성공률을 높이는지"), params: { lr: "3e-4", w_s: "0.5" }, data: "~/runs/s1", commit: "", result: L("初步：84%", "Preliminary: 84%", "暫定：84%", "잠정: 84%"), conclusion: "" } }),
     // A folder of ablation runs, and a custom category "Writing" with a draft and a folder.
     page("fd-abl", { title: L("消融实验", "Ablations", "アブレーション", "어블레이션"), order: 25, type: "folder", section: "experiments" }),
     page("fd-paper", { title: L("IROS 投稿", "IROS paper", "IROS 投稿", "IROS 투고"), order: 0, type: "folder", icon: "📝", section: "g-write" }),
@@ -501,7 +501,7 @@ const records = new Map<string, RecordFile[]>([
     page("pg-fig", { title: L("图表清单", "Figure list", "図表リスト", "그림 목록"), parent: "fd-paper", order: 10 }),
     page("pg-related", { title: L("相关工作笔记", "Related work notes", "関連研究メモ", "관련 연구 메모"), order: 10, section: "g-write" }),
     page("ex-5", { title: L("摩擦系数消融", "Friction ablation", "摩擦係数のアブレーション", "마찰 계수 어블레이션"), parent: "fd-abl", order: 30, type: "experiment", icon: "🧪",
-      exp: { status: "planned", date: d(-3), goal: L("μ 估计误差 ±30% 时的鲁棒性", "Robustness when μ is off by ±30%", "μ の推定誤差 ±30% での頑健性", "μ 추정 오차 ±30%에서의 견고성"), params: {}, data: "", commit: "", result: "", conclusion: "" } }),
+      exp: { status: "planned", date: d(-3), end: d(-10), goal: L("μ 估计误差 ±30% 时的鲁棒性", "Robustness when μ is off by ±30%", "μ の推定誤差 ±30% での頑健性", "μ 추정 오차 ±30%에서의 견고성"), params: {}, data: "", commit: "", result: "", conclusion: "" } }),
     page("mt-1", { title: L("组会：baseline 汇报", "Lab meeting: baseline results", "ゼミ：baseline の報告"), order: 20, type: "meeting", icon: "📅",
       meet: { date: d(7), start: "10:00", end: "11:30", kind: "group", attendees: [L("田中 先生", "Prof. Tanaka", "田中 先生"), "Mingshan He", L("佐藤", "Sato", "佐藤")], place: "S2-301",
         agenda: L("baseline 结果\n下一步实验", "Baseline results\nNext experiments", "baseline の結果\n次の実験"), decisions: L("先固定归一化方式，再做消融。", "Fix the normalization first, then run the ablations.", "正規化を先に固定し、その後アブレーションを行う。"),
@@ -852,6 +852,34 @@ export const mockApi: Api = {
     records.set(dir, [...list.filter((r) => r.id !== record.id), record]);
   },
   recordDelete: async (dir, id) => void records.set(dir, (records.get(dir) ?? []).filter((r) => r.id !== id)),
+  recordPatch: async (dir, id, patch) => {
+    const list = records.get(dir) ?? [];
+    const r = list.find((x) => x.id === id);
+    if (!r) throw new Error(`找不到 ${dir}/${id}`);
+    const meta: Record<string, unknown> = { ...r.meta };
+    for (const [k, v] of Object.entries(patch)) {
+      const dot = k.indexOf(".");
+      if (dot > 0) {
+        const a = k.slice(0, dot);
+        const obj = { ...((meta[a] as Record<string, unknown>) ?? {}) };
+        if (v === null) delete obj[k.slice(dot + 1)];
+        else obj[k.slice(dot + 1)] = v;
+        meta[a] = obj;
+      } else if (v === null) delete meta[k];
+      else meta[k] = v;
+    }
+    meta.updatedAt = new Date().toISOString();
+    records.set(dir, list.map((x) => (x.id === id ? { ...x, meta } : x)));
+  },
+  overview: async () =>
+    delay(
+      projects
+        .filter((p) => !p.archived)
+        .flatMap((p) => [
+          ...(records.get(`projects/${p.id}/cards`) ?? []).map((r) => ({ project: p.id, dir: "cards" as const, id: r.id, meta: r.meta })),
+          ...(records.get(`projects/${p.id}/pages`) ?? []).filter((r) => r.meta.type === "experiment").map((r) => ({ project: p.id, dir: "pages" as const, id: r.id, meta: r.meta })),
+        ]),
+    ),
   projectsList: async () => delay([...projects]),
   projectSave: async (p) => void (projects = [...projects.filter((x) => x.id !== p.id), p]),
   projectDelete: async (id) => void (projects = projects.filter((x) => x.id !== id)),

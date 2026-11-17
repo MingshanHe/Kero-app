@@ -3,6 +3,7 @@ import { api, errorText } from "../../lib/api";
 import { descendants, emptyExperiment, emptyMeeting, fromPage, pagesDir, toPage } from "../../lib/notebook";
 import { newId, today } from "../../lib/records";
 import type { NotePage } from "../../lib/types";
+import { stampExp } from "../../lib/plan";
 
 export interface PagesApi {
   pages: NotePage[];
@@ -100,9 +101,14 @@ export function usePages(pid: string | null, firstPageTitle: string): PagesApi {
   // Saves of one page run one after another, in order (the text and then the status a moment later
   // used to race and could leave the older version on disk).
   const queues = useRef(new Map<string, Promise<void>>());
-  const save = useCallback(async (p: NotePage) => {
+  const pagesRef = useRef(pages);
+  pagesRef.current = pages;
+  const save = useCallback(async (page: NotePage) => {
     const id = pidRef.current;
     if (!id) return;
+    // An experiment started or finished: note the day (for the timeline).
+    const before = pagesRef.current.find((x) => x.id === page.id);
+    const p = page.type === "experiment" && page.exp ? { ...page, exp: stampExp(page.exp, before?.exp) } : page;
     const stamped = { ...p, updatedAt: new Date().toISOString() };
     setPages((ps) => (ps.some((x) => x.id === p.id) ? ps.map((x) => (x.id === p.id ? stamped : x)) : [...ps, stamped]));
     const key = `${id}/${p.id}`;

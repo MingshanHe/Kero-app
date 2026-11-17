@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { currentMonitor, getCurrentWindow, LogicalPosition } from "@tauri-apps/api/window";
 import { api, isTauri } from "../lib/api";
-import type { AppInfo, CalEvent } from "../lib/types";
+import type { AppInfo, CalEvent, OverviewRecord } from "../lib/types";
 import { I18nProvider, useI18n, type TKey } from "../i18n";
 import { readPrefs, useApplyAppearance } from "../lib/prefs";
 import { PetSprite, type Act } from "../components/pet/PetSprite";
@@ -339,7 +339,13 @@ function Stage({ info }: { info: AppInfo }) {
         end.setHours(23, 59, 59);
         const evs = await api.calendarEvents(now.toISOString(), end.toISOString()).catch(() => [] as CalEvent[]);
         const n = evs.filter((e) => !e.allDay).length;
-        say({ text: n ? t("pet.talk.morning", { n }) : t("pet.talk.morningFree"), ttl: 9000 });
+        // Experiments planned to start today (overview of all projects).
+        const starts = (await api.overview().catch(() => [] as OverviewRecord[])).filter((r) => {
+          const exp = r.meta.exp as { date?: string; status?: string } | undefined;
+          return r.dir === "pages" && exp?.date === today && exp.status === "planned";
+        }).length;
+        const base = n ? t("pet.talk.morning", { n }) : t("pet.talk.morningFree");
+        say({ text: starts ? `${base} ${t("pet.talk.expToday", { n: starts })}` : base, ttl: 9000 });
         saveTalk({ ...log, at: Date.now(), morning: today });
         return;
       }

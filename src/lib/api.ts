@@ -2,6 +2,7 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import type {
   DataSize,
+  OverviewRecord,
   TrashedModule,
   SyncProvider,
   AiChatInput,
@@ -146,6 +147,10 @@ export interface Api {
 
   recordsList(dir: string): Promise<RecordFile[]>;
   recordSave(dir: string, record: RecordFile): Promise<void>;
+  /** Change some front-matter fields ("exp.status" for a field inside an object; null removes). */
+  recordPatch(dir: string, id: string, patch: Record<string, unknown>): Promise<void>;
+  /** Tasks and experiments of all active projects, without their text. */
+  overview(): Promise<OverviewRecord[]>;
   recordDelete(dir: string, id: string): Promise<void>;
   projectsList(): Promise<Project[]>;
   projectSave(project: Project): Promise<void>;
@@ -411,6 +416,8 @@ const tauriApi: Api = {
 
   recordsList: (dir) => invoke("records_list", { dir }),
   recordSave: (dir, record) => invoke("record_save", { dir, record }),
+  recordPatch: (dir, id, patch) => invoke("record_patch", { dir, id, patch }),
+  overview: () => invoke("overview"),
   recordDelete: (dir, id) => invoke("record_delete", { dir, id }),
   projectsList: () => invoke("projects_list"),
   projectSave: (project) => invoke("project_save", { project }),

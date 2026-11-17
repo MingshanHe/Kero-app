@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BookOpen, CalendarClock, CalendarDays, Code2, ExternalLink, FileText, FlaskConical, Github, History, Lightbulb, Link2, Loader2, NotebookText, Receipt, Target, Trash2 } from "lucide-react";
+import { BookOpen, CalendarClock, CalendarDays, CalendarRange, Code2, ExternalLink, FileText, FlaskConical, Github, History, Lightbulb, Link2, Loader2, NotebookText, Receipt, Target, Trash2 } from "lucide-react";
 import { commits as repoCommits, repoMeta, type Commit, type RepoMeta } from "../../lib/repo";
 import { api } from "../../lib/api";
 import { daysUntil } from "../../lib/records";
@@ -15,12 +15,13 @@ import { EXP_LABEL } from "./ProjectNotebook";
 import { kindLabel } from "./MeetingForm";
 import { meetingsOf, openActions, useMeetingKinds } from "../../lib/meetings";
 
-export type ProjectTab = "overview" | "notebook" | "board" | "experiments" | "meetings" | "manuscripts" | "papers" | "code";
+export type ProjectTab = "overview" | "notebook" | "board" | "timeline" | "experiments" | "meetings" | "manuscripts" | "papers" | "code";
 
 const TABS: { id: ProjectTab; label: TKey; icon: typeof Target }[] = [
   { id: "overview", label: "proj.tab.overview", icon: Target },
   { id: "notebook", label: "proj.tab.notebook", icon: NotebookText },
   { id: "board", label: "proj.tab.board", icon: CalendarClock },
+  { id: "timeline", label: "proj.tab.timeline", icon: CalendarRange },
   { id: "experiments", label: "proj.tab.experiments", icon: FlaskConical },
   { id: "meetings", label: "proj.tab.meetings", icon: CalendarDays },
   { id: "manuscripts", label: "proj.tab.manuscripts", icon: FileText },

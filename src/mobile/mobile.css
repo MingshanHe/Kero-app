@@ -1421,3 +1421,28 @@ a {
   color: var(--m-secondary);
   font-size: 12px;
 }
+
+/* To-do by state (v1.1: all projects' tasks and experiments) */
+.m-todo-mode {
+  padding: 0 16px 10px;
+}
+.m-plan-state {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--fill2);
+  color: var(--label2, inherit);
+}
+.m-plan-state.doing {
+  background: color-mix(in srgb, var(--tint) 18%, transparent);
+  color: var(--tint);
+}
+.m-plan-state.done {
+  background: color-mix(in srgb, var(--green) 18%, transparent);
+  color: var(--green);
+}
+.m-plan-state.overdue {
+  box-shadow: inset 0 0 0 1px var(--red, #ff3b30);
+}

@@ -14,6 +14,7 @@ import {
   CalendarDays,
   GraduationCap,
   KanbanSquare,
+  LayoutDashboard,
   Lightbulb,
   Mail,
   NotebookPen,
@@ -28,7 +29,7 @@ import { usePrefs } from "./prefs";
 import type { ViewId } from "./types";
 import type { TKey } from "../i18n";
 
-export type ModuleId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "courses" | "ideas" | "submissions" | "jobs" | "expenses" | "pet";
+export type ModuleId = "today" | "journal" | "calendar" | "library" | "mail" | "projects" | "board" | "courses" | "ideas" | "submissions" | "jobs" | "expenses" | "pet";
 
 export interface ModuleDef {
   id: ModuleId;
@@ -40,16 +41,19 @@ export interface ModuleDef {
   stops?: TKey;
   /** Asked before turning it off: what else it affects. */
   affects?: TKey;
+  /** Keeps no data of its own (nothing to delete). */
+  noData?: boolean;
 }
 
 /** In the default order. */
 export const MODULES: ModuleDef[] = [
-  { id: "today", label: "nav.today", icon: Sun, closable: false },
+  { id: "today", label: "nav.today", icon: Sun, closable: false, noData: true },
   { id: "journal", label: "nav.journal", icon: NotebookPen, closable: true },
   { id: "calendar", label: "nav.calendar", icon: CalendarDays, closable: true },
   { id: "library", label: "nav.library", icon: BookOpen, closable: true, stops: "mod.stops.library", affects: "mod.affects.library" },
   { id: "mail", label: "nav.mail", icon: Mail, closable: true, stops: "mod.stops.mail" },
   { id: "projects", label: "nav.projects", icon: KanbanSquare, closable: true, affects: "mod.affects.projects" },
+  { id: "board", label: "nav.board", icon: LayoutDashboard, closable: true, noData: true },
   { id: "courses", label: "nav.courses", icon: GraduationCap, closable: true },
   { id: "ideas", label: "nav.ideas", icon: Lightbulb, closable: true },
   { id: "submissions", label: "nav.submissions", icon: Send, closable: true },

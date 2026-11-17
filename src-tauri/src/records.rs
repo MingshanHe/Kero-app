@@ -423,6 +423,93 @@ pub fn submission_remove_file(state: State<'_, AppState>, id: String, name: Stri
     .map_err(to_err)
 }
 
+// ---------------------------------------------------------------- overview (all projects)
+
+/// A task or an experiment of some project, without its text (the overview board and timeline).
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OverviewRecord {
+    pub project: String,
+    /// "cards" or "pages".
+    pub dir: String,
+    pub id: String,
+    pub meta: Map<String, Value>,
+}
+
+fn project_archived(dir: &Path) -> bool {
+    std::fs::read_to_string(dir.join("project.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|v| v.get("archived").and_then(|a| a.as_bool()))
+        .unwrap_or(false)
+}
+
+fn overview_of(root: &Path) -> Vec<OverviewRecord> {
+    let mut out = Vec::new();
+    let Ok(rd) = std::fs::read_dir(root.join(PROJECTS_DIR)) else { return out };
+    for e in rd.flatten() {
+        let pid = e.file_name().to_string_lossy().to_string();
+        let dir = e.path();
+        if !is_paper_id(&pid) || !dir.is_dir() || !dir.join("project.json").exists() || project_archived(&dir) {
+            continue;
+        }
+        for r in list_records(&dir.join("cards")) {
+            out.push(OverviewRecord { project: pid.clone(), dir: "cards".into(), id: r.id, meta: r.meta });
+        }
+        for r in list_records(&dir.join("pages")) {
+            if r.meta.get("type").and_then(|t| t.as_str()) == Some("experiment") {
+                out.push(OverviewRecord { project: pid.clone(), dir: "pages".into(), id: r.id, meta: r.meta });
+            }
+        }
+    }
+    out
+}
+
+/// Every task and experiment of the projects that aren't archived.
+#[tauri::command(async)]
+pub fn overview(state: State<'_, AppState>) -> CmdResult<Vec<OverviewRecord>> {
+    (|| -> Result<_> { Ok(overview_of(&state.require_root()?)) })().map_err(to_err)
+}
+
+/// Change some fields of a record and keep the rest (and its text). "a.b" sets a field inside
+/// an object (the experiment's "exp.status"); null removes the field.
+fn apply_patch(meta: &mut Map<String, Value>, patch: &Map<String, Value>) {
+    for (k, v) in patch {
+        if let Some((a, b)) = k.split_once('.') {
+            let entry = meta.entry(a.to_string()).or_insert_with(|| Value::Object(Map::new()));
+            if !entry.is_object() {
+                *entry = Value::Object(Map::new());
+            }
+            let obj = entry.as_object_mut().expect("object");
+            if v.is_null() {
+                obj.remove(b);
+            } else {
+                obj.insert(b.to_string(), v.clone());
+            }
+        } else if v.is_null() {
+            meta.remove(k);
+        } else {
+            meta.insert(k.clone(), v.clone());
+        }
+    }
+}
+
+#[tauri::command(async)]
+pub fn record_patch(state: State<'_, AppState>, dir: String, id: String, patch: Map<String, Value>) -> CmdResult<()> {
+    (|| -> Result<_> {
+        check_id(&id)?;
+        let root = state.require_root()?;
+        let file = record_dir(&root, &dir)?.join(format!("{id}.md"));
+        let _guard = RECORD_WRITE.lock().unwrap_or_else(|e| e.into_inner());
+        let text = std::fs::read_to_string(&file).with_context(|| format!("找不到 {dir}/{id}"))?;
+        let (mut meta, body) = parse(&text);
+        apply_patch(&mut meta, &patch);
+        meta.insert("updatedAt".into(), Value::String(chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)));
+        write_atomic(&file, serialize(&meta, &body).as_bytes())
+    })()
+    .map_err(to_err)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -452,6 +539,44 @@ mod tests {
         let (m, body) = parse("no front matter");
         assert!(m.is_empty());
         assert_eq!(body, "no front matter");
+    }
+
+    #[test]
+    fn patch_keeps_other_fields() {
+        let mut m: Map<String, Value> = serde_json::from_value(json!({
+            "title": "Run",
+            "start": "2026-11-01",
+            "exp": { "status": "planned", "date": "2026-11-02", "goal": "g" }
+        }))
+        .unwrap();
+        let patch: Map<String, Value> = serde_json::from_value(json!({ "start": null, "due": "2026-11-09", "exp.status": "running", "exp.end": "2026-11-20" })).unwrap();
+        apply_patch(&mut m, &patch);
+        assert!(m.get("start").is_none());
+        assert_eq!(m["due"], json!("2026-11-09"));
+        assert_eq!(m["exp"], json!({ "status": "running", "date": "2026-11-02", "goal": "g", "end": "2026-11-20" }));
+        assert_eq!(m["title"], json!("Run"));
+    }
+
+    #[test]
+    fn overview_reads_cards_and_experiments_of_active_projects() {
+        let root = std::env::temp_dir().join(format!("kero-ov-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let p = root.join("projects/pa");
+        std::fs::create_dir_all(p.join("cards")).unwrap();
+        std::fs::create_dir_all(p.join("pages")).unwrap();
+        std::fs::write(p.join("project.json"), r#"{"name":"A"}"#).unwrap();
+        std::fs::write(p.join("cards/c1.md"), "---\ntitle: T\ncolumn: doing\n---\n\nbody").unwrap();
+        std::fs::write(p.join("pages/e1.md"), "---\ntitle: E\ntype: experiment\n---\n\nx").unwrap();
+        std::fs::write(p.join("pages/n1.md"), "---\ntitle: N\ntype: page\n---\n\nx").unwrap();
+        let q = root.join("projects/pb");
+        std::fs::create_dir_all(q.join("cards")).unwrap();
+        std::fs::write(q.join("project.json"), r#"{"name":"B","archived":true}"#).unwrap();
+        std::fs::write(q.join("cards/c2.md"), "---\ntitle: Old\n---\n").unwrap();
+        let mut v = overview_of(&root);
+        v.sort_by(|a, b| a.id.cmp(&b.id));
+        assert_eq!(v.iter().map(|r| (r.dir.as_str(), r.id.as_str())).collect::<Vec<_>>(), vec![("cards", "c1"), ("pages", "e1")]);
+        assert_eq!(v[0].project, "pa");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

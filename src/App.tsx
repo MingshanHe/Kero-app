@@ -34,6 +34,7 @@ import { PaneResizer } from "./components/PaneResizer";
 import { parseKeroLink, type KeroLink } from "./lib/notebook";
 import { firstShown, isModuleId, LayoutProvider, MODULES, moduleOfHit, useLayout } from "./lib/modules";
 import { ModuleOff } from "./components/ModuleOff";
+import { BoardView } from "./views/board/BoardView";
 import type { PaletteCommand } from "./components/SearchPalette";
 import { Lightbulb, Maximize, PanelLeft, Pencil, Settings as SettingsIcon, Sparkles } from "lucide-react";
 
@@ -375,6 +376,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
           <SettingsView info={info} onInfo={onInfo} sync={sync} jump={settingsJump} onUpdate={showUpdate} onFeedback={openFeedback} />
         )}
         {view === "mail" && <MailView info={info} onInfo={onInfo} onOpenSettings={openSettings} />}
+        {view === "board" && <BoardView onGo={go} />}
         {view === "projects" && <ProjectsView info={info} jump={jump} onOpenHit={openHit} onOpenSettings={openSettings} onOpenLink={openKero} />}
         {view === "ideas" && <IdeasView info={info} jump={jump} onOpenLink={openKero} onOpenSettings={openSettings} onCapture={() => setCapture(true)} />}
         {view === "submissions" && <SubmissionsView info={info} jump={jump} />}
