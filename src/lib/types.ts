@@ -225,6 +225,22 @@ export interface RepoInfo {
   updatedAt: string;
 }
 
+export interface SocialStatus {
+  signedIn: boolean;
+  login: string;
+  /** The Kero GitHub App is set up in this build. */
+  ready: boolean;
+  repo: string;
+}
+
+export interface SocialReply {
+  status: number;
+  etag: string;
+  body: unknown;
+  /** API requests left this hour (-1 = unknown). */
+  remaining: number;
+}
+
 export interface DeviceCode {
   deviceCode: string;
   userCode: string;

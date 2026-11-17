@@ -5,7 +5,7 @@
 // from your research (and from jobs), learns in lessons, and can be boarded while you travel.
 // Everything here is a pure function of the saved state and the time, so two windows (or two
 // computers) arrive at the same pet.
-import { BOARD_PER_DAY, itemById, jobById, lessonById, REVIVE_PRICE, type Attr, type Effect } from "./catalog";
+import { BOARD_PER_DAY, ITEMS, itemById, jobById, lessonById, REVIVE_PRICE, type Attr, type Effect } from "./catalog";
 import { EGG_PATTERNS, isPattern, isSpecies, SPECIES, type EggPattern, type SpeciesId } from "./pixel";
 
 export interface Stats {
@@ -20,8 +20,8 @@ export interface Stats {
 export type Stage = "egg" | "baby" | "teen" | "adult";
 
 export interface Away {
-  kind: "work" | "school" | "board";
-  /** Job or lesson id ("" for boarding). */
+  kind: "work" | "school" | "board" | "visit";
+  /** Job or lesson id ("" for boarding; the friend's GitHub name for a visit). */
   id: string;
   start: string;
   until: string;
@@ -278,6 +278,14 @@ export function advance(state: PetState, now: Date, profile: Pick<PetProfile, "s
           s.coins += coins;
           s.exp += Math.round(3 * hours);
           events.push({ type: "back", kind: "work", id: s.away.id, coins });
+        } else if (s.away.kind === "visit") {
+          // Back from a friend's place: happy, a little wiser in the ways of the world, and a souvenir.
+          s.stats.mood = clamp(s.stats.mood + 12);
+          s.attrs.charm = (s.attrs.charm ?? 0) + 0.3;
+          s.exp += 3;
+          s.coins += VISIT_SOUVENIR;
+          s.awards = { ...s.awards, [`visit:${s.away.start}`]: at.toISOString() };
+          events.push({ type: "back", kind: "visit", id: s.away.id, coins: VISIT_SOUVENIR });
         } else {
           const lesson = lessonById(s.away.id);
           const gain = lesson?.gain ?? {};
@@ -369,7 +377,7 @@ export function needsOf(s: PetState): Need[] {
 // ---------------------------------------------------------------- actions
 
 export type ActionResult = { ok: true; state: PetState; act?: "eat" | "bath" | "play" | "medicine" | "happy" | "sleep" } | { ok: false; error: ActionError };
-export type ActionError = "dead" | "egg" | "away" | "noItem" | "coins" | "notSick" | "tooWeak" | "needs" | "alive" | "notYet" | "unknown";
+export type ActionError = "dead" | "egg" | "away" | "noItem" | "coins" | "notSick" | "tooWeak" | "needs" | "alive" | "notYet" | "full" | "unknown";
 
 function busy(s: PetState): ActionError | null {
   if (s.dead) return "dead";
@@ -515,6 +523,79 @@ export function board(state: PetState, days: number, now = new Date()): ActionRe
   s.coins -= cost;
   s.away = { kind: "board", id: "", start: now.toISOString(), until: new Date(now.getTime() + d * 24 * H).toISOString() };
   return { ok: true, state: s };
+}
+
+// ---------------------------------------------------------------- friends (pet social)
+
+/** A visit to a friend's home lasts this long. */
+export const VISIT_MIN = 30;
+/** Coins a pet brings back from a visit. */
+export const VISIT_SOUVENIR = 5;
+/** Coins one gift may carry. */
+export const GIFT_COINS_MAX = 50;
+/** Gifts the pet takes in a day (the rest wait until tomorrow). */
+export const GIFTS_PER_DAY = 6;
+
+export function goVisit(state: PetState, friend: string, now = new Date()): ActionResult {
+  const err = busy(state);
+  if (err) return { ok: false, error: err };
+  if (state.sick || state.stats.energy < 15) return { ok: false, error: "needs" };
+  const s = touch(state, now);
+  s.asleep = false;
+  s.away = { kind: "visit", id: friend, start: now.toISOString(), until: new Date(now.getTime() + VISIT_MIN * 60_000).toISOString() };
+  return { ok: true, state: s };
+}
+
+export interface Gift {
+  /** A consumable item (food, soap, medicine). */
+  item?: string;
+  n?: number;
+  coins?: number;
+}
+
+/** Whether a gift's content is something a pet can give (and take). */
+export function giftOk(g: Gift): boolean {
+  const coins = g.coins ?? 0;
+  const n = g.n ?? 1;
+  const item = g.item ? ITEMS.find((i) => i.id === g.item) : undefined;
+  if (g.item && (!item || !item.consumable)) return false;
+  if (!Number.isInteger(n) || n < 1 || n > 3) return false;
+  if (!Number.isInteger(coins) || coins < 0 || coins > GIFT_COINS_MAX) return false;
+  return !!item || coins > 0;
+}
+
+/** Give something from the backpack (or some coins) to a friend. */
+export function giveAway(state: PetState, g: Gift, now = new Date()): ActionResult {
+  if (state.dead) return { ok: false, error: "dead" };
+  if (!giftOk(g)) return { ok: false, error: "unknown" };
+  const n = g.n ?? 1;
+  if (g.item && (state.items[g.item] ?? 0) < n) return { ok: false, error: "noItem" };
+  if ((g.coins ?? 0) > state.coins) return { ok: false, error: "coins" };
+  const s = touch(state, now);
+  if (g.item) {
+    s.items[g.item] = (s.items[g.item] ?? 0) - n;
+    if (s.items[g.item] <= 0) delete s.items[g.item];
+  }
+  s.coins -= g.coins ?? 0;
+  return { ok: true, state: s, act: "happy" };
+}
+
+/** Gifts taken today (from the ledger). */
+export const giftsToday = (s: PetState, now = new Date()) =>
+  Object.entries(s.awards).filter(([k, at]) => k.startsWith("gift:") && localDate(new Date(at)) === localDate(now)).length;
+
+/** Take a friend's gift — once (`key` goes in the ledger, so another computer won't give it again). */
+export function receiveGift(state: PetState, key: string, g: Gift, now = new Date()): ActionResult {
+  if (state.awards[key]) return { ok: true, state };
+  if (state.dead) return { ok: false, error: "dead" };
+  if (!giftOk(g)) return { ok: false, error: "unknown" };
+  if (giftsToday(state, now) >= GIFTS_PER_DAY) return { ok: false, error: "full" };
+  const s = touch(state, now);
+  if (g.item) s.items[g.item] = (s.items[g.item] ?? 0) + (g.n ?? 1);
+  s.coins += g.coins ?? 0;
+  if (s.hatched) s.stats.mood = clamp(s.stats.mood + 5);
+  s.awards = { ...s.awards, [key]: now.toISOString() };
+  return { ok: true, state: s, act: "happy" };
 }
 
 /** Call it back early (no pay, no refund). */

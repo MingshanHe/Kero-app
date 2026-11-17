@@ -115,6 +115,19 @@ export function petColor(state: PetState | null): string {
   return speciesColor(state.species ?? speciesFor(state.seed));
 }
 
+/**
+ * Change the pet from outside a pet window (pet friends: a gift went out, a visit began): read it,
+ * bring it up to now, apply, save — the windows hear about it and reload.
+ */
+export async function actNow(fn: (s: PetState) => ActionResult): Promise<ActionResult> {
+  const [p, s] = await Promise.all([loadProfile(), loadState()]);
+  if (!p || !s) return { ok: false, error: "unknown" };
+  const cur = advance(s, new Date(), p).state;
+  const r = fn(cur);
+  if (r.ok && r.state !== cur) await saveState(r.state);
+  return r;
+}
+
 export interface UsePet {
   loaded: boolean;
   profile: PetProfile | null;

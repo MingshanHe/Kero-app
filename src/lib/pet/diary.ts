@@ -19,6 +19,8 @@ const KIND_TEXT: Record<string, string> = {
   paper: "a paper read",
   submit: "a paper submitted",
   accepted: "a paper accepted",
+  gift: "a gift from a friend",
+  visit: "a visit to a friend's home",
 };
 
 /** What happened on `day`, from the research rewards it noted. */

@@ -3,7 +3,9 @@
 // forgotten in Rust fails in the preview as well (v1.0.0-beta.2: the pet couldn't be saved
 // because pet/ was missing there). Keep the two lists the same.
 
-const PREFIXES = ["focus/", "feeds/", "mail/", "calendar/", "pet/", "scholar/", "ui/"];
+const PREFIXES = ["focus/", "feeds/", "mail/", "calendar/", "pet/", "scholar/", "ui/", "social/"];
+/** The message key: only the Rust side reads it. */
+const DENIED = ["social/identity.json"];
 const FILES = [
   "journal/marks.json",
   "expenses/settings.json",
@@ -21,7 +23,7 @@ export function dataPathAllowed(rel: string): boolean {
   const courseAnn = parts.length === 4 && parts[0] === "courses" && isId(parts[1]) && parts[2] === "files" && parts[3].endsWith(".ann.json");
   const review =
     parts.length === 6 && parts[0] === "projects" && isId(parts[1]) && parts[2] === "manuscripts" && isId(parts[3]) && isVersionDir(parts[4]) && parts[5] === "review.json";
-  const okPrefix = PREFIXES.some((p) => rel.startsWith(p)) || FILES.includes(rel) || courseAnn || review;
+  const okPrefix = (PREFIXES.some((p) => rel.startsWith(p)) && !DENIED.includes(rel)) || FILES.includes(rel) || courseAnn || review;
   const safe = parts.every((seg) => seg !== "" && seg !== ".." && !seg.startsWith(".") && /^[A-Za-z0-9._-]+$/.test(seg));
   return okPrefix && safe;
 }

@@ -297,3 +297,53 @@ html.pet-root #root {
 .pet-egg-note .pet-bar b {
   background: linear-gradient(90deg, #ffd34d, #ff8fa3);
 }
+
+/* A friend's pet visiting (v1.1). */
+.pet-guest {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  margin-right: -8px;
+  cursor: pointer;
+  animation: pet-guest-in 1.4s ease-out;
+}
+.pet-guest > .pet-sprite {
+  pointer-events: none;
+}
+.pet-guest-tag {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  transform: translateX(-50%);
+  max-width: 96px;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pet-guest.leaving {
+  animation: pet-guest-out 1.5s ease-in forwards;
+}
+@keyframes pet-guest-in {
+  from {
+    transform: translateX(-70px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes pet-guest-out {
+  to {
+    transform: translateX(-90px);
+    opacity: 0;
+  }
+}

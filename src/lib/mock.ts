@@ -4,6 +4,7 @@ import { addDays, format, startOfDay } from "date-fns";
 import type { Api } from "./api";
 import type { AppInfo, RepoInfo, SyncStatus, CalEvent, CalendarInfo, KEdge, KNode, MailMessage, PaperMeta, PluginInfo, Project, RecordFile, SearchHit, ThreadSummary, TrashedModule } from "./types";
 import { checkDataPath } from "./dataPaths";
+import { makeSocialMock } from "./socialMock";
 import { GMAIL_SCOPE } from "./types";
 import { SAMPLE_PDF_BASE64 } from "./samplePdf";
 import { occurrences, parseRRule } from "./rrule";
@@ -1062,6 +1063,9 @@ export const mockApi: Api = {
   pluginScaffold: async () => {},
   petSay: async (text) => void console.info("[pet]", text),
   onPetSay: async () => () => {},
+  ...makeSocialMock(() => {
+    for (const k of Object.keys(dataFiles)) if (k.startsWith("social/")) delete dataFiles[k];
+  }),
   moduleRestore: async (id) => {
     const i = mockTrash.findIndex((x) => x.id === id);
     if (i < 0) throw new Error(`找不到备份：${id}`);

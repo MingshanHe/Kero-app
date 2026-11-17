@@ -85,8 +85,10 @@ fn data_file(root: &Path, rel: &str) -> Result<PathBuf> {
     let manuscript_review = matches!(parts.as_slice(), ["projects", pid, "manuscripts", mid, v, "review.json"]
         if crate::vault::is_paper_id(pid) && crate::vault::is_paper_id(mid) && crate::manuscripts::is_version_dir(v));
     // pet/: the desktop pet (profile, state, memory, chat, diary, designs); scholar/: the academic homepage;
-    // ui/: the sidebar layout and other settings shared by all your computers.
-    let ok_prefix = ["focus/", "feeds/", "mail/", "calendar/", "pet/", "scholar/", "ui/"].iter().any(|p| rel.starts_with(p))
+    // ui/: the sidebar layout and other settings shared by all your computers; social/: pet friends
+    // (but not the message key, which only the Rust side reads).
+    let ok_prefix = (["focus/", "feeds/", "mail/", "calendar/", "pet/", "scholar/", "ui/", "social/"].iter().any(|p| rel.starts_with(p))
+        && rel != "social/identity.json")
         || rel == "journal/marks.json"
         || rel == "expenses/settings.json"
         || rel == "templates/meetings.json"
@@ -765,6 +767,13 @@ mod tests {
         for bad in ["ui/../journal/x.md", "ui/.x", "uix/sidebar.json", "ui"] {
             assert!(super::data_file(root, bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn social_files_allowed_but_not_the_key() {
+        let root = std::path::Path::new("/data");
+        assert!(super::data_file(root, "social/friends.json").is_ok());
+        assert!(super::data_file(root, "social/identity.json").is_err());
     }
 
     use super::*;

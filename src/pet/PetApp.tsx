@@ -14,6 +14,8 @@ import { writeDiaryIfDue } from "../lib/pet/diary";
 import { ITEMS, jobById, lessonById, nameOf, type ItemKind } from "../lib/pet/catalog";
 import { hatchingSvg } from "../lib/pet/pixel";
 import { PetChat } from "./PetChat";
+import { useGuest } from "./useGuest";
+import { cardSvg } from "../lib/social/card";
 
 export function PetApp() {
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -51,7 +53,15 @@ interface Bubble {
   ttl?: number;
 }
 
-type Menu = null | "main" | "feed" | "bath" | "meds" | "play" | "status" | "chat";
+type Menu = null | "main" | "feed" | "bath" | "meds" | "play" | "status" | "chat" | "guest";
+
+/** Something the pet remembers from a friend's place (the same visit always gives the same one). */
+const SOUVENIRS = 6;
+const souvenirOf = (id: string, day: string) => {
+  let h = 0;
+  for (const ch of id + day) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return (h % SOUVENIRS) + 1;
+};
 
 const FOCUS_KEY = "kero.focus.v1";
 const ACTIVITY_KEY = "kero.pet.lastActivity";
@@ -121,7 +131,10 @@ function Stage({ info }: { info: AppInfo }) {
                 ? t("pet.say.backWork", { job: nameOf(jobById(e.id)?.name ?? { zh: "", en: "", ja: "", ko: "" }, lang), n: e.coins ?? 0 })
                 : e.kind === "school"
                   ? t("pet.say.backSchool", { lesson: nameOf(lessonById(e.id)?.name ?? { zh: "", en: "", ja: "", ko: "" }, lang) })
-                  : t("pet.say.backBoard"),
+                  : e.kind === "visit"
+                    ? t("pet.say.backVisit", { who: e.id, line: t(`pet.souvenir.${souvenirOf(e.id, localDate(new Date()))}` as TKey) })
+                    : t("pet.say.backBoard"),
+            ttl: e.kind === "visit" ? 12000 : undefined,
           });
       }
     },
@@ -130,6 +143,21 @@ function Stage({ info }: { info: AppInfo }) {
   const pet = usePet(onEvents);
   const { profile, state } = pet;
   const svg = usePetSvg(profile, state);
+
+  // ---------------------------------------------------------------- a friend's pet came over
+  const [guestAct, setGuestAct] = useState<Act>("wave");
+  const guestTimer = useRef(0);
+  const guestPlay = useCallback((a: Act, ms = 2800) => {
+    window.clearTimeout(guestTimer.current);
+    setGuestAct(a);
+    guestTimer.current = window.setTimeout(() => setGuestAct("idle"), ms);
+  }, []);
+  const { guest, leaving: guestLeaving, treated: guestTreated } = useGuest((g) => {
+    const name = g.card.name || g.login || "🐾";
+    guestPlay("wave", 4000);
+    say({ id: `guest-${g.id}`, text: g.login ? t("social.say.guest", { name, who: g.login }) : t("social.say.guestCard", { name }), action: { label: t("social.treat"), run: () => setMenu("guest") }, ttl: 15000 });
+  });
+  const guestSvg = useMemo(() => (guest ? cardSvg(guest.card) : ""), [guest]);
 
   // ---------------------------------------------------------------- what it does now
   const [tempAct, setTempAct] = useState<Act | null>(null);
@@ -531,8 +559,9 @@ function Stage({ info }: { info: AppInfo }) {
   const spriteRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
+  const guestRef = useRef<HTMLDivElement>(null);
   const sendRects = useCallback(() => {
-    const rects = [spriteRef.current, panelRef.current, bubbleRef.current]
+    const rects = [spriteRef.current, panelRef.current, bubbleRef.current, guestRef.current]
       .filter((el): el is HTMLDivElement => !!el)
       .map((el) => {
         const r = el.getBoundingClientRect();
@@ -674,6 +703,42 @@ function Stage({ info }: { info: AppInfo }) {
                 </p>
               </div>
             )}
+            {menu === "guest" && guest && (
+              <div className="pet-menu">
+                <div className="pet-menu-head">
+                  <b>{guest.card.name || guest.login || "🐾"}</b>
+                  <span className="muted small">{guest.login ? `@${guest.login} · Lv ${guest.card.level}` : t("social.guestCard")}</span>
+                </div>
+                {guest.card.bio && <p className="small muted">“{guest.card.bio}”</p>}
+                {guest.treated ? (
+                  <p className="small">{t("social.treatedIt")}</p>
+                ) : (
+                  <>
+                    <p className="small">{t("social.treatAsk")}</p>
+                    <div className="pet-items">
+                      {items("food").map((it) => (
+                        <button
+                          key={it.id}
+                          onClick={() => {
+                            void api.socialTreat({ guest: guest.id, item: it.id });
+                            guestTreated();
+                            guestPlay("eat", 3200);
+                            play("happy", 2400);
+                            setMenu(null);
+                            say({ text: t("social.say.yum", { name: guest.card.name || "🐾" }) });
+                          }}
+                        >
+                          <span className="pet-item-emoji">{it.emoji}</span>
+                          <span>{nameOf(it.name, lang)}</span>
+                          <span className="muted small">×{state.items[it.id]}</span>
+                        </button>
+                      ))}
+                    </div>
+                    {items("food").length === 0 && <p className="small muted">{t("social.noFood")}</p>}
+                  </>
+                )}
+              </div>
+            )}
             {menu === "chat" && (
               <PetChat
                 profile={profile}
@@ -702,9 +767,15 @@ function Stage({ info }: { info: AppInfo }) {
           </div>
         )}
         <div className="pet-spot" style={{ height: size }}>
+          {guest && guestSvg && !state.dead && (
+            <div className={`pet-guest ${guestLeaving ? "leaving" : ""}`} ref={guestRef} onClick={() => setMenu((m) => (m === "guest" ? null : "guest"))}>
+              <PetSprite svg={guestSvg} act={guestLeaving ? "walk" : guestAct} stage={guest.card.stage} outfit={guest.card.outfit} size={Math.round(size * 0.62)} flip={guestLeaving} />
+              <span className="pet-guest-tag">{guest.card.name || guest.login}</span>
+            </div>
+          )}
           {away ? (
             <div className="pet-away" ref={spriteRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}>
-              <span className="pet-away-emoji">{state.away!.kind === "board" ? "🏨" : state.away!.kind === "work" ? jobById(state.away!.id)?.emoji : lessonById(state.away!.id)?.emoji}</span>
+              <span className="pet-away-emoji">{state.away!.kind === "board" ? "🏨" : state.away!.kind === "visit" ? "🏡" : state.away!.kind === "work" ? jobById(state.away!.id)?.emoji : lessonById(state.away!.id)?.emoji}</span>
               <span>{awayText()}</span>
             </div>
           ) : (
@@ -759,6 +830,7 @@ function Stage({ info }: { info: AppInfo }) {
     const a = state!.away!;
     const until = fmt.time(new Date(a.until));
     if (a.kind === "board") return t("pet.awayBoard", { until: fmt.monthDay(new Date(a.until)) });
+    if (a.kind === "visit") return t("pet.awayVisit", { who: a.id, until });
     const what = a.kind === "work" ? nameOf(jobById(a.id)?.name ?? { zh: "", en: "", ja: "", ko: "" }, lang) : nameOf(lessonById(a.id)?.name ?? { zh: "", en: "", ja: "", ko: "" }, lang);
     return t(a.kind === "work" ? "pet.awayWork" : "pet.awaySchool", { what, until });
   }

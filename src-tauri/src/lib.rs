@@ -23,6 +23,7 @@ mod modules;
 #[cfg(mobile)]
 mod mobile;
 mod records;
+mod social;
 mod state;
 mod sync;
 mod tools;
@@ -192,6 +193,15 @@ pub fn run() {
             plugins::plugin_index_fetch,
             plugins::plugin_install_github,
             plugins::plugin_scaffold,
+            social::social_status,
+            social::social_login_start,
+            social::social_login_poll,
+            social::social_logout,
+            social::social_forget,
+            social::social_api,
+            social::social_public_key,
+            social::social_seal,
+            social::social_open,
             workbench::data_append,
             workbench::cache_read,
             workbench::cache_write,
@@ -317,6 +327,15 @@ pub fn run() {
         records::projects_list,
         records::project_save,
         github::github_connected,
+        social::social_status,
+        social::social_login_start,
+        social::social_login_poll,
+        social::social_logout,
+        social::social_forget,
+        social::social_api,
+        social::social_public_key,
+        social::social_seal,
+        social::social_open,
         workbench::asset_write,
         workbench::asset_bytes,
         workbench::data_read,

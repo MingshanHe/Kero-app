@@ -2,6 +2,8 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import type {
   DataSize,
+  SocialReply,
+  SocialStatus,
   OverviewRecord,
   PluginInfo,
   TrashedModule,
@@ -213,6 +215,27 @@ export interface Api {
   /** Let the desktop pet say something (from a plugin). */
   petSay(text: string): Promise<void>;
   onPetSay(cb: (text: string) => void): Promise<Unlisten>;
+  /** Pet friends: signed in to the Kero GitHub App, and whether it is set up in this build. */
+  socialStatus(): Promise<SocialStatus>;
+  /** Device sign-in: opens github.com/login/device; show the user code. */
+  socialLoginStart(): Promise<DeviceCode>;
+  socialLoginPoll(deviceCode: string): Promise<{ status: "pending" | "slow_down" | "ok"; login: string }>;
+  socialLogout(): Promise<void>;
+  /** Sign out and delete social/ (friends, messages, the message key). */
+  socialForget(): Promise<void>;
+  /** A GitHub API call, only for Kero-Agent/pet-plaza and /user. */
+  socialApi(method: string, path: string, body?: unknown, etag?: string): Promise<SocialReply>;
+  socialPublicKey(): Promise<string>;
+  /** Seal a message for a friend's public key ("kero1:…"). */
+  socialSeal(to: string, text: string): Promise<string>;
+  /** Open a sealed message: the sender's public key and the text. */
+  socialOpen(sealed: string): Promise<{ from: string; text: string }>;
+  /** A friend's pet came over: shown by the desktop pet. */
+  socialGuest(guest: unknown): Promise<void>;
+  onSocialGuest(cb: (guest: unknown) => void): Promise<Unlisten>;
+  /** The desktop pet treated a guest (the main window sends it). */
+  socialTreat(req: { guest: string; item: string }): Promise<void>;
+  onSocialTreat(cb: (req: { guest: string; item: string }) => void): Promise<Unlisten>;
   cacheRead(name: string): Promise<string>;
   cacheWrite(name: string, content: string): Promise<void>;
   researchFetch(url: string, apiKey?: string): Promise<string>;
@@ -494,6 +517,19 @@ const tauriApi: Api = {
   pluginScaffold: (dir, files) => invoke("plugin_scaffold", { dir, files }),
   petSay: (text) => emit("pet-say", text),
   onPetSay: (cb) => listen<string>("pet-say", (e) => cb(e.payload)),
+  socialStatus: () => invoke("social_status"),
+  socialLoginStart: () => invoke("social_login_start"),
+  socialLoginPoll: (deviceCode) => invoke("social_login_poll", { deviceCode }),
+  socialLogout: () => invoke("social_logout"),
+  socialForget: () => invoke("social_forget"),
+  socialApi: (method, path, body, etag) => invoke("social_api", { method, path, body: body ?? null, etag: etag ?? null }),
+  socialPublicKey: () => invoke("social_public_key"),
+  socialSeal: (to, text) => invoke("social_seal", { to, text }),
+  socialOpen: (sealed) => invoke("social_open", { sealed }),
+  socialGuest: (guest) => emit("social-guest", guest),
+  onSocialGuest: (cb) => listen<unknown>("social-guest", (e) => cb(e.payload)),
+  socialTreat: (req) => emit("social-treat", req),
+  onSocialTreat: (cb) => listen<{ guest: string; item: string }>("social-treat", (e) => cb(e.payload)),
   cacheRead: (name) => invoke("cache_read", { name }),
   cacheWrite: (name, content) => invoke("cache_write", { name, content }),
   researchFetch: (url, apiKey) => invoke("research_fetch", { url, apiKey: apiKey ?? null }),

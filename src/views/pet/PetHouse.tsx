@@ -40,9 +40,11 @@ import { diaryFile, loadMemory, saveMemory, type Memory, type MemoryStore } from
 import type { Act } from "../../components/pet/PetSprite";
 import { CustomMaker } from "./CustomMaker";
 import { PackPets } from "./PackPets";
+import { Friends, friendsNews } from "./Friends";
+import { useSocial } from "../../lib/social/SocialProvider";
 
-type Tab = "home" | "shop" | "wardrobe" | "work" | "look" | "memory" | "settings";
-const TABS: Tab[] = ["home", "shop", "wardrobe", "work", "look", "memory", "settings"];
+type Tab = "home" | "shop" | "wardrobe" | "work" | "friends" | "look" | "memory" | "settings";
+const TABS: Tab[] = ["home", "shop", "wardrobe", "work", "friends", "look", "memory", "settings"];
 
 export function PetHouse({ info, onInfo }: { info: AppInfo; onInfo: (i: AppInfo) => void }) {
   setTestHatch(info.version);
@@ -51,6 +53,7 @@ export function PetHouse({ info, onInfo }: { info: AppInfo; onInfo: (i: AppInfo)
   const [tab, setTab] = useState<Tab>("home");
   const [flash, setFlash] = useState<{ text: string; err?: boolean } | null>(null);
   const [act, setAct] = useState<Act | null>(null);
+  const social = useSocial();
   useEffect(() => {
     if (!flash) return;
     const id = window.setTimeout(() => setFlash(null), 3500);
@@ -86,6 +89,7 @@ export function PetHouse({ info, onInfo }: { info: AppInfo; onInfo: (i: AppInfo)
           {TABS.map((id) => (
             <button key={id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
               {t(`pet.tab.${id}` as TKey)}
+              {id === "friends" && friendsNews(social, pet) > 0 && <i className="pet-tab-badge">{friendsNews(social, pet)}</i>}
             </button>
           ))}
         </nav>
@@ -98,6 +102,7 @@ export function PetHouse({ info, onInfo }: { info: AppInfo; onInfo: (i: AppInfo)
           {tab === "shop" && <Shop state={pet.state} run={run} />}
           {tab === "wardrobe" && <Wardrobe state={pet.state} run={run} />}
           {tab === "work" && <Work state={pet.state} run={run} />}
+          {tab === "friends" && <Friends pet={pet} flash={(text, err) => setFlash({ text, err })} />}
           {tab === "look" && <Look info={info} pet={pet} />}
           {tab === "memory" && <MemoryTab />}
           {tab === "settings" && <PetSettings info={info} onInfo={onInfo} pet={pet} />}

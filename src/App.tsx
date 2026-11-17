@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { SearchPalette } from "./components/SearchPalette";
 import { api, errorText, isMac, isTauri } from "./lib/api";
@@ -36,6 +36,7 @@ import { firstShown, isModuleId, LayoutProvider, MODULES, moduleOfHit, useLayout
 import { ModuleOff } from "./components/ModuleOff";
 import { BoardView } from "./views/board/BoardView";
 import { emitPluginEvent, PluginProvider, usePlugins } from "./lib/plugins/host";
+import { SocialProvider } from "./lib/social/SocialProvider";
 import { PluginView } from "./components/PluginFrame";
 import { text as ptext } from "./lib/plugins/manifest";
 import type { PaletteCommand } from "./components/SearchPalette";
@@ -70,7 +71,9 @@ export default function App() {
             <FocusModeProvider>
               <LayoutProvider hasData={!!info.dataDir}>
                 <PluginProvider version={info.version} hasData={!!info.dataDir}>
-                  <Shell info={info} onInfo={setInfo} startView={prefs.startView} />
+                  <Social hasData={!!info.dataDir}>
+                    <Shell info={info} onInfo={setInfo} startView={prefs.startView} />
+                  </Social>
                 </PluginProvider>
               </LayoutProvider>
             </FocusModeProvider>
@@ -79,6 +82,12 @@ export default function App() {
       )}
     </PrefsProvider>
   );
+}
+
+/** Pet friends run while the pet module is on (and there is a data folder). */
+function Social({ hasData, children }: { hasData: boolean; children: ReactNode }) {
+  const { isOff } = useLayout();
+  return <SocialProvider enabled={hasData && !isOff("pet")}>{children}</SocialProvider>;
 }
 
 function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo) => void; startView: ViewId }) {
