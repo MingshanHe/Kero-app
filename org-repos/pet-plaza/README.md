@@ -52,11 +52,14 @@ Kero → 宠物小屋 → 朋友 → **退出宠物社交**：删掉你发过的
 | `blocklist.json` | `[{ "login": "...", "reason": "..." }]` — hidden from the plaza, new homes closed |
 | `featured.json` | Pets picked by maintainers |
 | `events.json` | Small events (e.g. "study together for 5 hours this week") |
+| `app.json` | The Kero GitHub App's Client ID (public), read by Kero when it isn't built in |
 
 ## Setting up (maintainers) · 维护者设置
 
 1. Labels: create `home` and `report`.
 2. Settings → Actions → General → Workflow permissions: **Read and write**.
 3. The Kero GitHub App: installed on this repository only (see Kero's docs for the App settings).
+   Put its **Client ID** (public; never the client secret or private key) in `app.json` —
+   `{ "clientId": "Iv23…" }` — and Kero turns pet friends on, without a new release.
 4. Branch protection on `main` (the workflows push `homes.json`; allow GitHub Actions to push, or
    keep `main` unprotected in this repository).

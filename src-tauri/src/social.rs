@@ -24,20 +24,54 @@ use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
 pub const REPO: &str = "Kero-Agent/pet-plaza";
-/// The Kero GitHub App (Kero-Agent). Empty until it is registered; `social.clientId` in the
-/// config overrides it.
+/// The Kero GitHub App (Kero-Agent), when built in. Otherwise it comes from the plaza's
+/// `app.json` (so pet friends can open without a new release); `socialClientId` in the config
+/// overrides both. A Client ID is public: it identifies the App, it grants nothing.
 const CLIENT_ID: &str = "";
 const KEYRING_SERVICE: &str = "app.kero.desktop.social";
 const IDENTITY: &str = "social/identity.json";
 
+/// The Client ID read from the plaza, and when it was last looked for (unix seconds).
+static PLAZA_CLIENT: std::sync::Mutex<(String, i64)> = std::sync::Mutex::new((String::new(), 0));
+
+pub fn valid_client_id(s: &str) -> bool {
+    (8..=40).contains(&s.len()) && s.starts_with("Iv") && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '.')
+}
+
 fn client_id(state: &AppState) -> String {
     let cfg = state.config_snapshot();
     let over = cfg.ui.get("socialClientId").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
-    if over.is_empty() {
-        CLIENT_ID.to_string()
-    } else {
-        over
+    if !over.is_empty() {
+        return over;
     }
+    if !CLIENT_ID.is_empty() {
+        return CLIENT_ID.to_string();
+    }
+    PLAZA_CLIENT.lock().unwrap_or_else(|e| e.into_inner()).0.clone()
+}
+
+/// The Client ID, asking the plaza (at most every 10 minutes) when none is known yet.
+async fn ensure_client_id(state: &AppState) -> String {
+    let id = client_id(state);
+    if !id.is_empty() {
+        return id;
+    }
+    {
+        let mut g = PLAZA_CLIENT.lock().unwrap_or_else(|e| e.into_inner());
+        if now() - g.1 < 600 {
+            return String::new();
+        }
+        g.1 = now();
+    }
+    let found = plaza_file("app.json")
+        .await
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|v| v.get("clientId").and_then(|c| c.as_str()).map(|c| c.trim().to_string()))
+        .filter(|c| valid_client_id(c))
+        .unwrap_or_default();
+    PLAZA_CLIENT.lock().unwrap_or_else(|e| e.into_inner()).0 = found.clone();
+    found
 }
 
 // ---------------------------------------------------------------- the token (keychain)
@@ -239,15 +273,16 @@ pub struct SocialStatus {
 }
 
 #[tauri::command]
-pub fn social_status(state: State<'_, AppState>) -> SocialStatus {
+pub async fn social_status(state: State<'_, AppState>) -> CmdResult<SocialStatus> {
+    let ready = !ensure_client_id(&state).await.is_empty();
     let t = load_token();
-    SocialStatus { signed_in: t.is_some(), login: t.map(|x| x.login).unwrap_or_default(), ready: !client_id(&state).is_empty(), repo: REPO.into() }
+    Ok(SocialStatus { signed_in: t.is_some(), login: t.map(|x| x.login).unwrap_or_default(), ready, repo: REPO.into() })
 }
 
 #[tauri::command]
 pub async fn social_login_start(app: AppHandle, state: State<'_, AppState>) -> CmdResult<crate::github::DeviceCode> {
     async {
-        let cid = client_id(&state);
+        let cid = ensure_client_id(&state).await;
         if cid.is_empty() {
             bail!("Kero 的 GitHub App 还没有配置好");
         }
@@ -354,6 +389,10 @@ pub async fn social_plaza_file(name: String) -> CmdResult<String> {
     if !FILES.contains(&name.as_str()) {
         return Err(to_err(anyhow!("不允许的文件：{name}")));
     }
+    plaza_file(&name).await.map_err(to_err)
+}
+
+async fn plaza_file(name: &str) -> Result<String> {
     let urls = [format!("https://raw.githubusercontent.com/{REPO}/main/{name}"), format!("https://cdn.jsdelivr.net/gh/{REPO}@main/{name}")];
     let mut last = String::new();
     for url in &urls {
@@ -376,7 +415,7 @@ pub async fn social_plaza_file(name: String) -> CmdResult<String> {
             Err(e) => last = format!("{url}: {e:#}"),
         }
     }
-    Err(to_err(anyhow!("连不上宠物广场：{last}")))
+    bail!("连不上宠物广场：{last}")
 }
 
 /// This computer's public key (made once, kept in the data folder).
@@ -414,6 +453,15 @@ pub fn social_open(state: State<'_, AppState>, sealed: String) -> CmdResult<Open
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn client_ids_look_like_github_apps() {
+        assert!(valid_client_id("Iv23liAbCdEf1234"));
+        assert!(valid_client_id("Iv1.0123456789abcdef"));
+        assert!(!valid_client_id(""));
+        assert!(!valid_client_id("Ov23liAbCdEf1234"));
+        assert!(!valid_client_id("Iv23<script>"));
+    }
 
     #[test]
     fn only_pet_plaza_is_reachable() {

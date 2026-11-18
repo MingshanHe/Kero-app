@@ -44,6 +44,8 @@ export interface Social {
   logout(): Promise<void>;
   leave(): Promise<void>;
   refresh(): Promise<void>;
+  /** Ask again whether pet friends are set up (the plaza publishes the App's Client ID). */
+  recheck(): Promise<void>;
   request(who: string, text?: string): Promise<string>;
   accept(who: string): Promise<void>;
   decline(who: string): Promise<void>;
@@ -595,6 +597,9 @@ export function SocialProvider({ enabled, children, transport = githubTransport 
         setLog([]);
         setGuests([]);
         setConn("");
+        await refreshStatus();
+      },
+      recheck: async () => {
         await refreshStatus();
       },
       refresh: async () => {

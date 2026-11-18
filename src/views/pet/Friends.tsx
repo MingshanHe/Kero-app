@@ -57,6 +57,13 @@ function CardPet({ card, size = 84, act }: { card: PetCard; size?: number; act?:
 export function Friends({ pet, flash }: { pet: Pet; flash: Flash }) {
   const { t } = useI18n();
   const social = useSocial();
+  // Pet friends may have opened since Kero started (the plaza publishes the App).
+  const ready = !!social?.status?.ready;
+  const recheck = social?.recheck;
+  useEffect(() => {
+    if (social?.status && !ready) void recheck?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   if (!social?.enabled) return <section className="card muted">{t("social.needData")}</section>;
   const { status } = social;
   if (!status) return <section className="card"><Loader2 className="spin" /></section>;

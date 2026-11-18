@@ -34,7 +34,7 @@
   - Kero-Agent 组织的仓库内容在 `org-repos/`（插件目录及其 Actions、模板、文档、官方示例、宠物广场）。
 - **总看板与时间线**（`src/lib/plan.ts`、`views/board/`）：任务 `start` / `doneAt`、实验 `date` / `end`、列的 `kind`；Rust `overview()` 一次读出所有未归档项目（不读正文），`record_patch` 改 front matter 字段。日期一律是本地日期字符串，测试覆盖东京、纽约、柏林。
 - **宠物朋友**（`src-tauri/src/social.rs`、`src/lib/social/`、`views/pet/Friends.tsx`、`src/pet/useGuest.ts`）：
-  - 登录：Kero 的 GitHub App（只装在 `Kero-Agent/pet-plaza`，Issues 读写），设备码登录；token 存钥匙串，到期自动刷新。Rust 只代发 `/repos/Kero-Agent/pet-plaza/…` 和 `/user` 的请求。App 的 Client ID 写在 `social.rs` 的 `CLIENT_ID`（可以用设置 `socialClientId` 覆盖）。
+  - 登录：Kero 的 GitHub App（只装在 `Kero-Agent/pet-plaza`，Issues 读写），设备码登录；token 存钥匙串，到期自动刷新。Rust 只代发 `/repos/Kero-Agent/pet-plaza/…` 和 `/user` 的请求。App 的 Client ID 可以写在 `social.rs` 的 `CLIENT_ID`；没写时从 pet-plaza 的 `app.json` 读（缓存，最多 10 分钟问一次），这样建好 App 不用再发版；设置 `socialClientId` 可以覆盖。
   - 家 = pet-plaza 里标题为 `home: <用户名>` 的 issue，正文末尾的 `<!-- kero-card v1 … -->` 是名片 JSON（逐字段检查）。留言 = 对方家里的评论，`<!-- kero-msg kero1:<发送者公钥>:<密文> -->`，crypto_box（X25519 + XSalsa20-Poly1305）；密钥在 `social/identity.json`（`data_read` 读不到）。收到时核对：评论作者 = 密文里的发送者，密文的公钥 = 作者自己名片上的公钥。
   - 每 3 分钟读一次自己家的新评论（`since` + ETag），每 15 分钟看一次朋友的名片（专注时每 2 分钟），名片有变化最多每 10 分钟更新一次（专注时 5 分钟心跳）。
   - 本地数据 `social/`：`me.json`、`friends.json`、`log.json`（亲密度、每日上限、徽章都从这里算）、`inbox.json`、`visitors.json`。礼物、活动、一起自习的奖励记在宠物的奖励账本里（`gift:` / `event:` / `cofocus:`），多台电脑不会重复领。
