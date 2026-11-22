@@ -20,10 +20,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  # Built and deployed in two jobs: when deploy-pages runs right after the upload in the same
+  # job, it sometimes finds no artifact yet (actions/deploy-pages#451), and a re-run then finds two.
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -128,6 +127,14 @@ jobs:
         with:
           # Only the website (and installers) — never the app's source code.
           path: 'site'
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
