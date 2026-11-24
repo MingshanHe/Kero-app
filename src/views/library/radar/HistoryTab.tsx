@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { BookOpen, Clock, ExternalLink, Plus, Search, ThumbsDown, ThumbsUp } from "lucide-react";
 import { api } from "../../../lib/api";
-import { KEEP_DAYS, loadDay, recentDays, type RadarPaper } from "../../../lib/radar/model";
+import { KEEP_DAYS, recentDayFiles, type RadarPaper } from "../../../lib/radar/model";
 import { TAGS } from "../../../lib/radar/ai";
 import { best } from "../../../lib/radar/run";
 import { useI18n, type TKey } from "../../../i18n";
@@ -25,14 +25,8 @@ export function HistoryTab({ ctx }: { ctx: RadarCtx }) {
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const days = await recentDays(KEEP_DAYS);
-      const out: Row[] = [];
-      for (const d of days) {
-        const f = await loadDay(d);
-        if (f) out.push(...f.papers.map((p) => ({ ...p, day: d })));
-        if (!alive) return;
-      }
-      setRows(out);
+      const files = await recentDayFiles(KEEP_DAYS);
+      if (alive) setRows(files.flatMap((f) => f.papers.map((p) => ({ ...p, day: f.date }))));
     })();
     return () => {
       alive = false;

@@ -90,7 +90,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <!-- ================================================================ English -->
 <article lang="en" data-lang="en">
   <h1>Privacy Policy</h1>
-  <p class="date">Effective November 18, 2026</p>
+  <p class="date">Effective November 24, 2026</p>
 
   <div class="summary">
     <strong>In short</strong>
@@ -134,8 +134,8 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   <h3>Browser extension (Kero Connector)</h3>
   <p>While Kero is running it listens on your own computer only (127.0.0.1, ports 23120–23124) so that the optional Kero Connector extension can save the paper you are viewing — its details and PDF — into your library. It accepts requests only from browser extensions on the same computer, and you can turn it off in Settings → Browser extension. What the extension reads is described in the <a href="connector-privacy.html">Kero Connector privacy notice</a>.</p>
 
-  <h3>New-paper tracking and citation graph</h3>
-  <p>If you add paper subscriptions or build the citation graph, Kero sends your subscription terms (keywords, author names, arXiv categories) or the DOI / arXiv IDs of papers in your library to the public APIs of arXiv (export.arxiv.org) and Semantic Scholar (api.semanticscholar.org) to find new papers and references. No account or personal information is sent; as with any web request, those services can see your IP address. Results are kept in your data folder (feeds/) and in a local cache on your computer.</p>
+  <h3>Paper radar and citation graph</h3>
+  <p>The paper radar looks for new papers in your research directions. It reads arXiv's public listings (rss.arxiv.org, export.arxiv.org) and, depending on your settings, sends your directions' keywords, followed people's names and the DOI / arXiv IDs of seed papers to OpenAlex (api.openalex.org), Semantic Scholar (api.semanticscholar.org) and Crossref; it also reads the journal RSS feeds you add. With "Google Scholar alerts" on, it reads only the e-mails from scholaralerts-noreply@google.com in your connected Gmail (read-only; nothing is marked or moved) — Kero never visits Google Scholar itself. When AI scoring is on, the titles and abstracts of these public papers and your directions' descriptions are sent to the AI service you chose (Settings → AI), which may be a different one from the assistant's; nothing from your library, notes or PDFs is sent. Optional OpenAlex and Semantic Scholar keys are kept in your system keychain. Results, your directions and your ratings are kept in your data folder (feeds/, synced like the rest); text vectors are cached on your computer. The citation graph sends the DOI / arXiv IDs of library papers to Semantic Scholar. No account or personal information is sent; as with any web request, these services can see your IP address.</p>
 
   <h3>Academic homepage</h3>
   <p>If you use Library → Academic homepage, Kero sends the name or ORCID you search for, the OpenAlex IDs of you and the authors you follow, and the IDs of your works to the public API of OpenAlex (api.openalex.org) to get publication lists, citation counts, citing papers and related papers. No account or personal information beyond those search terms is sent. Kero never contacts Google Scholar: Scholar data only comes from Scholar pages you open yourself in your browser and send with the Kero Connector extension. Everything is kept in your data folder (scholar/).</p>
@@ -194,7 +194,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <!-- ================================================================ 中文 -->
 <article lang="zh-CN" data-lang="zh" hidden>
   <h1>隐私政策</h1>
-  <p class="date">生效日期：2026 年 11 月 18 日</p>
+  <p class="date">生效日期：2026 年 11 月 24 日</p>
 
   <div class="summary">
     <strong>简要说明</strong>
@@ -238,8 +238,8 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   <h3>浏览器插件（Kero 文献助手）</h3>
   <p>Kero 运行时只在你自己的电脑上监听（127.0.0.1，端口 23120–23124），让可选的 Kero 文献助手插件把你正在看的论文（信息和 PDF）存进文献库。它只接受同一台电脑上浏览器插件的请求，可以在「设置 → 浏览器插件」里关闭。插件读取哪些内容见 <a href="connector-privacy.html">Kero 文献助手隐私说明</a>。</p>
 
-  <h3>新论文追踪和文献关系图</h3>
-  <p>如果你添加了论文订阅或生成文献关系图，Kero 会把订阅条件（关键词、作者名、arXiv 分类）或库中文献的 DOI / arXiv 编号发送到 arXiv（export.arxiv.org）和 Semantic Scholar（api.semanticscholar.org）的公开接口，用来查找新论文和参考文献。不会发送账号或个人信息；和任何网络请求一样，这些服务能看到你的 IP 地址。结果保存在你的数据文件夹（feeds/）和本机缓存中。</p>
+  <h3>论文雷达和文献关系图</h3>
+  <p>论文雷达为你的研究方向查找新论文。它读取 arXiv 的公开列表（rss.arxiv.org、export.arxiv.org），并按你的设置把方向的关键词、关注的作者名字和种子论文的 DOI / arXiv 编号发送到 OpenAlex（api.openalex.org）、Semantic Scholar（api.semanticscholar.org）和 Crossref；也会读取你添加的期刊 RSS。打开「Google Scholar 快讯」后，它只读取你已连接的 Gmail 里 scholaralerts-noreply@google.com 发来的邮件（只读，不标记、不移动）——Kero 本身从不访问 Google Scholar。打开 AI 打分时，这些公开论文的标题、摘要和你的方向描述会发送到你选择的 AI 服务（设置 → AI，可以和助理用的不同）；不会发送文献库、笔记或 PDF 的内容。可选的 OpenAlex、Semantic Scholar 密钥保存在系统钥匙串里。结果、你的方向和你的评价保存在数据文件夹（feeds/，和其他数据一样同步）；文本向量缓存在本机。文献关系图会把库中文献的 DOI / arXiv 编号发送到 Semantic Scholar。不会发送账号或个人信息；和任何网络请求一样，这些服务能看到你的 IP 地址。</p>
 
   <h3>学术主页</h3>
   <p>如果你使用「文献库 → 学术主页」，Kero 会把你搜索的姓名或 ORCID、你和你关注的作者在 OpenAlex 的编号、你的论文编号发送到 OpenAlex 的公开接口（api.openalex.org），用来获取论文列表、引用数、引用你的论文和相关论文。除这些搜索内容外，不会发送账号或个人信息。Kero 不会访问 Google Scholar：Scholar 的数据只来自你自己在浏览器里打开、并用 Kero 文献助手插件发送的 Scholar 页面。所有内容保存在你的数据文件夹（scholar/）里。</p>
@@ -298,7 +298,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <!-- ================================================================ 日本語 -->
 <article lang="ja" data-lang="ja" hidden>
   <h1>プライバシーポリシー</h1>
-  <p class="date">施行日：2026 年 11 月 18 日</p>
+  <p class="date">施行日：2026 年 11 月 24 日</p>
 
   <div class="summary">
     <strong>概要</strong>
@@ -342,8 +342,8 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   <h3>ブラウザー拡張機能（Kero Connector）</h3>
   <p>Kero の実行中は、任意の拡張機能 Kero Connector が表示中の論文（情報と PDF）をライブラリに保存できるよう、お使いのコンピューター上でのみ待ち受けます（127.0.0.1、ポート 23120–23124）。同じコンピューター上のブラウザー拡張機能からの要求だけを受け付け、「設定 → ブラウザ拡張」でオフにできます。拡張機能が読み取る内容は <a href="connector-privacy.html">Kero Connector のプライバシー</a>をご覧ください。</p>
 
-  <h3>新着論文の追跡と引用グラフ</h3>
-  <p>論文の購読を追加したり引用グラフを作成したりすると、Kero は購読条件（キーワード、著者名、arXiv カテゴリ）またはライブラリ内の文献の DOI / arXiv ID を、arXiv（export.arxiv.org）と Semantic Scholar（api.semanticscholar.org）の公開 API に送信し、新着論文や参考文献を探します。アカウントや個人情報は送信しません。通常の Web リクエストと同様に、これらのサービスには IP アドレスが見えます。結果はデータフォルダ（feeds/）とこのコンピューターのキャッシュに保存されます。</p>
+  <h3>論文レーダーと引用グラフ</h3>
+  <p>論文レーダーは研究分野の新しい論文を探します。arXiv の公開リスト（rss.arxiv.org、export.arxiv.org）を読み、設定に応じて分野のキーワード、フォローする著者名、シード論文の DOI / arXiv ID を OpenAlex（api.openalex.org）、Semantic Scholar（api.semanticscholar.org）、Crossref に送信します。追加したジャーナルの RSS も読みます。「Google Scholar アラート」をオンにすると、連携した Gmail の scholaralerts-noreply@google.com からのメールだけを読みます（読むだけで、既読や移動はしません）。Kero 自体が Google Scholar にアクセスすることはありません。AI 採点がオンのときは、これら公開論文のタイトルと要旨、分野の説明が、選んだ AI サービス（設定 → AI。アシスタントと別のサービスも可）に送信されます。ライブラリ・ノート・PDF の内容は送信しません。任意の OpenAlex・Semantic Scholar のキーはシステムのキーチェーンに保存されます。結果・分野・評価はデータフォルダ（feeds/、ほかのデータと同様に同期）に保存し、テキストのベクトルはこのコンピューターにキャッシュします。引用グラフはライブラリ内の文献の DOI / arXiv ID を Semantic Scholar に送信します。アカウントや個人情報は送信しません。通常の Web リクエストと同様に、これらのサービスには IP アドレスが見えます。</p>
 
   <h3>学術ホーム</h3>
   <p>「文献 → 学術ホーム」を使うと、検索した名前または ORCID、あなたとフォローした著者の OpenAlex ID、あなたの論文の ID が OpenAlex の公開 API（api.openalex.org）へ送信され、論文一覧・被引用数・引用した論文・関連論文を取得します。これらの検索内容以外のアカウント情報や個人情報は送信しません。Kero が Google Scholar にアクセスすることはなく、Scholar のデータはあなたがブラウザーで開き、Kero Connector 拡張機能で送信したページからのみ取り込まれます。すべてデータフォルダー（scholar/）に保存されます。</p>
@@ -402,7 +402,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <!-- ================================================================ 한국어 -->
 <article lang="ko" data-lang="ko" hidden>
   <h1>개인정보 처리방침</h1>
-  <p class="date">시행일: 2026년 11월 18일</p>
+  <p class="date">시행일: 2026년 11월 24일</p>
 
   <div class="summary">
     <strong>요약</strong>
@@ -446,8 +446,8 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   <h3>브라우저 확장 프로그램(Kero Connector)</h3>
   <p>Kero가 실행 중일 때는 선택 사항인 Kero Connector 확장 프로그램이 보고 있는 논문(정보와 PDF)을 라이브러리에 저장할 수 있도록 이용자 컴퓨터에서만 대기합니다(127.0.0.1, 포트 23120–23124). 같은 컴퓨터의 브라우저 확장 프로그램 요청만 받으며, 설정 → 브라우저 확장에서 끌 수 있습니다. 확장 프로그램이 읽는 내용은 <a href="connector-privacy.html">Kero Connector 개인정보</a>를 참고하세요.</p>
 
-  <h3>새 논문 추적 및 인용 그래프</h3>
-  <p>이용자가 논문 구독을 추가하거나 인용 그래프를 만들면, Kero는 새 논문과 참고문헌을 찾기 위해 구독 조건(키워드, 저자 이름, arXiv 분류) 또는 라이브러리에 있는 논문의 DOI / arXiv ID를 arXiv(export.arxiv.org) 및 Semantic Scholar(api.semanticscholar.org)의 공개 API로 전송합니다. 계정 정보나 개인정보는 전송되지 않으나, 일반적인 웹 요청과 마찬가지로 해당 서비스는 이용자의 IP 주소를 확인할 수 있습니다. 결과는 데이터 폴더(feeds/)와 이용자 컴퓨터의 로컬 캐시에 보관됩니다.</p>
+  <h3>논문 레이더 및 인용 그래프</h3>
+  <p>논문 레이더는 연구 분야의 새 논문을 찾습니다. arXiv의 공개 목록(rss.arxiv.org, export.arxiv.org)을 읽고, 설정에 따라 분야의 키워드, 팔로우한 저자 이름, 시드 논문의 DOI / arXiv ID를 OpenAlex(api.openalex.org), Semantic Scholar(api.semanticscholar.org), Crossref로 보냅니다. 이용자가 추가한 저널 RSS도 읽습니다. 「Google Scholar 알림」을 켜면 연결된 Gmail에서 scholaralerts-noreply@google.com이 보낸 메일만 읽습니다(읽기만 하며 읽음 표시나 이동은 하지 않음). Kero는 Google Scholar에 직접 접속하지 않습니다. AI 채점을 켜면 이 공개 논문들의 제목과 초록, 분야 설명이 이용자가 고른 AI 서비스(설정 → AI, 어시스턴트와 다른 서비스도 가능)로 전송됩니다. 라이브러리, 노트, PDF의 내용은 보내지 않습니다. 선택 사항인 OpenAlex·Semantic Scholar 키는 시스템 키체인에 저장됩니다. 결과, 분야, 평가는 데이터 폴더(feeds/, 다른 데이터처럼 동기화)에 보관되고 텍스트 벡터는 이용자 컴퓨터에 캐시됩니다. 인용 그래프는 라이브러리 논문의 DOI / arXiv ID를 Semantic Scholar로 보냅니다. 계정 정보나 개인정보는 전송되지 않으나, 일반적인 웹 요청과 마찬가지로 해당 서비스는 이용자의 IP 주소를 확인할 수 있습니다.</p>
 
   <h3>학술 홈</h3>
   <p>‘문헌 → 학술 홈’을 사용하면, 검색한 이름이나 ORCID, 이용자와 팔로우한 저자의 OpenAlex ID, 이용자 논문의 ID가 OpenAlex 공개 API(api.openalex.org)로 전송되어 논문 목록, 인용 수, 인용한 논문, 관련 논문을 가져옵니다. 이 검색 내용 외에 계정이나 개인정보는 전송하지 않습니다. Kero는 Google Scholar에 접속하지 않으며, Scholar 데이터는 이용자가 브라우저에서 직접 열고 Kero Connector 확장 프로그램으로 보낸 페이지에서만 가져옵니다. 모든 내용은 데이터 폴더(scholar/)에 저장됩니다.</p>

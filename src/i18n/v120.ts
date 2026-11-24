@@ -190,6 +190,9 @@ export const zh120 = {
   "radar.ai.embedHint": "填了以后粗筛用 AI 的向量（语义更准，算过的会缓存在这台电脑上）；不填就用本机的词向量，不联网。",
   "radar.ai.noEmbedClaude": "Claude 没有向量接口：要用 AI 向量，请让论文雷达单独用一个 OpenAI 兼容的服务（OpenAI、Gemini、本地 Ollama…），或者不填，用本机的词向量。",
   "common.search": "搜索",
+  "ai.tool.radar_today": "查看论文雷达的今日论文",
+  "ai.tool.radar_search": "搜索论文雷达",
+  "ai.tool.radar_update": "让论文雷达更新",
 };
 
 type Keys = Record<keyof typeof zh120, string>;
@@ -383,6 +386,9 @@ export const en120: Keys = {
   "radar.ai.embedHint": "With one, the first pass uses the AI's vectors (better meaning matches; cached on this computer). Without, word vectors on this computer, offline.",
   "radar.ai.noEmbedClaude": "Claude has no vector API: for AI vectors, give the radar its own OpenAI-compatible service (OpenAI, Gemini, a local Ollama…), or leave it empty for word vectors on this computer.",
   "common.search": "Search",
+  "ai.tool.radar_today": "Reading the paper radar's day",
+  "ai.tool.radar_search": "Searching the paper radar",
+  "ai.tool.radar_update": "Asking the paper radar to update",
 };
 
 export const ja120: Keys = {
@@ -574,6 +580,9 @@ export const ja120: Keys = {
   "radar.ai.embedHint": "指定すると一次選別で AI のベクトルを使います（意味の近さをより正確に判断し、計算結果はこのコンピュータにキャッシュ）。空欄ならこのコンピュータの単語ベクトルを使い、通信しません。",
   "radar.ai.noEmbedClaude": "Claude にはベクトル API がありません。AI ベクトルを使うには、論文レーダーに OpenAI 互換の別サービス（OpenAI、Gemini、ローカルの Ollama など）を設定するか、空欄にしてこのコンピュータの単語ベクトルを使ってください。",
   "common.search": "検索",
+  "ai.tool.radar_today": "論文レーダーの今日の論文を参照",
+  "ai.tool.radar_search": "論文レーダーを検索",
+  "ai.tool.radar_update": "論文レーダーに更新を依頼",
 };
 
 export const ko120: Keys = {
@@ -765,4 +774,7 @@ export const ko120: Keys = {
   "radar.ai.embedHint": "지정하면 1차 선별에 AI 벡터를 써요 (의미를 더 정확히 비교하고 이 컴퓨터에 캐시돼요). 비우면 이 컴퓨터의 단어 벡터를 쓰고 인터넷은 쓰지 않아요.",
   "radar.ai.noEmbedClaude": "Claude에는 벡터 API가 없어요. AI 벡터를 쓰려면 논문 레이더에 OpenAI 호환 서비스(OpenAI, Gemini, 로컬 Ollama 등)를 따로 지정하거나, 비워 두고 이 컴퓨터의 단어 벡터를 쓰세요.",
   "common.search": "검색",
+  "ai.tool.radar_today": "논문 레이더의 오늘 논문 확인",
+  "ai.tool.radar_search": "논문 레이더 검색",
+  "ai.tool.radar_update": "논문 레이더에 업데이트 요청",
 };

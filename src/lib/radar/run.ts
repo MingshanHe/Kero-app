@@ -12,7 +12,7 @@ import {
   arxivRange, arxivToday, arxivAuthor, authorWorks, citing, feedWorks, s2Recommend, s2Ref, topicWorks, venueWorks, type Raw,
 } from "./fetch";
 import {
-  CLAIM, KEEP_DAYS, emptyDay, loadDay, loadMarks, loadRadarState, loadSeen, loadSources, saveDay, saveRadarState, saveSeen, saveSources, loadOrMigrate,
+  CLAIM, KEEP_DAYS, REQUEST, emptyDay, loadDay, loadMarks, loadRadarState, loadSeen, loadSources, saveDay, saveRadarState, saveSeen, saveSources, loadOrMigrate,
   type DayFile, type Direction, type Marks, type Profile, type RadarPaper, type RunLog, type Sources,
 } from "./model";
 import { loadMine, type MinePaper } from "./mine";
@@ -140,9 +140,10 @@ export const best = (p: RadarPaper) => Math.max(0, ...Object.values(p.d).map((s)
 export const MUST = 8;
 export const WORTH = 6;
 
+/** Relevance × the direction's weight + a followed author's bonus, on the same 0–10 scale. */
 function finalScore(s: { l: number; ai?: number }, weight: number, followed: boolean): number {
   const base = s.ai ?? Math.round(s.l * 100) / 10;
-  return Math.round((base * weight + (followed && (s.ai === undefined || s.ai >= 5) ? 1.5 : 0)) * 10) / 10;
+  return Math.min(10, Math.round((base * weight + (followed && (s.ai === undefined || s.ai >= 5) ? 1.5 : 0)) * 10) / 10);
 }
 
 const sinceDate = (iso: string | undefined, backDays: number, firstDays: number) => {
@@ -359,7 +360,8 @@ async function work(
 
   // ---- reports
   if (sources.reports && o.aiReady && sources.ai && (candidates.length || !Object.keys(day.reports).length)) {
-    const todo = dirs.filter((d) => day.papers.some((p) => (p.d[d.id]?.f ?? 0) >= 5) && (candidates.some((p) => (p.d[d.id]?.f ?? 0) >= 5) || !day.reports[d.id]));
+    // Rewritten only when this run brought something worth a look (the 6-hourly runs add few).
+    const todo = dirs.filter((d) => day.papers.some((p) => (p.d[d.id]?.f ?? 0) >= 5) && (candidates.some((p) => (p.d[d.id]?.f ?? 0) >= WORTH) || !day.reports[d.id]));
     for (let i = 0; i < todo.length; i++) {
       const d = todo[i];
       setProgress({ step: "report", detail: d.name, done: i, total: todo.length });
@@ -548,6 +550,12 @@ export function rescoreToday(o: RunOptions): Promise<RunResult> {
   return running;
 }
 
+/** Today's must-reads you haven't looked at (the library's badge). */
+export async function mustReadLeft(): Promise<number> {
+  const [day, marks] = await Promise.all([loadDay(localDate(new Date())), loadMarks()]);
+  return day ? day.papers.filter((p) => best(p) >= MUST && !marks[p.key]).length : 0;
+}
+
 /** The radar can use AI: a key and a model for its service. */
 export function radarAiReady(info: AppInfo): boolean {
   const r = info.radar;
@@ -567,10 +575,28 @@ let timer: number | undefined;
  * `ctx` is read each time (language, device name, whether AI is set up, whether the radar is on).
  */
 export function startScheduler(ctx: () => Promise<{ on: boolean; lang: string; device: string; aiReady: boolean }>): () => void {
-  const tick = async () => {
+  /** An update asked for in feeds/request.json (by the assistant, or an agent with the data folder) since the last run. */
+  const requested = async () => {
+    const raw = await api.dataRead(REQUEST).catch(() => "");
+    const at = (() => {
+      try {
+        return String((JSON.parse(raw) as { at?: string }).at ?? "");
+      } catch {
+        return "";
+      }
+    })();
+    if (!at || Number.isNaN(Date.parse(at)) || Date.now() - Date.parse(at) > 24 * 3600e3) return false;
+    const st = await loadRadarState();
+    return !st.last || Date.parse(at) > Date.parse(st.last);
+  };
+  const tick = async (byRequest = false) => {
     try {
       const c = await ctx();
       if (!c.on || running) return;
+      if (byRequest || (await requested())) {
+        if (await requested()) await runRadar({ manual: true, force: true, lang: c.lang, device: c.device, aiReady: c.aiReady });
+        return;
+      }
       const s = await loadSources();
       if (!s.auto) return;
       const st = await loadRadarState();
@@ -581,9 +607,21 @@ export function startScheduler(ctx: () => Promise<{ on: boolean; lang: string; d
       /* try again next time */
     }
   };
-  const first = window.setTimeout(tick, 60_000);
-  timer = window.setInterval(tick, 10 * 60_000);
+  const first = window.setTimeout(() => void tick(), 60_000);
+  timer = window.setInterval(() => void tick(), 10 * 60_000);
+  let unWatch: (() => void) | undefined;
+  let alive = true;
+  void api
+    .onVaultChanged((paths) => {
+      if (paths.includes(REQUEST)) void tick(true);
+      // A day file from the other computer: show it.
+      const day = `feeds/days/${localDate(new Date())}.json`;
+      if (paths.includes(day) && !running) radarChanged();
+    })
+    .then((u) => (alive ? (unWatch = u) : u()));
   return () => {
+    alive = false;
+    unWatch?.();
     window.clearTimeout(first);
     window.clearInterval(timer);
   };

@@ -196,7 +196,7 @@ export function fromOpenAlex(w: OaWork, src: string): Raw {
     authors: (w.authorships ?? []).map((a) => a.author?.display_name ?? "").filter(Boolean),
     year: w.publication_year ?? null,
     abstract,
-    url: doi ? `https://doi.org/${doi}` : (w.primary_location?.landing_page_url ?? arxivUrl ?? ""),
+    url: doi ? `https://doi.org/${doi}` : [w.primary_location?.landing_page_url ?? "", arxivUrl].find((u) => /^https?:\/\//i.test(u)) ?? "",
     arxiv,
     doi,
     venue: w.primary_location?.source?.display_name ?? "",
@@ -293,7 +293,9 @@ export function parseFeed(xml: string, name: string): Raw[] {
     const title = clean(decode(get("title")));
     if (!title) continue;
     const linkEl = all("link")[0];
-    const link = (linkEl?.getAttribute("href") ?? linkEl?.textContent ?? "").trim();
+    const rawLink = (linkEl?.getAttribute("href") ?? linkEl?.textContent ?? "").trim();
+    // Only web links (a feed is outside data).
+    const link = /^https?:\/\//i.test(rawLink) ? rawLink : "";
     const ident = [get("doi"), ...all("identifier").map((x) => x.textContent ?? ""), link].join(" ");
     const doiM = /(10\.\d{4,9}\/[^\s"<>]+)/.exec(decodeURIComponent(ident));
     const doi = doiM ? normDoi(doiM[1].replace(/[.,;]+$/, "")) : "";

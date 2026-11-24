@@ -49,7 +49,7 @@ import { overDropTarget } from "../../lib/fileDrop";
 import { GraphPane } from "./GraphPane";
 import { KnowledgeGraph } from "./KnowledgeGraph";
 import { PaperGraph } from "./PaperGraph";
-import { loadState, newCount } from "../../lib/feeds";
+import { mustReadLeft } from "../../lib/radar/run";
 import { PaneResizer } from "../../components/PaneResizer";
 import { ConnectorTip, LibraryConnectorButton } from "../../components/ConnectorGuide";
 import { collectionPath, collectionTree, descendantIds, moveCollection, parseCollections, rootOf, sortCollectionsByName, visibleRows } from "../../lib/collections";
@@ -234,7 +234,7 @@ export function LibraryView({
   }, [reload]);
 
   useEffect(() => {
-    void loadState().then((s) => setFeedNew(newCount(s))).catch(() => {});
+    void mustReadLeft().then(setFeedNew).catch(() => {});
   }, []);
 
   useEffect(() => {

@@ -92,6 +92,24 @@ fn specs() -> Vec<Spec> {
             google: true,
         },
         Spec {
+            name: "radar_today",
+            description: "New papers found by Kero's paper radar for one day (default today): each research direction's daily report and the best papers with scores (0-10), one-line summaries, why they are relevant and tags (code, real = real-world experiments, sim, dataset, benchmark, survey, theory).",
+            params: json!({"type":"object","properties":{"date":{"type":"string","description":"YYYY-MM-DD"},"direction":{"type":"string","description":"A direction's name; all directions if empty"},"limit":{"type":"integer"}}}),
+            google: false,
+        },
+        Spec {
+            name: "radar_search",
+            description: "Search the papers the paper radar found in the last 60 days (titles, authors, abstracts, AI summaries), optionally by direction, minimum score or tag.",
+            params: json!({"type":"object","properties":{"query":{"type":"string"},"direction":{"type":"string"},"min_score":{"type":"number"},"tag":{"type":"string"},"limit":{"type":"integer"}}}),
+            google: false,
+        },
+        Spec {
+            name: "radar_update",
+            description: "Ask the paper radar to check all its sources for new papers now. It runs in the background in Kero; results appear in a few minutes (read them with radar_today). Only when the user asks.",
+            params: json!({"type":"object","properties":{}}),
+            google: false,
+        },
+        Spec {
             name: "list_unread_mail",
             description: "List unread inbox email threads (sender, subject, snippet) across the user's Gmail accounts.",
             params: json!({"type":"object","properties":{"limit":{"type":"integer"}}}),
@@ -224,6 +242,16 @@ pub async fn call(ctx: &ToolCtx<'_>, name: &str, args: &Value) -> Result<String>
                     .join("\n"))
             }
         }
+        "radar_today" => crate::radar::tool_today(&ctx.root, arg_str(args, "date"), arg_str(args, "direction"), args.get("limit").and_then(|v| v.as_u64()).unwrap_or(15) as usize),
+        "radar_search" => crate::radar::tool_search(
+            &ctx.root,
+            arg_str(args, "query").unwrap_or(""),
+            arg_str(args, "direction"),
+            args.get("min_score").and_then(|v| v.as_f64()).unwrap_or(0.0),
+            arg_str(args, "tag"),
+            args.get("limit").and_then(|v| v.as_u64()).unwrap_or(20) as usize,
+        ),
+        "radar_update" => crate::radar::tool_request(&ctx.root),
         _ => Err(anyhow!("unknown tool: {name}")),
     }?;
     Ok(truncate(out))

@@ -21,6 +21,39 @@
   - 内测用户：通过 AltStore Classic / SideStore 从网页安装。安装包放在内测许可证服务器，每个许可证有自己的源链接。
 - **许可证**：一个内测许可证可以同时用在一台电脑和一台手机上。
 
+## v1.2 论文雷达
+
+文献 →「论文雷达」（原来的「新论文」）：每天把各个来源的新论文合并去重，先在本机粗筛，再让 AI 按研究方向打分、写一句话总结和日报。
+
+- **数据**（都在 `feeds/`，随同步；格式见 [docs/RADAR.md](docs/RADAR.md)）：
+  - `profile.json`：方向，旧的订阅会迁移过来。
+  - `sources.json`：来源和设置。
+  - `days/YYYY-MM-DD.json`：每天的论文、分数和日报，保留 60 天，旧的由 `radar_prune` 删掉。
+  - `marks.json`：👍 / 👎、稍后读、已加入。
+  - `mine.json`：我的论文。
+  - `radar.json`、`seen.json`、`claim.json`：内部状态。
+  - `request.json`：助理或外部 agent 请求更新。
+- **流程**（`src/lib/radar/run.ts`）：抓取（`fetch.ts`、`scholar.ts`）→ 去重 → 粗筛（`rank.ts`）→ AI 打分（`ai.ts`）→ 最终分 → 日报 → 保存。
+  - **粗筛**：TF-IDF，或者配了向量模型时用 AI 向量；再加上关键词、作者、来源和反馈。每个方向留前 N 篇。
+  - **AI 打分**：每批 12 篇，返回 JSON：每个方向的相关度、总结、理由、标签。
+  - **最终分**：相关度 × 方向权重 + 关注作者加分，上限 10。
+  - **日报**：每个方向一份，周一另有周报。
+  - **什么时候跑**：`startScheduler` 在主窗口里每 10 分钟检查一次。arXiv 在公布（美东时间周日到周四 20:00）后 15 分钟抓，其他来源每 6 小时；看到 `request.json` 变了也立刻跑。两台电脑之间用 `claim.json` 认领。
+- **后端**（`src-tauri/src/radar.rs`、`workbench.rs`）：
+  - 抓取：`research_fetch` 新增 rss.arxiv.org 和 api.crossref.org，OpenAlex / S2 的 key 从钥匙串读取。
+  - `research_feed`：读期刊 RSS，只限 https，不能是本机或局域网地址，最多 5 MB。
+  - `research_post`：只用于 Semantic Scholar 推荐。
+  - AI：`radar_ai` 按任务选模型（`radar::model_for`），可以用单独的服务。
+  - 向量：`radar_embed` 调 OpenAI 兼容的 `/embeddings`，结果缓存在应用缓存目录。
+  - `paper_fetch_arxiv_pdf`：加入文献库时下载 arXiv 的 PDF。
+  - 助理工具：`radar_today`、`radar_search`、`radar_update`。
+- **页面**（`src/views/library/radar/`）：
+  - 今日：方向、日报、分组卡片、快捷键、导出 HTML / Markdown、插入日报。
+  - 历史。
+  - 方向：一段话生成、我的论文。
+  - 设置：来源、排序、密钥、`RadarAiSettings`（也显示在 设置 → AI）。
+- **预览**：`src/lib/radarMock.ts` 是一天虚构的 arXiv、期刊、RSS、Scholar 快讯邮件，以及按共同词打分的假 AI。
+
 ## v1.1 侧边栏与模块、插件、总看板与时间线、宠物朋友
 
 - **侧边栏与模块**（`src/lib/modules.tsx`、`components/Sidebar.tsx`、`views/settings/ModulesSection.tsx`、`src-tauri/src/modules.rs`）：

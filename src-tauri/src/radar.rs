@@ -310,6 +310,153 @@ pub async fn paper_fetch_arxiv_pdf(app: AppHandle, id: String, arxiv: String) ->
     run.await.map_err(to_err)
 }
 
+// ---------------------------------------------------------------- for the assistant (and agents)
+//
+// The radar's data are plain JSON in the data folder (docs/RADAR.md): feeds/profile.json,
+// feeds/days/YYYY-MM-DD.json. An update is asked for by writing feeds/request.json; Kero, when
+// open, notices it and runs one.
+
+fn read_json(path: &std::path::Path) -> Option<serde_json::Value> {
+    serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
+}
+
+/// Direction id → name (enabled ones).
+fn directions(root: &std::path::Path) -> Vec<(String, String)> {
+    read_json(&root.join("feeds").join("profile.json"))
+        .and_then(|p| p.get("directions").and_then(|d| d.as_array()).cloned())
+        .unwrap_or_default()
+        .iter()
+        .filter(|d| d.get("off").and_then(|o| o.as_bool()) != Some(true))
+        .filter_map(|d| Some((d.get("id")?.as_str()?.to_string(), d.get("name")?.as_str()?.to_string())))
+        .collect()
+}
+
+fn pick_dir(dirs: &[(String, String)], name: Option<&str>) -> Result<Option<String>> {
+    let Some(n) = name else { return Ok(None) };
+    let n = n.to_lowercase();
+    dirs.iter()
+        .find(|(_, d)| d.to_lowercase() == n)
+        .or_else(|| dirs.iter().find(|(_, d)| d.to_lowercase().contains(&n)))
+        .map(|(id, _)| Some(id.clone()))
+        .ok_or_else(|| anyhow!("no direction named {name:?}; directions: {}", dirs.iter().map(|d| d.1.as_str()).collect::<Vec<_>>().join(", ")))
+}
+
+/// A paper's final score in a direction (or its best).
+fn score(p: &serde_json::Value, dir: Option<&str>) -> f64 {
+    let d = p.get("d").and_then(|d| d.as_object());
+    match (d, dir) {
+        (Some(m), Some(id)) => m.get(id).and_then(|s| s.get("f")).and_then(|f| f.as_f64()).unwrap_or(-1.0),
+        (Some(m), None) => m.values().filter_map(|s| s.get("f").and_then(|f| f.as_f64())).fold(0.0, f64::max),
+        _ => 0.0,
+    }
+}
+
+fn paper_line(p: &serde_json::Value, dir: Option<&str>) -> String {
+    let s = |k: &str| p.get(k).and_then(|v| v.as_str()).unwrap_or("");
+    let authors: Vec<&str> = p.get("authors").and_then(|a| a.as_array()).map(|a| a.iter().filter_map(|x| x.as_str()).take(4).collect()).unwrap_or_default();
+    let tags: Vec<&str> = p.get("tags").and_then(|a| a.as_array()).map(|a| a.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default();
+    let mut line = format!("- [{:.1}] {} — {}{}", score(p, dir), s("title"), authors.join(", "), if authors.len() >= 4 { " et al." } else { "" });
+    if !s("venue").is_empty() {
+        line.push_str(&format!(" ({})", s("venue")));
+    }
+    if !s("url").is_empty() {
+        line.push_str(&format!(" {}", s("url")));
+    }
+    if !s("sum").is_empty() {
+        line.push_str(&format!("\n  {}", s("sum")));
+    }
+    if !s("why").is_empty() {
+        line.push_str(&format!("\n  why: {}", s("why")));
+    }
+    if !tags.is_empty() {
+        line.push_str(&format!("\n  tags: {}", tags.join(", ")));
+    }
+    line
+}
+
+fn day_path(root: &std::path::Path, date: &str) -> std::path::PathBuf {
+    root.join("feeds").join("days").join(format!("{date}.json"))
+}
+
+pub fn tool_today(root: &std::path::Path, date: Option<&str>, direction: Option<&str>, limit: usize) -> Result<String> {
+    let date = match date {
+        Some(d) => crate::vault::parse_date(d)?.format("%Y-%m-%d").to_string(),
+        None => chrono::Local::now().format("%Y-%m-%d").to_string(),
+    };
+    let dirs = directions(root);
+    if dirs.is_empty() {
+        return Ok("The paper radar has no research directions yet (Library → Paper radar → Directions).".into());
+    }
+    let Some(day) = read_json(&day_path(root, &date)) else {
+        return Ok(format!("The paper radar has nothing for {date} (it updates after arXiv's daily announcement while Kero is open)."));
+    };
+    let only = pick_dir(&dirs, direction)?;
+    let papers: Vec<serde_json::Value> = day.get("papers").and_then(|p| p.as_array()).cloned().unwrap_or_default();
+    let mut out = format!("Paper radar, {date}: {} papers fetched, {} after the first pass.\n", day.get("fetched").and_then(|f| f.as_u64()).unwrap_or(0), papers.len());
+    for (id, name) in dirs.iter().filter(|(id, _)| only.as_deref().map_or(true, |o| o == id.as_str())) {
+        out.push_str(&format!("\n## {name}\n"));
+        if let Some(md) = day.get("reports").and_then(|r| r.get(id)).and_then(|r| r.get("md")).and_then(|m| m.as_str()) {
+            out.push_str(md.trim());
+            out.push('\n');
+        }
+        let mut list: Vec<&serde_json::Value> = papers.iter().filter(|p| score(p, Some(id)) >= 0.0).collect();
+        list.sort_by(|a, b| score(b, Some(id)).partial_cmp(&score(a, Some(id))).unwrap_or(std::cmp::Ordering::Equal));
+        out.push_str("\nPapers (score 0-10):\n");
+        for p in list.into_iter().take(limit.clamp(1, 50)) {
+            out.push_str(&paper_line(p, Some(id)));
+            out.push('\n');
+        }
+    }
+    Ok(out)
+}
+
+pub fn tool_search(root: &std::path::Path, query: &str, direction: Option<&str>, min_score: f64, tag: Option<&str>, limit: usize) -> Result<String> {
+    let dirs = directions(root);
+    let only = pick_dir(&dirs, direction)?;
+    let words: Vec<String> = query.to_lowercase().split_whitespace().map(|w| w.to_string()).collect();
+    let mut hits: Vec<(String, f64, serde_json::Value)> = vec![];
+    let today = chrono::Local::now().date_naive();
+    for k in 0..60 {
+        let date = (today - chrono::Duration::days(k)).format("%Y-%m-%d").to_string();
+        let Some(day) = read_json(&day_path(root, &date)) else { continue };
+        for p in day.get("papers").and_then(|p| p.as_array()).cloned().unwrap_or_default() {
+            let sc = score(&p, only.as_deref());
+            if sc < min_score || (only.is_some() && sc < 0.0) {
+                continue;
+            }
+            if let Some(t) = tag {
+                if !p.get("tags").and_then(|a| a.as_array()).is_some_and(|a| a.iter().any(|x| x.as_str() == Some(t))) {
+                    continue;
+                }
+            }
+            let text = ["title", "abstract", "sum", "venue"].iter().map(|k| p.get(*k).and_then(|v| v.as_str()).unwrap_or("")).collect::<Vec<_>>().join(" ").to_lowercase()
+                + " "
+                + &p.get("authors").and_then(|a| a.as_array()).map(|a| a.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(" ")).unwrap_or_default().to_lowercase();
+            if words.iter().all(|w| text.contains(w.as_str())) {
+                hits.push((date.clone(), sc, p));
+            }
+        }
+    }
+    if hits.is_empty() {
+        return Ok("No papers found by the paper radar for that.".into());
+    }
+    hits.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal).then(b.0.cmp(&a.0)));
+    let n = hits.len();
+    let mut out = format!("{n} paper(s):\n");
+    for (date, _, p) in hits.into_iter().take(limit.clamp(1, 60)) {
+        out.push_str(&format!("{date} {}\n", paper_line(&p, only.as_deref())));
+    }
+    Ok(out)
+}
+
+/// Ask for an update: Kero (when open) sees feeds/request.json change and runs one.
+pub fn tool_request(root: &std::path::Path) -> Result<String> {
+    let dir = root.join("feeds");
+    std::fs::create_dir_all(&dir)?;
+    crate::fsutil::write_atomic(&dir.join("request.json"), serde_json::json!({ "at": chrono::Utc::now().to_rfc3339(), "by": "assistant" }).to_string().as_bytes())?;
+    Ok("Asked the paper radar to update. It runs in the background while Kero is open; new papers appear in a few minutes.".into())
+}
+
 // ---------------------------------------------------------------- vectors
 
 /// Vectors already computed, on this computer only (app cache, not synced): the same paper text
@@ -453,6 +600,41 @@ mod tests {
         assert!(!arxiv_id_ok("2611.01234?x=1"));
         assert!(!arxiv_id_ok("https://evil.example/2611.01234"));
         assert!(!arxiv_id_ok(""));
+    }
+
+    #[test]
+    fn assistant_tools() {
+        let root = std::env::temp_dir().join(format!("kero-radar-{}", std::process::id()));
+        let days = root.join("feeds").join("days");
+        std::fs::create_dir_all(&days).unwrap();
+        std::fs::write(
+            root.join("feeds").join("profile.json"),
+            r#"{"v":1,"directions":[{"id":"d1","name":"VLA / world models"},{"id":"d2","name":"Bio-inspired","off":true}]}"#,
+        )
+        .unwrap();
+        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+        std::fs::write(
+            days.join(format!("{today}.json")),
+            r##"{"v":1,"fetched":300,"papers":[
+              {"key":"arxiv:1","title":"Compact VLA policies","authors":["A B"],"abstract":"vision language action","url":"https://arxiv.org/abs/1","d":{"d1":{"l":0.8,"ai":9,"f":9}},"sum":"small VLA","tags":["code","real"]},
+              {"key":"arxiv:2","title":"Medical segmentation","authors":["C D"],"abstract":"ct scans","d":{"d1":{"l":0.1,"ai":1,"f":1}}}
+            ],"reports":{"d1":{"md":"### Headline\n#### Today\nGood day [P1]","papers":["arxiv:1"]}}}"##,
+        )
+        .unwrap();
+        let out = tool_today(&root, None, None, 10).unwrap();
+        assert!(out.contains("300 papers fetched"), "{out}");
+        assert!(out.contains("## VLA / world models"));
+        assert!(!out.contains("Bio-inspired"), "directions that are off are left out");
+        assert!(out.find("Compact VLA").unwrap() < out.find("Medical").unwrap(), "sorted by score");
+        assert!(out.contains("Headline"));
+        assert!(tool_today(&root, None, Some("nothing like it"), 10).is_err());
+        let found = tool_search(&root, "vla", None, 5.0, Some("real"), 10).unwrap();
+        assert!(found.contains("Compact VLA") && !found.contains("Medical"), "{found}");
+        assert!(tool_search(&root, "vla", None, 9.5, None, 10).unwrap().starts_with("No papers"));
+        tool_request(&root).unwrap();
+        let req: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join("feeds").join("request.json")).unwrap()).unwrap();
+        assert!(req.get("at").and_then(|a| a.as_str()).is_some());
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

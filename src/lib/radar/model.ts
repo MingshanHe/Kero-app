@@ -13,6 +13,8 @@ export const MARKS = "feeds/marks.json";
 export const SEEN = "feeds/seen.json";
 export const RADAR = "feeds/radar.json";
 export const CLAIM = "feeds/claim.json";
+/** Written by the assistant (or an agent) to ask for an update now. */
+export const REQUEST = "feeds/request.json";
 export const dayPath = (date: string) => `feeds/days/${date}.json`;
 /** Day files are kept this long. */
 export const KEEP_DAYS = 60;
@@ -332,13 +334,14 @@ export const emptyDay = (date: string): DayFile => ({ v: 1, date, runs: [], fetc
 
 /** The days that have a file, newest first (looked up from the last `n` days). */
 export async function recentDays(n = KEEP_DAYS, from = new Date()): Promise<string[]> {
-  const out: string[] = [];
-  for (let i = 0; i < n; i++) {
-    const d = localDate(new Date(from.getTime() - i * 86400e3));
-    const raw = await api.dataRead(dayPath(d)).catch(() => "");
-    if (raw.trim()) out.push(d);
-  }
-  return out;
+  return (await recentDayFiles(n, from)).map((d) => d.date);
+}
+
+/** The day files of the last `n` days, newest first (read in parallel). */
+export async function recentDayFiles(n = KEEP_DAYS, from = new Date()): Promise<DayFile[]> {
+  const dates = Array.from({ length: n }, (_, i) => localDate(new Date(from.getTime() - i * 86400e3)));
+  const files = await Promise.all(dates.map((d) => loadDay(d).catch(() => null)));
+  return files.filter((f): f is DayFile => !!f);
 }
 
 // ---------------------------------------------------------------- the first profile

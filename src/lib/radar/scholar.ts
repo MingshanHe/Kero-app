@@ -14,9 +14,10 @@ function realUrl(href: string): string {
   try {
     const u = new URL(href, "https://scholar.google.com");
     const inner = u.searchParams.get("url");
-    return inner && /^https?:\/\//.test(inner) ? inner : u.href;
+    if (inner && /^https?:\/\//i.test(inner)) return inner;
+    return /^https?:$/.test(u.protocol) ? u.href : "";
   } catch {
-    return href;
+    return "";
   }
 }
 

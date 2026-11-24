@@ -28,6 +28,9 @@ const TOOL_LABEL: Record<string, TKey> = {
   append_to_journal: "ai.tool.append_to_journal",
   list_events: "ai.tool.list_events",
   list_unread_mail: "ai.tool.list_unread_mail",
+  radar_today: "ai.tool.radar_today",
+  radar_search: "ai.tool.radar_search",
+  radar_update: "ai.tool.radar_update",
 };
 
 interface Props {

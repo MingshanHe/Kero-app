@@ -1,3 +1,85 @@
+## Kero 1.2.0 — 论文雷达：每天快速看完和你领域相关的新论文
+
+**中文**
+- **论文雷达**（文献 → 论文雷达，原来的「新论文」）：
+  - **你的方向**：可以设几个研究方向，每个方向有描述、权重、arXiv 分类、关键词（加分 / 必须有 / 排除）、关注的作者和种子论文（文献库的收藏夹或标签、你自己的论文）。
+    - 写一段「我最近在做什么」，AI 帮你拆成几个方向。
+    - 你自己的论文可以从 Google Scholar 主页（浏览器插件「这是我」）、BibTeX、学术主页或 ORCID / Semantic Scholar 作者 ID 导入。
+    - 原来的订阅会自动迁移过来。
+  - **抓得全**：
+    - arXiv 每天公布的**全部**新论文（不再每个订阅只取 30 篇），Kero 没开的日子会补抓。
+    - 关注的期刊和会议（OpenAlex），也可以按关键词搜所有期刊。
+    - 期刊目录 RSS（IEEE Xplore、ScienceDirect、Springer、Nature……）。
+    - Semantic Scholar 按种子论文推荐，以及引用了你库里论文的新论文。
+    - Google Scholar 快讯：Scholar 没有公开接口，Kero 只读你 Gmail 里的快讯邮件，只读、不改邮件状态。
+    - 同一篇论文的预印本和正式版合并成一篇，已经在文献库里的不再出现。
+  - **排得准**：
+    - 先在本机按和种子论文的相似度、关键词、关注的作者粗筛（不花钱）。
+    - 每个方向最相关的几十篇交给 AI，每篇给出相关度（0–10）、一句话中文总结、推荐理由和标签（有代码、实物实验、仿真、数据集……）。
+    - 点 👍 / 👎、加入文献库、稍后读，以后的排序会越来越准。
+  - **看得快**：
+    - 每个方向一份 AI 日报：今日要点、主题、必读 3–5 篇、值得一看；周一还有周报。
+    - 论文按「必读 / 值得一看 / 其他」分组；键盘 j / k / a / l / u / x / o 快速过一遍。
+    - 一键加入文献库，arXiv 的连 PDF 一起下载。
+    - 可以导出成一个网页或 Markdown 发给组里，也可以插入当天的日报。
+    - 「历史」里能按方向、分数、标签搜索最近 60 天的论文。
+  - **自动更新**：Kero 开着时，arXiv 公布后（东京时间工作日 9–10 点）自动抓一次，其他来源每 6 小时一次；也可以随时点「立即更新」。两台电脑都开着时只有一台去抓，另一台等结果同步过来。
+  - **AI 可以单独设置**：
+    - 设置 → AI → 论文雷达：打分、日报、向量可以分别选模型，也可以给论文雷达单独用另一家 AI（例如助理用 Claude，打分用 Gemini 或 DeepSeek）。
+    - 每天交给 AI 的论文有上限。
+    - 发给 AI 的只有公开论文的标题、摘要和你写的方向描述。
+  - **AI 助理和外部 agent**：
+    - 助理可以读今天的论文、搜索最近的论文、让论文雷达更新。
+    - 数据都是数据文件夹 `feeds/` 里的 JSON，Claude Code / Codex 等 agent 也能直接读，写一个文件就能请求更新（见 docs/RADAR.md）。
+  - 「今天」页的卡片换成了今天的必读论文。
+
+**English**
+- **Paper radar** (Library → Paper radar, formerly "New papers"):
+  - **Your directions**: several research directions, each with a description, a weight, arXiv categories, keywords (plus / must / exclude), followed people and seed papers (library collections or tags, your own papers).
+    - Write a paragraph about what you work on and the AI splits it into directions.
+    - Import your own papers from your Google Scholar profile (the browser extension's "This is me"), BibTeX, the academic homepage, or an ORCID / Semantic Scholar author id.
+    - Old subscriptions move over by themselves.
+  - **Everything new**:
+    - **All** of arXiv's new papers every day (no longer 30 per subscription), with days Kero wasn't open caught up.
+    - Followed journals and conferences (OpenAlex), or keyword search across all journals.
+    - Journal RSS (IEEE Xplore, ScienceDirect, Springer, Nature…).
+    - Semantic Scholar recommendations from your seeds, and new papers citing your library.
+    - Google Scholar alerts: Scholar has no public API, so Kero only reads the alert e-mails in your Gmail, without changing them.
+    - Preprints and published versions of the same paper are merged; papers already in your library are left out.
+  - **Ranked for you**:
+    - A free first pass on your computer (similarity to your seeds, keywords, people).
+    - The best few dozen per direction go to the AI: relevance 0–10, a one-line summary, why it matters, and tags (code, real-world experiments, simulation, dataset…).
+    - 👍 / 👎, adding to the library and "later" make the ranking better over time.
+  - **Read fast**:
+    - An AI report per direction: today at a glance, themes, 3–5 must-reads, more worth a look; a weekly one on Mondays.
+    - Papers grouped as must-read / worth a look / other; keys j / k / a / l / u / x / o.
+    - Add to the library in one click, with the arXiv PDF.
+    - Export as one web page or Markdown for your lab, or add to the day's journal.
+    - History: search the last 60 days by direction, score and tag.
+  - **Updates by itself** while Kero is open: after arXiv's announcement (8 pm US Eastern), other sources every 6 hours, or "Update now". With two computers, one fetches and the other gets the result through sync.
+  - **Its own AI settings**:
+    - Settings → AI → Paper radar: separate models for scoring, reports and vectors, or a different AI service for the radar (e.g. Claude for the assistant, Gemini or DeepSeek for scoring).
+    - A daily cap on papers sent to the AI.
+    - Only public papers' titles and abstracts and your direction texts are sent.
+  - **The assistant and other agents**:
+    - The assistant can read the day's papers, search recent ones and ask the radar to update.
+    - The data are JSON files under `feeds/` in the data folder, so agents like Claude Code or Codex can read them and request an update by writing one file (docs/RADAR.md).
+  - The Today page's card now shows today's must-reads.
+
+**日本語**：
+- **論文レーダー**（文献 → 論文レーダー）：研究分野ごとに arXiv の毎日の新着論文**すべて**、フォローするジャーナル・会議（OpenAlex）、ジャーナルの RSS（IEEE Xplore など）、Semantic Scholar のおすすめ、Google Scholar アラート（Gmail から読むだけ）を集め、重複をまとめます。
+- このコンピュータで一次選別したあと、AI が分野ごとに関連度（0–10）・一行要約・理由・タグを付け、分野ごとの日報（月曜は週報）を書きます。👍 / 👎 で精度が上がります。
+- 分野は一つの文章から AI が作れます。自分の論文を Google Scholar・BibTeX・ORCID などから取り込んでシードにできます。
+- ワンクリックでライブラリに追加（arXiv は PDF も）、HTML / Markdown で書き出し、日報に追加。Kero を開いていれば arXiv の公開後に自動で更新します。
+- 設定 → AI → 論文レーダー：採点・日報・ベクトルのモデルを分けたり、別の AI サービスを使ったりできます。AI に送るのは公開論文のタイトルと要旨、分野の説明だけです。
+
+**한국어**:
+- **논문 레이더**(문헌 → 논문 레이더): 연구 분야마다 매일 arXiv의 새 논문 **전부**, 팔로우한 저널·학회(OpenAlex), 저널 RSS(IEEE Xplore 등), Semantic Scholar 추천, Google Scholar 알림(Gmail에서 읽기만)을 모으고 중복을 합쳐요.
+- 이 컴퓨터에서 1차 선별한 뒤 AI가 분야마다 관련도(0–10)·한 줄 요약·이유·태그를 붙이고, 분야별 일일 보고서(월요일엔 주간 보고서)를 써요. 👍 / 👎로 점점 정확해져요.
+- 분야는 글 한 단락으로 AI가 만들어 줘요. 내 논문을 Google Scholar·BibTeX·ORCID 등에서 가져와 시드로 쓸 수 있어요.
+- 한 번에 라이브러리에 추가(arXiv는 PDF도), HTML / Markdown 내보내기, 일지에 추가. Kero가 열려 있으면 arXiv 공개 후 자동으로 업데이트해요.
+- 설정 → AI → 논문 레이더: 채점·보고서·벡터 모델을 따로 고르거나 다른 AI 서비스를 쓸 수 있어요. AI에는 공개 논문의 제목·초록과 분야 설명만 보내요.
+
 ## Kero 1.1.0 — 侧边栏自定义、插件、总看板与时间线、宠物朋友
 
 **中文**
