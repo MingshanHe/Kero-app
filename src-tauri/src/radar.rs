@@ -399,11 +399,11 @@ pub fn tool_today(root: &std::path::Path, date: Option<&str>, direction: Option<
             out.push_str(md.trim());
             out.push('\n');
         }
-        let mut list: Vec<&serde_json::Value> = papers.iter().filter(|p| score(p, Some(id)) >= 0.0).collect();
-        list.sort_by(|a, b| score(b, Some(id)).partial_cmp(&score(a, Some(id))).unwrap_or(std::cmp::Ordering::Equal));
+        let mut list: Vec<&serde_json::Value> = papers.iter().filter(|p| score(p, Some(id.as_str())) >= 0.0).collect();
+        list.sort_by(|a, b| score(b, Some(id.as_str())).partial_cmp(&score(a, Some(id.as_str()))).unwrap_or(std::cmp::Ordering::Equal));
         out.push_str("\nPapers (score 0-10):\n");
         for p in list.into_iter().take(limit.clamp(1, 50)) {
-            out.push_str(&paper_line(p, Some(id)));
+            out.push_str(&paper_line(p, Some(id.as_str())));
             out.push('\n');
         }
     }
