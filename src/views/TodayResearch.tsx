@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { BellRing, CalendarRange, CheckSquare, FlaskConical, GraduationCap, Lightbulb, Play, Receipt, Shuffle, Timer } from "lucide-react";
+import { Radar, CalendarRange, CheckSquare, FlaskConical, GraduationCap, Lightbulb, Play, Receipt, Shuffle, Timer } from "lucide-react";
 import { api } from "../lib/api";
-import { checkIfDue, loadState, type FeedItem } from "../lib/feeds";
+import { loadDay, loadMarks, type DayFile, type Marks } from "../lib/radar/model";
+import { best, MUST, onRadarDone } from "../lib/radar/run";
 import { useLayout } from "../lib/modules";
 import { usePlan } from "./board/usePlan";
 import { addDays, isOverdue, weekStart } from "../lib/plan";
@@ -32,7 +33,7 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
   // Parts of modules that are turned off are left out (and paper tracking doesn't run).
   const { isOff } = useLayout();
   const [focusMin, setFocusMin] = useState<{ min: number; n: number } | null>(null);
-  const [feed, setFeed] = useState<FeedItem[] | null>(null);
+  const [radar, setRadar] = useState<{ day: DayFile | null; marks: Marks } | null>(null);
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [shift, setShift] = useState(0);
   const [reviewDue, setReviewDue] = useState<{ key: string; label: string } | null>(null);
@@ -48,8 +49,10 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
 
   useEffect(() => {
     let alive = true;
-    void loadState().then((s) => alive && setFeed(s.items.filter((i) => i.state === "new")));
-    if (!isOff("library")) void checkIfDue(() => api.libraryList()).then((r) => alive && r && setFeed(r.state.items.filter((i) => i.state === "new")));
+    // Today's papers from the paper radar (it updates by itself; the card follows).
+    const loadRadar = () => void Promise.all([loadDay(today), loadMarks()]).then(([day, marks]) => alive && setRadar({ day, marks }));
+    if (!isOff("library")) loadRadar();
+    const unRadar = onRadarDone(loadRadar);
     api
       .recordsList(IDEAS_DIR)
       .then((rs) => alive && setIdeas(rs.map(toIdea)))
@@ -80,6 +83,7 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
     }
     return () => {
       alive = false;
+      unRadar();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -266,27 +270,31 @@ export function TodayResearch({ go }: { go: (view: ViewId, jump?: { kind: JumpTa
         <section className="card">
           <div className="card-head">
             <h3>
-              <BellRing size={15} /> {t("today.newPapers")}
+              <Radar size={15} /> {t("radar.todayCard")}
             </h3>
             <span className="spacer" />
             <button className="link" onClick={() => go("library", { kind: "feeds", key: "" })}>
               {t("today.open")}
             </button>
           </div>
-          {feed === null ? null : feed.length === 0 ? (
-            <p className="muted small">{t("today.noNewPapers")}</p>
+          {radar === null ? null : !radar.day || radar.day.papers.length === 0 ? (
+            <p className="muted small">{t("radar.todayNone")}</p>
           ) : (
-            <>
-              <p className="small">{t("today.newPapersN", { n: feed.length })}</p>
-              {feed.slice(0, 4).map((p) => (
-                <div className="today-row" key={p.key}>
-                  <span className="grow ellipsis" title={p.title}>
-                    {p.title}
-                  </span>
-                  <span className="muted small">{p.date?.slice(5) ?? ""}</span>
-                </div>
-              ))}
-            </>
+            (() => {
+              const top = radar.day.papers.filter((p) => !radar.marks[p.key]).sort((a, b) => best(b) - best(a));
+              const must = top.filter((p) => best(p) >= MUST);
+              return (
+                <>
+                  <p className="small">{t("radar.todayN", { must: must.length, n: radar.day.papers.length })}</p>
+                  {(must.length ? must : top).slice(0, 4).map((p) => (
+                    <div className="today-row" key={p.key} title={p.sum || p.title}>
+                      <span className="grow ellipsis">{p.title}</span>
+                      <span className="muted small">{best(p).toFixed(1)}</span>
+                    </div>
+                  ))}
+                </>
+              );
+            })()
           )}
         </section>
         )}

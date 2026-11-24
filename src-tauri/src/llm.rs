@@ -433,6 +433,55 @@ impl SseLines {
     }
 }
 
+/// Text vectors (`/embeddings`, OpenAI-compatible services only: OpenAI, Gemini, Ollama, …), in
+/// the order of `texts`. Claude has no embeddings API.
+pub async fn embed(ep: &Endpoint, model: &str, texts: &[String]) -> Result<Vec<Vec<f32>>> {
+    if ep.provider == Provider::Anthropic {
+        bail!("Claude 没有向量（embedding）接口：请选一个 OpenAI 兼容的服务，或者不填向量模型");
+    }
+    if model.trim().is_empty() {
+        bail!("还没有填写向量模型");
+    }
+    let client = http()?;
+    let mut out = Vec::with_capacity(texts.len());
+    for part in texts.chunks(64) {
+        let resp = ep
+            .request(&client, reqwest::Method::POST, "embeddings")
+            .timeout(std::time::Duration::from_secs(90))
+            .json(&json!({ "model": model.trim(), "input": part }))
+            .send()
+            .await
+            .context("无法连接 AI 服务")?;
+        let status = resp.status();
+        let v: Value = resp.json().await.unwrap_or(Value::Null);
+        if !status.is_success() {
+            let msg = error_message(&v);
+            bail!("{status}: {msg}{}", error_hint(status.as_u16(), &msg));
+        }
+        let mut rows: Vec<(usize, Vec<f32>)> = v
+            .get("data")
+            .and_then(|d| d.as_array())
+            .map(|a| {
+                a.iter()
+                    .enumerate()
+                    .filter_map(|(k, d)| {
+                        let idx = d.get("index").and_then(|i| i.as_u64()).map(|i| i as usize).unwrap_or(k);
+                        let e = d.get("embedding")?.as_array()?;
+                        Some((idx, e.iter().filter_map(|x| x.as_f64()).map(|x| x as f32).collect()))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        if rows.len() != part.len() {
+            bail!("向量接口返回的数量不对（{} / {}）", rows.len(), part.len());
+        }
+        rows.sort_by_key(|r| r.0);
+        out.extend(rows.into_iter().map(|r| r.1));
+    }
+    Ok(out)
+}
+
+
 /// One streamed reply. `on_text` gets each piece of text as it arrives; `cancelled` is checked
 /// between pieces.
 pub async fn stream(

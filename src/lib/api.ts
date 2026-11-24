@@ -9,6 +9,9 @@ import type {
   TrashedModule,
   SyncProvider,
   AiChatInput,
+  RadarAiInput,
+  RadarAiOut,
+  RadarSettingsInput,
   AiSettingsInput,
   PetConfig,
   BriefData,
@@ -250,6 +253,19 @@ export interface Api {
   cacheRead(name: string): Promise<string>;
   cacheWrite(name: string, content: string): Promise<void>;
   researchFetch(url: string, apiKey?: string): Promise<string>;
+  /** A journal's RSS / Atom table of contents (https, not the local network). */
+  researchFeed(url: string): Promise<string>;
+  /** Semantic Scholar's recommendations (the one research call with a body). */
+  researchPost(url: string, body: unknown): Promise<string>;
+  radarSetConfig(input: RadarSettingsInput): Promise<AppInfo>;
+  radarKeys(): Promise<{ openalex: boolean; s2: boolean }>;
+  radarKeySet(name: "openalex" | "s2", key: string): Promise<{ openalex: boolean; s2: boolean }>;
+  radarAi(input: RadarAiInput): Promise<RadarAiOut>;
+  radarEmbed(texts: string[]): Promise<number[][]>;
+  /** Delete the radar's day files older than `keepDays`. */
+  radarPrune(keepDays: number): Promise<number>;
+  /** Download an arXiv PDF into a library entry. */
+  paperFetchArxivPdf(id: string, arxiv: string): Promise<PaperMeta>;
   /** ccf-deadlines' conference list as JSON. */
   confDeadlinesFetch(): Promise<string>;
   notify(title: string, body: string): Promise<void>;
@@ -550,6 +566,15 @@ const tauriApi: Api = {
   cacheRead: (name) => invoke("cache_read", { name }),
   cacheWrite: (name, content) => invoke("cache_write", { name, content }),
   researchFetch: (url, apiKey) => invoke("research_fetch", { url, apiKey: apiKey ?? null }),
+  researchFeed: (url) => invoke("research_feed", { url }),
+  researchPost: (url, body) => invoke("research_post", { url, body }),
+  radarSetConfig: (input) => invoke("radar_set_config", { input }),
+  radarKeys: () => invoke("radar_keys"),
+  radarKeySet: (name, key) => invoke("radar_key_set", { name, key }),
+  radarAi: (input) => invoke("radar_ai", { input }),
+  radarEmbed: (texts) => invoke("radar_embed", { texts }),
+  radarPrune: (keepDays) => invoke("radar_prune", { keepDays }),
+  paperFetchArxivPdf: (id, arxiv) => invoke("paper_fetch_arxiv_pdf", { id, arxiv }),
   confDeadlinesFetch: () => invoke("conf_deadlines_fetch"),
   notify: (title, body) => invoke("notify", { title, body }),
   trayStatus: (text) => invoke("tray_status", { text }),

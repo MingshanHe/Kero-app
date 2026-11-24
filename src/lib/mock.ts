@@ -5,6 +5,7 @@ import type { Api } from "./api";
 import type { AppInfo, RepoInfo, SyncStatus, CalEvent, CalendarInfo, KEdge, KNode, MailMessage, PaperMeta, PluginInfo, Project, RecordFile, SearchHit, ThreadSummary, TrashedModule } from "./types";
 import { checkDataPath } from "./dataPaths";
 import { makeSocialMock } from "./socialMock";
+import { makeRadarMock, radarFetch, scholarAlertThread } from "./radarMock";
 import { GMAIL_SCOPE } from "./types";
 import { SAMPLE_PDF_BASE64 } from "./samplePdf";
 import { occurrences, parseRRule } from "./rrule";
@@ -43,6 +44,7 @@ let info: AppInfo = {
   hiddenCalendars: [],
   ui: null,
   ai: { provider: "openai", baseUrl: "https://api.openai.com/v1", model: "gpt-5-mini", petModel: "", avatarModel: "", hasKey: true, allowGoogle: true, autoBrief: false },
+  radar: { own: false, provider: "openai", baseUrl: "https://api.openai.com/v1", hasKey: false, scoreModel: "", reportModel: "", embedModel: "" },
   github: { clientId: "", connected: false, login: "", avatar: "", repo: "", branch: "", autoSync: true, intervalMin: 10, syncPdfs: true, deviceName: "MacBook-Pro" },
   cloud: { provider: "", connected: false, accountProvider: "", account: "", folder: "Kero Data", dropboxAppKey: "", onedriveClientId: "" },
   cloudBuiltin: { dropbox: true, onedrive: true },
@@ -894,6 +896,10 @@ export const mockApi: Api = {
     papers = papers.map((p) => (p.id === id ? { ...p, pdf: "paper.pdf" } : p));
     return delay(papers.find((p) => p.id === id)!);
   },
+  paperFetchArxivPdf: async (id) => {
+    papers = papers.map((p) => (p.id === id ? { ...p, pdf: "paper.pdf" } : p));
+    return delay(papers.find((p) => p.id === id)!, 600);
+  },
   paperPdf: async () => delay(samplePdf()),
   paperPdfPath: async (id) => `/Users/demo/Kero-Data/library/${id}/paper.pdf`,
   paperAnnotationsRead: (id) => delay(annotations.get(id) ?? '{"highlights":[]}'),
@@ -906,6 +912,9 @@ export const mockApi: Api = {
     delay(blankPaper({ title: "Attention Is All You Need", authors: ["Ashish Vaswani", "Noam Shazeer"], year: 2017, venue: "NeurIPS", doi: query }), 400),
 
   gmailList: async (input) => {
+    // Preview: one Google Scholar alert for the paper radar.
+    if (input.query.includes("scholaralerts-noreply@google.com"))
+      return delay({ threads: [{ account: info.accounts[0].email, id: scholarAlertThread.id, subject: "Google Scholar Alert", from: "Google Scholar Alerts", fromEmail: "scholaralerts-noreply@google.com", snippet: "", date: Date.now() - 3600e3, unread: true, starred: false, count: 1, labels: ["INBOX"], hasAttachment: false }], nextPageTokens: {}, errors: [] }, 300);
     let list = threads.filter((t) => (input.accounts.length ? input.accounts.includes(t.account) : true));
     if (input.label) list = list.filter((t) => t.labels.includes(input.label!));
     if (input.query) list = list.filter((t) => (t.subject + t.snippet + t.from).toLowerCase().includes(input.query.toLowerCase()));
@@ -913,7 +922,10 @@ export const mockApi: Api = {
   },
   gmailUnreadCounts: async () =>
     delay(Object.fromEntries(info.accounts.map((a) => [a.email, threads.filter((t) => t.account === a.email && t.unread).length]))),
-  gmailThread: async (_a, id) => delay(mailMessages[id] ?? [{ ...mailMessages.t2[0], id: "x", threadId: id, html: null, text: threads.find((t) => t.id === id)?.snippet ?? "", attachments: [] }], 200),
+  gmailThread: async (_a, id) =>
+    id === scholarAlertThread.id
+      ? delay([{ ...mailMessages.t2[0], id: "sa1", threadId: id, from: "Google Scholar Alerts", fromEmail: "scholaralerts-noreply@google.com", subject: "Google Scholar Alert", html: scholarAlertThread.html, text: null, attachments: [] }], 200)
+      : delay(mailMessages[id] ?? [{ ...mailMessages.t2[0], id: "x", threadId: id, html: null, text: threads.find((t) => t.id === id)?.snippet ?? "", attachments: [] }], 200),
   gmailModify: async (_a, id, add, remove) => {
     threads = threads.map((t) => (t.id === id ? { ...t, labels: [...t.labels.filter((l) => !remove.includes(l)), ...add],
       unread: add.includes("UNREAD") ? true : remove.includes("UNREAD") ? false : t.unread,
@@ -1065,6 +1077,11 @@ export const mockApi: Api = {
   pluginTakeSafeFlag: async () => false,
   petSay: async (text) => void console.info("[pet]", text),
   onPetSay: async () => () => {},
+  ...makeRadarMock(),
+  radarSetConfig: async (input) => {
+    info = { ...info, radar: { own: input.own, provider: input.provider, baseUrl: input.baseUrl, scoreModel: input.scoreModel, reportModel: input.reportModel, embedModel: input.embedModel, hasKey: input.apiKey === "" ? false : input.apiKey ? true : info.radar.hasKey } };
+    return delay({ ...info });
+  },
   ...makeSocialMock(() => {
     for (const k of Object.keys(dataFiles)) if (k.startsWith("social/")) delete dataFiles[k];
   }),
@@ -1098,6 +1115,9 @@ export const mockApi: Api = {
     );
   },
   researchFetch: async (url) => {
+    // Preview: the paper radar's made-up arXiv day, journals and venues.
+    const radar = radarFetch(url);
+    if (radar !== null) return delay(radar, url.includes("arxiv") ? 700 : 300);
     // Preview: a made-up author for the academic homepage.
     if (url.startsWith("https://api.openalex.org/authors") || url.startsWith("https://api.openalex.org/works")) return delay(JSON.stringify(mockOpenAlex(url)), 300);
     // Preview: a few made-up OpenAlex answers so the venue metrics can be tried.

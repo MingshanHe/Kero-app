@@ -25,6 +25,7 @@ pub struct AppInfo {
     pub hidden_calendars: Vec<String>,
     pub ui: serde_json::Value,
     pub ai: crate::config::AiConfig,
+    pub radar: crate::config::RadarAiConfig,
     pub github: crate::config::GithubConfig,
     pub cloud: crate::config::CloudConfig,
     /// Whether this build has its own Dropbox / OneDrive app registration.
@@ -49,6 +50,7 @@ impl AppInfo {
             hidden_calendars: c.hidden_calendars.clone(),
             ui: c.ui.clone(),
             ai: c.ai.clone(),
+            radar: c.radar.clone(),
             github: c.github.clone(),
             cloud: c.cloud.clone(),
             cloud_builtin: crate::cloud::builtin_apps(),

@@ -1,3 +1,5 @@
+import { AI_PRESETS } from "../lib/aiPresets";
+import { RadarAiSettings } from "./library/radar/SettingsTab";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -713,15 +715,7 @@ function GoogleSection({ info, onInfo }: Props) {
 // ---------------------------------------------------------------- AI
 
 /** Common services: address and kind of interface filled in for the user. */
-const AI_PRESETS: { id: string; label: string; provider: "openai" | "anthropic"; baseUrl: string; model: string }[] = [
-  { id: "openai", label: "OpenAI", provider: "openai", baseUrl: "https://api.openai.com/v1", model: "gpt-5-mini" },
-  { id: "anthropic", label: "Claude (Anthropic)", provider: "anthropic", baseUrl: "https://api.anthropic.com", model: "claude-sonnet-5-5" },
-  { id: "gemini", label: "Google Gemini", provider: "openai", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "" },
-  { id: "deepseek", label: "DeepSeek", provider: "openai", baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat" },
-  { id: "qwen", label: "通义千问 Qwen (DashScope)", provider: "openai", baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "" },
-  { id: "kimi", label: "Kimi (Moonshot)", provider: "openai", baseUrl: "https://api.moonshot.cn/v1", model: "" },
-  { id: "openrouter", label: "OpenRouter", provider: "openai", baseUrl: "https://openrouter.ai/api/v1", model: "" },
-];
+
 
 function presetOf(provider: string, baseUrl: string): string {
   const url = baseUrl.trim().replace(/\/+$/, "");
@@ -894,6 +888,7 @@ function AiSection({ info, onInfo }: Props) {
         {msg && <div className="banner ok">{msg}</div>}
         {error && <div className="banner error pre">{error}</div>}
       </section>
+      <RadarAiSettings info={info} onInfo={onInfo} />
       <section className="card">
         <h3>{t("ai.privacy")}</h3>
         <p className="muted">{t("ai.privacyHint")}</p>

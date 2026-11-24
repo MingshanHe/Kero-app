@@ -20,6 +20,7 @@ mod library;
 mod manuscripts;
 mod license;
 mod modules;
+mod radar;
 #[cfg(mobile)]
 mod mobile;
 mod records;
@@ -210,6 +211,15 @@ pub fn run() {
             workbench::cache_read,
             workbench::cache_write,
             workbench::research_fetch,
+            workbench::research_feed,
+            workbench::research_post,
+            radar::radar_set_config,
+            radar::radar_keys,
+            radar::radar_key_set,
+            radar::radar_ai,
+            radar::radar_embed,
+            radar::radar_prune,
+            radar::paper_fetch_arxiv_pdf,
             workbench::conf_deadlines_fetch,
             workbench::notify,
             workbench::tray_status,

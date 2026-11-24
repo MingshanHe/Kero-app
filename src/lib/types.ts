@@ -33,6 +33,8 @@ export interface AppInfo {
   hiddenCalendars: string[];
   ui: Record<string, unknown> | null;
   ai: AiConfig;
+  /** The paper radar's models (and optionally its own AI service). */
+  radar: RadarAiConfig;
   github: GithubConfig;
   cloud: CloudConfig;
   /** This build has its own Dropbox / OneDrive app registration. */
@@ -281,6 +283,47 @@ export interface AiConfig {
   hasKey: boolean;
   allowGoogle: boolean;
   autoBrief: boolean;
+}
+
+/** The paper radar's AI (per computer). Empty models: score ↔ report, then the assistant's. */
+export interface RadarAiConfig {
+  /** Use its own service below instead of the assistant's. */
+  own: boolean;
+  provider: string;
+  baseUrl: string;
+  hasKey: boolean;
+  scoreModel: string;
+  reportModel: string;
+  /** "" = word vectors on this computer. */
+  embedModel: string;
+}
+
+export interface RadarSettingsInput {
+  own: boolean;
+  provider: string;
+  baseUrl: string;
+  scoreModel: string;
+  reportModel: string;
+  embedModel: string;
+  /** undefined = keep, "" = delete. */
+  apiKey?: string | null;
+}
+
+export interface RadarAiInput {
+  requestId: string;
+  /** "score": scoring and summaries; "report": daily / weekly reports; "plan": a paragraph → directions. */
+  task: "score" | "report" | "plan";
+  system: string;
+  prompt: string;
+  maxTokens?: number;
+}
+
+export interface RadarAiOut {
+  text: string;
+  model: string;
+  input: number;
+  output: number;
+  cut: boolean;
 }
 
 export interface CalendarInfo {

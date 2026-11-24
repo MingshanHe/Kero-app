@@ -3,6 +3,7 @@ import { zh010 } from "./v010";
 import { zh011 } from "./v011";
 import { zh012 } from "./v012";
 import { zh110 } from "./v110";
+import { zh120 } from "./v120";
 
 const zhBase = {
   ...zh08,
@@ -10,6 +11,7 @@ const zhBase = {
   ...zh011,
   ...zh012,
   ...zh110,
+  ...zh120,
   // date-fns patterns
   "fmt.longDate": "yyyy年M月d日 EEEE",
   "fmt.month": "yyyy年M月",

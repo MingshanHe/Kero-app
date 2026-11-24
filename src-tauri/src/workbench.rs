@@ -485,62 +485,177 @@ static LAST_CALL: Mutex<Option<HashMap<String, Instant>>> = Mutex::new(None);
 fn spacing(host: &str) -> Duration {
     match host {
         // arXiv asks for at most one request every 3 seconds.
-        "export.arxiv.org" => Duration::from_millis(3100),
+        "export.arxiv.org" | "rss.arxiv.org" => Duration::from_millis(3100),
         // OpenAlex allows 10 requests a second.
         "api.openalex.org" => Duration::from_millis(150),
         _ => Duration::from_millis(1100),
     }
 }
 
-/// GET from arXiv / Semantic Scholar / OpenAlex (journal metrics) — they don't allow browser CORS.
-/// Nothing personal is sent: no e-mail address, no account.
+/// Hosts `research_fetch` talks to (their open APIs; none allows browser CORS).
+const RESEARCH_HOSTS: &[&str] = &["export.arxiv.org", "rss.arxiv.org", "api.semanticscholar.org", "api.openalex.org", "api.crossref.org"];
+/// Largest answer read (a big arXiv listing is about 2 MB).
+const RESEARCH_MAX: usize = 8 << 20;
+
+/// Wait for this host's turn.
+pub(crate) async fn wait_turn(host: &str) {
+    let wait = {
+        let mut g = LAST_CALL.lock().unwrap_or_else(|e| e.into_inner());
+        let map = g.get_or_insert_with(HashMap::new);
+        let now = Instant::now();
+        let next = map.get(host).map(|t| *t + spacing(host)).unwrap_or(now);
+        let start = next.max(now);
+        map.insert(host.to_string(), start);
+        start.saturating_duration_since(now)
+    };
+    if !wait.is_zero() {
+        tauri::async_runtime::spawn_blocking(move || std::thread::sleep(wait)).await.ok();
+    }
+}
+
+fn research_client() -> Result<reqwest::Client> {
+    Ok(reqwest::Client::builder()
+        .user_agent(concat!("Kero/", env!("CARGO_PKG_VERSION"), " (research desktop app)"))
+        .timeout(Duration::from_secs(40))
+        .build()?)
+}
+
+/// Send, then read the answer (bounded); 429 → "rate_limited", 404 → "not_found".
+async fn research_send(host: &str, req: reqwest::RequestBuilder, max: usize) -> Result<String> {
+    let mut resp = req.send().await.with_context(|| format!("无法连接 {host}"))?;
+    let status = resp.status();
+    if status.as_u16() == 429 {
+        bail!("rate_limited");
+    }
+    if status.as_u16() == 404 {
+        bail!("not_found");
+    }
+    if !status.is_success() {
+        bail!("{host} HTTP {status}");
+    }
+    if resp.content_length().is_some_and(|n| n as usize > max) {
+        bail!("too_large");
+    }
+    let mut body = Vec::new();
+    while let Some(chunk) = resp.chunk().await.with_context(|| format!("{host} 中途断开"))? {
+        body.extend_from_slice(&chunk);
+        if body.len() > max {
+            bail!("too_large");
+        }
+    }
+    Ok(String::from_utf8_lossy(&body).into_owned())
+}
+
+/// GET from arXiv / Semantic Scholar / OpenAlex / Crossref — they don't allow browser CORS.
+/// Nothing personal is sent: no e-mail address, no account. The optional keys (OpenAlex,
+/// Semantic Scholar) come from the keychain (Settings → Paper radar).
 /// Requests to the same host are spaced out as the services ask.
 #[tauri::command]
 pub async fn research_fetch(url: String, api_key: Option<String>) -> CmdResult<String> {
     let run = async {
-        let parsed = url::Url::parse(&url)?;
+        let mut parsed = url::Url::parse(&url)?;
         let host = parsed.host_str().unwrap_or("").to_string();
-        if parsed.scheme() != "https" || !["export.arxiv.org", "api.semanticscholar.org", "api.openalex.org"].contains(&host.as_str()) {
+        if parsed.scheme() != "https" || !RESEARCH_HOSTS.contains(&host.as_str()) || parsed.port().is_some() {
             bail!("不支持的地址：{host}");
         }
-        // Wait for this host's turn.
-        let wait = {
-            let mut g = LAST_CALL.lock().unwrap_or_else(|e| e.into_inner());
-            let map = g.get_or_insert_with(HashMap::new);
-            let now = Instant::now();
-            let next = map.get(&host).map(|t| *t + spacing(&host)).unwrap_or(now);
-            let start = next.max(now);
-            map.insert(host.clone(), start);
-            start.saturating_duration_since(now)
-        };
-        if !wait.is_zero() {
-            tauri::async_runtime::spawn_blocking(move || std::thread::sleep(wait)).await.ok();
-        }
-        let mut req = reqwest::Client::builder()
-            .user_agent(concat!("Kero/", env!("CARGO_PKG_VERSION"), " (research desktop app)"))
-            .timeout(Duration::from_secs(30))
-            .build()?
-            .get(parsed);
-        if let Some(k) = api_key.filter(|k| !k.trim().is_empty()) {
-            if host == "api.semanticscholar.org" {
-                req = req.header("x-api-key", k.trim());
+        if host == "api.openalex.org" {
+            if let Some(k) = crate::radar::service_key("openalex") {
+                parsed.query_pairs_mut().append_pair("api_key", &k);
             }
         }
-        let resp = req.send().await.with_context(|| format!("无法连接 {host}"))?;
-        let status = resp.status();
-        let text = resp.text().await.unwrap_or_default();
-        if status.as_u16() == 429 {
-            bail!("rate_limited");
+        wait_turn(&host).await;
+        let mut req = research_client()?.get(parsed);
+        if host == "api.semanticscholar.org" {
+            if let Some(k) = api_key.filter(|k| !k.trim().is_empty()).map(|k| k.trim().to_string()).or_else(|| crate::radar::service_key("s2")) {
+                req = req.header("x-api-key", k);
+            }
         }
-        if status.as_u16() == 404 {
-            bail!("not_found");
-        }
-        if !status.is_success() {
-            bail!("{host} HTTP {status}");
-        }
-        Ok::<String, anyhow::Error>(text)
+        research_send(&host, req, RESEARCH_MAX).await
     };
     run.await.map_err(|e| format!("{e:#}"))
+}
+
+/// Whether a feed address may be fetched: https on the normal port, a name (not an IP address),
+/// and not this computer or the local network.
+fn feed_url_ok(u: &url::Url) -> bool {
+    if u.scheme() != "https" || u.port().is_some() || !u.username().is_empty() || u.password().is_some() {
+        return false;
+    }
+    match u.host() {
+        Some(url::Host::Domain(d)) => {
+            let d = d.to_ascii_lowercase();
+            d.contains('.') && !d.ends_with(".local") && !d.ends_with(".localhost") && !d.ends_with(".internal") && !d.ends_with(".lan") && d != "localhost"
+        }
+        _ => false,
+    }
+}
+
+/// A journal's table-of-contents feed (RSS / Atom) the user added in the paper radar: GET only,
+/// nothing sent but the address, at most 5 MB.
+#[tauri::command]
+pub async fn research_feed(url: String) -> CmdResult<String> {
+    let run = async {
+        let parsed = url::Url::parse(url.trim())?;
+        if !feed_url_ok(&parsed) {
+            bail!("不支持的地址：{}", parsed.host_str().unwrap_or(""));
+        }
+        let host = parsed.host_str().unwrap_or("").to_ascii_lowercase();
+        wait_turn(&host).await;
+        let client = reqwest::Client::builder()
+            .user_agent(concat!("Kero/", env!("CARGO_PKG_VERSION"), " (research desktop app; feed reader)"))
+            .timeout(Duration::from_secs(40))
+            // Redirects only to other https addresses that pass the same check.
+            .redirect(reqwest::redirect::Policy::custom(|a| {
+                if a.previous().len() > 5 || !feed_url_ok(a.url()) {
+                    a.stop()
+                } else {
+                    a.follow()
+                }
+            }))
+            .build()?;
+        research_send(&host, client.get(parsed), 5 << 20).await
+    };
+    run.await.map_err(|e| format!("{e:#}"))
+}
+
+/// POST to Semantic Scholar's recommendations ("papers like these, not like those"): the only
+/// research call that needs a body. The body is paper ids only.
+#[tauri::command]
+pub async fn research_post(url: String, body: serde_json::Value) -> CmdResult<String> {
+    let run = async {
+        let parsed = url::Url::parse(&url)?;
+        let host = parsed.host_str().unwrap_or("").to_string();
+        if parsed.scheme() != "https" || host != "api.semanticscholar.org" || !parsed.path().starts_with("/recommendations/v1/papers") || parsed.port().is_some() {
+            bail!("不支持的地址：{host}");
+        }
+        wait_turn(&host).await;
+        let mut req = research_client()?.post(parsed).json(&body);
+        if let Some(k) = crate::radar::service_key("s2") {
+            req = req.header("x-api-key", k);
+        }
+        research_send(&host, req, RESEARCH_MAX).await
+    };
+    run.await.map_err(|e| format!("{e:#}"))
+}
+
+#[cfg(test)]
+mod research_tests {
+    use super::feed_url_ok;
+
+    #[test]
+    fn feed_addresses() {
+        let ok = |s: &str| feed_url_ok(&url::Url::parse(s).unwrap());
+        assert!(ok("https://ieeexplore.ieee.org/rss/TOC7083369.XML"));
+        assert!(ok("https://rss.sciencedirect.com/publication/science/09218890"));
+        assert!(!ok("http://ieeexplore.ieee.org/rss/x.xml"));
+        assert!(!ok("https://127.0.0.1/feed"));
+        assert!(!ok("https://[::1]/feed"));
+        assert!(!ok("https://localhost/feed"));
+        assert!(!ok("https://printer.local/feed"));
+        assert!(!ok("https://intranet/feed"));
+        assert!(!ok("https://example.com:8443/feed"));
+        assert!(!ok("https://user:pw@example.com/feed"));
+    }
 }
 
 /// Conference deadlines from ccf-deadlines (MIT licence, community maintained: submission /

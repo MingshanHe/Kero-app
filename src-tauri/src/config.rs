@@ -31,6 +31,8 @@ pub struct Config {
     /// UI preferences owned by the frontend (language, theme, …).
     pub ui: serde_json::Value,
     pub ai: AiConfig,
+    /// The paper radar's models (and, optionally, its own AI service).
+    pub radar: RadarAiConfig,
     pub github: GithubConfig,
     /// Which service syncs the data folder, and the OneDrive / Dropbox connection.
     pub cloud: CloudConfig,
@@ -245,6 +247,24 @@ impl CloudConfig {
     pub fn ready(&self) -> bool {
         self.cloud_provider().is_some() && self.connected && self.account_provider == self.provider
     }
+}
+
+/// The paper radar's AI (per computer): which models score new papers, write the daily reports and
+/// turn texts into vectors, and optionally a second service only for the radar (for example a
+/// cheaper one), its key in the keychain. Empty models fall back as `radar::model_for` says.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RadarAiConfig {
+    /// Use the service below instead of the assistant's.
+    pub own: bool,
+    /// "openai" (OpenAI-compatible: OpenAI, Gemini, DeepSeek, OpenRouter, Ollama…) or "anthropic".
+    pub provider: String,
+    pub base_url: String,
+    pub has_key: bool,
+    pub score_model: String,
+    pub report_model: String,
+    /// "" = no AI vectors: word vectors computed on this computer.
+    pub embed_model: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -6,6 +6,7 @@ import type { AppInfo, CrashReport, JumpTarget, LatestRelease, SearchHit, SyncSt
 import { PrefsProvider, usePrefs } from "./lib/prefs";
 import { FocusModeProvider, useFocusMode } from "./components/FocusMode";
 import { I18nProvider, useI18n } from "./i18n";
+import { deviceOf, radarAiReady, startScheduler } from "./lib/radar/run";
 import { JournalView } from "./views/JournalView";
 import { CalendarView } from "./views/CalendarView";
 import { SettingsView, type Section } from "./views/SettingsView";
@@ -132,6 +133,17 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
   useEffect(() => {
     if (view === "mail") setMailNew(0);
   }, [view]);
+
+  // The paper radar looks for new papers by itself while Kero is open (with the library on).
+  const radarCtx = useRef({ info, lang: prefs.lang as string, off: nav.isOff("library") });
+  radarCtx.current = { info, lang: prefs.lang, off: nav.isOff("library") };
+  useEffect(() => {
+    if (!info.dataDir) return;
+    return startScheduler(async () => {
+      const c = radarCtx.current;
+      return { on: !c.off, lang: c.lang, device: deviceOf(c.info), aiReady: radarAiReady(c.info) };
+    });
+  }, [info.dataDir]);
 
   const go = useCallback((v: ViewId, j?: { kind: JumpTarget["kind"]; key: string }) => {
     setView(v);

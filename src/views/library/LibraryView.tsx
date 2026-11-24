@@ -22,7 +22,7 @@ import {
   Library,
   Link2,
   Network,
-  BellRing,
+  Radar,
   GraduationCap,
   Pencil,
   Plus,
@@ -43,7 +43,7 @@ import { findVenue, fmtMetric, skipVenue, useVenues, venueMetric } from "../../l
 import { VenuesDialog } from "./VenuesDialog";
 import { Reader } from "./Reader";
 import { AddPapersModal, CollectionMenu, MenuItem, Popover } from "./CollectionMenu";
-import { FeedsPane } from "./FeedsPane";
+import { RadarPane } from "./radar/RadarPane";
 import { ScholarPane } from "./ScholarPane";
 import { overDropTarget } from "../../lib/fileDrop";
 import { GraphPane } from "./GraphPane";
@@ -881,8 +881,8 @@ export function LibraryView({
         </div>
         <div className="lib-side-section">
           <button className={`lib-group ${pane === "feeds" ? "active" : ""}`} onClick={() => setPane("feeds")}>
-            <BellRing size={15} />
-            <span>{t("feeds.title")}</span>
+            <Radar size={15} />
+            <span>{t("radar.title")}</span>
             {feedNew > 0 && <em className="badge-new">{feedNew}</em>}
           </button>
           <button className={`lib-group ${pane === "graph" ? "active" : ""}`} onClick={() => setPane("graph")}>
@@ -1049,7 +1049,7 @@ export function LibraryView({
 
       {pane === "feeds" && (
         <section className="lib-main">
-          <FeedsPane papers={papers} onAdded={addedFromPane} onOpenPaper={openFromPane} onCount={setFeedNew} />
+          <RadarPane papers={papers} onAdded={addedFromPane} onOpenPaper={openFromPane} onCount={setFeedNew} />
         </section>
       )}
       {pane === "scholar" && (
