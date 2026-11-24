@@ -292,9 +292,12 @@ jobs:
       id-token: write
 
   # Republish the website (and, if public downloads are on, its installers).
+  # During the private beta the Beta upload job deploys the website itself (after the license
+  # server has the installers); a second deploy in the same run would find two site artifacts.
   pages:
     name: Website with installers
     needs: release
+    if: vars.KERO_LICENSE_MODE == 'store'
     uses: ./.github/workflows/static.yml
     permissions:
       contents: read
