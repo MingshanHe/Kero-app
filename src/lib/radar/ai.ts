@@ -89,10 +89,11 @@ export async function aiScore(
     const batch = papers.slice(i, i + batchSize);
     onBatch?.(i, papers.length);
     try {
-      const out = await api.radarAi({ requestId: newId("rai"), task: "score", system, prompt: scorePrompt(dirs, batch), maxTokens: 300 + batch.length * 220 });
+      const out = await api.radarAi({ requestId: newId("rai"), task: "score", system, prompt: scorePrompt(dirs, batch), maxTokens: 2000 + batch.length * 300 });
       usage.requests++;
       usage.input += out.input;
       usage.output += out.output;
+      if (out.cut && !out.text.includes("]}")) throw new Error("AI 的回答太长被截断了（可以换一个模型，或者在设置里减少每批论文数）");
       const v = jsonIn(out.text) as { papers?: { id?: string; rel?: Record<string, unknown>; sum?: unknown; why?: unknown; tags?: unknown }[] };
       for (const r of v.papers ?? []) {
         const k = Number(String(r.id ?? "").replace(/^p/, "")) - 1;
@@ -135,7 +136,7 @@ export async function aiPlan(about: string, lang: string, mine: string[] = []): 
     'Answer with JSON only: {"directions":[{"name":"…","desc":"…","cats":["cs.RO"],"must":[],"plus":["…"],"exclude":[]}]}',
   ].join("\n");
   const prompt = JSON.stringify({ about: about.slice(0, 4000), ...(mine.length ? { my_papers: mine.slice(0, 40) } : {}) });
-  const out = await api.radarAi({ requestId: newId("rai"), task: "plan", system, prompt, maxTokens: 3000 });
+  const out = await api.radarAi({ requestId: newId("rai"), task: "plan", system, prompt, maxTokens: 6000 });
   const v = jsonIn(out.text) as { directions?: Record<string, unknown>[] };
   const list = (x: unknown, max: number) => (Array.isArray(x) ? x.map((s) => oneLine(s, 80)).filter(Boolean).slice(0, max) : []);
   const known = new Set(CATEGORIES);
@@ -190,6 +191,6 @@ export async function aiReport(dir: Direction, papers: RadarPaper[], lang: strin
       abstract: p.abstract.slice(0, 700),
     })),
   });
-  const out = await api.radarAi({ requestId: newId("rai"), task: "report", system, prompt, maxTokens: 2500 });
+  const out = await api.radarAi({ requestId: newId("rai"), task: "report", system, prompt, maxTokens: 6000 });
   return { md: out.text.trim(), model: out.model, usage: { requests: 1, papers: 0, input: out.input, output: out.output } };
 }

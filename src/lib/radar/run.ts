@@ -219,7 +219,10 @@ async function work(
   if (due.arxiv && sources.arxiv && cats.length) {
     arxivOk = await attempt("arXiv", () => arxivToday(cats, sources.cross));
     // Days missed since the last listing read (by submission date; duplicates are dropped below).
-    if (state.arxiv && Date.now() - new Date(state.arxiv).getTime() > 36 * 3600e3) {
+    // Only when a listing was missed (not just over a weekend: arXiv announces Sunday–Thursday).
+    const latest = lastAnnouncement();
+    const before = lastAnnouncement(new Date(latest.getTime() - 60e3));
+    if (state.arxiv && new Date(state.arxiv).getTime() < before.getTime() + AFTER_ANNOUNCE_MS) {
       const from = [localDate(new Date(new Date(state.arxiv).getTime() - 86400e3)), localDate(new Date(Date.now() - sources.catchupDays * 86400e3))].sort()[1];
       await attempt("arXiv (补抓)", () => arxivRange(cats, from, today));
     }
@@ -306,7 +309,14 @@ async function work(
   let ranked = { scores: fresh.map(() => ({})), followed: fresh.map(() => [] as string[]) } as Awaited<ReturnType<typeof localScores>>;
   if (fresh.length) {
     const info = await api.getAppInfo().catch(() => null);
-    const embed = info?.radar.embedModel ? (texts: string[]) => api.radarEmbed(texts) : undefined;
+    // Vectors in parts (a big day plus the seeds can be thousands of texts); cached ones are free.
+    const embed = info?.radar.embedModel
+      ? async (texts: string[]) => {
+          const out: number[][] = [];
+          for (let i = 0; i < texts.length; i += 500) out.push(...(await api.radarEmbed(texts.slice(i, i + 500))));
+          return out;
+        }
+      : undefined;
     try {
       ranked = await localScores(fresh, inputs, marks, { embed });
     } catch (e) {

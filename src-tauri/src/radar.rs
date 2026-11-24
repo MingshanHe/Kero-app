@@ -615,10 +615,10 @@ mod tests {
         let today = chrono::Local::now().format("%Y-%m-%d").to_string();
         std::fs::write(
             days.join(format!("{today}.json")),
-            r##"{"v":1,"fetched":300,"papers":[
+            r####"{"v":1,"fetched":300,"papers":[
               {"key":"arxiv:1","title":"Compact VLA policies","authors":["A B"],"abstract":"vision language action","url":"https://arxiv.org/abs/1","d":{"d1":{"l":0.8,"ai":9,"f":9}},"sum":"small VLA","tags":["code","real"]},
               {"key":"arxiv:2","title":"Medical segmentation","authors":["C D"],"abstract":"ct scans","d":{"d1":{"l":0.1,"ai":1,"f":1}}}
-            ],"reports":{"d1":{"md":"### Headline\n#### Today\nGood day [P1]","papers":["arxiv:1"]}}}"##,
+            ],"reports":{"d1":{"md":"### Headline\n#### Today\nGood day [P1]","papers":["arxiv:1"]}}}"####,
         )
         .unwrap();
         let out = tool_today(&root, None, None, 10).unwrap();

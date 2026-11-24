@@ -249,10 +249,12 @@ export async function localScores(papers: Raw[], dirs: DirInput[], marks: Marks,
     // Rank within today's papers, mixed with how close they are compared to the seeds themselves.
     const sorted = [...sims].sort((a, b) => a - b);
     const ref = refSimilarity(seedV, kind) || (kind === "ai" ? sorted[Math.floor(sorted.length * 0.98)] || 0.8 : 0.3);
-    const base = kind === "ai" ? sorted[Math.floor(sorted.length * 0.5)] || 0 : 0;
+    const base = kind === "ai" ? (sorted.length >= 30 ? sorted[Math.floor(sorted.length * 0.5)] : Math.min(...sorted, ref - 0.2)) || 0 : 0;
     papers.forEach((p, i) => {
-      const pct = sorted.length > 1 ? lowerBound(sorted, sims[i]) / (sorted.length - 1) : 0.5;
       const abs = Math.max(0, Math.min(1, (sims[i] - base) / Math.max(1e-6, ref - base)));
+      // The rank among today's papers says something only when there are enough of them (a
+      // 6-hourly run brings a handful, and the best of a handful isn't necessarily good).
+      const pct = sorted.length >= 30 ? lowerBound(sorted, sims[i]) / (sorted.length - 1) : abs;
       let l = 0.6 * (0.55 * pct + 0.45 * abs);
       const t = plains[i];
       let kw = 0;
