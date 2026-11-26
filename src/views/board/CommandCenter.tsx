@@ -159,7 +159,7 @@ function band(v: number | null): "good" | "warn" | "bad" | "none" {
 function IndexGauge({ value, band: b, label, title }: { value: number | null; band: string; label: string; title: string }) {
   const v = useCountUp(value ?? 0, 1200);
   return (
-    <svg viewBox="0 0 220 158" className={`cc-gauge ${b}`} role="img" aria-label={`${title} ${value ?? "—"}`}>
+    <svg viewBox="0 0 220 158" className={`cc-gauge is-${b}`} role="img" aria-label={`${title} ${value ?? "—"}`}>
       <path d={arc(110, 112, 88, -125, 125)} className="cc-gauge-track" />
       <path d={arc(110, 112, 88, -125, 125)} className="cc-gauge-bar" pathLength={100} strokeDasharray={`${value === null ? 0 : Math.max(0.5, v)} 100`} />
       {Array.from({ length: 21 }, (_, i) => {
@@ -422,7 +422,7 @@ function Heatmap({ cells, today, tip }: { cells: HeatCell[]; today: string; tip:
             return (
               <i
                 key={c.day}
-                className={`l${c.level} ${c.future ? "future" : ""} ${c.day === today ? "today" : ""}`}
+                className={`l${c.level} ${c.future ? "future" : ""} ${c.day === today ? "is-today" : ""}`}
                 aria-label={label}
                 onMouseMove={(e) => !c.future && tip(e, label)}
                 onMouseLeave={() => tip(null)}
@@ -594,12 +594,12 @@ export function CommandCenter({ plan, onGo, onOpen, onOverdue }: { plan: PlanDat
       {/* ------------------------------------------------ top bar */}
       <div className="cc-top">
         <div className="cc-brand">
-          <span className={`cc-live ${status}`} />
+          <span className={`cc-live is-${status}`} />
           <div>
             <div className="cc-title">{t("cc.title")}</div>
             <div className="cc-sub">KERO · RESEARCH OPERATIONS</div>
           </div>
-          <span className={`cc-status ${status}`}>
+          <span className={`cc-status is-${status}`}>
             {status === "good" ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
             {status === "good" ? t("cc.status.good") : status === "bad" ? t("cc.status.bad", { n: s.overdue.length }) : t("cc.status.warn")}
           </span>
@@ -702,7 +702,7 @@ export function CommandCenter({ plan, onGo, onOpen, onOverdue }: { plan: PlanDat
               {(["onTime", "focus", "journal", "overdue", "momentum"] as const).map((k) => {
                 const p = s.index.parts.find((x) => x.key === k);
                 return (
-                  <div key={k} className={`cc-part ${p ? band(p.value) : "none"}`}>
+                  <div key={k} className={`cc-part is-${p ? band(p.value) : "none"}`}>
                     <span>{t(`cc.part.${k}` as TKey)}</span>
                     <i>
                       <b style={{ width: p ? `${p.value * 100}%` : 0 }} />
@@ -869,7 +869,7 @@ export function CommandCenter({ plan, onGo, onOpen, onOverdue }: { plan: PlanDat
                   const max = Math.max(goal, ...s.focus!.days);
                   const day = addDays(today, i - 6);
                   return (
-                    <div key={day} className={day === today ? "today" : ""} onMouseMove={(e) => showTip(e, `${day.slice(5)} · ${h(m)}`)} onMouseLeave={() => showTip(null)}>
+                    <div key={day} className={day === today ? "is-today" : ""} onMouseMove={(e) => showTip(e, `${day.slice(5)} · ${h(m)}`)} onMouseLeave={() => showTip(null)}>
                       <i>
                         <b style={{ height: `${(m / max) * 100}%` }} className={m >= goal ? "met" : ""} />
                         <u style={{ bottom: `${(goal / max) * 100}%` }} />
@@ -1017,7 +1017,7 @@ function Ticker({ feed, projectOf }: { feed: FeedItem[]; projectOf: (id?: string
   };
   const when = (at: string) => (at.length > 10 ? `${at.slice(5, 10)} ${new Date(at).toTimeString().slice(0, 5)}` : at.slice(5));
   const row = feed.map((f, i) => (
-    <span key={i} className={`cc-tick-item ${f.kind}`}>
+    <span key={i} className={`cc-tick-item k-${f.kind}`}>
       <em>{when(f.at)}</em>
       {f.projectId && <i style={{ background: projectOf(f.projectId)?.color }} />}
       {text(f)}
