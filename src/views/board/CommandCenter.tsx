@@ -239,7 +239,7 @@ function isoWeek(d: Date): number {
   return Math.ceil(((x.getTime() - y0.getTime()) / 86400e3 + 1) / 7);
 }
 
-function Clock() {
+function LiveClock() {
   const { t, fmt } = useI18n();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -604,7 +604,7 @@ export function CommandCenter({ plan, onGo, onOpen, onOverdue }: { plan: PlanDat
             {status === "good" ? t("cc.status.good") : status === "bad" ? t("cc.status.bad", { n: s.overdue.length }) : t("cc.status.warn")}
           </span>
         </div>
-        <Clock />
+        <LiveClock />
         <div className="cc-actions">
           <span className="cc-updated">
             <i className="cc-pulse" /> LIVE · {t("cc.updated", { time: extra ? fmt.time(extra.at) : "--:--" })}
