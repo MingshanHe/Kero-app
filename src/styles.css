@@ -18671,6 +18671,11 @@ button.cc-kpi:hover {
   max-width: 420px;
 }
 
+/* ---- overview board: tabs stay on one line (three now) */
+.board-tabs button {
+  white-space: nowrap;
+}
+
 /* ---- graph canvas: zoom buttons (v1.3) */
 .graph-zoom {
   position: absolute;
