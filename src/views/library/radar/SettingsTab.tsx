@@ -2,16 +2,16 @@
 // recommendations, citations), how much goes to the AI, automatic updates, the optional OpenAlex /
 // Semantic Scholar keys, and the radar's AI models (also in Settings → AI).
 import { useEffect, useState } from "react";
-import { Bot, KeyRound, Loader2, Mail, Plus, RotateCcw, Rss, Search, Trash2 } from "lucide-react";
+import { Bot, KeyRound, Languages, Loader2, Mail, Plus, RotateCcw, Rss, Search, Trash2 } from "lucide-react";
 import { api, errorText } from "../../../lib/api";
 import { AI_PRESETS } from "../../../lib/aiPresets";
 import { newId } from "../../../lib/records";
 import { s2Id } from "../../../lib/research";
 import { loadWatch } from "../../../lib/watch";
-import { saveSources, type Sources, type Venue } from "../../../lib/radar/model";
+import { saveSources, SUM_LANGS, type SumLang, type Sources, type Venue } from "../../../lib/radar/model";
 import { searchVenues, type OaSource } from "../../../lib/radar/fetch";
 import type { AppInfo } from "../../../lib/types";
-import { useI18n } from "../../../i18n";
+import { LANGS, useI18n } from "../../../i18n";
 import type { RadarCtx } from "./RadarPane";
 
 export function SettingsTab({ ctx, onInfo }: { ctx: RadarCtx; onInfo: (i: AppInfo) => void }) {
@@ -94,6 +94,41 @@ export function SettingsTab({ ctx, onInfo }: { ctx: RadarCtx; onInfo: (i: AppInf
         <div className="row">
           <button className="btn small" onClick={() => ctx.rescore()} title={t("radar.s.rescoreHint")}>
             <RotateCcw size={13} /> {t("radar.s.rescore")}
+          </button>
+        </div>
+      </section>
+
+      <section className="card">
+        <h3>
+          <Languages size={15} /> {t("radar.s.summaries")}
+        </h3>
+        <label className="check">
+          <input type="checkbox" checked={s.sumAll} disabled={!s.ai} onChange={(e) => set({ sumAll: e.target.checked })} /> {t("radar.s.sumAll")}
+        </label>
+        <p className="muted small">{t("radar.s.sumAllHint")}</p>
+        <div className="row">
+          <label className="small">
+            {t("radar.s.sumLang")}{" "}
+            <select value={s.sumLang} disabled={!s.ai} onChange={(e) => set({ sumLang: e.target.value as SumLang })}>
+              {SUM_LANGS.map((l) => (
+                <option key={l} value={l}>
+                  {LANGS.find((x) => x.id === l)?.label ?? l}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="small">
+            {t("radar.s.sumLen")}{" "}
+            <select value={s.sumLen} disabled={!s.ai} onChange={(e) => set({ sumLen: e.target.value === "para" ? "para" : "line" })}>
+              <option value="line">{t("radar.s.sumLine")}</option>
+              <option value="para">{t("radar.s.sumPara")}</option>
+            </select>
+          </label>
+        </div>
+        <p className="muted small">{t("radar.s.sumLangHint")}</p>
+        <div className="row">
+          <button className="btn small" disabled={!s.ai} onClick={() => ctx.summarize(undefined, true)} title={t("radar.s.resumHint")}>
+            <Languages size={13} /> {t("radar.s.resum")}
           </button>
         </div>
       </section>

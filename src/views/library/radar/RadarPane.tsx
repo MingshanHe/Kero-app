@@ -7,7 +7,7 @@ import { parseCollections } from "../../../lib/collections";
 import { localDate } from "../../../lib/pet/engine";
 import { addToLibrary } from "../../../lib/research";
 import { lite, loadDay, loadMarks, loadOrMigrate, saveMarks, recentDays, type DayFile, type Mark, type Marks, type Profile, type RadarPaper, type Sources } from "../../../lib/radar/model";
-import { best, currentProgress, deviceOf, isRunning, MUST, onProgress, onRadarDone, radarAiReady, rescoreToday, runRadar, type Progress } from "../../../lib/radar/run";
+import { best, currentProgress, deviceOf, isRunning, MUST, onProgress, onRadarDone, radarAiReady, rescoreToday, runRadar, summarizeDay, type Progress } from "../../../lib/radar/run";
 import type { AppInfo, Collection, PaperMeta } from "../../../lib/types";
 import { useI18n, type TKey } from "../../../i18n";
 import { TodayTab } from "./TodayTab";
@@ -34,10 +34,12 @@ export interface RadarCtx {
   toast: (text: string, error?: boolean) => void;
   run: (force?: boolean) => void;
   rescore: () => void;
+  /** Summaries for a day's papers that have none in the summary language (`all`: every paper). */
+  summarize: (date?: string, all?: boolean) => void;
   goTab: (t: Tab) => void;
 }
 
-const STEP: Record<Progress["step"], TKey> = { fetch: "radar.step.fetch", rank: "radar.step.rank", score: "radar.step.score", report: "radar.step.report" };
+const STEP: Record<Progress["step"], TKey> = { fetch: "radar.step.fetch", rank: "radar.step.rank", score: "radar.step.score", sum: "radar.step.sum", report: "radar.step.report" };
 
 export function RadarPane({ papers, onAdded, onOpenPaper, onCount }: { papers: PaperMeta[]; onAdded: (p: PaperMeta) => void; onOpenPaper: (id: string) => void; onCount?: (n: number) => void }) {
   const { t, lang } = useI18n();
@@ -185,6 +187,18 @@ export function RadarPane({ papers, onAdded, onOpenPaper, onCount }: { papers: P
       .finally(() => setBusy(isRunning()));
   }, [info, lang, t, toast]);
 
+  const summarize = useCallback(
+    (date?: string, all?: boolean) => {
+      if (!info) return;
+      setBusy(true);
+      void summarizeDay({ manual: true, lang, device: deviceOf(info), aiReady: radarAiReady(info), date, all })
+        .then((r) => (r.errors.length ? toast(r.errors.join("\n"), true) : toast(t("radar.summed"))))
+        .catch((e) => toast(errorText(e), true))
+        .finally(() => setBusy(isRunning()));
+    },
+    [info, lang, t, toast],
+  );
+
   const ctx: RadarCtx | null = useMemo(
     () =>
       profile && sources
@@ -204,10 +218,11 @@ export function RadarPane({ papers, onAdded, onOpenPaper, onCount }: { papers: P
             toast,
             run,
             rescore,
+            summarize,
             goTab: setTab,
           }
         : null,
-    [info, profile, sources, marks, papers, collections, mark, add, adding, onOpenPaper, toast, run, rescore],
+    [info, profile, sources, marks, papers, collections, mark, add, adding, onOpenPaper, toast, run, rescore, summarize],
   );
 
   const TABS: { id: Tab; icon: typeof Radar; label: TKey }[] = [

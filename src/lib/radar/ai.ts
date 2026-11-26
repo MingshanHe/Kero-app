@@ -1,10 +1,10 @@
 // The radar's AI work, through the radar's model (Settings → AI → Paper radar): scoring papers
-// for each direction with a one-line summary, splitting a paragraph into directions, and writing
-// each direction's daily / weekly report. Only public papers' titles and abstracts and your
+// for each direction with a short summary, a cheaper summary-only pass for every other paper,
+// splitting a paragraph into directions, and writing each direction's daily / weekly report. Only public papers' titles and abstracts and your
 // direction texts are sent — never library contents, notes or PDFs.
 import { api } from "../api";
 import { newId } from "../records";
-import { CATEGORIES, newDirection, type Direction, type RadarPaper } from "./model";
+import { CATEGORIES, newDirection, type Direction, type RadarPaper, type SumLen } from "./model";
 
 export const TAGS = ["code", "real", "sim", "dataset", "benchmark", "survey", "theory"] as const;
 export type Tag = (typeof TAGS)[number];
@@ -19,8 +19,12 @@ export const noUsage = (): Usage => ({ requests: 0, papers: 0, input: 0, output:
 
 const LANG: Record<string, string> = { zh: "Simplified Chinese", en: "English", ja: "Japanese", ko: "Korean" };
 const langName = (l: string) => LANG[l] ?? LANG.zh;
-/** Length limits for the summary and the reason, per language. */
-const limits = (l: string) => (l === "en" ? { sum: "25 words", why: "18 words" } : { sum: "60 characters", why: "40 characters" });
+/** Length limits for the summary and the reason, per language and summary length. */
+const limits = (l: string, len: SumLen = "line") =>
+  l === "en"
+    ? { sum: len === "para" ? "60 words, 2–3 sentences" : "25 words", why: "18 words" }
+    : { sum: len === "para" ? "150 characters, 2–3 sentences" : "60 characters", why: "40 characters" };
+const sumMax = (len: SumLen) => (len === "para" ? 480 : 200);
 
 /** The JSON object in a model's answer (it may add words or a code fence around it). */
 export function jsonIn(text: string): unknown {
@@ -58,8 +62,8 @@ function scorePrompt(dirs: Direction[], batch: RadarPaper[]) {
   return JSON.stringify({ directions: ds, papers: ps });
 }
 
-function scoreSystem(lang: string) {
-  const lim = limits(lang);
+function scoreSystem(lang: string, len: SumLen) {
+  const lim = limits(lang, len);
   return [
     "You screen today's new research papers for one researcher who works in the directions given.",
     "For every paper, rate its relevance to EACH direction from 0 to 10, judging only from the title and abstract:",
@@ -80,16 +84,17 @@ export async function aiScore(
   lang: string,
   onBatch?: (done: number, total: number) => void,
   batchSize = 12,
+  len: SumLen = "line",
 ): Promise<{ results: Map<string, Scored>; usage: Usage; errors: string[] }> {
   const results = new Map<string, Scored>();
   const usage = noUsage();
   const errors: string[] = [];
-  const system = scoreSystem(lang);
+  const system = scoreSystem(lang, len);
   for (let i = 0; i < papers.length; i += batchSize) {
     const batch = papers.slice(i, i + batchSize);
     onBatch?.(i, papers.length);
     try {
-      const out = await api.radarAi({ requestId: newId("rai"), task: "score", system, prompt: scorePrompt(dirs, batch), maxTokens: 2000 + batch.length * 300 });
+      const out = await api.radarAi({ requestId: newId("rai"), task: "score", system, prompt: scorePrompt(dirs, batch), maxTokens: 2000 + batch.length * (len === "para" ? 420 : 300) });
       usage.requests++;
       usage.input += out.input;
       usage.output += out.output;
@@ -106,7 +111,7 @@ export async function aiScore(
         });
         results.set(p.key, {
           rel,
-          sum: oneLine(r.sum, 200),
+          sum: oneLine(r.sum, sumMax(len)),
           why: oneLine(r.why, 160),
           tags: (Array.isArray(r.tags) ? r.tags : []).filter((t): t is Tag => (TAGS as readonly string[]).includes(String(t))),
         });
@@ -115,6 +120,69 @@ export async function aiScore(
     } catch (e) {
       errors.push(e instanceof Error ? e.message : String(e));
       // Something wrong with the service itself: don't try every batch.
+      if (errors.length >= 2 && results.size === 0) break;
+    }
+  }
+  onBatch?.(papers.length, papers.length);
+  return { results, usage, errors };
+}
+
+// ---------------------------------------------------------------- summaries only
+
+function sumSystem(lang: string, len: SumLen) {
+  const lim = limits(lang, len);
+  return [
+    "You summarize new research papers for a researcher who skims many papers a day.",
+    `For every paper give "sum": what it does and what it finds, in ${langName(lang)}, at most ${lim.sum}.`,
+    "Be concrete: the task, the method's key idea and the main result; keep technical terms, model names and numbers as in the abstract.",
+    "No hype, no 'this paper' openings. If there is no abstract, say only what the title makes clear.",
+    `If a paper comes with "why", also give "why": the same text rewritten in ${langName(lang)} (at most ${lim.why}).`,
+    'Answer with JSON only: {"papers":[{"id":"p1","sum":"…"}]}',
+  ].join("\n");
+}
+
+/**
+ * A short summary for each paper (no scores), in batches; for the papers the scoring pass didn't
+ * reach, and when the summary language changes. A failed batch is reported, the rest go on.
+ */
+export async function aiSummarize(
+  papers: RadarPaper[],
+  lang: string,
+  len: SumLen = "line",
+  onBatch?: (done: number, total: number) => void,
+  batchSize = 20,
+): Promise<{ results: Map<string, { sum: string; why?: string }>; usage: Usage; errors: string[] }> {
+  const results = new Map<string, { sum: string; why?: string }>();
+  const usage = noUsage();
+  const errors: string[] = [];
+  const system = sumSystem(lang, len);
+  for (let i = 0; i < papers.length; i += batchSize) {
+    const batch = papers.slice(i, i + batchSize);
+    onBatch?.(i, papers.length);
+    const prompt = JSON.stringify({
+      papers: batch.map((p, k) => ({
+        id: `p${k + 1}`,
+        title: p.title,
+        abstract: p.abstract ? p.abstract.slice(0, 1500) : "(no abstract)",
+        ...(p.why && p.sl !== lang ? { why: p.why } : {}),
+      })),
+    });
+    try {
+      const out = await api.radarAi({ requestId: newId("rai"), task: "summary", system, prompt, maxTokens: 800 + batch.length * (len === "para" ? 360 : 160) });
+      usage.requests++;
+      usage.input += out.input;
+      usage.output += out.output;
+      if (out.cut && !out.text.includes("]}")) throw new Error("AI 的回答太长被截断了（可以换一个模型）");
+      const v = jsonIn(out.text) as { papers?: { id?: string; sum?: unknown; why?: unknown }[] };
+      for (const r of v.papers ?? []) {
+        const p = batch[Number(String(r.id ?? "").replace(/^p/, "")) - 1];
+        const sum = oneLine(r.sum, sumMax(len));
+        if (!p || !sum) continue;
+        const why = oneLine(r.why, 160);
+        results.set(p.key, { sum, ...(why ? { why } : {}) });
+      }
+    } catch (e) {
+      errors.push(e instanceof Error ? e.message : String(e));
       if (errors.length >= 2 && results.size === 0) break;
     }
   }

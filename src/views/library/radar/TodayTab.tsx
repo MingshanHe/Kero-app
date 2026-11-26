@@ -8,11 +8,11 @@ import { localDate } from "../../../lib/pet/engine";
 import { newId } from "../../../lib/records";
 import { toPaperMeta } from "../../../lib/research";
 import type { DayFile, Direction, Mark, RadarPaper, Report } from "../../../lib/radar/model";
-import { best, MUST, WORTH } from "../../../lib/radar/run";
+import { best, MUST, needSummary, radarAiReady, WORTH } from "../../../lib/radar/run";
 import { digestHtml, digestMarkdown } from "../../../lib/radar/digest";
 import { TAGS } from "../../../lib/radar/ai";
 import { ChatBox } from "../../../components/ChatBox";
-import { useI18n, type TKey } from "../../../i18n";
+import { LANGS, useI18n, type TKey } from "../../../i18n";
 import type { RadarCtx } from "./RadarPane";
 
 const WHY: { id: string; label: TKey }[] = [
@@ -231,6 +231,19 @@ export function TodayTab({ ctx, day, date, days, onDate, busy }: { ctx: RadarCtx
         <>
           {lastRun && lastRun.errors.length > 0 && <div className="banner warn small pre">{lastRun.errors.slice(0, 4).join("\n")}</div>}
           {!hasAi && papers.length > 0 && <p className="muted small">{ctx.sources.ai ? t("radar.noAiYet") : t("radar.aiOff")}</p>}
+          {(() => {
+            const n = needSummary(day, ctx.sources.sumLang);
+            if (!n || busy || !ctx.sources.ai || !ctx.sources.sumAll || !ctx.info || !radarAiReady(ctx.info)) return null;
+            return (
+              <div className="banner small radar-sumbar">
+                <Languages size={14} />
+                <span>{t("radar.needSum", { n, lang: LANGS.find((l) => l.id === ctx.sources.sumLang)?.label ?? ctx.sources.sumLang })}</span>
+                <button className="btn small" onClick={() => ctx.summarize(date)}>
+                  {t("radar.sumNow")}
+                </button>
+              </div>
+            );
+          })()}
 
           {dir ? (
             report ? (

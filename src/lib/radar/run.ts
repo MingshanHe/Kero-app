@@ -1,4 +1,5 @@
-// One radar update: fetch → first pass on this computer → AI scoring → daily reports.
+// One radar update: fetch → first pass on this computer → AI scoring → a short summary for every
+// other paper → daily reports.
 // Runs by itself while Kero is open (after arXiv's daily announcement, other sources every 6 h)
 // and from the "Update now" button; days Kero wasn't open are caught up. With two computers, the
 // first to claim the run does it and the other waits for the synced result.
@@ -7,7 +8,7 @@ import { descendantIds, parseCollections } from "../collections";
 import { localDate } from "../pet/engine";
 import { libraryKeys, normTitle } from "../research";
 import type { AppInfo, Collection, PaperMeta } from "../types";
-import { aiReport, aiScore, noUsage, type Usage } from "./ai";
+import { aiReport, aiScore, aiSummarize, noUsage, type Usage } from "./ai";
 import {
   arxivRange, arxivToday, arxivAuthor, authorWorks, citing, feedWorks, s2Recommend, s2Ref, topicWorks, venueWorks, type Raw,
 } from "./fetch";
@@ -20,7 +21,7 @@ import { localScores, mentionsCode, shortlist, type DirInput, type Seed } from "
 
 // ---------------------------------------------------------------- progress
 
-export type Step = "fetch" | "rank" | "score" | "report";
+export type Step = "fetch" | "rank" | "score" | "sum" | "report";
 export interface Progress {
   step: Step;
   /** What is being fetched / how far the scoring is. */
@@ -350,7 +351,7 @@ async function work(
     const ask = order.slice(0, room);
     if (ask.length) {
       setProgress({ step: "score", done: 0, total: ask.length });
-      const r = await aiScore(ask, dirs, o.lang, (done, total) => setProgress({ step: "score", done, total }));
+      const r = await aiScore(ask, dirs, sources.sumLang, (done, total) => setProgress({ step: "score", done, total }), 12, sources.sumLen);
       Object.assign(usage, r.usage);
       if (r.errors.length) errors.push(`AI：${explain(r.errors[0])}${r.errors.length > 1 ? `（${r.errors.length} 次）` : ""}`);
       for (const p of ask) {
@@ -359,9 +360,12 @@ async function work(
         for (const d of dirs) if (s.rel[d.id] !== undefined && p.d[d.id]) p.d[d.id].ai = s.rel[d.id];
         p.sum = s.sum;
         p.why = s.why;
+        p.sl = sources.sumLang;
         p.tags = [...new Set([...(p.tags ?? []), ...s.tags])];
       }
     }
+    // Every other paper (beyond the day's AI scoring, or a batch that failed): a summary only.
+    if (sources.sumAll) await summarize(candidates.filter((p) => !p.sum), sources, usage, errors);
   }
   for (const p of candidates) for (const d of dirs) if (p.d[d.id]) p.d[d.id].f = finalScore(p.d[d.id], d.weight, !!p.followed?.length);
 
@@ -377,7 +381,7 @@ async function work(
       setProgress({ step: "report", detail: d.name, done: i, total: todo.length });
       const top = day.papers.filter((p) => (p.d[d.id]?.f ?? 0) >= 4).sort((a, b) => (b.d[d.id]?.f ?? 0) - (a.d[d.id]?.f ?? 0)).slice(0, 20);
       try {
-        const r = await aiReport(d, top, o.lang);
+        const r = await aiReport(d, top, sources.sumLang);
         day.reports[d.id] = { md: r.md, at: new Date().toISOString(), model: r.model, papers: top.map((p) => p.key) };
         usage.requests += 1;
         usage.input += r.usage.input;
@@ -389,7 +393,7 @@ async function work(
     }
     // Mondays: the week's report too.
     if (new Date().getDay() === 1 && !day.weekly) {
-      const weekly = await weeklyReports(dirs, today, o.lang, usage, errors);
+      const weekly = await weeklyReports(dirs, today, sources.sumLang, usage, errors);
       if (weekly) day.weekly = weekly;
     }
   }
@@ -516,7 +520,7 @@ export function rescoreToday(o: RunOptions): Promise<RunResult> {
     if (sources.ai && o.aiReady) {
       const ask = [...day.papers].sort((a, b) => Math.max(...Object.values(b.d).map((s) => s.l)) - Math.max(...Object.values(a.d).map((s) => s.l))).slice(0, sources.aiDaily);
       setProgress({ step: "score", done: 0, total: ask.length });
-      const r = await aiScore(ask, dirs, o.lang, (done, total) => setProgress({ step: "score", done, total }));
+      const r = await aiScore(ask, dirs, sources.sumLang, (done, total) => setProgress({ step: "score", done, total }), 12, sources.sumLen);
       Object.assign(usage, r.usage);
       if (r.errors.length) errors.push(`AI：${explain(r.errors[0])}`);
       for (const p of ask) {
@@ -525,8 +529,10 @@ export function rescoreToday(o: RunOptions): Promise<RunResult> {
         for (const d of dirs) if (s.rel[d.id] !== undefined && p.d[d.id]) p.d[d.id].ai = s.rel[d.id];
         p.sum = s.sum;
         p.why = s.why;
+        p.sl = sources.sumLang;
         p.tags = [...new Set([...(p.tags ?? []).filter((t) => t === "code"), ...s.tags])];
       }
+      if (sources.sumAll) await summarize(day.papers.filter((p) => !p.sum || p.sl !== sources.sumLang), sources, usage, errors);
     }
     for (const p of day.papers) for (const d of dirs) if (p.d[d.id]) p.d[d.id].f = finalScore(p.d[d.id], d.weight, !!p.followed?.length);
     day.papers.sort((a, b) => best(b) - best(a));
@@ -538,7 +544,7 @@ export function rescoreToday(o: RunOptions): Promise<RunResult> {
         if (!top.some((p) => (p.d[d.id]?.f ?? 0) >= 5)) continue;
         setProgress({ step: "report", detail: d.name, done: i, total: dirs.length });
         try {
-          const r = await aiReport(d, top, o.lang);
+          const r = await aiReport(d, top, sources.sumLang);
           day.reports[d.id] = { md: r.md, at: new Date().toISOString(), model: r.model, papers: top.map((p) => p.key) };
           usage.requests += 1;
           usage.input += r.usage.input;
@@ -553,6 +559,56 @@ export function rescoreToday(o: RunOptions): Promise<RunResult> {
     await saveDay(day);
     radarChanged(today);
     return { date: today, day, added: 0, mustRead: day.papers.filter((p) => best(p) >= MUST).length, errors };
+  })().finally(() => {
+    running = null;
+    setProgress(null);
+  });
+  return running;
+}
+
+/** Summaries for `papers` (in place), in the radar's summary language and length. */
+async function summarize(papers: RadarPaper[], sources: Sources, usage: Usage, errors: string[]): Promise<number> {
+  if (!papers.length) return 0;
+  setProgress({ step: "sum", done: 0, total: papers.length });
+  const r = await aiSummarize(papers, sources.sumLang, sources.sumLen, (done, total) => setProgress({ step: "sum", done, total }));
+  usage.requests += r.usage.requests;
+  usage.input += r.usage.input;
+  usage.output += r.usage.output;
+  if (r.errors.length) errors.push(`AI 总结：${explain(r.errors[0])}${r.errors.length > 1 ? `（${r.errors.length} 次）` : ""}`);
+  for (const p of papers) {
+    const x = r.results.get(p.key);
+    if (!x) continue;
+    p.sum = x.sum;
+    if (x.why) p.why = x.why;
+    else if (p.sl !== sources.sumLang) delete p.why;
+    p.sl = sources.sumLang;
+  }
+  return r.results.size;
+}
+
+/** Papers of a day without a summary in the summary language (what "Summarize" would do). */
+export const needSummary = (day: DayFile | null, lang: string) => (day ? day.papers.filter((p) => !p.sum || (p.sl ?? "") !== lang).length : 0);
+
+/**
+ * Summaries for a day's papers that have none in the summary language (`all`: every paper again,
+ * e.g. after changing the length). Nothing is fetched or scored.
+ */
+export function summarizeDay(o: RunOptions & { date?: string; all?: boolean }): Promise<RunResult> {
+  if (running) return running;
+  running = (async (): Promise<RunResult> => {
+    const date = o.date ?? localDate(new Date());
+    const errors: string[] = [];
+    const [day, sources] = await Promise.all([loadDay(date), loadSources()]);
+    if (!day || !o.aiReady) return { date, day, added: 0, mustRead: 0, skipped: "nothing", errors };
+    const todo = day.papers.filter((p) => o.all || !p.sum || (p.sl ?? "") !== sources.sumLang);
+    const usage = noUsage();
+    const n = await summarize(todo, sources, usage, errors);
+    if (n) {
+      day.runs.push({ at: new Date().toISOString(), by: o.device, manual: true, counts: { summary: n }, errors, ai: usage });
+      await saveDay(day);
+      radarChanged(date);
+    }
+    return { date, day, added: 0, mustRead: 0, errors };
   })().finally(() => {
     running = null;
     setProgress(null);

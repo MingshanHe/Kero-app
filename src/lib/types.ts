@@ -312,7 +312,7 @@ export interface RadarSettingsInput {
 export interface RadarAiInput {
   requestId: string;
   /** "score": scoring and summaries; "report": daily / weekly reports; "plan": a paragraph → directions. */
-  task: "score" | "report" | "plan";
+  task: "score" | "summary" | "report" | "plan";
   system: string;
   prompt: string;
   maxTokens?: number;

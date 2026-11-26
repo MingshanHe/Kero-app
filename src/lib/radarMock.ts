@@ -174,6 +174,12 @@ export function makeRadarMock(): Pick<Api, "researchFeed" | "researchPost" | "ra
         ].join("\n");
         return { text: md, model: "preview", input: 3000, output: 600, cut: false };
       }
+      if (input.task === "summary") {
+        const papers = (p.papers as { id: string; title: string; why?: string }[]) ?? [];
+        const en = input.system.includes("in English");
+        const out = papers.map((x) => ({ id: x.id, sum: sumOf.get(x.title)?.sum ?? (en ? `(preview) ${x.title.slice(0, 60)}` : `（预览总结）${x.title.slice(0, 40)}`), ...(x.why ? { why: x.why } : {}) }));
+        return { text: JSON.stringify({ papers: out }), model: "preview-mini", input: 1200, output: 400, cut: false };
+      }
       // score
       const dirs = (p.directions as { id: string; name: string; about: string; keywords?: string[] }[]) ?? [];
       const papers = (p.papers as { id: string; title: string; abstract: string }[]) ?? [];

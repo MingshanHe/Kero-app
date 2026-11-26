@@ -93,7 +93,17 @@ export interface Sources {
   /** Write each direction's daily report with AI. */
   reports: boolean;
   notify: boolean;
+  /** A short AI summary for every paper kept (not only the ones scored by AI). */
+  sumAll: boolean;
+  /** Language of the AI's summaries, reasons and reports: zh / en / ja / ko. */
+  sumLang: SumLang;
+  /** One line, or two or three sentences. */
+  sumLen: SumLen;
 }
+
+export const SUM_LANGS = ["zh", "en", "ja", "ko"] as const;
+export type SumLang = (typeof SUM_LANGS)[number];
+export type SumLen = "line" | "para";
 
 export type Vote = "up" | "down";
 
@@ -133,8 +143,10 @@ export interface RadarPaper extends RemotePaper {
   comment?: string;
   /** Per direction id. */
   d: Record<string, DirScore>;
-  /** The AI's one-line summary, why it's relevant, and tags (code, real, sim, dataset, benchmark, survey, theory). */
+  /** The AI's short summary, why it's relevant, and tags (code, real, sim, dataset, benchmark, survey, theory). */
   sum?: string;
+  /** Language of `sum` and `why` (older days: the app's language then). */
+  sl?: string;
   why?: string;
   tags?: string[];
   /** Followed authors on it. */
@@ -260,6 +272,9 @@ export const defaultSources = (): Sources => ({
   aiDaily: 200,
   reports: true,
   notify: true,
+  sumAll: true,
+  sumLang: "zh",
+  sumLen: "line",
 });
 
 export async function loadSources(): Promise<Sources> {
@@ -287,6 +302,9 @@ export async function loadSources(): Promise<Sources> {
     aiDaily: Math.round(num(s.aiDaily, 10, 2000, d.aiDaily)),
     reports: bool(s.reports, d.reports),
     notify: bool(s.notify, d.notify),
+    sumAll: bool(s.sumAll, d.sumAll),
+    sumLang: (SUM_LANGS as readonly string[]).includes(String(s.sumLang)) ? (s.sumLang as SumLang) : d.sumLang,
+    sumLen: s.sumLen === "para" ? "para" : "line",
   };
 }
 export const saveSources = (s: Sources) => writeJson(SOURCES, s, 2);

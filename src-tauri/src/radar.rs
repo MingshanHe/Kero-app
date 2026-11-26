@@ -135,7 +135,8 @@ fn endpoint(cfg: &Config) -> Result<llm::Endpoint> {
     crate::ai::endpoint(&cfg.ai)
 }
 
-/// The model for a task: "score" (scoring and one-line summaries), "report" (daily and weekly
+/// The model for a task: "score" (scoring and short summaries; also "summary", summaries only),
+/// "report" (daily and weekly
 /// reports, splitting a paragraph into directions) or "embed" (vectors, "" = none). An empty
 /// score / report model means the other one, then the assistant's model (when the radar uses the
 /// assistant's service).
@@ -156,7 +157,8 @@ pub fn model_for(cfg: &Config, task: &str) -> String {
 #[serde(rename_all = "camelCase")]
 pub struct RadarAiInput {
     pub request_id: String,
-    /// "score", "report" or "plan" (a paragraph → directions; uses the report model).
+    /// "score", "summary" (both use the scoring model), "report" or "plan" (a paragraph →
+    /// directions; uses the report model).
     pub task: String,
     pub system: String,
     pub prompt: String,
@@ -184,7 +186,7 @@ pub async fn radar_ai(app: AppHandle, input: RadarAiInput) -> CmdResult<RadarAiO
     let run = async {
         let cfg = st.config_snapshot();
         let ep = endpoint(&cfg)?;
-        let model = model_for(&cfg, if input.task == "score" { "score" } else { "report" });
+        let model = model_for(&cfg, if input.task == "score" || input.task == "summary" { "score" } else { "report" });
         if model.is_empty() {
             bail!("论文雷达还没有选模型（设置 → AI → 论文雷达）");
         }
