@@ -18633,3 +18633,40 @@ button.cc-kpi:hover {
     display: none;
   }
 }
+
+/* ---- academic homepage: papers citing yours (v1.3) */
+.sch-citing-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+}
+.sch-mine-chip {
+  display: inline-block;
+  max-width: 300px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  font-size: 11px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sch-months {
+  height: 70px;
+  margin-top: 6px;
+}
+.sch-months i {
+  background: color-mix(in srgb, var(--accent) 75%, #5aa9e6);
+}
+.sch-cited-filters {
+  margin-top: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sch-cited-filters select {
+  max-width: 420px;
+}

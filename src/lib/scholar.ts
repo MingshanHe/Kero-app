@@ -52,6 +52,13 @@ export interface OaWork {
   url: string;
 }
 
+/** A paper citing yours: which of yours it cites, and whether you're among its authors. */
+export interface CitingWork extends OaWork {
+  /** Ids of your works it cites (older caches: missing). */
+  mine?: string[];
+  self?: boolean;
+}
+
 export interface Follow {
   /** OpenAlex author id ("A123…"), once known. */
   openalex?: string;
@@ -69,7 +76,9 @@ export interface Links {
 
 export interface Cache {
   at: string;
-  me?: { author: OaAuthor; byYear: { year: number; cites: number }[]; works: OaWork[]; citing: OaWork[] };
+  me?: { author: OaAuthor; byYear: { year: number; cites: number }[]; works: OaWork[]; citing: CitingWork[] };
+  /** Citing papers already looked at (the rest are "new"). */
+  citingSeen?: string[];
   /** Citations per work at the last refresh (what's new since). */
   prev?: Record<string, number>;
   /** New citations found by the last refreshes, per work, until you look. */
@@ -150,6 +159,7 @@ interface RawWork {
   primary_location?: { source?: { display_name?: string } | null; landing_page_url?: string | null } | null;
   authorships?: { author?: { id?: string; display_name?: string } }[];
   related_works?: string[];
+  referenced_works?: string[];
 }
 
 function author(a: RawAuthor): OaAuthor {
@@ -203,13 +213,7 @@ export async function fetchMe(id: string): Promise<NonNullable<Cache["me"]>> {
     works.push(...(v.results ?? []).map(work));
     if ((v.results ?? []).length < 200) break;
   }
-  const top = [...works].sort((x, y) => y.cites - x.cites).slice(0, 40);
-  let citing: OaWork[] = [];
-  if (top.length) {
-    const since = new Date(Date.now() - 365 * 86400e3).toISOString().slice(0, 10);
-    const v = await get<{ results?: RawWork[] }>(`${OA}/works?filter=cites:${top.map((w) => w.id).join("|")},from_publication_date:${since}&sort=publication_date:desc&per-page=30&select=${WORK_FIELDS}`).catch(() => ({ results: [] }));
-    citing = (v.results ?? []).map(work);
-  }
+  const citing = await fetchCiting(id, works);
   return {
     author: author(a),
     byYear: (a.counts_by_year ?? []).map((c) => ({ year: c.year, cites: c.cited_by_count })).sort((x, y) => x.year - y.year),
@@ -217,6 +221,37 @@ export async function fetchMe(id: string): Promise<NonNullable<Cache["me"]>> {
     citing,
   };
 }
+
+/**
+ * Papers of the last 12 months citing your works (the 150 most cited, 50 per request), newest
+ * first, each with the works of yours it cites and whether it's a self-citation.
+ */
+export async function fetchCiting(myId: string, works: OaWork[]): Promise<CitingWork[]> {
+  const ids = [...works].filter((w) => w.cites > 0).sort((x, y) => y.cites - x.cites).slice(0, 150).map((w) => w.id);
+  const mine = new Set(works.map((w) => w.id));
+  const since = new Date(Date.now() - 365 * 86400e3).toISOString().slice(0, 10);
+  const out = new Map<string, CitingWork>();
+  for (let i = 0; i < ids.length; i += 50) {
+    const chunk = ids.slice(i, i + 50);
+    const v = await get<{ results?: RawWork[] }>(
+      `${OA}/works?filter=cites:${chunk.join("|")},from_publication_date:${since}&sort=publication_date:desc&per-page=100&select=${WORK_FIELDS},referenced_works`,
+    ).catch(() => ({ results: [] as RawWork[] }));
+    for (const r of v.results ?? []) {
+      const w = work(r);
+      const refs = (r.referenced_works ?? []).map(short).filter((x) => mine.has(x) && x !== w.id);
+      const self = (r.authorships ?? []).some((a) => !!a.author?.id && short(a.author.id) === myId);
+      const prev = out.get(w.id);
+      out.set(w.id, { ...w, mine: [...new Set([...(prev?.mine ?? []), ...refs])], self });
+    }
+  }
+  return [...out.values()].sort((a, b) => (b.date || String(b.year ?? "")).localeCompare(a.date || String(a.year ?? ""))).slice(0, 200);
+}
+
+/** Citing papers not looked at yet. */
+export const newCiting = (c: Cache | null) => {
+  const seen = new Set(c?.citingSeen ?? []);
+  return c?.citingSeen ? (c.me?.citing ?? []).filter((w) => !seen.has(w.id)) : [];
+};
 
 /** Followed authors' papers from the last two months. */
 export async function fetchFollows(follows: Follow[]): Promise<NonNullable<Cache["follows"]>> {
@@ -287,6 +322,8 @@ async function refreshNow(links: Links, library: PaperMeta[], force: boolean): P
           }
         }
       next.me = me;
+      // The first time, what's there counts as seen; later ones are "new" until looked at.
+      if (!cache.citingSeen) next.citingSeen = me.citing.map((w) => w.id);
       next.prev = { ...prev, ...Object.fromEntries(me.works.map((w) => [w.id, Math.max(w.cites, prev[w.id] ?? 0)])) };
       next.fresh = fresh;
       if (gained > 0) await writeJson(NEWS, { at: next.at, cites: gained });

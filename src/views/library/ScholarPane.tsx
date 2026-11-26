@@ -7,6 +7,7 @@ import type { PaperMeta } from "../../lib/types";
 import { useI18n } from "../../i18n";
 import {
   inLibrary,
+  newCiting,
   loadCache,
   loadGoogleFollows,
   loadGoogleMe,
@@ -17,13 +18,14 @@ import {
   searchAuthors,
   toRemote,
   type Cache,
+  type CitingWork,
   type GoogleProfile,
   type Links,
   type OaAuthor,
   type OaWork,
 } from "../../lib/scholar";
 
-type Tab = "me" | "follows" | "recs";
+type Tab = "me" | "cited" | "follows" | "recs";
 
 export function ScholarPane({ papers, onAdded, onOpenPaper }: { papers: PaperMeta[]; onAdded: (p: PaperMeta) => void; onOpenPaper: (id: string) => void }) {
   const { t, fmt } = useI18n();
@@ -80,6 +82,13 @@ export function ScholarPane({ papers, onAdded, onOpenPaper }: { papers: PaperMet
 
   if (!links) return <Loader2 className="spin" />;
   const freshTotal = Object.values(cache?.fresh ?? {}).reduce((a, b) => a + b, 0);
+  const newCited = newCiting(cache).length;
+  const seenCiting = () => {
+    if (!cache?.me) return;
+    const c = { ...cache, citingSeen: [...new Set([...(cache.citingSeen ?? []), ...cache.me.citing.map((w) => w.id)])] };
+    setCache(c);
+    void saveCache(c);
+  };
   return (
     <div className="scholar">
       <div className="feeds-head">
@@ -96,6 +105,10 @@ export function ScholarPane({ papers, onAdded, onOpenPaper }: { papers: PaperMet
         <button className={tab === "me" ? "on" : ""} onClick={() => setTab("me")}>
           {t("sch.tab.me")}
           {freshTotal > 0 && <em className="badge-new">+{freshTotal}</em>}
+        </button>
+        <button className={tab === "cited" ? "on" : ""} onClick={() => setTab("cited")}>
+          {t("sch.tab.cited")}
+          {newCited > 0 && <em className="badge-new">+{newCited}</em>}
         </button>
         <button className={tab === "follows" ? "on" : ""} onClick={() => setTab("follows")}>
           {t("sch.tab.follows")}
@@ -121,8 +134,10 @@ export function ScholarPane({ papers, onAdded, onOpenPaper }: { papers: PaperMet
           }}
           onAdded={onAdded}
           onOpenPaper={onOpenPaper}
+          onCited={() => setTab("cited")}
         />
       )}
+      {tab === "cited" && <Cited cache={cache} linked={!!links.me} papers={papers} onSeen={seenCiting} onAdded={onAdded} onOpenPaper={onOpenPaper} onLink={() => setTab("me")} />}
       {tab === "follows" && (
         <Follows
           links={links}
@@ -243,6 +258,151 @@ function WorkRow({ w, papers, onAdded, onOpenPaper, extra }: { w: OaWork; papers
   );
 }
 
+/** Which of your works a citing paper cites, its date, and new / self-citation marks. */
+function CitesMine({ w, works, isNew }: { w: CitingWork; works: OaWork[]; isNew: boolean }) {
+  const { t } = useI18n();
+  const mine = (w.mine ?? []).map((id) => works.find((x) => x.id === id)).filter((x): x is OaWork => !!x);
+  return (
+    <div className="sch-citing-meta">
+      {isNew && <em className="badge-new">{t("sch.new")}</em>}
+      {w.self && <span className="tag">{t("sch.self")}</span>}
+      {mine.length > 0 && <span className="muted small">{t("sch.citesMine")}</span>}
+      {mine.slice(0, 3).map((x) => (
+        <span key={x.id} className="sch-mine-chip" title={x.title}>
+          {x.title.length > 42 ? `${x.title.slice(0, 40)}…` : x.title}
+        </span>
+      ))}
+      {mine.length > 3 && <span className="muted small">+{mine.length - 3}</span>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- papers citing yours
+
+function Cited({
+  cache,
+  linked,
+  papers,
+  onSeen,
+  onAdded,
+  onOpenPaper,
+  onLink,
+}: {
+  cache: Cache | null;
+  linked: boolean;
+  papers: PaperMeta[];
+  onSeen: () => void;
+  onAdded: (p: PaperMeta) => void;
+  onOpenPaper: (id: string) => void;
+  onLink: () => void;
+}) {
+  const { t, fmt } = useI18n();
+  const me = cache?.me;
+  const [noSelf, setNoSelf] = useState(false);
+  const [which, setWhich] = useState("");
+  const [all, setAll] = useState(false);
+  const seen = useMemo(() => (cache?.citingSeen ? new Set(cache.citingSeen) : null), [cache]);
+  const citing = me?.citing ?? [];
+  const cited = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const w of citing) for (const id of w.mine ?? []) n.set(id, (n.get(id) ?? 0) + 1);
+    return [...n.entries()].map(([id, k]) => ({ w: me?.works.find((x) => x.id === id), k })).filter((x): x is { w: OaWork; k: number } => !!x.w).sort((a, b) => b.k - a.k);
+  }, [citing, me]);
+  const list = citing.filter((w) => (!noSelf || !w.self) && (!which || (w.mine ?? []).includes(which)));
+  const nNew = seen ? citing.filter((w) => !seen.has(w.id)).length : 0;
+
+  if (!linked)
+    return (
+      <section className="card">
+        <p className="muted">{t("sch.citedLink")}</p>
+        <button className="btn small" onClick={onLink}>
+          {t("sch.tab.me")}
+        </button>
+      </section>
+    );
+  if (!me) return <Loader2 className="spin" />;
+
+  // Per month, the last 12 months.
+  const now = new Date();
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    return { key, label: String(d.getMonth() + 1), n: citing.filter((w) => w.date.startsWith(key) && (!noSelf || !w.self)).length };
+  });
+  const maxM = Math.max(1, ...months.map((m) => m.n));
+  const within = (days: number) => citing.filter((w) => w.date && (now.getTime() - new Date(w.date + "T12:00").getTime()) / 86400e3 <= days && (!noSelf || !w.self)).length;
+  const others = citing.filter((w) => !w.self).length;
+
+  return (
+    <>
+      <section className="card">
+        <div className="subsection-head">
+          <h3>{t("sch.citedTitle")}</h3>
+          <span className="muted small">{t("sch.citedHint")}</span>
+          <span className="grow" />
+          {nNew > 0 && (
+            <button className="btn small ghost" onClick={onSeen}>
+              <Check size={13} /> {t("sch.seenN", { n: nNew })}
+            </button>
+          )}
+        </div>
+        <div className="sch-stats">
+          <Stat label={t("sch.in30")} value={within(30)} />
+          <Stat label={t("sch.in90")} value={within(90)} />
+          <Stat label={t("sch.in365")} value={within(366)} />
+          <Stat label={t("sch.othersShare")} value={citing.length ? `${Math.round((others / citing.length) * 100)}%` : "—"} />
+        </div>
+        <div className="sch-bars sch-months">
+          {months.map((m) => (
+            <div key={m.key} title={`${m.key}: ${m.n}`}>
+              <i style={{ height: `${Math.max(2, (m.n / maxM) * 100)}%` }} />
+              <span>{m.label}</span>
+            </div>
+          ))}
+        </div>
+        <div className="inline-row sch-cited-filters">
+          <select value={which} onChange={(e) => setWhich(e.target.value)}>
+            <option value="">{t("sch.anyWork")}</option>
+            {cited.map(({ w, k }) => (
+              <option key={w.id} value={w.id}>
+                {(w.title.length > 60 ? `${w.title.slice(0, 58)}…` : w.title) + ` (${k})`}
+              </option>
+            ))}
+          </select>
+          <label className="check small">
+            <input type="checkbox" checked={noSelf} onChange={(e) => setNoSelf(e.target.checked)} /> {t("sch.noSelf")}
+          </label>
+          <span className="grow" />
+          <span className="muted small">{t("sch.citedN", { n: list.length })}</span>
+        </div>
+      </section>
+      <section className="card">
+        {list.length === 0 ? (
+          <p className="muted">{t("sch.citedNone")}</p>
+        ) : (
+          <ul className="sch-list">
+            {(all ? list : list.slice(0, 30)).map((w) => (
+              <WorkRow
+                key={w.id}
+                w={{ ...w, date: w.date ? fmt.date(new Date(w.date + "T12:00")) : w.date }}
+                papers={papers}
+                onAdded={onAdded}
+                onOpenPaper={onOpenPaper}
+                extra={<CitesMine w={w} works={me.works} isNew={!!seen && !seen.has(w.id)} />}
+              />
+            ))}
+          </ul>
+        )}
+        {list.length > 30 && !all && (
+          <button className="link small" onClick={() => setAll(true)}>
+            {t("sch.showAll", { n: list.length })}
+          </button>
+        )}
+      </section>
+    </>
+  );
+}
+
 // ---------------------------------------------------------------- my publications
 
 function Me({
@@ -255,6 +415,7 @@ function Me({
   onSeen,
   onAdded,
   onOpenPaper,
+  onCited,
 }: {
   links: Links;
   cache: Cache | null;
@@ -265,6 +426,7 @@ function Me({
   onSeen: () => void;
   onAdded: (p: PaperMeta) => void;
   onOpenPaper: (id: string) => void;
+  onCited: () => void;
 }) {
   const { t, fmt } = useI18n();
   const me = cache?.me;
@@ -335,11 +497,16 @@ function Me({
           </section>
           {me.citing.length > 0 && (
             <section className="card">
-              <h3>{t("sch.citing")}</h3>
-              <p className="muted small">{t("sch.citingHint")}</p>
+              <div className="subsection-head">
+                <h3>{t("sch.citing")}</h3>
+                <span className="grow" />
+                <button className="link small" onClick={onCited}>
+                  {t("sch.citingAll", { n: me.citing.length })} →
+                </button>
+              </div>
               <ul className="sch-list">
-                {me.citing.slice(0, 12).map((w) => (
-                  <WorkRow key={w.id} w={w} papers={papers} onAdded={onAdded} onOpenPaper={onOpenPaper} />
+                {me.citing.slice(0, 5).map((w) => (
+                  <WorkRow key={w.id} w={w} papers={papers} onAdded={onAdded} onOpenPaper={onOpenPaper} extra={<CitesMine w={w} works={me.works} isNew={!!cache?.citingSeen && !cache.citingSeen.includes(w.id)} />} />
                 ))}
               </ul>
             </section>
@@ -377,7 +544,7 @@ function Me({
   );
 }
 
-function Stat({ label, value, sub, subLabel }: { label: string; value?: number; sub?: number; subLabel?: string }) {
+function Stat({ label, value, sub, subLabel }: { label: string; value?: number | string; sub?: number; subLabel?: string }) {
   return (
     <div className="sch-stat">
       <b>{value ?? "—"}</b>

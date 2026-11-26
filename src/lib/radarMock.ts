@@ -88,7 +88,7 @@ export function radarFetch(url: string): string | null {
   const rssM = /^https:\/\/rss\.arxiv\.org\/rss\/(.+)$/.exec(url);
   if (rssM) return rss(decodeURIComponent(rssM[1]).split("+"));
   if (url.startsWith("https://export.arxiv.org/api/query")) return `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"></feed>`;
-  if (url.startsWith("https://api.openalex.org/works") && /primary_location\.source|from_publication_date/.test(decodeURIComponent(url))) return works();
+  if (url.startsWith("https://api.openalex.org/works") && !url.includes("filter=cites:") && /primary_location\.source|from_publication_date/.test(decodeURIComponent(url))) return works();
   if (url.startsWith("https://api.openalex.org/sources?search=")) {
     const q = decodeURIComponent(/search=([^&]*)/.exec(url)?.[1] ?? "").toLowerCase();
     return JSON.stringify({ results: SOURCES.filter((s) => s.display_name.toLowerCase().includes(q) || q.split(/\s+/).every((w) => s.display_name.toLowerCase().includes(w))) });

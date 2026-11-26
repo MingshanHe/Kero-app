@@ -219,7 +219,17 @@ function mockOpenAlex(url: string): unknown {
   if (url.includes("/authors/")) return me;
   if (url.includes("filter=author.id:A5000000001")) return { results: mine };
   if (url.includes("filter=author.id:")) return { results: others.slice(0, 2) };
-  if (url.includes("filter=cites:")) return { results: others };
+  if (url.includes("filter=cites:")) {
+    // Citing papers of the last months, newest first, each citing one or two of "mine".
+    const titles = ["Tactile Foundation Models for In-Hand Manipulation", "Grasp Anything with Diffusion", "Sim-to-Real Dexterity at Scale", "A Benchmark for Visuo-Tactile Grasping", "Learning Stable Grasps from Human Video", "Self-Supervised Tactile Representations", "Contact-Rich Rotation with Soft Fingers", "Dexterous Hands: A Review"];
+    const day = (k: number) => new Date(Date.now() - k * 86400e3).toISOString().slice(0, 10);
+    const citing = titles.map((title, i) => ({
+      ...w(10 + i, title, ["RA-L", "CoRL", "ICRA", "arXiv", "T-RO", "RSS", "IROS", "IJRR"][i], 2026, i, i === 2 ? ["Mingshan He", "Kenji Sato"] : ["Lin Wu", "Sara Kim"]),
+      publication_date: day(3 + i * 11),
+      referenced_works: [mine[i % mine.length].id, ...(i % 3 === 0 ? [mine[(i + 1) % mine.length].id] : []), "https://openalex.org/W1"],
+    }));
+    return { results: citing };
+  }
   if (url.includes("?select=id,related_works")) return { id: mine[0].id, related_works: others.map((o) => o.id) };
   if (url.includes("filter=openalex:")) return { results: others };
   return { results: [] };
