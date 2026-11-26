@@ -6,7 +6,7 @@ import { api, errorText } from "../../lib/api";
 import { toCard, toSubmission, SUBMISSIONS_DIR } from "../../lib/records";
 import { toPage } from "../../lib/notebook";
 import { columnFor, expItem, stampCard, stampExp, taskItem, type PlanItem, type PlanState } from "../../lib/plan";
-import type { Experiment, Project } from "../../lib/types";
+import type { Experiment, Project, Submission } from "../../lib/types";
 import { emitPluginEvent } from "../../lib/plugins/host";
 
 export interface Milestone {
@@ -19,6 +19,8 @@ export interface PlanData {
   projects: Project[];
   items: PlanItem[];
   milestones: Milestone[];
+  /** Every submission (for the command center's pipeline). */
+  submissions: Submission[];
   loaded: boolean;
   error: string | null;
   reload: () => Promise<void>;
@@ -32,6 +34,7 @@ export function usePlan(enabled = true): PlanData {
   const [projects, setProjects] = useState<Project[]>([]);
   const [items, setItems] = useState<PlanItem[]>([]);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const itemsRef = useRef(items);
@@ -52,11 +55,12 @@ export function usePlan(enabled = true): PlanData {
         const it = r.dir === "cards" ? taskItem(p, toCard(rec)) : expItem(p, toPage(rec));
         if (it) out.push(it);
       }
+      const all = subs.map(toSubmission);
       setProjects(active);
       setItems(out);
+      setSubmissions(all);
       setMilestones(
-        subs
-          .map(toSubmission)
+        all
           .filter((s) => s.deadline && !["accepted", "rejected", "withdrawn"].includes(s.status))
           .map((s) => ({ day: s.deadline, title: `${s.venue ? `${s.venue} · ` : ""}${s.title}`, projectId: s.projectId || undefined })),
       );
@@ -144,5 +148,5 @@ export function usePlan(enabled = true): PlanData {
     [apply],
   );
 
-  return { projects, items, milestones, loaded, error, reload, setState, setDates };
+  return { projects, items, milestones, submissions, loaded, error, reload, setState, setDates };
 }

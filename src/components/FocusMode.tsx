@@ -9,12 +9,14 @@ interface FocusCtx {
   focus: boolean;
   setFocus: (on: boolean) => void;
   toggle: () => void;
+  /** Focus mode and the window in full screen at once (the command center's wall view). */
+  wall: () => void;
 }
 
-const Ctx = createContext<FocusCtx>({ focus: false, setFocus: () => {}, toggle: () => {} });
+const Ctx = createContext<FocusCtx>({ focus: false, setFocus: () => {}, toggle: () => {}, wall: () => {} });
 export const useFocusMode = () => useContext(Ctx);
 
-async function windowFullscreen(on?: boolean): Promise<boolean> {
+export async function windowFullscreen(on?: boolean): Promise<boolean> {
   try {
     if (isTauri) {
       const { getCurrentWindow } = await import("@tauri-apps/api/window");
@@ -49,6 +51,10 @@ export function FocusModeProvider({ children }: { children: ReactNode }) {
   const focusRef = useRef(focus);
   focusRef.current = focus;
   const toggle = useCallback(() => setFocus(!focusRef.current), [setFocus]);
+  const wall = useCallback(() => {
+    setFocusState(true);
+    void windowFullscreen(true).then(setFull);
+  }, []);
 
   useEffect(() => {
     document.body.classList.toggle("focus-mode", focus);
@@ -72,7 +78,7 @@ export function FocusModeProvider({ children }: { children: ReactNode }) {
   }, [toggle, setFocus]);
 
   return (
-    <Ctx.Provider value={{ focus, setFocus, toggle }}>
+    <Ctx.Provider value={{ focus, setFocus, toggle, wall }}>
       {children}
       {focus && (
         <div className="focus-bar">

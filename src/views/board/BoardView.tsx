@@ -1,8 +1,9 @@
-// The overview board: every task and experiment of all projects as planned / in progress / done,
-// and the same on a timeline. Filters by project, type, label, time; drag between columns to
-// change the state, drag bars on the timeline to plan by day.
+// The overview board: a command center with the numbers of everything (the first tab), every task
+// and experiment of all projects as planned / in progress / done, and the same on a timeline.
+// Filters by project, type, label, time; drag between columns to change the state, drag bars on
+// the timeline to plan by day.
 import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { AlertTriangle, CalendarRange, CheckSquare, FlaskConical, KanbanSquare, Loader2, RefreshCw } from "lucide-react";
+import { AlertTriangle, CalendarRange, CheckSquare, FlaskConical, Gauge, KanbanSquare, Loader2, RefreshCw } from "lucide-react";
 import type { JumpTarget, ViewId } from "../../lib/types";
 import { useI18n, type TKey } from "../../i18n";
 import { addDays, dayStr, isOverdue, parseDay, PLAN_STATES, weekStart, type PlanItem, type PlanState } from "../../lib/plan";
@@ -10,8 +11,10 @@ import { today as todayStr } from "../../lib/records";
 import { useLayout } from "../../lib/modules";
 import { usePlan } from "./usePlan";
 import { Timeline } from "./Timeline";
+import { CommandCenter } from "./CommandCenter";
+import { useFocusMode } from "../../components/FocusMode";
 
-type Tab = "board" | "timeline";
+type Tab = "cc" | "board" | "timeline";
 type Kind = "all" | "task" | "experiment";
 type Range = "all" | "week" | "month";
 
@@ -23,14 +26,17 @@ interface Filters {
   range: Range;
   overdue: boolean;
   allDone: boolean;
+  /** The command center was shown once (it opens first after the update that brought it). */
+  cc?: boolean;
 }
 
 const KEY = "kero.board";
-const DEFAULTS: Filters = { tab: "board", projects: [], kind: "all", label: "", range: "all", overdue: false, allDone: false };
+const DEFAULTS: Filters = { tab: "cc", projects: [], kind: "all", label: "", range: "all", overdue: false, allDone: false, cc: true };
 
 function readFilters(): Filters {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+    const f: Filters = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+    return f.cc ? f : { ...f, tab: "cc", cc: true };
   } catch {
     return DEFAULTS;
   }
@@ -40,6 +46,7 @@ export function BoardView({ onGo }: { onGo: (v: ViewId, jump?: { kind: JumpTarge
   const { t } = useI18n();
   const { isOff } = useLayout();
   const plan = usePlan(!isOff("projects"));
+  const { focus: wall } = useFocusMode();
   const [f, setF] = useState<Filters>(readFilters);
   const [drag, setDrag] = useState<{ key: string; over: PlanState | null } | null>(null);
   const today = todayStr();
@@ -130,10 +137,13 @@ export function BoardView({ onGo }: { onGo: (v: ViewId, jump?: { kind: JumpTarge
   };
 
   return (
-    <div className="board-view">
+    <div className={`board-view ${f.tab === "cc" ? "is-cc" : ""} ${f.tab === "cc" && wall ? "cc-wall" : ""}`}>
       <header className="page-head" data-tauri-drag-region>
         <h1>{t("nav.board")}</h1>
         <div className="seg small fit board-tabs">
+          <button className={f.tab === "cc" ? "on" : ""} onClick={() => set({ tab: "cc" })}>
+            <Gauge size={13} /> {t("cc.tab")}
+          </button>
           <button className={f.tab === "board" ? "on" : ""} onClick={() => set({ tab: "board" })}>
             <KanbanSquare size={13} /> {t("plan.tab.board")}
           </button>
@@ -142,11 +152,13 @@ export function BoardView({ onGo }: { onGo: (v: ViewId, jump?: { kind: JumpTarge
           </button>
         </div>
         <span className="spacer" />
-        <button className="icon-btn" onClick={() => void plan.reload()} title={t("common.refresh")}>
-          {plan.loaded ? <RefreshCw size={16} /> : <Loader2 size={16} className="spin" />}
-        </button>
+        {f.tab !== "cc" && (
+          <button className="icon-btn" onClick={() => void plan.reload()} title={t("common.refresh")}>
+            {plan.loaded ? <RefreshCw size={16} /> : <Loader2 size={16} className="spin" />}
+          </button>
+        )}
       </header>
-      <div className="board-filters">
+      <div className="board-filters" hidden={f.tab === "cc"}>
         <div className="board-projects">
           {plan.projects.map((p) => {
             const on = f.projects.includes(p.id);
@@ -187,7 +199,9 @@ export function BoardView({ onGo }: { onGo: (v: ViewId, jump?: { kind: JumpTarge
         </label>
       </div>
       {plan.error && <div className="banner error pre board-banner">{plan.error}</div>}
-      {isOff("projects") ? (
+      {f.tab === "cc" ? (
+        <CommandCenter plan={plan} onGo={onGo} onOpen={open} onOverdue={() => set({ tab: "board", overdue: true })} />
+      ) : isOff("projects") ? (
         <p className="muted board-empty">{t("plan.projectsOff")}</p>
       ) : plan.loaded && plan.items.length === 0 ? (
         <p className="muted board-empty">{t("plan.none")}</p>
