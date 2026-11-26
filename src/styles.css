@@ -18670,3 +18670,42 @@ button.cc-kpi:hover {
 .sch-cited-filters select {
   max-width: 420px;
 }
+
+/* ---- graph canvas: zoom buttons (v1.3) */
+.graph-zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  z-index: 4;
+}
+.graph-zoom button {
+  width: 30px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.graph-zoom button + button {
+  border-top: 1px solid var(--border);
+}
+.graph-zoom button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.graph-tip {
+  backdrop-filter: blur(6px);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  font-weight: 500;
+}

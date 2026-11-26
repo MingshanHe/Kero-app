@@ -266,6 +266,8 @@ export interface SimNode {
   /** Pinned while dragged. */
   fixed?: boolean;
   mass: number;
+  /** Drawn radius: nodes keep this much room (plus a little) around them. */
+  r?: number;
 }
 
 export interface SimLink {
@@ -427,6 +429,57 @@ export class Simulation {
       b.vy -= dy * (1 - wa);
       a.vx += dx * wa;
       a.vy += dy * wa;
+    }
+    // Collisions: nodes with a radius don't sit on top of each other (a grid of cells, so it stays
+    // about linear in the number of nodes).
+    let maxR = 0;
+    for (const p of ns) if ((p.r ?? 0) > maxR) maxR = p.r ?? 0;
+    if (maxR > 0 && n <= 5000) {
+      const cell = maxR * 2 + 8;
+      const key = (cx: number, cy: number) => (cx * 73856093) ^ (cy * 19349663);
+      const grid = new Map<number, number[]>();
+      for (let i = 0; i < n; i++) {
+        const k = key(Math.floor(ns[i].x / cell), Math.floor(ns[i].y / cell));
+        const list = grid.get(k);
+        if (list) list.push(i);
+        else grid.set(k, [i]);
+      }
+      for (let i = 0; i < n; i++) {
+        const p = ns[i];
+        const cx = Math.floor(p.x / cell);
+        const cy = Math.floor(p.y / cell);
+        for (let gx = cx - 1; gx <= cx + 1; gx++)
+          for (let gy = cy - 1; gy <= cy + 1; gy++) {
+            const list = grid.get(key(gx, gy));
+            if (!list) continue;
+            for (const j of list) {
+              if (j <= i) continue;
+              const q = ns[j];
+              let dx = q.x - p.x;
+              let dy = q.y - p.y;
+              const min = (p.r ?? 0) + (q.r ?? 0) + 4;
+              const d2 = dx * dx + dy * dy;
+              if (d2 >= min * min) continue;
+              let d = Math.sqrt(d2);
+              if (d < 1e-3) {
+                dx = ((i * 7919 + j) % 13) / 13 - 0.5;
+                dy = ((j * 104729 + i) % 17) / 17 - 0.5;
+                d = Math.hypot(dx, dy) || 1;
+              }
+              const push = ((min - d) / d) * 0.35;
+              dx *= push;
+              dy *= push;
+              if (!q.fixed) {
+                q.vx += dx * 0.5;
+                q.vy += dy * 0.5;
+              }
+              if (!p.fixed) {
+                p.vx -= dx * 0.5;
+                p.vy -= dy * 0.5;
+              }
+            }
+          }
+      }
     }
     // Gravity (towards the middle, or towards the node's anchor) + integration.
     const anchors = this.anchors;

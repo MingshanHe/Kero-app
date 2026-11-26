@@ -70,6 +70,7 @@ export function LocalGraph({ id, height = 200 }: { id: string; height?: number }
           links={view.links}
           forces={FORCES}
           labelZoom={0.9}
+          controls={false}
           selected={selected ?? id}
           onSelect={setSelected}
           onOpen={(nid) => {

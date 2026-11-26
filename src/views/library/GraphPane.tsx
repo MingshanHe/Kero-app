@@ -5,6 +5,7 @@ import { buildGraph, fetchRefs, loadGraphCache, needsFetch, nodeRadius, tick, ty
 import { addToLibrary, type RemotePaper } from "../../lib/research";
 import type { PaperMeta } from "../../lib/types";
 import { useI18n } from "../../i18n";
+import { bendOf, curve, dotGrid, haloText, LabelPlacer, shine } from "../../lib/graphDraw";
 
 export function GraphPane({
   papers,
@@ -255,53 +256,79 @@ function GraphCanvas({ graph, query, selected, onSelect }: { graph: Graph; query
       }
       near.add(fi);
     }
-    ctx.lineWidth = 1 / v.k;
+    dotGrid(ctx, v, w, h, border);
+    ctx.lineCap = "round";
     for (const e of graph.edges) {
       const a = graph.nodes[e.s];
       const b = graph.nodes[e.t];
       const lit = focus && near.has(e.s) && near.has(e.t) && (a.id === focus || b.id === focus);
-      ctx.strokeStyle = lit ? accent : border;
-      ctx.globalAlpha = focus ? (lit ? 0.9 : 0.15) : e.inner ? 0.7 : 0.35;
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
+      ctx.strokeStyle = lit ? accent : e.inner ? muted : border;
+      ctx.lineWidth = (lit ? 1.6 : 1) / v.k;
+      ctx.globalAlpha = focus ? (lit ? 0.9 : 0.1) : e.inner ? 0.55 : 0.32;
+      if (lit) {
+        ctx.shadowColor = accent;
+        ctx.shadowBlur = 6;
+      }
+      curve(ctx, a, b, bendOf(a, b, 0.08));
+      ctx.shadowBlur = 0;
     }
     for (let i = 0; i < graph.nodes.length; i++) {
       const n = graph.nodes[i];
       const r = nodeRadius(n);
       const match = q && n.title.toLowerCase().includes(q);
-      ctx.globalAlpha = focus && !near.has(i) ? 0.25 : q && !match ? 0.3 : 1;
+      ctx.globalAlpha = focus && !near.has(i) ? 0.22 : q && !match ? 0.3 : 1;
+      if (n.id === focus) {
+        ctx.shadowColor = accent;
+        ctx.shadowBlur = 16;
+      }
       ctx.beginPath();
       ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
       if (n.lib) {
         ctx.fillStyle = accent;
         ctx.fill();
+        ctx.shadowBlur = 0;
+        if (r * v.k >= 3 && graph.nodes.length <= 900) shine(ctx, n.x, n.y, r);
+        ctx.lineWidth = 1.4 / v.k;
+        ctx.strokeStyle = panel;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+        ctx.stroke();
       } else {
         ctx.fillStyle = panel;
         ctx.fill();
+        ctx.shadowBlur = 0;
         ctx.strokeStyle = muted;
         ctx.lineWidth = 1.5 / v.k;
         ctx.stroke();
       }
       if (n.id === selected || match) {
-        ctx.strokeStyle = text;
+        ctx.strokeStyle = n.id === selected ? accent : text;
         ctx.lineWidth = 2 / v.k;
         ctx.beginPath();
-        ctx.arc(n.x, n.y, r + 3 / v.k, 0, Math.PI * 2);
+        ctx.arc(n.x, n.y, r + 3.5 / v.k, 0, Math.PI * 2);
         ctx.stroke();
       }
     }
-    // Labels for big nodes / focus when zoomed in enough.
+    // Labels for the focus and its neighbours, matches, and big library nodes when zoomed in —
+    // only where there is room, with a halo.
     ctx.globalAlpha = 1;
     ctx.fillStyle = text;
-    ctx.font = `${11 / v.k}px ${cssVar("--font", "sans-serif")}`;
-    for (let i = 0; i < graph.nodes.length; i++) {
-      const n = graph.nodes[i];
-      const show = (focus && near.has(i)) || (v.k > 1.4 && n.lib) || (q && n.title.toLowerCase().includes(q));
-      if (!show) continue;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    const fs = 11 / v.k;
+    const font = cssVar("--font", "sans-serif");
+    const placer = new LabelPlacer();
+    const order = graph.nodes
+      .map((n, i) => ({ n, i, pri: n.id === focus ? 3 : focus && near.has(i) ? 2 : q && n.title.toLowerCase().includes(q) ? 1 : v.k > 1.4 && n.lib ? 0 : -1 }))
+      .filter((x) => x.pri >= 0)
+      .sort((a, b) => b.pri - a.pri || nodeRadius(b.n) - nodeRadius(a.n));
+    for (const { n, pri } of order.slice(0, 300)) {
       const label = n.title.length > 42 ? `${n.title.slice(0, 40)}…` : n.title;
-      ctx.fillText(label, n.x + nodeRadius(n) + 3 / v.k, n.y + 4 / v.k);
+      ctx.font = `${pri >= 2 ? "600 " : ""}${fs}px ${font}`;
+      const x = n.x + nodeRadius(n) + 4 / v.k;
+      const tw = ctx.measureText(label).width;
+      if (!placer.take(x, n.y - fs * 0.6, x + tw, n.y + fs * 0.6, pri === 3)) continue;
+      haloText(ctx, label, x, n.y, panel, v.k);
     }
   }, [graph, q, selected]);
 
