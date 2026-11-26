@@ -1,6 +1,6 @@
 # Kero-Agent
 
-The community home of **[Kero](https://github.com/MingshanHe/Kero-app)**, a desktop research
+The community home of **[Kero](https://kero-agent.github.io/Kero-app/)**, a desktop research
 workbench with a little pixel pet. Kero 的社区：插件、宠物和交流的地方。
 
 - 🧩 **Plugins** — [kero-plugins](https://github.com/Kero-Agent/kero-plugins) (the directory Kero

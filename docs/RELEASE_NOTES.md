@@ -1,3 +1,55 @@
+## Kero 1.3.0 — 科研总控台、每篇论文的 AI 总结、最新引用、更好看的图谱
+
+**中文**
+- **总看板 → 总控台**（新的第一个标签，深色大屏风格）：
+  - 顶部实时时钟、第几周，今日 / 本周 / 今年已过去的百分比，整体状态（正常 / 需关注 / 有逾期）。
+  - 六个指标：总体完成率、进行中、逾期（附近 90 天按时完成率，点一下看逾期清单）、本周完成（比上周）、本周专注时长（比上周同期）、文献已读比例。数字会滚动更新。
+  - **研究节奏指数**（0–100 仪表盘）：按时完成、专注达成、日志坚持、逾期控制、产出势头五项加权，每项都有百分比。
+  - 近 8 周产出（任务 / 实验）、实验状态与成功率、正在运行的实验（第几天）、项目矩阵（每个项目的完成率环和健康状态：正常 / 需关注 / 滞后 / 停滞）。
+  - 12 周活跃热力图（专注、完成、写日志）、截止倒计时（D-n，含投稿截止）、今日专注对比每日目标、投稿管线（写作 → 已投 → 审稿 → 修改 → 录用，录用率）、论文雷达今日数字、日志连续天数和今天的日程。
+  - 底部滚动的实时动态；每两分钟和数据变化时自动刷新；「大屏」一键全屏。
+- **论文雷达：每一篇论文都有 AI 总结**：
+  - 超出每天打分上限的论文（或打分失败的）也会用更省的方式各写一段简短总结，不占打分上限。
+  - 可以设置总结语言（默认中文，也可以英文 / 日文 / 韩文）和长度（一句话 / 两三句）；推荐理由和日报也用这个语言。
+  - 今天的论文缺总结或语言不对时，「今日」页会提示一键补上；设置里也可以重新总结今天的论文。
+- **学术主页：最新引用你的论文**：
+  - 新的「引用我的」标签：过去 12 个月引用你论文的文章，最新在前，显示日期、引用了你的哪篇、是否自引，新出现的标「新」。
+  - 近 30 / 90 / 365 天的数量、他引占比、按月的柱状图；可以按你的某篇论文筛选、隐藏自引。现在会查你所有被引过的论文，不再只看引用最多的 40 篇。
+- **图谱更好看**：连线改成带颜色的弧线、节点有光泽和描边、悬停时高亮发光；标签带底色、不再互相重叠；新增放大 / 缩小 / 适应窗口按钮，缩放有动画；节点不再挤在一起。引用网络也换了同样的画法。
+- **官网搬家**：仓库移到了 Kero-Agent 组织，官网改为 https://kero-agent.github.io/Kero-app/ ，应用里的链接、提示音下载和更新地址都换成了新地址。
+
+**English**
+- **Overview → Command center** (the new first tab, a dark wall-screen look):
+  - A live clock, the week number, how much of the day / week / year has passed, and an overall status (on track / needs attention / overdue).
+  - Six tiles: overall completion, in progress, overdue (with the on-time rate of the last 90 days; click for the list), done this week (vs last week), focus this week (vs the same time last week) and papers read. Numbers count up as they change.
+  - A **research rhythm index** (0–100 gauge) from on time, focus goal, journal, overdue control and momentum, each as a percentage.
+  - 8 weeks of output (tasks / experiments), experiment states and success rate, running experiments (day n), and every project's completion ring and health (on track / watch / behind / stalled).
+  - A 12-week activity heatmap (focus, things done, journal), deadline countdowns (D-n, submissions included), today's focus against a daily goal, the submission pipeline (drafting → submitted → in review → revision → accepted, acceptance rate), the paper radar's numbers today, the journal streak and today's calendar.
+  - A live feed at the bottom; refreshes every two minutes and when data change; "Wall view" goes full screen.
+- **Paper radar: an AI summary for every paper**:
+  - Papers beyond the daily scoring limit (or whose scoring failed) now also get a short summary, in a cheaper pass that doesn't count against the limit.
+  - Choose the summary language (Chinese by default; English, Japanese or Korean) and length (one line / two or three sentences); reasons and reports follow it.
+  - The Today tab offers to fill in missing summaries, and Settings can summarize today's papers again.
+- **Academic homepage: the latest papers citing yours**:
+  - A new "Citing me" tab: papers of the last 12 months citing yours, newest first, with the date, which of your papers each cites, self-citations marked and new ones flagged.
+  - Counts for 30 / 90 / 365 days, the share by others and a monthly chart; filter by one of your papers or hide self-citations. All your cited papers are checked now, not only the 40 most cited.
+- **Nicer graphs**: curved, colour-tinted links, shaded nodes with an outline, a glow on hover, labels with a halo that no longer overlap, zoom in / out / fit buttons with eased zooming, and nodes that don't pile up. The citation network gets the same look.
+- **New home**: the repository moved to the Kero-Agent organization and the website is now https://kero-agent.github.io/Kero-app/ ; links, sound downloads and the update address in the app use it.
+
+**日本語**：
+- **総合ボード → コントロールセンター**（新しい最初のタブ、暗い大画面スタイル）：時計と週番号、完了率・進行中・期限切れ・今週の完了・今週の集中・既読率のタイル、研究リズム指数（0–100）、8 週間の成果、実験の状況と成功率、プロジェクトごとの完了率と健康状態、12 週のヒートマップ、締切カウントダウン、集中の目標、投稿パイプライン、論文レーダー、日報の連続日数と今日の予定、最新の動き。自動更新し、「大画面」で全画面表示。
+- **論文レーダー**：1 日の採点上限を超えた論文にも短い AI 要約を付けます。要約の言語（既定は中国語）と長さを選べ、今日の論文を要約し直せます。
+- **学術ホームページ**：新しい「被引用」タブで、あなたの論文を引用した最新の論文（日付、どの論文を引用したか、自己引用、新着）と月ごとの件数を表示。
+- **グラフ**：色付きの曲線、光沢のあるノード、重ならないラベル、ズームボタン。
+- **新しいサイト**：https://kero-agent.github.io/Kero-app/
+
+**한국어**:
+- **전체 보드 → 컨트롤 센터**(새 첫 탭, 어두운 대형 화면 스타일): 시계와 주차, 완료율·진행 중·기한 지남·이번 주 완료·이번 주 집중·읽은 논문 비율 타일, 연구 리듬 지수(0–100), 8주 성과, 실험 현황과 성공률, 프로젝트별 완료율과 상태, 12주 히트맵, 마감 카운트다운, 집중 목표, 투고 파이프라인, 논문 레이더, 일지 연속 일수와 오늘 일정, 실시간 소식. 자동으로 새로 고치고 「대형 화면」으로 전체 화면.
+- **논문 레이더**: 하루 채점 한도를 넘은 논문에도 짧은 AI 요약을 달아요. 요약 언어(기본 중국어)와 길이를 고를 수 있고, 오늘 논문을 다시 요약할 수 있어요.
+- **학술 홈페이지**: 새 「나를 인용」 탭에서 내 논문을 인용한 최신 논문(날짜, 어떤 논문을 인용했는지, 자기 인용, 새 논문)과 월별 수를 보여 줘요.
+- **그래프**: 색이 있는 곡선 연결, 광택 있는 노드, 겹치지 않는 라벨, 확대/축소 버튼.
+- **새 사이트**: https://kero-agent.github.io/Kero-app/
+
 ## Kero 1.2.0 — 论文雷达：每天快速看完和你领域相关的新论文
 
 **中文**

@@ -155,7 +155,7 @@ async function licenseForToken(env, token) {
 
 /** AltStore / SideStore source (both read the AltStore format). */
 function altSource(origin, token, ios) {
-  const site = "https://mingshanhe.github.io/Kero-app/";
+  const site = "https://kero-agent.github.io/Kero-app/";
   const url = origin + "/ipa/" + token + "/Kero.ipa";
   // Must equal the app's CFBundleVersion: Tauri builds it as "<version>.<build number>".
   const build = String(ios.build || "");
@@ -302,7 +302,8 @@ async function admin(req, env, path) {
 // ------------------------------------------------------------------ router
 
 // The website (GitHub Pages) checks a license before starting a download.
-const SITE_ORIGINS = ["https://mingshanhe.github.io", "http://localhost:4180"];
+// The site moved with the repository to Kero-Agent; the old address stays allowed for cached pages.
+const SITE_ORIGINS = ["https://kero-agent.github.io", "https://mingshanhe.github.io", "http://localhost:4180"];
 
 function cors(req, res) {
   const origin = req.headers.get("origin") || "";
@@ -439,7 +440,7 @@ const DOWNLOAD_PAGE = `<!doctype html><html lang="zh-CN"><head><meta charset="ut
 <div id="ios" hidden style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
 <p><b data-t="iosTitle"></b></p><p class="muted small" data-t="iosLede"></p>
 <div class="row" style="margin-top:10px"><button type="button" id="alt" data-t="alt"></button><button type="button" class="ghost" id="side" data-t="side"></button><button type="button" class="ghost" id="ipa" data-t="ipa"></button></div>
-<p class="muted small" style="margin-top:10px"><a href="https://github.com/MingshanHe/Kero-app/blob/main/docs/IOS.md" target="_blank" rel="noopener" data-t="iosHelp"></a></p>
+<p class="muted small" style="margin-top:10px"><a href="https://github.com/Kero-Agent/Kero-app/blob/main/docs/IOS.md" target="_blank" rel="noopener" data-t="iosHelp"></a></p>
 </div>
 </div></div>
 <p class="muted small" style="margin-top:16px" data-t="foot"></p>

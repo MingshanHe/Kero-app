@@ -5,7 +5,7 @@
   "version": "1.1.0",
   "description": "__MSG_appDesc__",
   "default_locale": "en",
-  "homepage_url": "https://mingshanhe.github.io/Kero-app/",
+  "homepage_url": "https://kero-agent.github.io/Kero-app/",
   "minimum_chrome_version": "105",
   "action": {
     "default_popup": "popup.html",

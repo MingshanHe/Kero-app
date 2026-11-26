@@ -504,7 +504,7 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
       </Section>
       {exp && <p className="m-note">{t("m.about.expiresHint")}</p>}
       <Section>
-        <Row tint title={t("m.about.website")} onClick={() => void api.openUrl("https://mingshanhe.github.io/Kero-app/")} />
+        <Row tint title={t("m.about.website")} onClick={() => void api.openUrl("https://kero-agent.github.io/Kero-app/")} />
       </Section>
     </div>
   );

@@ -65,7 +65,8 @@ Kero 自己的 AI 助理也有三个对应的工具：`radar_today`、`radar_sea
       "date": "2026-11-24",
       "src": ["arxiv:cs.RO", "s2rec"],
       "d": { "<direction id>": { "l": 0.71, "ai": 8, "f": 8 } },
-      "sum": "一句话总结",
+      "sum": "简短总结（每篇都有；语言和长度见 sources.json 的 sumLang / sumLen）",
+      "sl": "zh",
       "why": "为什么和你相关",
       "tags": ["code", "real"],
       "followed": ["Jane Doe"],
@@ -80,6 +81,7 @@ Kero 自己的 AI 助理也有三个对应的工具：`radar_today`、`radar_sea
 
 - **`d[方向].l`**：本地粗筛的分数，0–1。
 - **`d[方向].ai`**：AI 给的相关度，0–10。
+- **`sum` / `sl`**：AI 总结和它的语言。每天打分上限之内的论文在打分时一起写总结；其余进入粗筛的论文（`sources.json` 的 `sumAll` 打开时）用只写总结的一轮补上，不计入打分上限。
 - **`d[方向].f`**：最终分 = 相关度 × 方向权重 + 关注作者的加分。8 分以上算「必读」，6–8 分算「值得一看」。
 - **日报里的 `[P1]`、`[P2]`**：对应 `reports[…].papers` 里的第 1、2 篇。
 - **`tags` 的取值**：

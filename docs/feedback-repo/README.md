@@ -1,6 +1,6 @@
 # Kero feedback
 
-Feature requests and bug reports for [Kero](https://mingshanhe.github.io/Kero-app/), the research desk for macOS and Windows.
+Feature requests and bug reports for [Kero](https://kero-agent.github.io/Kero-app/), the research desk for macOS and Windows.
 
 - **Request a feature** → [New feature request](../../issues/new?template=feature.yml)
 - **Report a bug** → [New bug report](../../issues/new?template=bug.yml)

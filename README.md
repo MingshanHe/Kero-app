@@ -5,7 +5,7 @@
 个人科研管理桌面应用（macOS / Windows），另有 iPhone 版；基于 **Tauri 2 + React + TypeScript**。
 日报 / 周报、文献库、Google 日历与 Gmail、项目看板、研究故事线与答辩准备、会议记录、课程、投稿追踪、报销管理、AI 助理，数据文件夹可通过 GitHub、OneDrive 或 Dropbox 在多台电脑间同步。
 
-官网：**https://mingshanhe.github.io/Kero-app/** · 完整方案见 [docs/PLAN.md](docs/PLAN.md) · 销售方案见 [docs/SALES.md](docs/SALES.md)。
+官网：**https://kero-agent.github.io/Kero-app/** · 完整方案见 [docs/PLAN.md](docs/PLAN.md) · 销售方案见 [docs/SALES.md](docs/SALES.md)。
 
 ## iPhone 版（内测）
 
@@ -20,6 +20,14 @@
   - 在 Mac 上：`./scripts/ios-install.sh`（免费 Apple ID 即可）。
   - 内测用户：通过 AltStore Classic / SideStore 从网页安装。安装包放在内测许可证服务器，每个许可证有自己的源链接。
 - **许可证**：一个内测许可证可以同时用在一台电脑和一台手机上。
+
+## v1.3 科研总控台、每篇论文的 AI 总结、最新引用、图谱
+
+- **总控台**（总看板的第一个标签，`src/views/board/CommandCenter.tsx`）：深色大屏，所有数字来自 `src/lib/dashboard.ts`（纯函数，可单独测试）：完成率、进行中、逾期与按时率、本周完成、专注、文献已读、研究节奏指数（按时完成 25%、专注达成 25%、逾期控制 20%、日志 15%、产出势头 15%，只算有数据的几项）、近 8 周产出、实验状态、项目健康、12 周热力图、截止倒计时、投稿管线、论文雷达、日志连续天数、今日日程和实时动态。每两分钟和数据变化时刷新；「大屏」= 专注模式 + 全屏。每日专注目标存在本机（`kero.cc`）。
+- **论文雷达总结**：`sources.json` 新增 `sumAll`（默认开）、`sumLang`（`zh` / `en` / `ja` / `ko`，默认 `zh`）、`sumLen`（`line` / `para`）。打分之外的论文走 `aiSummarize`（`task: "summary"`，用打分模型，每批 20 篇，不计入每日打分上限）；论文的 `sl` 记录总结的语言。
+- **学术主页「引用我的」**：`fetchCiting` 查你所有被引过的论文（最多 150 篇，每次 50 篇），返回过去 12 个月的引用文章，带 `mine`（引用了你的哪几篇）和 `self`（自引）；`citingSeen` 记录看过的。
+- **图谱**：`src/lib/graphDraw.ts`（点阵背景、弧线、箭头、光泽、带底色的标签、标签避让、缓动缩放），`kgraph.ts` 的模拟加了碰撞力。
+- **官网**：仓库搬到 Kero-Agent 组织，官网是 https://kero-agent.github.io/Kero-app/ 。
 
 ## v1.2 论文雷达
 

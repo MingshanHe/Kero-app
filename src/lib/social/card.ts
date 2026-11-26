@@ -109,7 +109,7 @@ export function cardBody(c: PetCard): string {
     ...(bio ? [`> ${bio}`, ""] : []),
     `Lv ${c.level}`,
     "",
-    `*${c.login} 在 [Kero](https://github.com/MingshanHe/Kero-app) 里的宠物之家 · ${c.login}'s pet home in Kero.*`,
+    `*${c.login} 在 [Kero](https://github.com/Kero-Agent/Kero-app) 里的宠物之家 · ${c.login}'s pet home in Kero.*`,
     "",
     MARK,
     json,

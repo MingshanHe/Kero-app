@@ -1,6 +1,6 @@
 # Forest · 森林
 
-A theme for [Kero](https://github.com/MingshanHe/Kero-app): soft forest greens for long reading,
+A theme for [Kero](https://kero-agent.github.io/Kero-app/): soft forest greens for long reading,
 in light and dark. Install it (Settings → Plugins), then choose it in Settings → Appearance →
 Theme plugins. Text contrast is at least 7:1 on the main background (4.5:1 for secondary text).
 

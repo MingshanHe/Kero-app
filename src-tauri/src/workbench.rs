@@ -775,7 +775,7 @@ pub async fn focus_sound_cached(app: AppHandle, name: String) -> CmdResult<Strin
             .user_agent(concat!("Kero/", env!("CARGO_PKG_VERSION")))
             .timeout(Duration::from_secs(90))
             .build()?
-            .get(format!("https://mingshanhe.github.io/Kero-app/sounds/{name}.m4a"))
+            .get(format!("https://kero-agent.github.io/Kero-app/sounds/{name}.m4a"))
             .send()
             .await
             .context("无法下载声音（需要联网一次）")?
