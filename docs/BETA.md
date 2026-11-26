@@ -2,7 +2,7 @@
 
 内测版用自己的许可证服务器（`beta-server/`，部署在 Cloudflare Workers 免费版），不经过任何收款平台。
 
-- **下载**：官网 https://kero-agent.github.io/Kero-app/ 点下载时弹出许可证输入框，验证通过后由许可证服务器发送安装包（安装包不放在官网上）；**第一次打开 Kero 时再输入一次**，没有有效许可证打不开。
+- **下载**：官网 https://mingshanhe.github.io/Kero-app/ 点下载时弹出许可证输入框，验证通过后由许可证服务器发送安装包（安装包不放在官网上）；**第一次打开 Kero 时再输入一次**，没有有效许可证打不开。
 - **管理后台**：https://kero-beta.hemingshan1999.workers.dev/admin ——用 `KERO_BETA_ADMIN_TOKEN` 登录
 - 服务器自己也有一个下载页（https://kero-beta.hemingshan1999.workers.dev/），作用相同。
 

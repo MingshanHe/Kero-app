@@ -5,7 +5,7 @@
 个人科研管理桌面应用（macOS / Windows），另有 iPhone 版；基于 **Tauri 2 + React + TypeScript**。
 日报 / 周报、文献库、Google 日历与 Gmail、项目看板、研究故事线与答辩准备、会议记录、课程、投稿追踪、报销管理、AI 助理，数据文件夹可通过 GitHub、OneDrive 或 Dropbox 在多台电脑间同步。
 
-官网：**https://kero-agent.github.io/Kero-app/** · 完整方案见 [docs/PLAN.md](docs/PLAN.md) · 销售方案见 [docs/SALES.md](docs/SALES.md)。
+官网：**https://mingshanhe.github.io/Kero-app/** · 完整方案见 [docs/PLAN.md](docs/PLAN.md) · 销售方案见 [docs/SALES.md](docs/SALES.md)。
 
 ## iPhone 版（内测）
 
@@ -27,7 +27,6 @@
 - **论文雷达总结**：`sources.json` 新增 `sumAll`（默认开）、`sumLang`（`zh` / `en` / `ja` / `ko`，默认 `zh`）、`sumLen`（`line` / `para`）。打分之外的论文走 `aiSummarize`（`task: "summary"`，用打分模型，每批 20 篇，不计入每日打分上限）；论文的 `sl` 记录总结的语言。
 - **学术主页「引用我的」**：`fetchCiting` 查你所有被引过的论文（最多 150 篇，每次 50 篇），返回过去 12 个月的引用文章，带 `mine`（引用了你的哪几篇）和 `self`（自引）；`citingSeen` 记录看过的。
 - **图谱**：`src/lib/graphDraw.ts`（点阵背景、弧线、箭头、光泽、带底色的标签、标签避让、缓动缩放），`kgraph.ts` 的模拟加了碰撞力。
-- **官网**：仓库搬到 Kero-Agent 组织，官网是 https://kero-agent.github.io/Kero-app/ 。
 
 ## v1.2 论文雷达
 

@@ -1,6 +1,6 @@
 # Kero plugin API · Kero 插件接口
 
-Everything about making plugins for [Kero](https://kero-agent.github.io/Kero-app/), the desktop
+Everything about making plugins for [Kero](https://github.com/MingshanHe/Kero-app), the desktop
 research workbench. 为 Kero 做插件需要的一切。
 
 | | |

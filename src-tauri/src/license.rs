@@ -45,7 +45,7 @@ fn product_ids() -> Vec<String> {
 }
 
 pub fn buy_url() -> &'static str {
-    env_or_none(option_env!("KERO_BUY_URL")).unwrap_or("https://kero-agent.github.io/Kero-app/#pricing")
+    env_or_none(option_env!("KERO_BUY_URL")).unwrap_or("https://mingshanhe.github.io/Kero-app/#pricing")
 }
 
 const DEFAULT_BETA_URL: &str = "https://kero-beta.hemingshan1999.workers.dev";

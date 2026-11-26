@@ -1,6 +1,6 @@
 # Ocean pets · 海洋宠物
 
-A pet pack for [Kero](https://kero-agent.github.io/Kero-app/): three original sea friends — a puffer,
+A pet pack for [Kero](https://github.com/MingshanHe/Kero-app): three original sea friends — a puffer,
 a tiny octopus and a seal pup. Install it in Kero (Settings → Plugins), then open the pet house →
 Look → Community pets and pick one. Your pet keeps its level, items and memories.
 

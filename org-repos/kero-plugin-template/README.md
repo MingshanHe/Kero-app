@@ -1,6 +1,6 @@
 # Kero plugin template · Kero 插件模板
 
-Start a plugin for [Kero](https://kero-agent.github.io/Kero-app/) here: click **Use this template**,
+Start a plugin for [Kero](https://github.com/MingshanHe/Kero-app) here: click **Use this template**,
 name the new repository `kero-<your-plugin>`, and follow the steps below.
 在这里开始做一个 Kero 插件：点 **Use this template**，仓库名用 `kero-<插件名>`，然后按下面的步骤来。
 

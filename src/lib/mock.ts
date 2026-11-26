@@ -51,7 +51,7 @@ let info: AppInfo = {
   widget: { enabled: false, level: "bottom", effect: "blur", opacity: 0.72, allSpaces: true, layout: null },
   pet: { enabled: false, top: true, size: 1, sticker: true, walk: false, reminders: true },
   platform: "macos",
-  license: { state: "active", pro: true, trialDaysLeft: 0, email: "mingshan.demo@gmail.com", name: "Mingshan", product: "Kero Pro · 3 devices", keyHint: "38b1…4d51", activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString(), buyUrl: "https://kero-agent.github.io/Kero-app/#pricing", beta: false, locked: false, notice: "" },
+  license: { state: "active", pro: true, trialDaysLeft: 0, email: "mingshan.demo@gmail.com", name: "Mingshan", product: "Kero Pro · 3 devices", keyHint: "38b1…4d51", activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString(), buyUrl: "https://mingshanhe.github.io/Kero-app/#pricing", beta: false, locked: false, notice: "" },
   update: { autoCheck: true, skipVersion: "" },
   mail: { notify: true, intervalMin: 3 },
   feedback: { direct: true, issuesUrl: "https://github.com/MingshanHe/kero-feedback/issues" },
@@ -437,7 +437,7 @@ let threads: ThreadSummary[] = [
   { account: "mingshan.demo@gmail.com", id: "t6", subject: "New citations to my articles", from: "Google Scholar Alerts",
     fromEmail: "scholaralerts-noreply@google.com", snippet: "Learning Diverse and Stable Grasps — cited by 3 new articles", date: now - 5 * 3600e3,
     unread: true, starred: false, count: 1, labels: ["INBOX", "UNREAD", "CATEGORY_UPDATES"], hasAttachment: false, bulk: true },
-  { account: "mingshan.demo@gmail.com", id: "t7", subject: "[Kero-Agent/Kero-app] Run failed: Build - main", from: "GitHub",
+  { account: "mingshan.demo@gmail.com", id: "t7", subject: "[MingshanHe/Kero-app] Run failed: Build - main", from: "GitHub",
     fromEmail: "notifications@github.com", snippet: "Build: All jobs have failed. View workflow run", date: now - 7 * 3600e3,
     unread: true, starred: false, count: 1, labels: ["INBOX", "UNREAD", "CATEGORY_UPDATES"], hasAttachment: false, bulk: true },
   { account: "mingshan.demo@gmail.com", id: "t8", subject: L("您的云录制已可查看", "Cloud recording is now available", "クラウドレコーディングが利用可能です"), from: "Zoom",
@@ -761,7 +761,7 @@ const widgetEditListeners = new Set<(edit: boolean) => void>();
 const widgetConfigListeners = new Set<() => void>();
 const mockRepos: RepoInfo[] = [
   { fullName: "MingshanHe/kero-data", private: true, defaultBranch: "main", htmlUrl: "https://github.com/MingshanHe/kero-data", size: 0, canPush: true, updatedAt: new Date().toISOString() },
-  { fullName: "Kero-Agent/Kero-app", private: true, defaultBranch: "main", htmlUrl: "https://github.com/Kero-Agent/Kero-app", size: 2048, canPush: true, updatedAt: new Date().toISOString() },
+  { fullName: "MingshanHe/Kero-app", private: true, defaultBranch: "main", htmlUrl: "https://github.com/MingshanHe/Kero-app", size: 2048, canPush: true, updatedAt: new Date().toISOString() },
 ];
 let syncState: SyncStatus = { state: "off" };
 const syncListeners = new Set<(s: SyncStatus) => void>();

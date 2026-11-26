@@ -1,6 +1,6 @@
 # Kero Connector — Chrome 网上应用店上架材料
 
-上传的包：`site/downloads/Kero-Connector-<版本>.zip`（官网可下载：https://kero-agent.github.io/Kero-app/downloads/），或用 `scripts/package-extension.sh` 自己打包。图片在本目录：
+上传的包：`site/downloads/Kero-Connector-<版本>.zip`（官网可下载：https://mingshanhe.github.io/Kero-app/downloads/），或用 `scripts/package-extension.sh` 自己打包。图片在本目录：
 - 图标 128×128：包里的 `icons/icon128.png`
 - 截图 1280×800：`screenshot-zh.png`、`screenshot-en.png`
 - 小宣传图 440×280：`promo-440x280.png`
@@ -9,7 +9,7 @@
 1. 打开 https://chrome.google.com/webstore/devconsole ，用你的 Google 账号登录，注册开发者（一次性 5 美元），填联系邮箱并验证。
 2. 「新增项」→ 上传 zip。
 3. **商品详情**：名称、简介、详细说明、类别、语言、截图、小宣传图，从下面复制。
-4. **隐私权**：单一用途、各项权限的理由、数据使用，从下面复制；隐私政策网址填 `https://kero-agent.github.io/Kero-app/connector-privacy.html`。
+4. **隐私权**：单一用途、各项权限的理由、数据使用，从下面复制；隐私政策网址填 `https://mingshanhe.github.io/Kero-app/connector-privacy.html`。
 5. **分发**：公开；所有地区。
 6. 「提交审核」。一般几天通过；通过后把商店链接发给我，我把它放进 Kero 官网和设置页。
 
@@ -27,7 +27,7 @@ Kero 是一个给研究者用的桌面应用（日报、日历、文献库、项
 • 自动识别标题、作者、期刊 / 会议、年份、DOI / arXiv，可以先改一下，再选收藏夹、加标签；
 • 点「保存到 Kero」：论文信息和 PDF 全文一起存进文献库。PDF 用浏览器自己的登录状态下载，学校订阅的期刊也能下；
 • 文献库里已有的论文会提示，可以只补上 PDF。
-插件只和你电脑上运行的 Kero 通信（本机 127.0.0.1），不把任何数据发到其他服务器。需要先安装并打开 Kero 0.18 或更新的版本：https://kero-agent.github.io/Kero-app/
+插件只和你电脑上运行的 Kero 通信（本机 127.0.0.1），不把任何数据发到其他服务器。需要先安装并打开 Kero 0.18 或更新的版本：https://mingshanhe.github.io/Kero-app/
 
 **Detailed description** (English)
 Kero is a desktop app for researchers (journal, calendar, paper library, projects, submissions…). Kero Connector links your browser to Kero's library:
@@ -35,7 +35,7 @@ Kero is a desktop app for researchers (journal, calendar, paper library, project
 • Title, authors, venue, year and DOI / arXiv id are recognised; fix them if needed, pick a collection, add tags.
 • Click "Save to Kero": the details and the full-text PDF go into your library. The PDF is downloaded with the browser's own sign-ins, so your institution's subscriptions work.
 • Papers already in the library are flagged; you can just add the PDF.
-The extension only talks to Kero running on your own computer (127.0.0.1) and sends nothing to any other server. Requires Kero 0.18 or newer: https://kero-agent.github.io/Kero-app/
+The extension only talks to Kero running on your own computer (127.0.0.1) and sends nothing to any other server. Requires Kero 0.18 or newer: https://mingshanhe.github.io/Kero-app/
 
 **类别**：工作流程与规划 / Workflow & Planning（或「教育」）
 **语言**：中文（简体）、English、日本語、한국어
@@ -59,4 +59,4 @@ Save the paper the user is viewing (its bibliographic details and PDF) into the 
 - 这些数据只发送到用户自己电脑上的 Kero（127.0.0.1），不出售、不转让给第三方、不用于与单一用途无关的目的、不用于信用评估。 / Sent only to Kero on the user's own computer; not sold or transferred to third parties, not used for unrelated purposes or creditworthiness.
 - 勾选三项声明（不出售 / 不用于无关用途 / 不用于信贷）。
 
-**隐私政策网址**：https://kero-agent.github.io/Kero-app/connector-privacy.html
+**隐私政策网址**：https://mingshanhe.github.io/Kero-app/connector-privacy.html

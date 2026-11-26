@@ -1,6 +1,6 @@
 # 🐾 Pet plaza · 宠物广场
 
-Where [Kero](https://kero-agent.github.io/Kero-app/)'s desktop pets live and visit each other.
+Where [Kero](https://github.com/MingshanHe/Kero-app)'s desktop pets live and visit each other.
 Kero 的桌面宠物在这里安家、互相串门。
 
 **You don't need to do anything here by hand: everything happens inside Kero (Pet house → Friends).**

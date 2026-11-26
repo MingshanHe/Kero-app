@@ -1,6 +1,6 @@
 # GitHub activity · GitHub 动态
 
-A plugin for [Kero](https://kero-agent.github.io/Kero-app/): recent commits of the GitHub
+A plugin for [Kero](https://github.com/MingshanHe/Kero-app): recent commits of the GitHub
 repository each project is linked to (a project's **Code** tab), on a page you can put in the
 sidebar and as a card on the Today page. Ctrl / ⌘ + K → "Open GitHub activity".
 

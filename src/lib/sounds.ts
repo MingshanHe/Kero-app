@@ -65,7 +65,7 @@ export function setSoundsDir(dir: string) {
 
 /** Built-in sounds live on Kero's website (the installer has to stay small): the app downloads
  *  each once into its cache; the browser preview plays them from the site. */
-const SITE_SOUNDS = "https://kero-agent.github.io/Kero-app/sounds/";
+const SITE_SOUNDS = "https://mingshanhe.github.io/Kero-app/sounds/";
 async function builtinUrl(key: BuiltinId): Promise<string> {
   const local = await api.focusSoundCached(key).catch(() => "");
   return local ? api.fileUrl(local) : `${SITE_SOUNDS}${key}.m4a`;

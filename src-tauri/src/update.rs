@@ -21,7 +21,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
 
-const DEFAULT_FEED: &str = "https://kero-agent.github.io/Kero-app/downloads/latest.json";
+const DEFAULT_FEED: &str = "https://mingshanhe.github.io/Kero-app/downloads/latest.json";
 const CHECK_EVERY: Duration = Duration::from_secs(6 * 3600);
 
 fn feed_url() -> &'static str {

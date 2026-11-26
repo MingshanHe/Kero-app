@@ -1654,7 +1654,7 @@ function LicenseSection({ info, onInfo }: Props) {
 
 // ---------------------------------------------------------------- about
 
-export const SITE_URL = "https://kero-agent.github.io/Kero-app/";
+export const SITE_URL = "https://mingshanhe.github.io/Kero-app/";
 
 function DiagnosticsCard() {
   const { t } = useI18n();
