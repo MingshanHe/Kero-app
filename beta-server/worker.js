@@ -9,6 +9,8 @@
 //   GET  /api/file/:os   headers X-Kero-Key/Device → installer (in-app update)
 //   GET  /altstore/:token.json   AltStore / SideStore source for one license
 //   GET  /ipa/:token/Kero.ipa    the iPhone app (unsigned; AltStore / SideStore sign it)
+//   GET  /install/:token/manifest.plist   install manifest for Safari on a registered iPhone
+//   GET  /install/:token/Kero.ipa         the iPhone app signed ad hoc for registered iPhones
 //   /api/admin/...       license management (Authorization: Bearer ADMIN_TOKEN)
 //
 // KV layout (binding DB):
@@ -17,10 +19,12 @@
 //   file:ios              iPhone app (.ipa), metadata {name, size, sha256}
 //   meta:release          {version, date, notes, mac, win}
 //   meta:ios              {version, date, notes, size, sha256}
+//   file:ios-adhoc        iPhone app signed for the iPhones registered in the developer account
+//   meta:ios-adhoc        {version, build, date, size, sha256, bundleId}
 //   src:<token>           license key behind an AltStore source token
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
-const FILES = { mac: "file:mac", win: "file:win", ios: "file:ios" };
+const FILES = { mac: "file:mac", win: "file:win", ios: "file:ios", "ios-adhoc": "file:ios-adhoc" };
 
 // ------------------------------------------------------------------ helpers
 
@@ -205,6 +209,38 @@ function altSource(origin, token, ios) {
   };
 }
 
+/** What Safari on an iPhone needs to install the ad hoc build (itms-services://…&url=<this>). */
+function installManifest(origin, token, meta) {
+  const site = "https://mingshanhe.github.io/Kero-app/";
+  const esc = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const asset = (kind, url) => `<dict><key>kind</key><string>${kind}</string><key>url</key><string>${esc(url)}</string></dict>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+<key>items</key>
+<array>
+<dict>
+<key>assets</key>
+<array>
+${asset("software-package", origin + "/install/" + token + "/Kero.ipa")}
+${asset("display-image", site + "kero.png")}
+${asset("full-size-image", site + "kero.png")}
+</array>
+<key>metadata</key>
+<dict>
+<key>bundle-identifier</key><string>${esc(meta.bundleId || "com.mingshanhe.kero")}</string>
+<key>bundle-version</key><string>${esc(meta.version || "1.0")}</string>
+<key>kind</key><string>software</string>
+<key>title</key><string>Kero</string>
+</dict>
+</dict>
+</array>
+</dict>
+</plist>
+`;
+}
+
 async function serveFile(env, os, rec) {
   const name = FILES[os];
   if (!name) return new Response("Unknown platform", { status: 404 });
@@ -214,7 +250,7 @@ async function serveFile(env, os, rec) {
     rec.downloads = (rec.downloads || 0) + 1;
     await putLicense(env, rec);
   }
-  const fileName = (metadata && metadata.name) || (os === "mac" ? "Kero-beta.dmg" : os === "ios" ? "Kero.ipa" : "Kero-beta-setup.exe");
+  const fileName = (metadata && metadata.name) || (os === "mac" ? "Kero-beta.dmg" : os === "ios" || os === "ios-adhoc" ? "Kero.ipa" : "Kero-beta-setup.exe");
   const headers = {
     "content-type": "application/octet-stream",
     "content-disposition": `attachment; filename="${fileName}"`,
@@ -335,10 +371,21 @@ export default {
         if (rec.revoked) return cors(req, json({ ok: false, error: "revoked" }));
         const release = await env.DB.get("meta:release", "json");
         const iosMeta = await env.DB.get("meta:ios", "json");
+        const adhoc = await env.DB.get("meta:ios-adhoc", "json");
         let ios = null;
-        if (iosMeta) {
+        if (iosMeta || adhoc) {
           const token = await sourceToken(env, rec.key);
-          ios = { version: iosMeta.version, source: url.origin + "/altstore/" + token + ".json", ipa: url.origin + "/ipa/" + token + "/Kero.ipa" };
+          ios = { version: (iosMeta || adhoc).version };
+          if (iosMeta) {
+            ios.source = url.origin + "/altstore/" + token + ".json";
+            ios.ipa = url.origin + "/ipa/" + token + "/Kero.ipa";
+          }
+          if (adhoc) {
+            // Opened in Safari on an iPhone registered in the developer account, this installs Kero.
+            const manifest = url.origin + "/install/" + token + "/manifest.plist";
+            ios.install = "itms-services://?action=download-manifest&url=" + encodeURIComponent(manifest);
+            ios.installVersion = adhoc.version;
+          }
         }
         return cors(req, json({ ok: true, name: rec.name || "", release, ios }));
       }
@@ -372,6 +419,18 @@ export default {
         const rec = await licenseForToken(env, ipa[1]);
         if (!rec) return new Response("This beta license is not valid.", { status: 403 });
         return serveFile(env, "ios", rec);
+      }
+
+      const inst = path.match(/^\/install\/([a-f0-9]{32})\/(manifest\.plist|Kero\.ipa)$/);
+      if (inst && req.method === "GET") {
+        const rec = await licenseForToken(env, inst[1]);
+        if (!rec) return new Response("This beta license is not valid.", { status: 403 });
+        if (inst[2] === "Kero.ipa") return serveFile(env, "ios-adhoc", rec);
+        const meta = await env.DB.get("meta:ios-adhoc", "json");
+        if (!meta) return new Response("No build has been uploaded yet.", { status: 404 });
+        return new Response(installManifest(url.origin, inst[1], meta), {
+          headers: { "content-type": "text/xml; charset=utf-8", "cache-control": "no-store" },
+        });
       }
 
       if (path === "/latest.json" && req.method === "GET") {
@@ -437,16 +496,19 @@ const DOWNLOAD_PAGE = `<!doctype html><html lang="zh-CN"><head><meta charset="ut
 <p class="muted small" style="margin-top:14px" data-t="after"></p>
 <p class="muted small mono" style="margin-top:6px">xattr -cr /Applications/Kero.app</p>
 <div id="ios" hidden style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
-<p><b data-t="iosTitle"></b></p><p class="muted small" data-t="iosLede"></p>
-<div class="row" style="margin-top:10px"><button type="button" id="alt" data-t="alt"></button><button type="button" class="ghost" id="side" data-t="side"></button><button type="button" class="ghost" id="ipa" data-t="ipa"></button></div>
+<p><b data-t="iosTitle"></b></p>
+<div id="inst" hidden style="margin-bottom:14px"><p class="muted small" data-t="instLede"></p>
+<div class="row" style="margin-top:10px"><button type="button" id="install" data-t="install"></button></div></div>
+<div id="altbox"><p class="muted small" data-t="iosLede"></p>
+<div class="row" style="margin-top:10px"><button type="button" id="alt" data-t="alt"></button><button type="button" class="ghost" id="side" data-t="side"></button><button type="button" class="ghost" id="ipa" data-t="ipa"></button></div></div>
 <p class="muted small" style="margin-top:10px"><a href="https://github.com/MingshanHe/Kero-app/blob/main/docs/IOS.md" target="_blank" rel="noopener" data-t="iosHelp"></a></p>
 </div>
 </div></div>
 <p class="muted small" style="margin-top:16px" data-t="foot"></p>
 </div><script>
-var T={zh:{title:"下载 Kero 内测版",lede:"请输入你收到的内测许可证。每个许可证可以用在一台电脑和一台手机上。",check:"验证许可证",mac:"下载 macOS 版",win:"下载 Windows 版",hello:"你好，{n}！许可证有效。",ver:"当前内测版本：{v}",nover:"内测安装包还没有上传。",after:"安装后打开 Kero，输入同一个许可证即可激活。macOS 首次打开前请在「终端」执行：",foot:"内测版本仅供受邀用户使用，请不要转发许可证。",iosTitle:"iPhone 版",iosLede:"先在 iPhone 上装好 AltStore Classic 或 SideStore（需要用电脑配置一次），再点下面的按钮把 Kero 加进去。安装包会用你自己的 Apple ID 签名，每 7 天要续签一次（AltStore / SideStore 会自动续签）。同一个许可证可以同时用在一台电脑和一台手机上。",alt:"添加到 AltStore",side:"添加到 SideStore",ipa:"下载 .ipa",iosHelp:"iPhone 版安装说明",invalid:"许可证无效，请检查是否完整。",revoked:"这个许可证已被收回。",net:"网络错误，请稍后再试。"},
-en:{title:"Download the Kero beta",lede:"Enter the beta license you received. Each license works on one computer and one phone.",check:"Check license",mac:"Download for macOS",win:"Download for Windows",hello:"Hi {n}, your license is valid.",ver:"Current beta: {v}",nover:"No beta build has been uploaded yet.",after:"Open Kero after installing and enter the same license to activate it. On macOS, run this in Terminal before the first launch:",foot:"The beta is for invited testers only — please don't share your license.",iosTitle:"iPhone",iosLede:"Install AltStore Classic or SideStore on your iPhone first (set up once with a computer), then tap a button below to add Kero. It's signed with your own Apple ID and needs re-signing every 7 days (AltStore / SideStore do it for you). One license works on one computer and one phone.",alt:"Add to AltStore",side:"Add to SideStore",ipa:"Download .ipa",iosHelp:"How to install on iPhone",invalid:"This license isn't valid. Check that it's complete.",revoked:"This license has been revoked.",net:"Network error, please try again."},
-ja:{title:"Kero ベータ版のダウンロード",lede:"受け取ったベータライセンスを入力してください。1 つのライセンスはパソコン 1 台と iPhone 1 台で使えます。",check:"ライセンスを確認",mac:"macOS 版をダウンロード",win:"Windows 版をダウンロード",hello:"{n} さん、ライセンスは有効です。",ver:"現在のベータ版：{v}",nover:"ベータ版はまだアップロードされていません。",after:"インストール後に Kero を開き、同じライセンスを入力して有効化してください。macOS では初回起動前にターミナルで次を実行してください：",foot:"ベータ版は招待されたテスターのみが利用できます。ライセンスを共有しないでください。",iosTitle:"iPhone 版",iosLede:"先に iPhone に AltStore Classic か SideStore を入れてください（パソコンで一度だけ設定）。そのあと下のボタンで Kero を追加します。あなた自身の Apple ID で署名され、7 日ごとに再署名が必要です（AltStore / SideStore が自動で行います）。1 つのライセンスでパソコン 1 台と iPhone 1 台に使えます。",alt:"AltStore に追加",side:"SideStore に追加",ipa:".ipa をダウンロード",iosHelp:"iPhone 版のインストール方法",invalid:"ライセンスが無効です。全体が入力されているか確認してください。",revoked:"このライセンスは取り消されています。",net:"ネットワークエラーです。しばらくしてからお試しください。"}};
+var T={zh:{title:"下载 Kero 内测版",lede:"请输入你收到的内测许可证。每个许可证可以用在一台电脑和一台手机上。",check:"验证许可证",mac:"下载 macOS 版",win:"下载 Windows 版",hello:"你好，{n}！许可证有效。",ver:"当前内测版本：{v}",nover:"内测安装包还没有上传。",after:"安装后打开 Kero，输入同一个许可证即可激活。macOS 首次打开前请在「终端」执行：",foot:"内测版本仅供受邀用户使用，请不要转发许可证。",iosTitle:"iPhone 版",install:"安装到 iPhone",instLede:"在 iPhone 的 Safari 里打开这个页面，点下面的按钮，再在弹窗里点「安装」。只有在开发者账号里登记过的 iPhone 能装。",iosLede:"先在 iPhone 上装好 AltStore Classic 或 SideStore（需要用电脑配置一次），再点下面的按钮把 Kero 加进去。安装包会用你自己的 Apple ID 签名，每 7 天要续签一次（AltStore / SideStore 会自动续签）。同一个许可证可以同时用在一台电脑和一台手机上。",alt:"添加到 AltStore",side:"添加到 SideStore",ipa:"下载 .ipa",iosHelp:"iPhone 版安装说明",invalid:"许可证无效，请检查是否完整。",revoked:"这个许可证已被收回。",net:"网络错误，请稍后再试。"},
+en:{title:"Download the Kero beta",lede:"Enter the beta license you received. Each license works on one computer and one phone.",check:"Check license",mac:"Download for macOS",win:"Download for Windows",hello:"Hi {n}, your license is valid.",ver:"Current beta: {v}",nover:"No beta build has been uploaded yet.",after:"Open Kero after installing and enter the same license to activate it. On macOS, run this in Terminal before the first launch:",foot:"The beta is for invited testers only — please don't share your license.",iosTitle:"iPhone",install:"Install on iPhone",instLede:"Open this page in Safari on your iPhone, tap the button below, then tap Install. Only iPhones registered in the developer account can install it.",iosLede:"Install AltStore Classic or SideStore on your iPhone first (set up once with a computer), then tap a button below to add Kero. It's signed with your own Apple ID and needs re-signing every 7 days (AltStore / SideStore do it for you). One license works on one computer and one phone.",alt:"Add to AltStore",side:"Add to SideStore",ipa:"Download .ipa",iosHelp:"How to install on iPhone",invalid:"This license isn't valid. Check that it's complete.",revoked:"This license has been revoked.",net:"Network error, please try again."},
+ja:{title:"Kero ベータ版のダウンロード",lede:"受け取ったベータライセンスを入力してください。1 つのライセンスはパソコン 1 台と iPhone 1 台で使えます。",check:"ライセンスを確認",mac:"macOS 版をダウンロード",win:"Windows 版をダウンロード",hello:"{n} さん、ライセンスは有効です。",ver:"現在のベータ版：{v}",nover:"ベータ版はまだアップロードされていません。",after:"インストール後に Kero を開き、同じライセンスを入力して有効化してください。macOS では初回起動前にターミナルで次を実行してください：",foot:"ベータ版は招待されたテスターのみが利用できます。ライセンスを共有しないでください。",iosTitle:"iPhone 版",install:"iPhone にインストール",instLede:"iPhone の Safari でこのページを開き、下のボタンを押してから「インストール」を押してください。開発者アカウントに登録された iPhone だけがインストールできます。",iosLede:"先に iPhone に AltStore Classic か SideStore を入れてください（パソコンで一度だけ設定）。そのあと下のボタンで Kero を追加します。あなた自身の Apple ID で署名され、7 日ごとに再署名が必要です（AltStore / SideStore が自動で行います）。1 つのライセンスでパソコン 1 台と iPhone 1 台に使えます。",alt:"AltStore に追加",side:"SideStore に追加",ipa:".ipa をダウンロード",iosHelp:"iPhone 版のインストール方法",invalid:"ライセンスが無効です。全体が入力されているか確認してください。",revoked:"このライセンスは取り消されています。",net:"ネットワークエラーです。しばらくしてからお試しください。"}};
 var lang="zh";try{lang=localStorage.getItem("kero-lang")||(navigator.language||"").slice(0,2)}catch(e){}if(!T[lang])lang="zh";
 var last=null;
 function t(k,v){var s=T[lang][k]||"";for(var x in v||{})s=s.replace("{"+x+"}",v[x]);return s}
@@ -458,7 +520,9 @@ if(!r.ok){dl.hidden=true;var d=document.createElement("div");d.className="err";d
 document.getElementById("hello").textContent=t("hello",{n:r.name||"👋"});
 document.getElementById("ver").textContent=r.release&&r.release.version?t("ver",{v:r.release.version}):t("nover");
 var ios=document.getElementById("ios");ios.hidden=!r.ios;
-if(r.ios){document.getElementById("alt").onclick=function(){location.href="altstore://source?url="+encodeURIComponent(r.ios.source)};
+if(r.ios){document.getElementById("inst").hidden=!r.ios.install;document.getElementById("altbox").hidden=!r.ios.source;
+document.getElementById("install").onclick=function(){location.href=r.ios.install};
+document.getElementById("alt").onclick=function(){location.href="altstore://source?url="+encodeURIComponent(r.ios.source)};
 document.getElementById("side").onclick=function(){location.href="sidestore://source?url="+encodeURIComponent(r.ios.source)};
 document.getElementById("ipa").onclick=function(){location.href=r.ios.ipa}}
 dl.hidden=false}

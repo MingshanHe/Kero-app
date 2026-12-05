@@ -118,6 +118,17 @@ jobs:
           PY
       # The browser extension is free and public: /downloads/Kero-Connector.zip is the
       # package for the Chrome Web Store and for loading it by hand.
+      # The iPhone app is installed from this page in Safari on the iPhone: on a
+      # computer the page shows its own address as a QR code to scan.
+      - name: QR code of the download section
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq qrencode) > /dev/null 2>&1 || true
+          if command -v qrencode > /dev/null; then
+            owner=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')
+            qrencode -t SVG -m 2 -o site/qr.svg "https://$owner.github.io/${GITHUB_REPOSITORY#*/}/#download"
+          else
+            echo "::warning title=Website::qrencode is not available; the page is published without the QR code."
+          fi
       - name: Package the browser extension
         run: scripts/package-extension.sh site/downloads
       - name: Setup Pages
