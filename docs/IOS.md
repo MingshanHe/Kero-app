@@ -20,9 +20,47 @@ Kero 的 iPhone 版：今天的安排、日程、待办与截止、随手记，�
 3. 第一次打开时，iPhone 会提示「不受信任的开发者」：设置 → 通用 → VPN 与设备管理 → 点你的 Apple ID → 信任。
 4. 打开 Kero，允许通知；在「我的」里激活许可证、连接 Google 日历、开启同步。
 
-**7 天限制**：免费 Apple ID 装的 App 7 天后会打不开（数据还在）。到期前一天 Kero 会发通知，到时再运行一次 `./scripts/ios-install.sh` 就好。开通 Apple Developer Program（US$99/年）后可以改用 TestFlight，测试版 90 天有效、自动更新，也能发给别人。
+**7 天限制**：免费 Apple ID 装的 App 7 天后会打不开（数据还在）。到期前一天 Kero 会发通知，到时再运行一次 `./scripts/ios-install.sh` 就好。开通 Apple Developer Program（US$99/年）后可以改用 TestFlight（见下一节），测试版 90 天有效、自动更新，也能发给别人。
 
 **没有小组件的版本**：如果安装时报错说你的团队不能用 App Groups，运行 `KERO_NO_WIDGET=1 ./scripts/ios-install.sh`（App 照常，只是没有桌面小组件）。
+
+## 通过 TestFlight 安装（需要 Apple Developer Program）
+
+TestFlight 版由 Apple 分发：不用 Mac、不用每 7 天重装，每个版本 90 天有效，有新版本时自动更新。
+
+**测试者**：在 iPhone 上从 App Store 安装「TestFlight」，接受邀请（邮件或链接）后点安装。打开 Kero 后照常输入许可证。
+
+**一次性设置（开发者）**
+
+1. [developer.apple.com/account](https://developer.apple.com/account) → Certificates, Identifiers & Profiles → Identifiers：
+   - 右上角切到 **App Groups**，新建 `group.app.kero.mobile`。
+   - 切回 **App IDs**，注册 `app.kero.mobile` 和 `app.kero.mobile.widget`（类型 App，Explicit）。两个都勾选 **App Groups**，点 Configure 选上面的组。之前用 Xcode 装过的话，它们可能已经在列表里（名字以「XC」开头），确认 App Groups 已勾选并选了组即可。
+2. [App Store Connect](https://appstoreconnect.apple.com) → Apps → + → New App：平台 iOS，Bundle ID 选 `app.kero.mobile`，SKU 随意（如 `kero-mobile`）。名称在 App Store 上必须唯一，「Kero」被占用时换一个（如「Kero Research」），主屏幕上显示的仍是 Kero。
+3. App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → 生成一个 **Admin** 权限的密钥（Xcode 用它创建发布证书和描述文件）。下载 `AuthKey_XXXXXXXXXX.p8`（只能下载一次），记下 **Key ID** 和页面上方的 **Issuer ID**。
+4. Team ID：developer.apple.com/account → Membership details 里的 10 位字符。
+5. 把四个值存进仓库的 secrets（在仓库目录里运行，前两个和最后一个粘贴后回车）：
+
+   ```bash
+   gh secret set APPLE_API_KEY_ID
+   ```
+
+   ```bash
+   gh secret set APPLE_API_ISSUER
+   ```
+
+   ```bash
+   gh secret set APPLE_API_KEY_P8 < ~/Downloads/AuthKey_XXXXXXXXXX.p8
+   ```
+
+   ```bash
+   gh secret set APPLE_TEAM_ID
+   ```
+
+   Issuer ID 和 .p8 也可以用 `APPSTORE_ISSUER_ID`、`APPSTORE_KEY_P8` 这两个名字。
+
+6. App Store Connect → 你的 App → TestFlight → Internal Testing → 新建一个组，把自己（和团队成员）加进去。内部测试不需要审核；发给团队以外的人要建 External Testing 组，第一个版本要过一次 Beta App Review。
+
+**发布一个 TestFlight 版本（开发者）**：GitHub Actions → **iOS TestFlight** → Run workflow；每次推送 `v*` 发布标签也会自动运行。它编译、用上面的密钥签名并上传，Apple 处理完（通常 5–30 分钟）后新版本出现在 TestFlight 里。版本号取自 `tauri.conf.json`，构建号是这个工作流的运行次数。没有配置上面的 secrets 时，发布标签会跳过这一步。
 
 ## 用 AltStore Classic / SideStore 安装（不需要 Mac 上的开发环境）
 
@@ -69,3 +107,4 @@ iOS 一个 App 最多同时排 64 个通知，Kero 按时间取最近的，每�
 - Rust：和桌面共用 `src-tauri/`；桌面专用部分用 `#[cfg(desktop)]` 关掉，iPhone 专用命令在 `src-tauri/src/mobile.rs`。
 - Xcode 工程：`src-tauri/gen/apple/project.yml`（XcodeGen 生成 `kero.xcodeproj`，不提交）。Swift：`Sources/kero/KeroBridge.swift`（Kero 内登录窗口、小组件数据、安装到期时间）、`KeroWidget/KeroWidget.swift`（小组件）。
 - CI：`.github/workflows/ios.yml` 在模拟器里编译、运行并截图（浅色 / 深色），截图推到 `ios-preview` 分支。
+- TestFlight：`.github/workflows/ios-testflight.yml` 在 `macos-26` 上用最新的 Xcode 编出不签名的归档，补上版本号和权限声明（App Group）后用 App Store Connect API 密钥导出签名（`xcodebuild -exportArchive -allowProvisioningUpdates`），检查后用 `altool` 上传。
