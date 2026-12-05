@@ -56,6 +56,18 @@ jobs:
           fi
           echo "::notice title=TestFlight::Skipped, missing in the repository secrets:$missing (see docs/IOS.md)"
 
+      # Before the long build: the key signs in, the app exists in App Store
+      # Connect, and both identifiers are registered with App Groups.
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+      - name: Check the App Store Connect key
+        if: steps.check.outputs.ready == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.APPLE_API_KEY_ID || vars.APPLE_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER || secrets.APPSTORE_ISSUER_ID || vars.APPLE_API_ISSUER }}
+          ASC_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 || secrets.APPSTORE_KEY_P8 }}
+        run: ruby scripts/ios-asc.rb check
+
   testflight:
     name: iPhone (TestFlight)
     needs: setup
@@ -99,6 +111,12 @@ jobs:
           version=$(node -p "require('./src-tauri/tauri.conf.json').version")
           echo "KERO_IOS_VERSION=$version" >> "$GITHUB_ENV"
           echo "KERO_IOS_BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
+          # The ids without a stray space or line break from the secret.
+          for name in ASC_KEY_ID ASC_ISSUER_ID APPLE_TEAM_ID; do
+            value=$(printf '%s' "${!name}" | tr -d '[:space:]')
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
           echo "::notice title=iPhone build::$version (${{ github.run_number }})"
 
       # Built without a signature, like the AltStore build in ios.yml: the
@@ -138,7 +156,7 @@ jobs:
 
       - name: Sign for distribution
         env:
-          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 || secrets.APPSTORE_KEY_P8 }}
+          ASC_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 || secrets.APPSTORE_KEY_P8 }}
         run: |
           set -eo pipefail
           app="$ARCHIVE/Products/Applications/Kero.app"
@@ -159,21 +177,11 @@ jobs:
           codesign -f -s - --entitlements src-tauri/gen/apple/KeroWidget/KeroWidget.entitlements "$widget"
           codesign -f -s - --entitlements src-tauri/gen/apple/kero_iOS/kero_iOS.entitlements "$app"
 
-          # The API key, where xcodebuild and altool look for it. The secret may
-          # hold the .p8 file as it is, or base64 of it.
+          # The API key, where xcodebuild and altool look for it.
           keys="$HOME/.appstoreconnect/private_keys"
           mkdir -p "$keys"
           key="$keys/AuthKey_${ASC_KEY_ID}.p8"
-          if printf '%s' "$APPLE_API_KEY_P8" | grep -q "PRIVATE KEY"; then
-            printf '%s\n' "$APPLE_API_KEY_P8" > "$key"
-          else
-            printf '%s' "$APPLE_API_KEY_P8" | base64 --decode > "$key" || true
-          fi
-          chmod 600 "$key"
-          if ! grep -q "BEGIN PRIVATE KEY" "$key"; then
-            echo "::error title=TestFlight::APPLE_API_KEY_P8 is not an App Store Connect .p8 key. Set it with: gh secret set APPLE_API_KEY_P8 < AuthKey_XXXXXXXXXX.p8"
-            exit 1
-          fi
+          ruby scripts/ios-asc.rb write "$key"
 
           # Xcode creates the distribution certificate and the App Store
           # provisioning profiles for the app and the widget with the API key.
