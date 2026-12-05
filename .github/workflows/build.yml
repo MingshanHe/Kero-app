@@ -183,8 +183,9 @@ jobs:
           KERO_ONEDRIVE_CLIENT_ID: ${{ vars.KERO_ONEDRIVE_CLIENT_ID }}
           # Google sign-in built into Kero (optional; without it users fill in their own OAuth client):
           # a "Desktop app" client of Kero's Google Cloud project. Google doesn't treat a desktop
-          # client's secret as confidential, but it is kept out of the logs as a repository secret.
-          KERO_GOOGLE_CLIENT_ID: ${{ vars.KERO_GOOGLE_CLIENT_ID }}
+          # client's secret as confidential, but it is kept out of the logs as a repository secret. The ID
+          # can be a repository variable or a secret.
+          KERO_GOOGLE_CLIENT_ID: ${{ vars.KERO_GOOGLE_CLIENT_ID || secrets.KERO_GOOGLE_CLIENT_ID }}
           KERO_GOOGLE_CLIENT_SECRET: ${{ secrets.KERO_GOOGLE_CLIENT_SECRET || vars.KERO_GOOGLE_CLIENT_SECRET }}
         run: |
           set -o pipefail

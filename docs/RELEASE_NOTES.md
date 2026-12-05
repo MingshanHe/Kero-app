@@ -1,3 +1,29 @@
+## Kero 1.3.1 — 用 Google 账号一键登录
+
+**中文**
+- **一键连接 Google**：设置 → 账号 →「用 Google 登录」，在浏览器里选账号，允许 Kero 访问日历和 Gmail 就连好了。不用再去 Google Cloud 建项目、建 OAuth 客户端。
+  - 授权页请把日历和 Gmail 两项权限都勾上。
+  - Google 对 Kero 的审核还没完成，登录时会先看到“Google 尚未验证此应用”，点「高级 → 继续」即可。
+  - iPhone 版同样直接登录，不用再粘贴客户端 ID 和密钥。
+- **已经登录的账号不受影响**：之前用自己的 OAuth 客户端登录的账号照常使用，不需要重新登录。
+- **自己的 OAuth 客户端还在**：收进了 设置 → 账号 →「高级：使用自己的 OAuth 客户端」。填了就优先用你自己的，也可以随时「改用 Kero 内置的登录」。
+- **学校 / 公司账号**：组织禁止外部应用时，仍然可以用「用另一个 OAuth 客户端添加」给这个账号单独用组织自己的客户端。
+- 登录被 Google 拒绝时，提示会说明实际原因（点了取消、被组织禁止、登录名额已满），不再让你去 Google Cloud 里加测试用户。
+
+**English**
+- **Connect Google in one click**: Settings → Accounts → "Sign in with Google", pick an account in your browser and allow Kero to use your calendar and Gmail. No Google Cloud project or OAuth client to create any more.
+  - Tick both permissions (calendar and Gmail) on Google's page.
+  - Google hasn't finished reviewing Kero yet, so you first see "Google hasn't verified this app": choose "Advanced → Continue".
+  - The iPhone app signs in the same way, without pasting a client ID and secret.
+- **Accounts already signed in keep working**: accounts that signed in with your own OAuth client stay as they are, with no need to sign in again.
+- **Your own OAuth client is still there**, under Settings → Accounts → "Advanced: use your own OAuth client". Once filled in it comes first, and "Use Kero's built-in sign-in" switches back.
+- **School and work accounts** whose organization blocks outside apps can still use the organization's own client for that one account ("Add with a different OAuth client").
+- When Google refuses a sign-in, the message now gives the likely reasons (cancelled, blocked by the organization, no sign-in places left) instead of pointing at test users in Google Cloud.
+
+**日本語**：設定 → アカウント →「Google でログイン」だけで Google カレンダーと Gmail を接続できるようになりました。Google Cloud でプロジェクトや OAuth クライアントを作る必要はありません（「Google はこのアプリを確認していません」と表示されたら「詳細 → 続行」）。ログイン済みのアカウントはそのまま使えます。自分の OAuth クライアントは「詳細設定」から引き続き使えます。
+
+**한국어**: 설정 → 계정 → 「Google로 로그인」만으로 Google 캘린더와 Gmail을 연결할 수 있습니다. Google Cloud에서 프로젝트나 OAuth 클라이언트를 만들 필요가 없습니다(확인되지 않은 앱이라고 표시되면 “고급 → 계속”). 이미 로그인한 계정은 그대로 쓸 수 있고, 직접 만든 OAuth 클라이언트는 「고급」에서 계속 사용할 수 있습니다.
+
 ## Kero 1.3.0 — 科研总控台、每篇论文的 AI 总结、最新引用、更好看的图谱
 
 **中文**
