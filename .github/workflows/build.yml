@@ -34,6 +34,13 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      # A wrong client ID or secret only shows when somebody signs in ("The OAuth client was not
+      # found"), so the build asks Google first. A warning, never a failure.
+      - name: Check the built-in Google client
+        env:
+          KERO_GOOGLE_CLIENT_ID: ${{ vars.KERO_GOOGLE_CLIENT_ID || secrets.KERO_GOOGLE_CLIENT_ID }}
+          KERO_GOOGLE_CLIENT_SECRET: ${{ secrets.KERO_GOOGLE_CLIENT_SECRET || vars.KERO_GOOGLE_CLIENT_SECRET }}
+        run: ruby scripts/google-client.rb --warn
       - name: Type-check and build
         shell: bash
         run: |
