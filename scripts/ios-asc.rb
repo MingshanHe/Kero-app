@@ -6,15 +6,18 @@
 #   ruby scripts/ios-asc.rb write <path>   write the key as a .p8 file
 #
 # Reads ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 (the .p8 file as it is, or
-# base64 of it). Prints GitHub Actions annotations; never prints the key.
+# base64 of it), and the app's identifiers from KERO_IOS_BUNDLE_ID,
+# KERO_IOS_WIDGET_BUNDLE_ID and KERO_IOS_APP_GROUP.
+# Prints GitHub Actions annotations; never prints the key.
 require "base64"
 require "json"
 require "net/http"
 require "openssl"
 require "uri"
 
-APP_ID = "app.kero.mobile"
-WIDGET_ID = "app.kero.mobile.widget"
+APP_ID = ENV["KERO_IOS_BUNDLE_ID"].to_s.empty? ? "app.kero.mobile" : ENV["KERO_IOS_BUNDLE_ID"]
+WIDGET_ID = ENV["KERO_IOS_WIDGET_BUNDLE_ID"].to_s.empty? ? "#{APP_ID}.widget" : ENV["KERO_IOS_WIDGET_BUNDLE_ID"]
+GROUP = ENV["KERO_IOS_APP_GROUP"].to_s.empty? ? "group.#{APP_ID}" : ENV["KERO_IOS_APP_GROUP"]
 SET_KEY = "Set it again from the downloaded file: gh secret set APPLE_API_KEY_P8 < AuthKey_XXXXXXXXXX.p8"
 
 def note(msg)
@@ -107,7 +110,7 @@ def check
     ok = false
   end
 
-  code, body = api("/v1/bundleIds?filter%5Bidentifier%5D=#{APP_ID}&include=bundleIdCapabilities&limit=200", jwt)
+  code, body = api("/v1/bundleIds?filter%5Bidentifier%5D=#{APP_ID},#{WIDGET_ID}&include=bundleIdCapabilities&limit=200", jwt)
   if code != 200
     warn!("Could not read the identifiers (#{code} #{detail(body)}); going on.")
   else
@@ -124,10 +127,13 @@ def check
       if have.include?("APP_GROUPS")
         note("Identifier #{id}: registered, App Groups on.")
       else
-        puts "::error title=TestFlight::The identifier #{id} does not have App Groups. developer.apple.com/account > Identifiers > #{id} > tick App Groups > Configure > group.app.kero.mobile > Save."
+        puts "::error title=TestFlight::The identifier #{id} does not have App Groups. developer.apple.com/account > Identifiers > #{id} > tick App Groups > Configure > #{GROUP} > Save."
         ok = false
       end
     end
+  end
+  unless WIDGET_ID.start_with?("#{APP_ID}.")
+    warn!("The widget's identifier #{WIDGET_ID} does not begin with the app's identifier and a period (#{APP_ID}.). Xcode or App Store Connect may refuse an extension named like that; #{APP_ID}.widget is the usual form.")
   end
   exit 1 unless ok
 end

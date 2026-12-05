@@ -18,6 +18,11 @@ on:
 
 env:
   CARGO_TERM_COLOR: never
+  # The TestFlight app's own identifiers in the Apple Developer account (the
+  # AltStore and Xcode builds keep app.kero.mobile from project.yml).
+  KERO_IOS_BUNDLE_ID: ${{ vars.KERO_IOS_BUNDLE_ID || 'com.mingshanhe.kero' }}
+  KERO_IOS_WIDGET_BUNDLE_ID: ${{ vars.KERO_IOS_WIDGET_BUNDLE_ID || 'com.mingshanhe.kero-widget' }}
+  KERO_IOS_APP_GROUP: ${{ vars.KERO_IOS_APP_GROUP || 'group.com.mingshanhe.kero' }}
 
 concurrency:
   group: ios-testflight
@@ -139,15 +144,24 @@ jobs:
           # Filled during the build; XcodeGen needs the folders to exist.
           mkdir -p Externals assets
           python3 - <<'PY'
+          import os
+          app, widget, group = (os.environ[k] for k in ("KERO_IOS_BUNDLE_ID", "KERO_IOS_WIDGET_BUNDLE_ID", "KERO_IOS_APP_GROUP"))
           s = open("project.yml").read()
-          assert s.count("CODE_SIGN_STYLE: Automatic") == 2, "project.yml: expected two targets with automatic signing"
-          s = s.replace("CODE_SIGN_STYLE: Automatic", 'CODE_SIGN_STYLE: Manual\n        CODE_SIGNING_ALLOWED: "NO"\n        CODE_SIGNING_REQUIRED: "NO"\n        CODE_SIGN_IDENTITY: ""')
+          def swap(old, new, count):
+              global s
+              assert s.count(old) == count, "project.yml: expected %d of %r" % (count, old)
+              s = s.replace(old, new)
+          swap("CODE_SIGN_STYLE: Automatic", 'CODE_SIGN_STYLE: Manual\n        CODE_SIGNING_ALLOWED: "NO"\n        CODE_SIGNING_REQUIRED: "NO"\n        CODE_SIGN_IDENTITY: ""', 2)
+          swap("PRODUCT_BUNDLE_IDENTIFIER: app.kero.mobile.widget\n", "PRODUCT_BUNDLE_IDENTIFIER: %s\n" % widget, 1)
+          swap("PRODUCT_BUNDLE_IDENTIFIER: app.kero.mobile\n", "PRODUCT_BUNDLE_IDENTIFIER: %s\n" % app, 1)
+          swap("bundleIdPrefix: app.kero.mobile\n", "bundleIdPrefix: %s\n" % app, 1)
+          swap("[group.app.kero.mobile]", "[%s]" % group, 2)
           open("project.testflight.yml", "w").write(s)
           PY
           xcodegen generate --spec project.testflight.yml 2>&1 | tee "$GITHUB_WORKSPACE/xcodegen.log"
           rm project.testflight.yml
           cd "$GITHUB_WORKSPACE"
-          npx tauri ios build --target aarch64 --archive-only --ci 2>&1 | tee build.log ||
+          npx tauri ios build --target aarch64 --archive-only --ci --config "{\"identifier\":\"$KERO_IOS_BUNDLE_ID\"}" 2>&1 | tee build.log ||
             echo "::warning title=TestFlight::tauri ios build reported an error; going on if the archive is there"
           archive=$( (find "$GITHUB_WORKSPACE/src-tauri/gen/apple" "$HOME/Library/Developer/Xcode/Archives" -maxdepth 6 -type d -name "*.xcarchive" 2>/dev/null || true) | head -1)
           echo "::notice title=Archive::${archive:-not found}"
@@ -220,6 +234,13 @@ jobs:
             version=$(plutil -extract CFBundleShortVersionString raw "$b/Info.plist")
             build=$(plutil -extract CFBundleVersion raw "$b/Info.plist")
             echo "== $name: $id $version ($build)"
+            case "$id" in
+              "$KERO_IOS_BUNDLE_ID" | "$KERO_IOS_WIDGET_BUNDLE_ID") ;;
+              *)
+                echo "::error title=TestFlight::$name has the bundle ID $id, expected $KERO_IOS_BUNDLE_ID or $KERO_IOS_WIDGET_BUNDLE_ID"
+                ok=0
+                ;;
+            esac
             codesign -dvv "$b" 2>&1 | grep -E "^(Authority|TeamIdentifier)" || true
             if [ "$version" != "$KERO_IOS_VERSION" ] || [ "$build" != "$KERO_IOS_BUILD" ]; then
               echo "::warning title=TestFlight::$name has version $version ($build), expected $KERO_IOS_VERSION ($KERO_IOS_BUILD)"
@@ -228,8 +249,8 @@ jobs:
               echo "::error title=TestFlight::$name is not signed by team $APPLE_TEAM_ID"
               ok=0
             fi
-            if ! codesign -d --entitlements - "$b" 2>&1 | grep -q "group.app.kero.mobile"; then
-              echo "::error title=TestFlight::$name lost the App Group entitlement (group.app.kero.mobile). Is App Groups enabled for $id in the Apple Developer account?"
+            if ! codesign -d --entitlements - "$b" 2>&1 | grep -qF "$KERO_IOS_APP_GROUP"; then
+              echo "::error title=TestFlight::$name lost the App Group entitlement ($KERO_IOS_APP_GROUP). Is App Groups enabled for $id in the Apple Developer account?"
               ok=0
             fi
           done
