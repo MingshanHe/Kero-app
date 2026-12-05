@@ -27,7 +27,12 @@ export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.modify";
 
 export interface AppInfo {
   dataDir: string | null;
+  /** Signing in to Google is possible: your own OAuth client or the one built into this build. */
   hasGoogleClient: boolean;
+  /** This build has Kero's own Google sign-in (no OAuth client to fill in). */
+  googleBuiltin: boolean;
+  /** You filled in your own OAuth client (new sign-ins use it). */
+  googleOwnClient: boolean;
   googleClientId: string;
   accounts: GoogleAccount[];
   hiddenCalendars: string[];

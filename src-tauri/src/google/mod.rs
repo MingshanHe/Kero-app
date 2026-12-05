@@ -6,7 +6,7 @@ pub mod mailwatch;
 mod oauth;
 
 use crate::commands::{to_err, AppInfo, CmdResult};
-use crate::config::GoogleAccount;
+use crate::config::{Config, GoogleAccount};
 use crate::state::AppState;
 use anyhow::{anyhow, bail, Result};
 use futures::future::join_all;
@@ -26,30 +26,73 @@ pub fn remember_client_secret(client_id: &str, secret: &str) -> Result<()> {
 
 const CALENDAR_SCOPE: &str = "https://www.googleapis.com/auth/calendar";
 
+/// The Google sign-in built into this build: an OAuth client of type "Desktop app" in Kero's own
+/// Google Cloud project, given at compile time. With it, signing in is one click; without it (or
+/// when you'd rather use your own), the client comes from Settings. Google doesn't treat the
+/// secret of a desktop client as confidential, so it can live in the binary.
+const BUILTIN_ID: Option<&str> = option_env!("KERO_GOOGLE_CLIENT_ID");
+const BUILTIN_SECRET: Option<&str> = option_env!("KERO_GOOGLE_CLIENT_SECRET");
+
+pub fn builtin_client() -> Option<(&'static str, &'static str)> {
+    let id = BUILTIN_ID.map(str::trim).filter(|s| !s.is_empty())?;
+    let secret = BUILTIN_SECRET.map(str::trim).filter(|s| !s.is_empty())?;
+    Some((id, secret))
+}
+
+/// The client you filled in under Settings (both parts), if any.
+pub fn own_client(c: &Config) -> Option<(&str, &str)> {
+    let (id, secret) = (c.google_client_id.trim(), c.google_client_secret.trim());
+    (!id.is_empty() && !secret.is_empty()).then_some((id, secret))
+}
+
+/// The client new sign-ins use: your own when you filled one in, else the built-in one.
+fn default_client<'a>(own: Option<(&'a str, &'a str)>, builtin: Option<(&'a str, &'a str)>) -> Option<(&'a str, &'a str)> {
+    own.or(builtin)
+}
+
+/// The ID of the client new sign-ins use ("" = none: nobody can sign in yet).
+pub fn default_client_id(c: &Config) -> String {
+    default_client(own_client(c), builtin_client()).map(|(id, _)| id.to_string()).unwrap_or_default()
+}
+
+/// The client (ID, secret) for an account that signed in with `account_client` ("" = the default
+/// one). Refresh tokens only work with the client that issued them, so an account keeps its
+/// client when the default changes: the built-in one stays known, others are in the keychain
+/// (`stored`).
+fn pick_client(
+    own: Option<(&str, &str)>,
+    builtin: Option<(&str, &str)>,
+    account_client: &str,
+    stored: impl Fn(&str) -> Option<String>,
+) -> Option<(String, String)> {
+    let pair = |(id, secret): (&str, &str)| (id.to_string(), secret.to_string());
+    let default = default_client(own, builtin);
+    let id = account_client.trim();
+    if id.is_empty() || default.is_some_and(|(d, _)| d == id) {
+        return default.map(pair);
+    }
+    if let Some(b) = builtin.filter(|(b, _)| *b == id) {
+        return Some(pair(b));
+    }
+    stored(id).map(|secret| (id.to_string(), secret))
+}
+
 fn client_credentials(state: &AppState) -> Result<(String, String)> {
     let c = state.config_snapshot();
-    if c.google_client_id.trim().is_empty() || c.google_client_secret.trim().is_empty() {
-        bail!("请先在设置中填写 Google OAuth 客户端 ID 和密钥");
-    }
-    Ok((c.google_client_id, c.google_client_secret))
+    pick_client(own_client(&c), builtin_client(), "", |_| None)
+        .ok_or_else(|| anyhow!("请先在设置中填写 Google OAuth 客户端 ID 和密钥"))
 }
 
 /// The OAuth client an account signed in with (refresh tokens are bound to
 /// the client that issued them).
 fn client_for(state: &AppState, email: &str) -> Result<(String, String)> {
     let c = state.config_snapshot();
-    let own = c
-        .accounts
-        .iter()
-        .find(|a| a.email == email)
-        .map(|a| a.client_id.trim().to_string())
-        .unwrap_or_default();
-    if own.is_empty() || own == c.google_client_id.trim() {
+    let account = c.accounts.iter().find(|a| a.email == email).map(|a| a.client_id.as_str()).unwrap_or("");
+    if account.trim().is_empty() {
         return client_credentials(state);
     }
-    let secret = oauth::load_client_secret(&own)
-        .ok_or_else(|| anyhow!("找不到 {email} 使用的 OAuth 客户端密钥，请重新登录这个账号"))?;
-    Ok((own, secret))
+    pick_client(own_client(&c), builtin_client(), account, oauth::load_client_secret)
+        .ok_or_else(|| anyhow!("找不到 {email} 使用的 OAuth 客户端密钥，请重新登录这个账号"))
 }
 
 /// A valid access token for `email`, refreshing it when needed.
@@ -123,11 +166,12 @@ pub async fn google_reauth_account(app: AppHandle, email: String) -> CmdResult<A
     let state = app.state::<AppState>();
     let run = async {
         let cfg = state.config_snapshot();
-        let own = cfg.accounts.iter().find(|a| a.email == email).map(|a| a.client_id.clone()).unwrap_or_default();
+        let own = cfg.accounts.iter().find(|a| a.email == email).map(|a| a.client_id.trim().to_string()).unwrap_or_default();
         let mut input = AddAccountInput { login_hint: email.clone(), ..Default::default() };
-        if !own.is_empty() && own != cfg.google_client_id {
-            if let Some(secret) = oauth::load_client_secret(&own) {
-                input.client_id = own;
+        // Not the default client: the one it signed in with (when Kero still has its secret).
+        if !own.is_empty() && own != default_client_id(&cfg) {
+            if let Some((id, secret)) = pick_client(own_client(&cfg), builtin_client(), &own, oauth::load_client_secret) {
+                input.client_id = id;
                 input.client_secret = secret;
             }
         }
@@ -147,13 +191,21 @@ async fn add_account(app: &AppHandle, state: &AppState, input: AddAccountInput) 
         client_credentials(state)?
     };
     let hint = input.login_hint.trim();
-    let tok = oauth::authorize(app, &state.http, &client_id, &client_secret, Some(hint)).await?;
+    let builtin = builtin_client().is_some_and(|(id, _)| id == client_id);
+    let tok = oauth::authorize(app, &state.http, &client_id, &client_secret, Some(hint)).await.map_err(|e| {
+        // Kero's own client: nothing for the user to change in Google Cloud.
+        if builtin && e.downcast_ref::<oauth::AccessDenied>().is_some() {
+            anyhow!("{BUILTIN_DENIED}")
+        } else {
+            e
+        }
+    })?;
     let refresh = tok
         .refresh_token
         .clone()
         .ok_or_else(|| anyhow!("Google 没有返回 refresh token，请重试"))?;
     let user = oauth::userinfo(&state.http, &tok.access_token).await?;
-    if custom {
+    if custom && !builtin {
         oauth::store_client_secret(&client_id, &client_secret)?;
     }
     oauth::store_refresh_token(&user.email, &refresh)?;
@@ -200,6 +252,10 @@ async fn add_account(app: &AppHandle, state: &AppState, input: AddAccountInput) 
     Ok(AppInfo::from_config(&cfg))
 }
 
+/// Why Google can refuse a sign-in through the client built into Kero. (No error code in the
+/// text: the settings page offers "open test users" for the code, which is for your own client.)
+const BUILTIN_DENIED: &str = "Google 拒绝了登录。常见原因：1）在授权页点了「取消」；2）账号所属的组织（如学校、公司）禁止未验证的应用——可以在「高级」里为这个账号使用组织自己的 OAuth 客户端；3）Kero 的 Google 登录名额已满（Google 验证通过之前最多 100 个用户），请联系开发者。";
+
 fn missing_scopes(granted: &str) -> Vec<&'static str> {
     let g: Vec<&str> = granted.split_whitespace().collect();
     let mut out = Vec::new();
@@ -228,10 +284,11 @@ pub struct AccountStatus {
 #[tauri::command]
 pub async fn google_account_status(state: State<'_, AppState>) -> CmdResult<Vec<AccountStatus>> {
     let cfg = state.config_snapshot();
+    let default_id = default_client_id(&cfg);
     let checks = cfg.accounts.iter().map(|a| {
         let state = state.inner();
         let email = a.email.clone();
-        let own_client = !a.client_id.is_empty() && a.client_id != cfg.google_client_id;
+        let own_client = !a.client_id.trim().is_empty() && a.client_id.trim() != default_id;
         async move {
             let mut st = AccountStatus { email: email.clone(), ok: false, kind: String::new(), message: String::new(), own_client };
             if oauth::load_refresh_token(&email).is_err() {
@@ -722,4 +779,51 @@ async fn create_event(state: &AppState, input: NewEvent) -> Result<CalEvent> {
             default_reminders: Vec::new(),
         });
     parse_event(&v, &cal).ok_or_else(|| anyhow!("无法解析新建的日程"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const OWN: Option<(&str, &str)> = Some(("own.apps.googleusercontent.com", "own-secret"));
+    const BUILTIN: Option<(&str, &str)> = Some(("kero.apps.googleusercontent.com", "kero-secret"));
+
+    fn stored(id: &str) -> Option<String> {
+        (id == "school.apps.googleusercontent.com").then(|| "school-secret".to_string())
+    }
+
+    fn id_of(c: Option<(String, String)>) -> Option<String> {
+        c.map(|(id, _)| id)
+    }
+
+    #[test]
+    fn new_sign_ins_use_your_own_client_before_the_builtin_one() {
+        assert_eq!(id_of(pick_client(None, BUILTIN, "", stored)).as_deref(), Some("kero.apps.googleusercontent.com"));
+        assert_eq!(id_of(pick_client(OWN, BUILTIN, "", stored)).as_deref(), Some("own.apps.googleusercontent.com"));
+        assert_eq!(id_of(pick_client(OWN, None, "", stored)).as_deref(), Some("own.apps.googleusercontent.com"));
+        assert_eq!(pick_client(None, None, "", stored), None);
+    }
+
+    #[test]
+    fn an_account_keeps_the_client_it_signed_in_with() {
+        // Signed in with the built-in client, then you filled in your own: still the built-in one.
+        assert_eq!(
+            pick_client(OWN, BUILTIN, "kero.apps.googleusercontent.com", stored),
+            Some(("kero.apps.googleusercontent.com".to_string(), "kero-secret".to_string()))
+        );
+        // Signed in with your own client, which is still the default.
+        assert_eq!(
+            pick_client(OWN, BUILTIN, "own.apps.googleusercontent.com", stored),
+            Some(("own.apps.googleusercontent.com".to_string(), "own-secret".to_string()))
+        );
+        // A client just for this account (or the default you replaced): its secret is in the keychain.
+        assert_eq!(
+            pick_client(None, BUILTIN, "school.apps.googleusercontent.com", stored),
+            Some(("school.apps.googleusercontent.com".to_string(), "school-secret".to_string()))
+        );
+        // A client Kero no longer knows: sign in again, never another client's secret.
+        assert_eq!(pick_client(OWN, BUILTIN, "gone.apps.googleusercontent.com", stored), None);
+        // A build without the built-in client doesn't know that ID either.
+        assert_eq!(pick_client(OWN, None, "kero.apps.googleusercontent.com", stored), None);
+    }
 }

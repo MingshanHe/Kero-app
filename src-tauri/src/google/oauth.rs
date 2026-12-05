@@ -140,6 +140,19 @@ pub fn classify_error(body: &str) -> (&'static str, String) {
     }
 }
 
+/// Google answered "access_denied" on the sign-in page. The text is for a client the user made
+/// themselves; for the sign-in built into Kero the caller explains it differently.
+#[derive(Debug)]
+pub struct AccessDenied;
+
+impl std::fmt::Display for AccessDenied {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Google 拒绝了登录（access_denied）。常见原因：1）应用还在「测试中」，而这个账号不在测试用户里——在 Google Cloud → Google Auth Platform → 目标对象（Audience）→ 测试用户 中点「+ Add users」添加这个账号，或者点「发布应用」；2）账号所属的组织（如学校）禁止未验证的应用；3）在授权页点了「取消」。")
+    }
+}
+
+impl std::error::Error for AccessDenied {}
+
 fn wait_for_code(listener: TcpListener, expected_state: &str) -> Result<String> {
     listener.set_nonblocking(true)?;
     let deadline = Instant::now() + LOGIN_TIMEOUT;
@@ -163,7 +176,7 @@ fn wait_for_code(listener: TcpListener, expected_state: &str) -> Result<String> 
                 if let Some(err) = params.get("error") {
                     respond(&mut stream, false, "登录已取消，可以关闭此页面。");
                     if err == "access_denied" {
-                        bail!("Google 拒绝了登录（access_denied）。常见原因：1）应用还在「测试中」，而这个账号不在测试用户里——在 Google Cloud → Google Auth Platform → 目标对象（Audience）→ 测试用户 中点「+ Add users」添加这个账号，或者点「发布应用」；2）账号所属的组织（如学校）禁止未验证的应用；3）在授权页点了「取消」。");
+                        return Err(AccessDenied.into());
                     }
                     bail!("Google 登录被取消或拒绝：{err}");
                 }

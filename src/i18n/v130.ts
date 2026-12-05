@@ -142,6 +142,13 @@ export const zh130 = {
   "sch.noSelf": "不看自引",
   "sch.citedN": "{n} 篇",
   "sch.citedNone": "这段时间还没有找到引用你论文的新文章。",
+  "google.signIn": "用 Google 登录",
+  "google.builtinHint": "会打开浏览器：选择 Google 账号，然后允许 Kero 访问日历和 Gmail（请勾选所有权限）。看到“Google 尚未验证此应用”时，点「高级 → 继续」。",
+  "google.advanced": "高级：使用自己的 OAuth 客户端",
+  "google.advancedHint": "一般不需要。填了以后，新添加的账号会用你自己的客户端登录，不用 Kero 内置的；已经登录的账号不受影响。",
+  "google.advShow": "展开",
+  "google.advHide": "收起",
+  "google.useBuiltin": "改用 Kero 内置的登录",
 };
 
 type Keys = Record<keyof typeof zh130, string>;
@@ -287,6 +294,13 @@ export const en130: Keys = {
   "sch.noSelf": "Hide self-citations",
   "sch.citedN": "{n} papers",
   "sch.citedNone": "No new papers citing yours in this period yet.",
+  "google.signIn": "Sign in with Google",
+  "google.builtinHint": "Your browser opens: pick a Google account, then allow Kero to use your calendar and Gmail (tick every permission). If Google says the app isn't verified, choose “Advanced → Continue”.",
+  "google.advanced": "Advanced: use your own OAuth client",
+  "google.advancedHint": "Usually not needed. Once filled in, new accounts sign in with your own client instead of the one built into Kero; accounts already signed in aren't affected.",
+  "google.advShow": "Show",
+  "google.advHide": "Hide",
+  "google.useBuiltin": "Use Kero's built-in sign-in",
 };
 
 export const ja130: Keys = {
@@ -430,6 +444,13 @@ export const ja130: Keys = {
   "sch.noSelf": "自己引用を除く",
   "sch.citedN": "{n} 本",
   "sch.citedNone": "この期間にあなたの論文を引用した新しい論文はまだ見つかっていません。",
+  "google.signIn": "Google でログイン",
+  "google.builtinHint": "ブラウザが開きます。Google アカウントを選び、カレンダーと Gmail へのアクセスを許可してください（すべての権限にチェック）。「Google はこのアプリを確認していません」と表示されたら「詳細 → 続行」を選びます。",
+  "google.advanced": "詳細設定：自分の OAuth クライアントを使う",
+  "google.advancedHint": "通常は不要です。入力すると、新しく追加するアカウントは Kero 内蔵のものではなく自分のクライアントでログインします。ログイン済みのアカウントには影響しません。",
+  "google.advShow": "開く",
+  "google.advHide": "閉じる",
+  "google.useBuiltin": "Kero 内蔵のログインに戻す",
 };
 
 export const ko130: Keys = {
@@ -573,4 +594,11 @@ export const ko130: Keys = {
   "sch.noSelf": "자기 인용 숨기기",
   "sch.citedN": "{n}편",
   "sch.citedNone": "이 기간에 내 논문을 인용한 새 논문을 아직 찾지 못했어요.",
+  "google.signIn": "Google로 로그인",
+  "google.builtinHint": "브라우저가 열립니다. Google 계정을 선택한 뒤 Kero가 캘린더와 Gmail을 사용할 수 있도록 허용하세요(모든 권한 선택). Google에서 확인되지 않은 앱이라고 표시되면 “고급 → 계속”을 선택하세요.",
+  "google.advanced": "고급: 직접 만든 OAuth 클라이언트 사용",
+  "google.advancedHint": "일반적으로는 필요하지 않습니다. 입력하면 새로 추가하는 계정은 Kero에 내장된 것 대신 직접 만든 클라이언트로 로그인합니다. 이미 로그인한 계정에는 영향이 없습니다.",
+  "google.advShow": "펼치기",
+  "google.advHide": "접기",
+  "google.useBuiltin": "Kero 내장 로그인 사용",
 };

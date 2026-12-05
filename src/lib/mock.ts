@@ -36,7 +36,9 @@ const weekly = new Map<string, string>();
 let info: AppInfo = {
   dataDir: "/Users/demo/Kero-Data",
   hasGoogleClient: true,
-  googleClientId: "1234567890-demo.apps.googleusercontent.com",
+  googleBuiltin: true,
+  googleOwnClient: false,
+  googleClientId: "",
   accounts: [
     { email: "mingshan.demo@gmail.com", name: "Mingshan", color: "#4f7cff", scopes: [GMAIL_SCOPE] },
     { email: "mingshan@lab.example.ac.jp", name: "Lab", color: "#2fa36b", scopes: [GMAIL_SCOPE] },
@@ -778,7 +780,7 @@ export const mockApi: Api = {
   mobileLaunchSample: async () => false,
   getAppInfo: () => delay({ ...info }),
   setDataDir: async (path) => ((info = { ...info, dataDir: path }), delay({ ...info })),
-  setGoogleClient: async (clientId) => ((info = { ...info, googleClientId: clientId, hasGoogleClient: true }), delay({ ...info })),
+  setGoogleClient: async (clientId) => ((info = { ...info, googleClientId: clientId, googleOwnClient: !!clientId, hasGoogleClient: !!clientId || info.googleBuiltin }), delay({ ...info })),
   setCalendarHidden: async (key, hidden) => {
     info = { ...info, hiddenCalendars: hidden ? [...info.hiddenCalendars, key] : info.hiddenCalendars.filter((k) => k !== key) };
     return delay({ ...info });
