@@ -109,10 +109,29 @@ TestFlight 版有自己的标识符（`com.mingshanhe.kero`），和 Xcode / Alt
 
 ## 第一次设置
 
-- **许可证**：和电脑用同一个。一个许可证可以同时用在一台电脑和一台手机上。
-- **Google 日历**：带内置 Google 登录的安装包直接点「连接 Google 日历」登录；没有内置登录时，填电脑上用的同一个 OAuth 客户端（「桌面应用」类型）的 Client ID 和密钥——在 Mac 上复制，iPhone 上直接粘贴（通用剪贴板）。登录页在 Kero 里弹出，登录后自动回来。
-- **同步**：选和电脑一样的方式。GitHub 需要电脑上同一个 OAuth App 的 Client ID（或一个访问令牌），然后选同一个仓库；OneDrive / Dropbox 直接登录。手机不同步 PDF。
+第一次打开会依次走三步，每一步都可以跳过，之后在「我」里补上：
+
+1. **用 Google 登录**：连接 Google 日历。内测版需要许可证：如果许可证登记的邮箱（开发者在许可证后台 `/admin` 里填的 email）就是这个 Google 账号，登录后自动激活，不用输入许可证；否则会提示输入许可证，或者换一个 Google 账号。同一个许可证仍然是一台电脑加一台手机。
+2. **用 GitHub 登录**：授权后 Kero 会在你的私有仓库里找电脑上用的那个数据仓库（顶层有 `.kero`、`journal` 或 `templates` 的私有仓库，名字或描述里带 kero 的优先），找到就直接开始同步；找不到时让你选一个私有仓库，或者新建私有仓库 `kero-data`。手机不同步 PDF。
+3. **允许通知**。
+
+手机上只用 GitHub 同步。之前已经用 OneDrive / Dropbox 连好的手机继续可用，断开之后只能改用 GitHub。
+
 - **小组件**：长按主屏幕 → 左上角 + → 搜索 Kero，有小号、中号、大号和锁屏样式。
+
+### 内置的 GitHub 登录（开发者做一次）
+
+和内置的 Google 登录一样，Kero 自己的 GitHub OAuth App 在构建时写进安装包，用户不用自己建：
+
+1. GitHub → Settings → Developer settings → OAuth Apps → New OAuth App。Homepage URL 填官网，**Authorization callback URL 填 `http://127.0.0.1/callback`**，并勾选 **Enable Device Flow**。
+2. 把 Client ID 存成仓库 secret（或变量）`KERO_GITHUB_CLIENT_ID`，再生成一个 Client secret 存成仓库 secret `KERO_GITHUB_CLIENT_SECRET`。
+3. 重新构建。两个都有时，登录是在 GitHub 页面上点一次 Authorize（网页授权，回调到本机 `127.0.0.1` 的一次性端口）；只有 Client ID 时是输入 8 位代码的方式（Device Flow，不需要 secret）；都没有时只能用访问令牌或自己的 OAuth App。
+
+权限是 `repo`（GitHub 的 OAuth App 没有只限一个仓库的权限）。令牌只保存在手机的钥匙串里。
+
+### Google 登录即激活（许可证服务器）
+
+`beta-server/worker.js` 的 `POST /api/activate-google`：手机把 Google 的 ID token（只证明“这是哪个账号”，不能访问日历和邮件）发给许可证服务器，服务器用 Google 的公钥验证签名，确认它是发给 Kero 自己的 Google 客户端的（部署时由仓库 secret `KERO_GOOGLE_CLIENT_ID` 写入 Worker 的 `GOOGLE_CLIENT_ID`）、没有过期、邮箱已验证，然后找到登记在这个邮箱名下的许可证并绑定这台设备。用自己的 OAuth 客户端登录的账号不能这样激活，仍然输入许可证。
 
 ## 提醒
 
@@ -131,7 +150,7 @@ iOS 一个 App 最多同时排 64 个通知，Kero 按时间取最近的，每�
 
 ## 开发
 
-- 界面：`src/mobile/`（React，入口 `mobile.html`）。浏览器里打开 `mobile.html` 会用示例数据（`src/lib/mock.ts`）。
+- 界面：`src/mobile/`（React，入口 `mobile.html`）。第一次设置的三步在 `Onboarding.tsx`，GitHub 登录和选仓库在 `Github.tsx`（「我 → 同步」也用它）。浏览器里打开 `mobile.html` 会用示例数据（`src/lib/mock.ts`）。
 - Rust：和桌面共用 `src-tauri/`；桌面专用部分用 `#[cfg(desktop)]` 关掉，iPhone 专用命令在 `src-tauri/src/mobile.rs`。
 - Xcode 工程：`src-tauri/gen/apple/project.yml`（XcodeGen 生成 `kero.xcodeproj`，不提交）。Swift：`Sources/kero/KeroBridge.swift`（Kero 内登录窗口、小组件数据、安装到期时间）、`KeroWidget/KeroWidget.swift`（小组件）。
 - CI：`.github/workflows/ios.yml` 在模拟器里编译、运行并截图（浅色 / 深色），截图推到 `ios-preview` 分支。
