@@ -92,6 +92,8 @@ cd "$ROOT"
 say "编译并安装到 iPhone（第一次要 10 分钟左右）/ Building and installing (about 10 min the first time)"
 echo "请用数据线连接 iPhone（或在同一 Wi-Fi 下），解锁并信任这台 Mac。"
 echo "Connect your iPhone (cable, or the same Wi-Fi), unlock it and trust this Mac."
+# KERO_* build values (a built-in Google or GitHub client, if you set one) reach cargo through a file.
+bash "$(dirname "$0")/ios-build-env.sh"
 if ! npx tauri ios run --release; then
   warn "
 安装失败时常见的原因 / Common causes:

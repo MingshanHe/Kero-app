@@ -169,6 +169,8 @@ jobs:
           xcodegen generate --spec project.testflight.yml 2>&1 | tee "$GITHUB_WORKSPACE/xcodegen.log"
           rm project.testflight.yml
           cd "$GITHUB_WORKSPACE"
+          # The KERO_* values above reach cargo through a file (see scripts/ios-build-env.sh).
+          bash scripts/ios-build-env.sh
           npx tauri ios build --target aarch64 --archive-only --ci --config "{\"identifier\":\"$KERO_IOS_BUNDLE_ID\"}" 2>&1 | tee build.log ||
             echo "::warning title=TestFlight::tauri ios build reported an error; going on if the archive is there"
           archive=$( (find "$GITHUB_WORKSPACE/src-tauri/gen/apple" "$HOME/Library/Developer/Xcode/Archives" -maxdepth 6 -type d -name "*.xcarchive" 2>/dev/null || true) | head -1)

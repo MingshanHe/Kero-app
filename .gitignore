@@ -7,6 +7,8 @@ Thumbs.db
 # Rust / Tauri
 src-tauri/target/
 src-tauri/gen/schemas/
+# Build-time values for iPhone builds (scripts/ios-build-env.sh)
+src-tauri/build.env
 
 # Editors
 .vscode/*
