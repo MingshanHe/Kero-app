@@ -21,6 +21,11 @@
   - 内测用户：通过 AltStore Classic / SideStore 从网页安装。安装包放在内测许可证服务器，每个许可证有自己的源链接。
 - **许可证**：一个内测许可证可以同时用在一台电脑和一台手机上。
 
+## v1.3.1 用 Google 账号一键登录
+
+- 带内置 Google 客户端的构建（构建变量 `KERO_GOOGLE_CLIENT_ID` / `KERO_GOOGLE_CLIENT_SECRET`）在 设置 → 账号 里直接「用 Google 登录」，不用自己建 OAuth 客户端；自己的客户端收进「高级」，填了就优先用。详见下面的[连接 Google 日历](#连接-google-日历)。
+- `src-tauri/src/google/mod.rs`：`builtin_client`、`pick_client`（每个账号继续用它登录时的客户端）；`AppInfo` 新增 `googleBuiltin` / `googleOwnClient`。
+
 ## v1.3 科研总控台、每篇论文的 AI 总结、最新引用、图谱
 
 - **总控台**（总看板的第一个标签，`src/views/board/CommandCenter.tsx`）：深色大屏，所有数字来自 `src/lib/dashboard.ts`（纯函数，可单独测试）：完成率、进行中、逾期与按时率、本周完成、专注、文献已读、研究节奏指数（按时完成 25%、专注达成 25%、逾期控制 20%、日志 15%、产出势头 15%，只算有数据的几项）、近 8 周产出、实验状态、项目健康、12 周热力图、截止倒计时、投稿管线、论文雷达、日志连续天数、今日日程和实时动态。每两分钟和数据变化时刷新；「大屏」= 专注模式 + 全屏。每日专注目标存在本机（`kero.cc`）。
@@ -342,7 +347,7 @@ cd src-tauri && cargo test
 
 **带内置登录的安装包**：设置 → 账号 →「用 Google 登录」，在浏览器里选账号，勾选允许访问日历和 Gmail 即可，不用填任何东西。Google 验证通过之前，授权页会先提示“Google 尚未验证此应用”，点「高级 → 继续」。
 
-**内置登录怎么来的**（`src-tauri/src/google/mod.rs` 的 `builtin_client`）：构建时读 `KERO_GOOGLE_CLIENT_ID` / `KERO_GOOGLE_CLIENT_SECRET`（Kero 自己的 Google Cloud 项目里「桌面应用」类型的 OAuth 客户端；CI 里 ID 放仓库变量，密钥放仓库 secret）。两个都有时，没填自己客户端的用户就用它登录；设置里填了自己的客户端则优先用自己的。每个账号记着自己登录时用的客户端，换默认客户端不影响已登录的账号。
+**内置登录怎么来的**（`src-tauri/src/google/mod.rs` 的 `builtin_client`）：构建时读 `KERO_GOOGLE_CLIENT_ID` / `KERO_GOOGLE_CLIENT_SECRET`（Kero 自己的 Google Cloud 项目里「桌面应用」类型的 OAuth 客户端；CI 里 ID 放仓库变量或 secret，密钥放仓库 secret）。两个都有时，没填自己客户端的用户就用它登录；设置里填了自己的客户端则优先用自己的。每个账号记着自己登录时用的客户端，换默认客户端不影响已登录的账号。
 
 - Google Cloud 项目要「发布应用」到 *In production*。没通过 Google 验证时，整个项目一共只能有 100 个用户（不能重置），授权页带未验证警告。
 - 日历是「敏感」权限，`gmail.modify` 是「受限」权限：去掉上限和警告需要通过 Google 的 OAuth 验证，受限权限可能还要做安全评估。
