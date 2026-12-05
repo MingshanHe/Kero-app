@@ -18,6 +18,7 @@
   - Swift 部分：`KeroBridge.swift`（Kero 内登录窗口、小组件数据、安装到期时间）、`KeroWidget/`（WidgetKit 小组件）。
 - **安装**：
   - 在 Mac 上：`./scripts/ios-install.sh`（免费 Apple ID 即可）。
+  - 网页直接安装：登记过的 iPhone 在 Safari 里打开官网，输入许可证后点「安装到 iPhone」（Ad Hoc 签名，安装包在许可证服务器上）。
   - TestFlight：GitHub Actions 的 **iOS TestFlight** 工作流签名并上传（发布标签时自动运行），需要 Apple Developer Program 和仓库里的 App Store Connect API 密钥，见 [docs/IOS.md](docs/IOS.md#通过-testflight-安装需要-apple-developer-program)。
   - 内测用户：通过 AltStore Classic / SideStore 从网页安装。安装包放在内测许可证服务器，每个许可证有自己的源链接。
 - **许可证**：一个内测许可证可以同时用在一台电脑和一台手机上。

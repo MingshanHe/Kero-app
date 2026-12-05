@@ -73,6 +73,23 @@ TestFlight 版有自己的标识符（`com.mingshanhe.kero`），和 Xcode / Alt
 
 **发布一个 TestFlight 版本（开发者）**：GitHub Actions → **iOS TestFlight** → Run workflow；每次推送 `v*` 发布标签也会自动运行。它先检查密钥、App 记录和两个标识符（缺哪一项会写在运行页面的错误里），然后编译、用上面的密钥签名并上传，Apple 处理完（通常 5–30 分钟）后新版本出现在 TestFlight 里。版本号取自 `tauri.conf.json`，构建号是这个工作流的运行次数。没有配置上面的 secrets 时，发布标签会跳过这一步。
 
+## 网页直接安装（登记过的 iPhone）
+
+不用 TestFlight，也不用 AltStore：在 iPhone 的 Safari 里打开 Kero 官网，点「安装 iPhone 版」，输入许可证，再点「安装到 iPhone」，装好后 Kero 就在主屏幕上。在电脑上打开官网时，iPhone 一栏有本页的二维码，用 iPhone 相机扫一下就能在手机上打开。
+
+- 只有在开发者账号里登记过的 iPhone 能装（Ad Hoc 签名），一个开发者账号每年最多登记 100 台。给更多人用请用 TestFlight。
+- 安装包放在许可证服务器上，凭许可证下载；许可证被收回后安装链接也失效。
+- 有效期约一年（跟着描述文件走）；每次发布都会重新签名，装新版就续上了。
+- 和 TestFlight 版是同一个 App（标识符相同），后装的替换先装的，数据保留。
+
+**登记一台 iPhone（开发者）**
+
+1. 找到 UDID：用数据线把 iPhone 连到 Mac，打开「访达」，点左边栏的 iPhone，在名字下面那行灰字上点几下，直到出现 UDID，右键拷贝。
+2. [developer.apple.com/account/resources/devices/add](https://developer.apple.com/account/resources/devices/add) → 平台 iOS，名称随意，粘贴 UDID → 注册。
+3. 重新运行一次 **iOS TestFlight** 工作流（只想更新网页安装版时，取消勾选 *upload*）。签名时会把所有登记过的设备写进描述文件，所以登记以后要再运行一次才能装。
+
+没有登记任何 iPhone 时，这一步只给出一条警告，不影响 TestFlight 上传。
+
 ## 用 AltStore Classic / SideStore 安装（不需要 Mac 上的开发环境）
 
 内测用户也可以从网页安装，签名用的是自己的免费 Apple ID：
@@ -118,4 +135,4 @@ iOS 一个 App 最多同时排 64 个通知，Kero 按时间取最近的，每�
 - Rust：和桌面共用 `src-tauri/`；桌面专用部分用 `#[cfg(desktop)]` 关掉，iPhone 专用命令在 `src-tauri/src/mobile.rs`。
 - Xcode 工程：`src-tauri/gen/apple/project.yml`（XcodeGen 生成 `kero.xcodeproj`，不提交）。Swift：`Sources/kero/KeroBridge.swift`（Kero 内登录窗口、小组件数据、安装到期时间）、`KeroWidget/KeroWidget.swift`（小组件）。
 - CI：`.github/workflows/ios.yml` 在模拟器里编译、运行并截图（浅色 / 深色），截图推到 `ios-preview` 分支。
-- TestFlight：`.github/workflows/ios-testflight.yml` 在 `macos-26` 上用最新的 Xcode 换成 TestFlight 版的标识符编出不签名的归档，补上版本号和权限声明（App Group）后用 App Store Connect API 密钥导出签名（`xcodebuild -exportArchive -allowProvisioningUpdates`），检查后用 `altool` 上传。`scripts/ios-asc.rb` 负责开头的检查和写出密钥文件。
+- TestFlight：`.github/workflows/ios-testflight.yml` 在 `macos-26` 上用最新的 Xcode 换成 TestFlight 版的标识符编出不签名的归档，补上版本号和权限声明（App Group）后用 App Store Connect API 密钥导出签名（`xcodebuild -exportArchive -allowProvisioningUpdates`），检查后用 `altool` 上传。`scripts/ios-asc.rb` 负责开头的检查和写出密钥文件。同一个归档再按 Ad Hoc 导出一次（`method: release-testing`），由 `beta-server/upload-ios.sh … ios-adhoc` 传到许可证服务器；服务器的 `/install/<token>/manifest.plist` 和 `/install/<token>/Kero.ipa` 供 Safari 安装。官网的二维码在部署网站时生成（`static.yml`）。

@@ -153,7 +153,9 @@ func keroWidgetUpdate(_ json: UnsafePointer<CChar>?) {
 }
 
 /// Expiry of the provisioning profile this install was signed with (Unix
-/// seconds), or 0 when there is none (App Store / TestFlight builds).
+/// seconds), or 0 when there is none (App Store / TestFlight builds) or it
+/// lasts a year (a paid developer account: Xcode or the website install), so
+/// only the 7-day installs of a free Apple ID get the reminder.
 func keroProfileExpiry() -> Double {
     guard let path = Bundle.main.path(forResource: "embedded", ofType: "mobileprovision"),
           let raw = try? Data(contentsOf: URL(fileURLWithPath: path)),
@@ -166,5 +168,6 @@ func keroProfileExpiry() -> Double {
           let obj = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
           let date = obj["ExpirationDate"] as? Date
     else { return 0 }
+    if let created = obj["CreationDate"] as? Date, date.timeIntervalSince(created) > 30 * 86400 { return 0 }
     return date.timeIntervalSince1970
 }

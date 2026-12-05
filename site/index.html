@@ -279,6 +279,12 @@ html:not(.has-tf) [data-tf="on"], html.has-tf [data-tf="off"] { display: none !i
 .dl-msg p { margin: 0 0 8px; }
 .dl-ios-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
 .dl-ios-links .btn { font-size: 14px; padding: 9px 14px; }
+/* The page's address as a QR code: the iPhone app is installed from Safari on the iPhone. */
+.ios-qr { flex-basis: 100%; display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+.ios-qr img, .dl-qr img { width: 104px; height: 104px; flex: none; background: #fff; border-radius: 10px; padding: 4px; }
+.dl-qr { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; }
+.dl-qr p { margin: 0; }
+html.on-ios .ios-qr { display: none; }
 .dl-close { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--paper); color: var(--muted); font-size: 18px; cursor: pointer; }
 .dl-fine { font-size: 13px !important; margin-top: 12px !important; }
 
@@ -614,11 +620,15 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
           </div>
         </div>
         <div class="platform">
-          <div><h3>iPhone</h3><p data-tf="off" data-i18n="dl.iosReq">iOS 17 or later · installs through AltStore Classic or SideStore</p><p data-tf="on" data-i18n="dl.iosReqTf">iOS 17 or later · installs through Apple's TestFlight</p></div>
+          <div><h3>iPhone</h3><p data-tf="off" data-i18n="dl.iosReq">iOS 17 or later · install it from Safari on the iPhone with your license</p><p data-tf="on" data-i18n="dl.iosReqTf">iOS 17 or later · installs through Apple's TestFlight</p></div>
           <div class="dl-pair">
             <a class="btn primary dl-tf" data-tf="on" href="#download" target="_blank" rel="noopener" data-i18n="dl.tf">Install with TestFlight</a>
             <a class="btn dl-ios" data-tf="on" href="#download">AltStore / SideStore</a>
             <a class="btn primary dl-ios" data-tf="off" href="#download" data-i18n="dl.ios">Install on iPhone</a>
+          </div>
+          <div class="ios-qr">
+            <img src="qr.svg" alt="QR code of this page" onerror="this.parentNode.remove()">
+            <p data-i18n="dl.qr">Scan with the iPhone's camera to open this page on the iPhone, then tap “Install on iPhone” there.</p>
           </div>
         </div>
         <p class="platform-note" data-i18n-html="dl.note">macOS: until the app is notarized, run <code>xattr -cr /Applications/Kero.app</code> once after installing. Windows: if SmartScreen appears, choose “More info → Run anyway”.</p>
@@ -895,8 +905,14 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "library.l5": "论文图谱：谁引用了谁、共同作者、按收藏夹分区",
   "projects.l4": "笔记本按页面、实验、会议分区，拖动调整顺序",
   "submissions.l4": "领域排行榜（RoboAtlas）就在旁边的标签页",
-  "dl.iosReq": "iOS 17 及以上 · 通过 AltStore Classic 或 SideStore 安装",
+  "dl.iosReq": "iOS 17 及以上 · 在 iPhone 的 Safari 里凭许可证安装",
   "dl.ios": "安装 iPhone 版",
+  "dl.qr": "用 iPhone 相机扫一扫，在 iPhone 上打开这个页面，再点「安装 iPhone 版」。",
+  "dlm.install": "安装到 iPhone",
+  "dlm.installOk": "许可证有效。点下面的按钮，再在弹窗里点「安装」，装好后 Kero 就在主屏幕上。",
+  "dlm.installHint": "只有在开发者账号里登记过的 iPhone 能装；没登记的话请把这台 iPhone 的 UDID 发给开发者，或者用下面的 AltStore / SideStore。请用 Safari 打开这个页面。",
+  "dlm.installDesktop": "许可证有效。iPhone 版要在 iPhone 上安装：用 iPhone 相机扫这个二维码，在 Safari 里打开本页，再输入一次许可证。",
+  "dlm.altAlso": "或者用 AltStore Classic / SideStore 安装（用你自己的 Apple ID 签名，不需要登记）：",
   "dl.iosReqTf": "iOS 17 及以上 · 通过 Apple 的 TestFlight 安装",
   "dl.tf": "通过 TestFlight 安装",
   "dl.tfNote": "iPhone：按钮会打开 Apple 的 TestFlight（请先从 App Store 安装它）。在 TestFlight 里安装 Kero，第一次打开时输入内测许可证。之后的更新由 TestFlight 自动安装。",
@@ -1091,8 +1107,14 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "library.l5": "論文グラフ：引用関係・共著者・コレクションごとのまとまり",
   "projects.l4": "ノートはページ・実験・会議のセクションに分かれ、ドラッグで並べ替え",
   "submissions.l4": "分野のランキング（RoboAtlas）もタブ一つで",
-  "dl.iosReq": "iOS 17 以降 · AltStore Classic または SideStore でインストール",
+  "dl.iosReq": "iOS 17 以降 · iPhone の Safari でライセンスを入力してインストール",
   "dl.ios": "iPhone 版をインストール",
+  "dl.qr": "iPhone のカメラで読み取り、iPhone でこのページを開いてから「iPhone 版をインストール」を押してください。",
+  "dlm.install": "iPhone にインストール",
+  "dlm.installOk": "ライセンスは有効です。下のボタンを押し、表示されたダイアログで「インストール」を押すと、Kero がホーム画面に入ります。",
+  "dlm.installHint": "開発者アカウントに登録された iPhone だけがインストールできます。未登録の場合は、この iPhone の UDID を開発者に送るか、下の AltStore / SideStore を使ってください。このページは Safari で開いてください。",
+  "dlm.installDesktop": "ライセンスは有効です。iPhone 版は iPhone でインストールします。iPhone のカメラでこの QR コードを読み取り、Safari でこのページを開いて、もう一度ライセンスを入力してください。",
+  "dlm.altAlso": "または AltStore Classic / SideStore でインストール（あなた自身の Apple ID で署名、登録は不要）：",
   "dl.iosReqTf": "iOS 17 以降 · Apple の TestFlight でインストール",
   "dl.tf": "TestFlight でインストール",
   "dl.tfNote": "iPhone：ボタンを押すと Apple の TestFlight が開きます（先に App Store から入れてください）。TestFlight で Kero をインストールし、最初に開いたときにベータライセンスを入力します。以後のアップデートは TestFlight が自動で行います。",
@@ -1119,7 +1141,12 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "dlm.iosHint": "It's signed with your own Apple ID and needs re-signing every 7 days (AltStore / SideStore do it for you). One license works on one computer and one phone.",
   "dlm.iosNone": "Your license is valid, but the iPhone app hasn't been uploaded yet.",
   "dlm.iosHelp": "How to install on iPhone",
-  "dlm.tf": "Easier: install with TestFlight"
+  "dlm.tf": "Easier: install with TestFlight",
+  "dlm.install": "Install on iPhone",
+  "dlm.installOk": "Your license is valid. Tap the button below, then tap Install in the dialog. Kero appears on the Home Screen.",
+  "dlm.installHint": "Only iPhones registered in the developer account can install it. If yours isn't, send the developer its UDID, or use AltStore / SideStore below. Open this page in Safari.",
+  "dlm.installDesktop": "Your license is valid. The iPhone app is installed on the iPhone: scan this QR code with the iPhone's camera, open this page in Safari and enter the license once more.",
+  "dlm.altAlso": "Or install with AltStore Classic / SideStore (signed with your own Apple ID, no registration needed):"
  },
  "ko": {
   "assistant.h": "내 노트를 알고 있는 어시스턴트",
@@ -1303,8 +1330,14 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   "tree.journal": "# 일지",
   "tree.meta": "# 제목, 저자, DOI",
   "tree.weekly": "# 주간 보고",
-  "dl.iosReq": "iOS 17 이상 · AltStore Classic 또는 SideStore로 설치",
+  "dl.iosReq": "iOS 17 이상 · iPhone의 Safari에서 라이선스를 입력해 설치",
   "dl.ios": "iPhone 버전 설치",
+  "dl.qr": "iPhone 카메라로 스캔해 iPhone에서 이 페이지를 연 다음 ‘iPhone 버전 설치’를 누르세요.",
+  "dlm.install": "iPhone에 설치",
+  "dlm.installOk": "라이선스가 유효합니다. 아래 버튼을 누른 뒤 대화상자에서 ‘설치’를 누르면 Kero가 홈 화면에 설치됩니다.",
+  "dlm.installHint": "개발자 계정에 등록된 iPhone에서만 설치할 수 있습니다. 등록되지 않았다면 이 iPhone의 UDID를 개발자에게 보내거나 아래의 AltStore / SideStore를 사용하세요. 이 페이지는 Safari에서 열어 주세요.",
+  "dlm.installDesktop": "라이선스가 유효합니다. iPhone 버전은 iPhone에서 설치합니다. iPhone 카메라로 이 QR 코드를 스캔해 Safari에서 이 페이지를 열고 라이선스를 한 번 더 입력하세요.",
+  "dlm.altAlso": "또는 AltStore Classic / SideStore로 설치(본인의 Apple ID로 서명, 등록 불필요):",
   "dl.iosReqTf": "iOS 17 이상 · Apple의 TestFlight로 설치",
   "dl.tf": "TestFlight로 설치",
   "dl.tfNote": "iPhone: 버튼을 누르면 Apple의 TestFlight가 열립니다(먼저 App Store에서 설치하세요). TestFlight에서 Kero를 설치하고 처음 열 때 베타 라이선스를 입력하세요. 이후 업데이트는 TestFlight가 자동으로 설치합니다.",
@@ -1336,6 +1369,8 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   }
   var ua = navigator.userAgent || "";
   var os = /iPhone|iPad/.test(ua) ? "ios" : /Mac/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : "";
+  // On the iPhone itself there is nothing to scan.
+  if (os === "ios") document.documentElement.classList.add("on-ios");
   var dict = {};
   try { dict = JSON.parse(document.getElementById("kero-i18n").textContent); } catch (e) {}
   var en = {};
@@ -1393,8 +1428,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
   bind(".dl-win", "win");
   bind(".dl-ios", "ios");
   bind("#buy, a.btn[data-i18n='hero.cta']", null);
-  // iPhone: AltStore / SideStore links for this license (the server hands out a
-  // per-license source; the app is signed with the tester's own Apple ID).
+  // iPhone: what the license server offers for this license.
   function tfLink() {
     var p = document.createElement("p");
     var a = document.createElement("a"); a.href = testflight; a.target = "_blank"; a.rel = "noopener"; a.textContent = tr("dlm.tf");
@@ -1402,21 +1436,40 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     return p;
   }
   function showIos(ios) {
-    if (!ios) {
+    if (!ios || (!ios.install && !ios.source)) {
       msg.className = "dl-msg err"; msg.textContent = tr("dlm.iosNone");
       if (testflight) msg.appendChild(tfLink());
       return;
     }
     msg.className = "dl-msg ok"; msg.textContent = "";
-    var p = document.createElement("p"); p.textContent = tr("dlm.iosOk"); msg.appendChild(p);
-    var row = document.createElement("div"); row.className = "dl-ios-links";
-    [["altstore://source?url=" + encodeURIComponent(ios.source), "dlm.alt", "btn primary"],
-     ["sidestore://source?url=" + encodeURIComponent(ios.source), "dlm.side", "btn"],
-     [ios.ipa, "dlm.ipa", "btn"]].forEach(function (x) {
-      var a = document.createElement("a"); a.href = x[0]; a.className = x[2]; a.textContent = tr(x[1]); row.appendChild(a);
-    });
-    msg.appendChild(row);
-    var hint = document.createElement("p"); hint.className = "dl-fine"; hint.textContent = tr("dlm.iosHint"); msg.appendChild(hint);
+    function line(key, cls) { var p = document.createElement("p"); if (cls) p.className = cls; p.textContent = tr(key); msg.appendChild(p); return p; }
+    // The build signed for registered iPhones: installed by Safari on the iPhone itself.
+    if (ios.install && os === "ios") {
+      line("dlm.installOk");
+      var row = document.createElement("div"); row.className = "dl-ios-links";
+      var a = document.createElement("a"); a.href = ios.install; a.className = "btn primary"; a.textContent = tr("dlm.install"); row.appendChild(a);
+      msg.appendChild(row);
+      line("dlm.installHint", "dl-fine");
+    } else if (ios.install) {
+      var box = document.createElement("div"); box.className = "dl-qr";
+      var img = document.createElement("img"); img.src = "qr.svg"; img.alt = ""; img.onerror = function () { img.remove(); };
+      box.appendChild(img);
+      var p = document.createElement("p"); p.textContent = tr("dlm.installDesktop"); box.appendChild(p);
+      msg.appendChild(box);
+    }
+    // AltStore / SideStore links for this license (the server hands out a
+    // per-license source; the app is signed with the tester's own Apple ID).
+    if (ios.source) {
+      line(ios.install ? "dlm.altAlso" : "dlm.iosOk");
+      var links = document.createElement("div"); links.className = "dl-ios-links";
+      [["altstore://source?url=" + encodeURIComponent(ios.source), "dlm.alt", ios.install ? "btn" : "btn primary"],
+       ["sidestore://source?url=" + encodeURIComponent(ios.source), "dlm.side", "btn"],
+       [ios.ipa, "dlm.ipa", "btn"]].forEach(function (x) {
+        var a = document.createElement("a"); a.href = x[0]; a.className = x[2]; a.textContent = tr(x[1]); links.appendChild(a);
+      });
+      msg.appendChild(links);
+      line("dlm.iosHint", "dl-fine");
+    }
     if (testflight) msg.appendChild(tfLink());
     var help = document.createElement("a"); help.href = "https://github.com/MingshanHe/Kero-app/blob/main/docs/IOS.md"; help.target = "_blank"; help.rel = "noopener"; help.textContent = tr("dlm.iosHelp"); msg.appendChild(help);
   }

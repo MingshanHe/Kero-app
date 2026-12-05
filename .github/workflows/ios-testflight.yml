@@ -15,6 +15,10 @@ on:
         description: "Upload the build to App Store Connect (TestFlight). Untick to only build and sign."
         type: boolean
         default: true
+      web_install:
+        description: "Also sign the build for registered iPhones and publish it on the license server (install from the website)"
+        type: boolean
+        default: true
 
 env:
   CARGO_TERM_COLOR: never
@@ -263,6 +267,63 @@ jobs:
           xcrun altool --upload-app --type ios --file "$IPA" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee upload.log
           if grep -qE "ERROR ITMS|\*\*\* Error|Failed to upload" upload.log; then exit 1; fi
           echo "::notice title=TestFlight::Uploaded Kero $KERO_IOS_VERSION ($KERO_IOS_BUILD). It shows up in TestFlight once Apple has processed it (usually 5 to 30 minutes)."
+
+      # The same archive signed ad hoc: for the iPhones registered under Devices
+      # in the Apple Developer account, which install it from the website with a
+      # license (docs/IOS.md). Never fails the run: without a registered iPhone
+      # there is nothing to sign for.
+      - name: Sign for registered iPhones (install from the website)
+        id: adhoc
+        if: github.event_name == 'push' || inputs.web_install
+        run: |
+          set -o pipefail
+          key="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          opts="$RUNNER_TEMP/ExportOptions-adhoc.plist"
+          plutil -create xml1 "$opts"
+          plutil -insert method -string release-testing "$opts"
+          plutil -insert teamID -string "$APPLE_TEAM_ID" "$opts"
+          plutil -insert signingStyle -string automatic "$opts"
+          plutil -insert thinning -string "<none>" "$opts"
+          rm -rf "$RUNNER_TEMP/export-adhoc"
+          if ! xcodebuild -exportArchive \
+            -archivePath "$ARCHIVE" \
+            -exportPath "$RUNNER_TEMP/export-adhoc" \
+            -exportOptionsPlist "$opts" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$key" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee adhoc.log; then
+            why=$(grep -m3 "error:" adhoc.log | tr '\n' ' ')
+            echo "::warning title=Web install::Could not sign the build for registered iPhones. Is an iPhone registered under Devices in the Apple Developer account? $why"
+            exit 0
+          fi
+          ipa=$(ls "$RUNNER_TEMP/export-adhoc"/*.ipa | head -1)
+          rm -rf "$RUNNER_TEMP/ipa-adhoc" && mkdir "$RUNNER_TEMP/ipa-adhoc"
+          unzip -q "$ipa" -d "$RUNNER_TEMP/ipa-adhoc"
+          app="$RUNNER_TEMP/ipa-adhoc/Payload/Kero.app"
+          for b in "$app" "$app/PlugIns/KeroWidget.appex"; do
+            if ! codesign -d --entitlements - "$b" 2>&1 | grep -qF "$KERO_IOS_APP_GROUP"; then
+              echo "::warning title=Web install::$(basename "$b") lost the App Group entitlement; the build is not published."
+              exit 0
+            fi
+          done
+          devices=$(security cms -D -i "$app/embedded.mobileprovision" 2>/dev/null | plutil -extract ProvisionedDevices raw - 2>/dev/null || echo "?")
+          echo "::notice title=Web install::Kero $KERO_IOS_VERSION ($KERO_IOS_BUILD) signed for $devices registered iPhone(s)."
+          echo "ADHOC_IPA=$ipa" >> "$GITHUB_ENV"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the build for registered iPhones on the license server
+        if: steps.adhoc.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || vars.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning title=Web install::No Cloudflare secrets; the build was not published on the license server."
+            exit 0
+          fi
+          bash beta-server/upload-ios.sh "$KERO_IOS_VERSION" "$KERO_IOS_BUILD" "$ADHOC_IPA" "$PWD/docs/RELEASE_NOTES.md" ios-adhoc "$KERO_IOS_BUNDLE_ID"
+          echo "::notice title=Web install::Published. On a registered iPhone: open the website in Safari, enter the license, tap Install."
 
       - name: Report errors
         if: failure()
