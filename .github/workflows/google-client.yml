@@ -1,0 +1,25 @@
+# Checks the Google sign-in client that is built into Kero (the repository secrets
+# KERO_GOOGLE_CLIENT_ID / KERO_GOOGLE_CLIENT_SECRET): their shape, and whether Google knows
+# the client. Run it by hand after setting the secrets; it shows what is wrong without
+# showing the values.
+name: Google sign-in client
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/google-client.yml", "scripts/google-client.rb"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check the built-in Google client
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask Google about the client
+        env:
+          KERO_GOOGLE_CLIENT_ID: ${{ vars.KERO_GOOGLE_CLIENT_ID || secrets.KERO_GOOGLE_CLIENT_ID }}
+          KERO_GOOGLE_CLIENT_SECRET: ${{ secrets.KERO_GOOGLE_CLIENT_SECRET || vars.KERO_GOOGLE_CLIENT_SECRET }}
+        run: ruby scripts/google-client.rb
