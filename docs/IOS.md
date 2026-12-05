@@ -63,6 +63,14 @@ TestFlight 版有自己的标识符（`com.mingshanhe.kero`），和 Xcode / Alt
 
 6. App Store Connect → 你的 App → TestFlight → Internal Testing → 新建一个组，把自己（和团队成员）加进去。内部测试不需要审核；发给团队以外的人要建 External Testing 组，第一个版本要过一次 Beta App Review。
 
+**官网上的 TestFlight 按钮（开发者）**：官网的 iPhone 一栏可以直接链接到 TestFlight，需要一个公开链接。
+
+1. App Store Connect → 你的 App → TestFlight → External Testing → 新建一个组，把构建加进去并提交 Beta App Review（要填测试信息；Kero 需要许可证才能用，在审核备注里给审核员一个可用的许可证）。
+2. 审核通过后，在这个组里打开 **Public Link**，得到 `https://testflight.apple.com/join/…`。
+3. 把链接填进 `site/index.html` 里 `CONFIG` 的 `testflight`，推送到 `main` 后官网自动更新：iPhone 一栏显示「通过 TestFlight 安装」，AltStore / SideStore 作为另一个选择保留。留空时官网只提供 AltStore / SideStore。
+
+任何人都能通过公开链接安装，但第一次打开 Kero 仍然要输入内测许可证。
+
 **发布一个 TestFlight 版本（开发者）**：GitHub Actions → **iOS TestFlight** → Run workflow；每次推送 `v*` 发布标签也会自动运行。它先检查密钥、App 记录和两个标识符（缺哪一项会写在运行页面的错误里），然后编译、用上面的密钥签名并上传，Apple 处理完（通常 5–30 分钟）后新版本出现在 TestFlight 里。版本号取自 `tauri.conf.json`，构建号是这个工作流的运行次数。没有配置上面的 secrets 时，发布标签会跳过这一步。
 
 ## 用 AltStore Classic / SideStore 安装（不需要 Mac 上的开发环境）
