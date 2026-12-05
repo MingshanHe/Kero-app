@@ -23,6 +23,11 @@
   - 内测用户：通过 AltStore Classic / SideStore 从网页安装。安装包放在内测许可证服务器，每个许可证有自己的源链接。
 - **许可证**：一个内测许可证可以同时用在一台电脑和一台手机上。
 
+## v1.3.2 修复内置 Google 登录
+
+- 1.3.1 的安装包里内置的 Google 客户端 ID 不是有效的客户端（仓库 secret 填错），登录时 Google 报 “The OAuth client was not found”。改正 secret 后重新出包。
+- `scripts/google-client.rb` 检查 `KERO_GOOGLE_CLIENT_ID` / `KERO_GOOGLE_CLIENT_SECRET` 的格式，并向 Google 确认这个客户端存在、密钥正确（不打印值）。改了 secret 之后手动运行 **Google sign-in client** 工作流；每次构建也会跑一遍，有问题时给出警告。
+
 ## v1.3.1 用 Google 账号一键登录
 
 - 带内置 Google 客户端的构建（构建变量 `KERO_GOOGLE_CLIENT_ID` / `KERO_GOOGLE_CLIENT_SECRET`）在 设置 → 账号 里直接「用 Google 登录」，不用自己建 OAuth 客户端；自己的客户端收进「高级」，填了就优先用。详见下面的[连接 Google 日历](#连接-google-日历)。

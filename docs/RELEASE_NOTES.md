@@ -1,3 +1,21 @@
+## Kero 1.3.2 — 修复「用 Google 登录」
+
+**中文**
+- **修复一键登录**：1.3.1 里点「用 Google 登录」后，Google 的页面显示 “The OAuth client was not found”（错误 401：invalid_client），无法登录。原因是安装包里内置的登录配置有误，这一版已改正。更新后在 设置 → 账号 再点一次「用 Google 登录」即可。
+  - Google 对 Kero 的审核还没完成，登录时仍会先看到“Google 尚未验证此应用”，点「高级 → 继续」。
+  - 用自己的 OAuth 客户端登录的账号不受影响。
+- **iPhone**：从官网直接安装的版本（登记过的 iPhone）不再提示“每 7 天需要重新安装”，这个提醒只针对用免费 Apple ID 安装的版本。
+
+**English**
+- **One-click sign-in fixed**: in 1.3.1, "Sign in with Google" ended on Google's page with "The OAuth client was not found" (Error 401: invalid_client). The sign-in settings built into the installer were wrong; this version corrects them. After updating, choose "Sign in with Google" under Settings → Accounts again.
+  - Google hasn't finished reviewing Kero yet, so you still see "Google hasn't verified this app" first: choose "Advanced → Continue".
+  - Accounts that signed in with your own OAuth client are not affected.
+- **iPhone**: the app installed from the website (on registered iPhones) no longer says it must be reinstalled every 7 days; that reminder is only for installs with a free Apple ID.
+
+**日本語**：1.3.1 で「Google でログイン」を押すと Google のページに “The OAuth client was not found”（エラー 401: invalid_client）と表示されてログインできない問題を修正しました。アップデート後、設定 → アカウントでもう一度「Google でログイン」を押してください（「Google はこのアプリを確認していません」と表示されたら「詳細 → 続行」）。
+
+**한국어**: 1.3.1에서 「Google로 로그인」을 누르면 Google 페이지에 “The OAuth client was not found”(오류 401: invalid_client)가 표시되어 로그인할 수 없던 문제를 고쳤습니다. 업데이트한 뒤 설정 → 계정에서 「Google로 로그인」을 다시 눌러 주세요(확인되지 않은 앱이라고 표시되면 “고급 → 계속”).
+
 ## Kero 1.3.1 — 用 Google 账号一键登录
 
 **中文**
