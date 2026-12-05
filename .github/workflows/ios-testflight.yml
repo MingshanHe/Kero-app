@@ -18,6 +18,11 @@ on:
 
 env:
   CARGO_TERM_COLOR: never
+  # The TestFlight app's own identifiers in the Apple Developer account (the
+  # AltStore and Xcode builds keep app.kero.mobile from project.yml).
+  KERO_IOS_BUNDLE_ID: ${{ vars.KERO_IOS_BUNDLE_ID || 'com.mingshanhe.kero' }}
+  KERO_IOS_WIDGET_BUNDLE_ID: ${{ vars.KERO_IOS_WIDGET_BUNDLE_ID || 'com.mingshanhe.kero.widget' }}
+  KERO_IOS_APP_GROUP: ${{ vars.KERO_IOS_APP_GROUP || 'group.com.mingshanhe.kero' }}
 
 concurrency:
   group: ios-testflight
@@ -56,6 +61,18 @@ jobs:
           fi
           echo "::notice title=TestFlight::Skipped, missing in the repository secrets:$missing (see docs/IOS.md)"
 
+      # Before the long build: the key signs in, the app exists in App Store
+      # Connect, and both identifiers are registered with App Groups.
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+      - name: Check the App Store Connect key
+        if: steps.check.outputs.ready == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.APPLE_API_KEY_ID || vars.APPLE_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER || secrets.APPSTORE_ISSUER_ID || vars.APPLE_API_ISSUER }}
+          ASC_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 || secrets.APPSTORE_KEY_P8 }}
+        run: ruby scripts/ios-asc.rb check
+
   testflight:
     name: iPhone (TestFlight)
     needs: setup
@@ -64,8 +81,10 @@ jobs:
     timeout-minutes: 90
     env:
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID || secrets.APPLE_TEAM_ID }}
-      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID || vars.APPLE_API_KEY_ID }}
-      APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER || secrets.APPSTORE_ISSUER_ID || vars.APPLE_API_ISSUER }}
+      # Not under the names the Tauri CLI reads (APPLE_API_KEY, APPLE_API_ISSUER,
+      # APPLE_API_KEY_PATH): it would try to sign with them and wants all three.
+      ASC_KEY_ID: ${{ secrets.APPLE_API_KEY_ID || vars.APPLE_API_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER || secrets.APPSTORE_ISSUER_ID || vars.APPLE_API_ISSUER }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -97,6 +116,12 @@ jobs:
           version=$(node -p "require('./src-tauri/tauri.conf.json').version")
           echo "KERO_IOS_VERSION=$version" >> "$GITHUB_ENV"
           echo "KERO_IOS_BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
+          # The ids without a stray space or line break from the secret.
+          for name in ASC_KEY_ID ASC_ISSUER_ID APPLE_TEAM_ID; do
+            value=$(printf '%s' "${!name}" | tr -d '[:space:]')
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
           echo "::notice title=iPhone build::$version (${{ github.run_number }})"
 
       # Built without a signature, like the AltStore build in ios.yml: the
@@ -119,15 +144,24 @@ jobs:
           # Filled during the build; XcodeGen needs the folders to exist.
           mkdir -p Externals assets
           python3 - <<'PY'
+          import os
+          app, widget, group = (os.environ[k] for k in ("KERO_IOS_BUNDLE_ID", "KERO_IOS_WIDGET_BUNDLE_ID", "KERO_IOS_APP_GROUP"))
           s = open("project.yml").read()
-          assert s.count("CODE_SIGN_STYLE: Automatic") == 2, "project.yml: expected two targets with automatic signing"
-          s = s.replace("CODE_SIGN_STYLE: Automatic", 'CODE_SIGN_STYLE: Manual\n        CODE_SIGNING_ALLOWED: "NO"\n        CODE_SIGNING_REQUIRED: "NO"\n        CODE_SIGN_IDENTITY: ""')
+          def swap(old, new, count):
+              global s
+              assert s.count(old) == count, "project.yml: expected %d of %r" % (count, old)
+              s = s.replace(old, new)
+          swap("CODE_SIGN_STYLE: Automatic", 'CODE_SIGN_STYLE: Manual\n        CODE_SIGNING_ALLOWED: "NO"\n        CODE_SIGNING_REQUIRED: "NO"\n        CODE_SIGN_IDENTITY: ""', 2)
+          swap("PRODUCT_BUNDLE_IDENTIFIER: app.kero.mobile.widget\n", "PRODUCT_BUNDLE_IDENTIFIER: %s\n" % widget, 1)
+          swap("PRODUCT_BUNDLE_IDENTIFIER: app.kero.mobile\n", "PRODUCT_BUNDLE_IDENTIFIER: %s\n" % app, 1)
+          swap("bundleIdPrefix: app.kero.mobile\n", "bundleIdPrefix: %s\n" % app, 1)
+          swap("[group.app.kero.mobile]", "[%s]" % group, 2)
           open("project.testflight.yml", "w").write(s)
           PY
           xcodegen generate --spec project.testflight.yml 2>&1 | tee "$GITHUB_WORKSPACE/xcodegen.log"
           rm project.testflight.yml
           cd "$GITHUB_WORKSPACE"
-          npx tauri ios build --target aarch64 --archive-only --ci 2>&1 | tee build.log ||
+          npx tauri ios build --target aarch64 --archive-only --ci --config "{\"identifier\":\"$KERO_IOS_BUNDLE_ID\"}" 2>&1 | tee build.log ||
             echo "::warning title=TestFlight::tauri ios build reported an error; going on if the archive is there"
           archive=$( (find "$GITHUB_WORKSPACE/src-tauri/gen/apple" "$HOME/Library/Developer/Xcode/Archives" -maxdepth 6 -type d -name "*.xcarchive" 2>/dev/null || true) | head -1)
           echo "::notice title=Archive::${archive:-not found}"
@@ -136,7 +170,7 @@ jobs:
 
       - name: Sign for distribution
         env:
-          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 || secrets.APPSTORE_KEY_P8 }}
+          ASC_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 || secrets.APPSTORE_KEY_P8 }}
         run: |
           set -eo pipefail
           app="$ARCHIVE/Products/Applications/Kero.app"
@@ -157,21 +191,11 @@ jobs:
           codesign -f -s - --entitlements src-tauri/gen/apple/KeroWidget/KeroWidget.entitlements "$widget"
           codesign -f -s - --entitlements src-tauri/gen/apple/kero_iOS/kero_iOS.entitlements "$app"
 
-          # The API key, where xcodebuild and altool look for it. The secret may
-          # hold the .p8 file as it is, or base64 of it.
+          # The API key, where xcodebuild and altool look for it.
           keys="$HOME/.appstoreconnect/private_keys"
           mkdir -p "$keys"
-          key="$keys/AuthKey_${APPLE_API_KEY_ID}.p8"
-          if printf '%s' "$APPLE_API_KEY_P8" | grep -q "PRIVATE KEY"; then
-            printf '%s\n' "$APPLE_API_KEY_P8" > "$key"
-          else
-            printf '%s' "$APPLE_API_KEY_P8" | base64 --decode > "$key" || true
-          fi
-          chmod 600 "$key"
-          if ! grep -q "BEGIN PRIVATE KEY" "$key"; then
-            echo "::error title=TestFlight::APPLE_API_KEY_P8 is not an App Store Connect .p8 key. Set it with: gh secret set APPLE_API_KEY_P8 < AuthKey_XXXXXXXXXX.p8"
-            exit 1
-          fi
+          key="$keys/AuthKey_${ASC_KEY_ID}.p8"
+          ruby scripts/ios-asc.rb write "$key"
 
           # Xcode creates the distribution certificate and the App Store
           # provisioning profiles for the app and the widget with the API key.
@@ -189,8 +213,8 @@ jobs:
             -exportOptionsPlist "$opts" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$key" \
-            -authenticationKeyID "$APPLE_API_KEY_ID" \
-            -authenticationKeyIssuerID "$APPLE_API_ISSUER" 2>&1 | tee export.log
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee export.log
           ipa=$(ls "$RUNNER_TEMP/export"/*.ipa | head -1)
           test -f "$ipa"
           echo "IPA=$ipa" >> "$GITHUB_ENV"
@@ -210,6 +234,13 @@ jobs:
             version=$(plutil -extract CFBundleShortVersionString raw "$b/Info.plist")
             build=$(plutil -extract CFBundleVersion raw "$b/Info.plist")
             echo "== $name: $id $version ($build)"
+            case "$id" in
+              "$KERO_IOS_BUNDLE_ID" | "$KERO_IOS_WIDGET_BUNDLE_ID") ;;
+              *)
+                echo "::error title=TestFlight::$name has the bundle ID $id, expected $KERO_IOS_BUNDLE_ID or $KERO_IOS_WIDGET_BUNDLE_ID"
+                ok=0
+                ;;
+            esac
             codesign -dvv "$b" 2>&1 | grep -E "^(Authority|TeamIdentifier)" || true
             if [ "$version" != "$KERO_IOS_VERSION" ] || [ "$build" != "$KERO_IOS_BUILD" ]; then
               echo "::warning title=TestFlight::$name has version $version ($build), expected $KERO_IOS_VERSION ($KERO_IOS_BUILD)"
@@ -218,8 +249,8 @@ jobs:
               echo "::error title=TestFlight::$name is not signed by team $APPLE_TEAM_ID"
               ok=0
             fi
-            if ! codesign -d --entitlements - "$b" 2>&1 | grep -q "group.app.kero.mobile"; then
-              echo "::error title=TestFlight::$name lost the App Group entitlement (group.app.kero.mobile). Is App Groups enabled for $id in the Apple Developer account?"
+            if ! codesign -d --entitlements - "$b" 2>&1 | grep -qF "$KERO_IOS_APP_GROUP"; then
+              echo "::error title=TestFlight::$name lost the App Group entitlement ($KERO_IOS_APP_GROUP). Is App Groups enabled for $id in the Apple Developer account?"
               ok=0
             fi
           done
@@ -229,7 +260,7 @@ jobs:
         if: github.event_name == 'push' || inputs.upload
         run: |
           set -o pipefail
-          xcrun altool --upload-app --type ios --file "$IPA" --apiKey "$APPLE_API_KEY_ID" --apiIssuer "$APPLE_API_ISSUER" 2>&1 | tee upload.log
+          xcrun altool --upload-app --type ios --file "$IPA" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee upload.log
           if grep -qE "ERROR ITMS|\*\*\* Error|Failed to upload" upload.log; then exit 1; fi
           echo "::notice title=TestFlight::Uploaded Kero $KERO_IOS_VERSION ($KERO_IOS_BUILD). It shows up in TestFlight once Apple has processed it (usually 5 to 30 minutes)."
 
