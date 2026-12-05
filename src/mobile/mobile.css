@@ -1,43 +1,55 @@
-/* Kero for iPhone — iOS system colors, light and dark like the rest of the phone. */
+/* Kero for iPhone — Kero's own look (the paper and frog green of the desktop app and the
+   website), light and dark like the rest of the phone. */
 :root {
   color-scheme: light dark;
-  --bg: #f2f2f7;
+  --bg: #f4f6f3;
   --card: #ffffff;
-  --card2: #f2f2f7;
-  --fill: rgba(120, 120, 128, 0.16);
-  --fill2: rgba(120, 120, 128, 0.12);
-  --label: #000000;
-  --label2: rgba(60, 60, 67, 0.6);
-  --label3: rgba(60, 60, 67, 0.3);
-  --sep: rgba(60, 60, 67, 0.29);
-  --tint: #007aff;
-  --red: #ff3b30;
-  --green: #34c759;
-  --orange: #ff9500;
-  --yellow: #ffcc00;
-  --bar: rgba(249, 249, 249, 0.86);
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  --card2: #eef1ec;
+  --fill: rgba(17, 30, 24, 0.1);
+  --fill2: rgba(17, 30, 24, 0.07);
+  --label: #111614;
+  --label2: rgba(17, 22, 20, 0.62);
+  --label3: rgba(17, 22, 20, 0.32);
+  --sep: rgba(17, 22, 20, 0.13);
+  --tint: #15804f;
+  /* Text and icons on a --tint surface. */
+  --on-tint: #ffffff;
+  --tint-soft: #e2f3ea;
+  /* The dark surface of the logo, for strong buttons. */
+  --ink: #111614;
+  --on-ink: #f1f5f2;
+  --red: #e5484d;
+  --green: #1f9a62;
+  --orange: #f08c00;
+  --yellow: #e9b100;
+  --bar: rgba(244, 246, 243, 0.88);
+  --shadow: 0 1px 2px rgba(17, 30, 24, 0.06), 0 6px 18px rgba(17, 30, 24, 0.06);
+  --round: ui-rounded, "SF Pro Rounded", -apple-system, "PingFang SC", "Hiragino Maru Gothic ProN", "Apple SD Gothic Neo", system-ui, sans-serif;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --tabbar: calc(52px + var(--safe-bottom));
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #000000;
-  --card: #1c1c1e;
-  --card2: #2c2c2e;
-  --fill: rgba(120, 120, 128, 0.36);
-  --fill2: rgba(120, 120, 128, 0.24);
-  --label: #ffffff;
-  --label2: rgba(235, 235, 245, 0.6);
-  --label3: rgba(235, 235, 245, 0.3);
-  --sep: rgba(84, 84, 88, 0.65);
-  --tint: #0a84ff;
-  --red: #ff453a;
-  --green: #30d158;
-  --orange: #ff9f0a;
-  --yellow: #ffd60a;
-  --bar: rgba(22, 22, 23, 0.86);
+  --bg: #0d110f;
+  --card: #151b18;
+  --card2: #1e2622;
+  --fill: rgba(232, 238, 233, 0.16);
+  --fill2: rgba(232, 238, 233, 0.1);
+  --label: #e8eee9;
+  --label2: rgba(232, 238, 233, 0.62);
+  --label3: rgba(232, 238, 233, 0.32);
+  --sep: rgba(232, 238, 233, 0.14);
+  --tint: #36c47e;
+  --on-tint: #06140c;
+  --tint-soft: #163024;
+  --ink: #e8eee9;
+  --on-ink: #0d110f;
+  --red: #ff6369;
+  --green: #36c47e;
+  --orange: #ffa94d;
+  --yellow: #ffd43b;
+  --bar: rgba(13, 17, 15, 0.88);
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
@@ -522,7 +534,7 @@ a {
 }
 .m-pill-btn {
   background: var(--tint);
-  color: #fff;
+  color: var(--on-tint);
   font-size: 15px;
   font-weight: 600;
   border-radius: 15px;
@@ -543,7 +555,7 @@ a {
 }
 .m-btn-fill {
   background: var(--tint);
-  color: #fff;
+  color: var(--on-tint);
 }
 .m-btn-soft {
   background: var(--fill2);
@@ -613,7 +625,7 @@ a {
 }
 .m-chip.on {
   background: var(--tint);
-  color: #fff;
+  color: var(--on-tint);
 }
 .m-chip-n {
   font-size: 13px;
@@ -1016,7 +1028,7 @@ a {
   height: 46px;
   border-radius: 23px;
   background: var(--tint);
-  color: #fff;
+  color: var(--on-tint);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1266,7 +1278,7 @@ a {
 .m-md-task.done .m-md-box {
   background: var(--tint);
   border-color: var(--tint);
-  color: #fff;
+  color: var(--on-tint);
 }
 .m-md-task.done > span:last-child {
   color: var(--label2);
@@ -1326,7 +1338,7 @@ a {
   height: 36px;
   border-radius: 18px;
   background: var(--tint);
-  color: #fff;
+  color: var(--on-tint);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1383,31 +1395,6 @@ a {
   text-align: center;
   animation: m-fade 0.2s;
 }
-.m-gate {
-  text-align: center;
-  padding-top: calc(var(--safe-top) + 64px);
-}
-.m-gate h1 {
-  margin: 12px 0 6px;
-  font-size: 30px;
-}
-.m-gate p {
-  color: var(--label2);
-  margin: 0 32px 24px;
-  line-height: 1.45;
-}
-.m-gate .m-section {
-  text-align: left;
-}
-.m-gate-logo {
-  width: 76px;
-  height: 76px;
-  border-radius: 18px;
-  background: #111614;
-  color: #38c47f;
-  font: 800 44px/76px -apple-system, system-ui, sans-serif;
-  margin: 0 auto;
-}
 .m-field-note {
   font-style: normal;
   color: var(--m-secondary);
@@ -1445,4 +1432,215 @@ a {
 }
 .m-plan-state.overdue {
   box-shadow: inset 0 0 0 1px var(--red, #ff3b30);
+}
+
+/* Kero's look (v1.4): rounded titles */
+.m-large h1,
+.m-nav-title,
+.m-sheet-title {
+  font-family: var(--round);
+}
+
+/* First-run steps: Google, GitHub, notifications (v1.4) */
+.m-screen.ob {
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--safe-top) + 18px) 24px calc(var(--safe-bottom) + 28px);
+}
+.ob-dots {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 34px;
+}
+.ob-dots span {
+  width: 22px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--fill);
+  transition: background 0.2s;
+}
+.ob-dots span.on {
+  background: var(--tint);
+}
+.ob-dots span.done {
+  background: color-mix(in srgb, var(--tint) 45%, transparent);
+}
+.ob-head {
+  text-align: center;
+  margin-bottom: 26px;
+}
+.ob-head h1 {
+  font: 800 30px/1.15 var(--round);
+  letter-spacing: -0.01em;
+  margin: 18px 0 10px;
+}
+.ob-head p {
+  color: var(--label2);
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 0 4px;
+}
+.ob-logo,
+.ob-badge {
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  margin: 0 auto;
+}
+.ob-logo {
+  background: #111614;
+  color: #36c47e;
+  font: 800 48px/84px var(--round);
+  box-shadow: 0 14px 30px rgba(17, 30, 24, 0.18);
+}
+.ob-badge {
+  display: grid;
+  place-items: center;
+  background: var(--tint-soft);
+  color: var(--tint);
+}
+.ob-badge.dark {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.ob-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: m-fade 0.25s;
+}
+.ob-points {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 16px 18px;
+  display: grid;
+  gap: 13px;
+  background: var(--card);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.ob-points li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.ob-points svg {
+  flex-shrink: 0;
+  color: var(--tint);
+}
+.ob-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 18px;
+  border-radius: 16px;
+  background: var(--tint);
+  color: var(--on-tint);
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+}
+.ob-btn:active {
+  opacity: 0.85;
+  transform: scale(0.985);
+}
+.ob-btn.google {
+  background: var(--card);
+  color: var(--label);
+  box-shadow: 0 0 0 1px var(--sep), var(--shadow);
+}
+.ob-btn.dark {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.ob-hint {
+  margin: 2px 6px 0;
+  color: var(--label2);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+}
+.ob-hint.dim {
+  opacity: 0.75;
+}
+.ob-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 22px;
+  margin-top: 8px;
+}
+.ob-link {
+  padding: 8px 4px;
+  color: var(--tint);
+  font-size: 15px;
+  font-weight: 600;
+}
+.ob-note {
+  margin: 0 4px;
+  color: var(--label2);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: center;
+}
+.ob-wait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--label2);
+  font-size: 14px;
+}
+.ob-wait.big {
+  padding: 26px 0;
+  font-size: 16px;
+}
+.ob-gh,
+.ob-other {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ob-code {
+  display: grid;
+  gap: 14px;
+  padding: 20px 18px;
+  text-align: center;
+  background: var(--card);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+.ob-code-label {
+  color: var(--label2);
+  font-size: 14px;
+}
+.ob-code-value {
+  font: 700 32px/1 ui-monospace, "SF Mono", Menlo, monospace;
+  letter-spacing: 0.08em;
+  -webkit-user-select: all;
+  user-select: all;
+}
+.ob .m-section,
+.ob-inline .m-section {
+  margin-left: 0;
+  margin-right: 0;
+  text-align: left;
+}
+.ob .m-banner,
+.ob-inline .m-banner {
+  margin-left: 0;
+  margin-right: 0;
+}
+/* The same GitHub steps under Me → Sync */
+.ob-inline {
+  padding: 0 16px;
+}
+.ob-inline .m-note {
+  margin: 0 8px 16px;
 }

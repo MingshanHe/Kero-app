@@ -32,6 +32,8 @@ pub struct AppInfo {
     pub ai: crate::config::AiConfig,
     pub radar: crate::config::RadarAiConfig,
     pub github: crate::config::GithubConfig,
+    /// GitHub sign-in built into this build: "web" (one tap), "device" (a code to type) or "".
+    pub github_builtin: String,
     pub cloud: crate::config::CloudConfig,
     /// Whether this build has its own Dropbox / OneDrive app registration.
     pub cloud_builtin: crate::cloud::BuiltinApps,
@@ -59,6 +61,7 @@ impl AppInfo {
             ai: c.ai.clone(),
             radar: c.radar.clone(),
             github: c.github.clone(),
+            github_builtin: crate::github::builtin_login().to_string(),
             cloud: c.cloud.clone(),
             cloud_builtin: crate::cloud::builtin_apps(),
             widget: c.widget.clone(),

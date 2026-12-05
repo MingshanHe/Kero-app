@@ -41,6 +41,8 @@ export interface AppInfo {
   /** The paper radar's models (and optionally its own AI service). */
   radar: RadarAiConfig;
   github: GithubConfig;
+  /** GitHub sign-in built into this build: "web" (one tap on GitHub's page), "device" (a code to type) or "" (none). */
+  githubBuiltin: "" | "device" | "web";
   cloud: CloudConfig;
   /** This build has its own Dropbox / OneDrive app registration. */
   cloudBuiltin: { dropbox: boolean; onedrive: boolean };

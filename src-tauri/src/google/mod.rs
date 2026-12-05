@@ -3,7 +3,7 @@
 
 pub mod gmail;
 pub mod mailwatch;
-mod oauth;
+pub(crate) mod oauth;
 
 use crate::commands::{to_err, AppInfo, CmdResult};
 use crate::config::{Config, GoogleAccount};
@@ -122,6 +122,22 @@ async fn fresh_token(state: &AppState, email: &str) -> Result<String> {
         .unwrap()
         .insert(email.to_string(), (tok.access_token.clone(), expiry));
     Ok(tok.access_token)
+}
+
+/// A fresh ID token for `email`: Google's signed statement of who the account is (it opens
+/// nothing). The license server takes it as proof of the address (license.rs).
+pub async fn id_token(state: &AppState, email: &str) -> Result<String> {
+    let (client_id, client_secret) = client_for(state, email)?;
+    let refresh = oauth::load_refresh_token(email)?;
+    let tok = oauth::refresh(&state.http, &client_id, &client_secret, &refresh).await?;
+    state
+        .tokens
+        .lock()
+        .unwrap()
+        .insert(email.to_string(), (tok.access_token.clone(), Instant::now() + Duration::from_secs(tok.expires_in)));
+    tok.id_token
+        .filter(|t| !t.is_empty())
+        .ok_or_else(|| anyhow!("Google 没有返回身份凭证，请重新登录这个账号"))
 }
 
 async fn get_json(state: &AppState, email: &str, url: &str, query: &[(&str, String)]) -> Result<Value> {

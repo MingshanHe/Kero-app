@@ -91,6 +91,10 @@ jobs:
           KERO_ONEDRIVE_CLIENT_ID: ${{ vars.KERO_ONEDRIVE_CLIENT_ID }}
           KERO_GOOGLE_CLIENT_ID: ${{ vars.KERO_GOOGLE_CLIENT_ID || secrets.KERO_GOOGLE_CLIENT_ID }}
           KERO_GOOGLE_CLIENT_SECRET: ${{ secrets.KERO_GOOGLE_CLIENT_SECRET || vars.KERO_GOOGLE_CLIENT_SECRET }}
+          # GitHub sign-in built into Kero (optional): Kero's own GitHub OAuth App. With the ID and the
+          # secret, signing in is one tap on GitHub's page; with the ID alone it is a code to type.
+          KERO_GITHUB_CLIENT_ID: ${{ vars.KERO_GITHUB_CLIENT_ID || secrets.KERO_GITHUB_CLIENT_ID }}
+          KERO_GITHUB_CLIENT_SECRET: ${{ secrets.KERO_GITHUB_CLIENT_SECRET || vars.KERO_GITHUB_CLIENT_SECRET }}
           KERO_FEEDBACK_URL: ${{ vars.KERO_FEEDBACK_URL }}
           KERO_FEEDBACK_REPO: ${{ vars.KERO_FEEDBACK_REPO }}
         run: |
@@ -159,6 +163,10 @@ jobs:
           KERO_ONEDRIVE_CLIENT_ID: ${{ vars.KERO_ONEDRIVE_CLIENT_ID }}
           KERO_GOOGLE_CLIENT_ID: ${{ vars.KERO_GOOGLE_CLIENT_ID || secrets.KERO_GOOGLE_CLIENT_ID }}
           KERO_GOOGLE_CLIENT_SECRET: ${{ secrets.KERO_GOOGLE_CLIENT_SECRET || vars.KERO_GOOGLE_CLIENT_SECRET }}
+          # GitHub sign-in built into Kero (optional): Kero's own GitHub OAuth App. With the ID and the
+          # secret, signing in is one tap on GitHub's page; with the ID alone it is a code to type.
+          KERO_GITHUB_CLIENT_ID: ${{ vars.KERO_GITHUB_CLIENT_ID || secrets.KERO_GITHUB_CLIENT_ID }}
+          KERO_GITHUB_CLIENT_SECRET: ${{ secrets.KERO_GITHUB_CLIENT_SECRET || vars.KERO_GITHUB_CLIENT_SECRET }}
           KERO_FEEDBACK_URL: ${{ vars.KERO_FEEDBACK_URL }}
           KERO_FEEDBACK_REPO: ${{ vars.KERO_FEEDBACK_REPO }}
           APPLE_DEVELOPMENT_TEAM: "AAAAAAAAAA"

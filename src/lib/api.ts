@@ -319,7 +319,14 @@ export interface Api {
   briefRead(date: string): Promise<string | null>;
   briefWrite(date: string, content: string): Promise<void>;
 
+  /** Sign in on GitHub's own page with the client built into Kero (AppInfo.githubBuiltin "web"). */
+  githubLogin(): Promise<AppInfo>;
+  /** The private repository this account keeps its Kero data in, when one can be told. */
+  githubFindDataRepo(): Promise<RepoInfo | null>;
+  /** Device-flow sign-in (clientId: your own OAuth App, "" = the one built into Kero). */
   githubDeviceStart(clientId: string): Promise<DeviceCode>;
+  /** Open the page where the device-flow code is typed (a sheet over Kero on iPhone). */
+  githubDeviceOpen(): Promise<void>;
   githubDevicePoll(deviceCode: string): Promise<{ status: "pending" | "slow_down" | "ok"; info?: AppInfo | null }>;
   githubSetToken(token: string): Promise<AppInfo>;
   githubDisconnect(): Promise<AppInfo>;
@@ -362,6 +369,8 @@ export interface Api {
   onWindowBounds(cb: (b: { x: number; y: number; width: number; height: number }) => void): Promise<Unlisten>;
   windowStartResize(): Promise<void>;
   licenseActivate(key: string): Promise<AppInfo>;
+  /** Activate with the license issued to a Google account that is signed in, instead of typing the key. */
+  licenseActivateGoogle(email: string): Promise<{ status: "ok" | "no_license" | "other_device" | "revoked" | "google" | "unavailable"; info: AppInfo }>;
   licenseRefresh(): Promise<AppInfo>;
   licenseDeactivate(): Promise<AppInfo>;
   onLicenseChanged(cb: (info: AppInfo) => void): Promise<Unlisten>;
@@ -620,7 +629,10 @@ const tauriApi: Api = {
   briefRead: (date) => invoke("brief_read", { date }),
   briefWrite: (date, content) => invoke("brief_write", { date, content }),
 
+  githubLogin: () => invoke("github_login"),
+  githubFindDataRepo: () => invoke("github_find_data_repo"),
   githubDeviceStart: (clientId) => invoke("github_device_start", { clientId }),
+  githubDeviceOpen: () => invoke("github_device_open"),
   githubDevicePoll: (deviceCode) => invoke("github_device_poll", { deviceCode }),
   githubSetToken: (token) => invoke("github_set_token", { token }),
   githubDisconnect: () => invoke("github_disconnect"),
@@ -673,6 +685,7 @@ const tauriApi: Api = {
     await getCurrentWindow().startResizeDragging("SouthEast");
   },
   licenseActivate: (key) => invoke("license_activate", { key }),
+  licenseActivateGoogle: (email) => invoke("license_activate_google", { email }),
   licenseRefresh: () => invoke("license_refresh"),
   licenseDeactivate: () => invoke("license_deactivate"),
   onLicenseChanged: (cb) => listen<AppInfo>("license-changed", (e) => cb(e.payload)),

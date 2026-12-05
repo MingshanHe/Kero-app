@@ -49,6 +49,7 @@ let info: AppInfo = {
   radar: { own: false, provider: "openai", baseUrl: "https://api.openai.com/v1", hasKey: false, scoreModel: "", reportModel: "", embedModel: "" },
   github: { clientId: "", connected: false, login: "", avatar: "", repo: "", branch: "", autoSync: true, intervalMin: 10, syncPdfs: true, deviceName: "MacBook-Pro" },
   cloud: { provider: "", connected: false, accountProvider: "", account: "", folder: "Kero Data", dropboxAppKey: "", onedriveClientId: "" },
+  githubBuiltin: "web",
   cloudBuiltin: { dropbox: true, onedrive: true },
   widget: { enabled: false, level: "bottom", effect: "blur", opacity: 0.72, allSpaces: true, layout: null },
   pet: { enabled: false, top: true, size: 1, sticker: true, walk: false, reminders: true },
@@ -1265,10 +1266,16 @@ export const mockApi: Api = {
     }, 300),
   briefRead: async () => delay(null),
   briefWrite: async () => {},
+  githubLogin: async () => {
+    info = { ...info, github: { ...info.github, connected: true, login: "MingshanHe", avatar: "" } };
+    return delay({ ...info }, 900);
+  },
+  githubFindDataRepo: async () => delay(mockRepos.find((r) => r.private) ?? null, 700),
   githubDeviceStart: async (clientId) => {
     info = { ...info, github: { ...info.github, clientId } };
     return delay({ deviceCode: "dev", userCode: "WDJB-MJHT", verificationUri: "https://github.com/login/device", expiresIn: 900, interval: 1 }, 400);
   },
+  githubDeviceOpen: async () => {},
   githubDevicePoll: async () => {
     mockPolls += 1;
     if (mockPolls < 3) return delay({ status: "pending" as const });
@@ -1396,6 +1403,13 @@ export const mockApi: Api = {
     info = { ...info, license: { ...info.license, state: "active", pro: true, email: "mingshan.demo@gmail.com", name: "Mingshan He", product: "Kero · 3 devices",
       keyHint: `${key.slice(0, 4)}…${key.slice(-4)}`, activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString() } };
     return delay({ ...info }, 600);
+  },
+  licenseActivateGoogle: async (email) => {
+    // Preview: ?nolicense=1 shows what an account without a license sees.
+    if (typeof location !== "undefined" && /[?&]nolicense=1/.test(location.search)) return delay({ status: "no_license" as const, info: { ...info } }, 500);
+    info = { ...info, license: { ...info.license, state: "active", pro: true, locked: false, notice: "", name: "Mingshan", email, product: "Kero Beta",
+      keyHint: "KERO…7Q2M", activationLimit: 1, activationUsage: 1, deviceName: "Kero · iPhone", lastValidated: new Date().toISOString() } };
+    return delay({ status: "ok" as const, info: { ...info } }, 500);
   },
   licenseRefresh: async () => delay({ ...info, license: { ...info.license, lastValidated: new Date().toISOString() } }, 400),
   onLicenseChanged: async () => () => {},

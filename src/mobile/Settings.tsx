@@ -1,16 +1,15 @@
 // Settings screens of the iPhone app.
-import { useEffect, useRef, useState } from "react";
-import { Check as CheckIcon, Copy, KeyRound, Loader2, LogIn, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { Check as CheckIcon, KeyRound, Loader2, LogIn, RefreshCw } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { LANGS, useI18n, type Lang, type TKey } from "../i18n";
 import { api, errorText, realApi } from "../lib/api";
-import type { DeviceCode, RepoInfo, SyncProvider } from "../lib/types";
+import type { SyncProvider } from "../lib/types";
 import { useM } from "./context";
 import { calendarQuiet, DEFAULT_REMINDERS, type MTheme, type ReminderPrefs } from "./prefs";
 import { licenseLabel } from "./Me";
+import { GithubConnect } from "./Github";
 import { Dot, NavBar, Row, Section, Segmented, Toggle, toast } from "./ui";
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // ---------------------------------------------------------------- reminders
 
@@ -226,79 +225,24 @@ export function SyncScreen({ onBack }: { onBack: () => void }) {
   const info = m.info;
   const gh = info.github;
   const cloud = info.cloud;
+  // GitHub is the phone's way to sync; a phone that was set up with OneDrive / Dropbox keeps it until it is turned off.
   const active: SyncProvider | "" = gh.connected && gh.repo && !cloud.provider ? "github" : cloud.connected ? (cloud.provider as SyncProvider) : "";
-  const [provider, setProvider] = useState<SyncProvider>(active || "github");
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [device, setDevice] = useState<DeviceCode | null>(null);
-  const [clientId, setClientId] = useState(gh.clientId);
-  const [token, setToken] = useState("");
-  const [repos, setRepos] = useState<RepoInfo[] | null>(null);
-  const pollGen = useRef(0);
   const s = m.sync;
 
-  const run = async (key: string, fn: () => Promise<void>) => {
+  const disconnect = async () => {
     setError(null);
-    setBusy(key);
+    setBusy(true);
     try {
-      await fn();
+      if (!(await api.confirm(t("m.sync.disconnectConfirm")))) return;
+      m.setInfo(active === "github" ? await api.githubDisconnect() : await api.cloudDisconnect());
     } catch (e) {
       setError(errorText(e));
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   };
-
-  useEffect(() => {
-    if (provider === "github" && gh.connected && !gh.repo) api.githubRepos().then(setRepos).catch((e) => setError(errorText(e)));
-  }, [provider, gh.connected, gh.repo]);
-
-  const githubLogin = () =>
-    run("login", async () => {
-      const code = await api.githubDeviceStart(clientId.trim());
-      setDevice(code);
-      try {
-        await navigator.clipboard?.writeText(code.userCode);
-      } catch {
-        /* ignore */
-      }
-      void api.openUrl(code.verificationUri);
-      const gen = ++pollGen.current;
-      let interval = Math.max(1, code.interval);
-      const deadline = Date.now() + code.expiresIn * 1000;
-      while (gen === pollGen.current && Date.now() < deadline) {
-        await sleep(interval * 1000);
-        const r = await api.githubDevicePoll(code.deviceCode);
-        if (r.status === "ok" && r.info) {
-          m.setInfo(r.info);
-          break;
-        }
-        if (r.status === "slow_down") interval += 5;
-      }
-      setDevice(null);
-    });
-  const githubToken = () =>
-    run("token", async () => {
-      m.setInfo(await api.githubSetToken(token.trim()));
-      setToken("");
-    });
-  const pickRepo = (repo: string) =>
-    run("repo", async () => {
-      m.setInfo(await api.githubConfigure({ repo, autoSync: true, intervalMin: 10, syncPdfs: false, deviceName: gh.deviceName || "iPhone" }));
-      await m.runSync();
-    });
-  const cloudLogin = (p: "onedrive" | "dropbox") =>
-    run("cloud", async () => {
-      let next = await api.cloudConnect(p, "");
-      next = await api.syncSettings({ provider: p, folder: next.cloud.folder || "Kero Data", autoSync: true, intervalMin: 10, syncPdfs: false, deviceName: next.github.deviceName || "iPhone" });
-      m.setInfo(next);
-      await m.runSync();
-    });
-  const disconnect = () =>
-    run("disconnect", async () => {
-      if (!(await api.confirm(t("m.sync.disconnectConfirm")))) return;
-      m.setInfo(active === "github" ? await api.githubDisconnect() : await api.cloudDisconnect());
-    });
 
   const last = s?.lastSync ? formatDistanceToNow(new Date(s.lastSync), { addSuffix: true, locale }) : null;
 
@@ -321,67 +265,10 @@ export function SyncScreen({ onBack }: { onBack: () => void }) {
           </Section>
         </>
       ) : (
-        <>
-          <div className="m-pad-x">
-            <Segmented<SyncProvider>
-              value={provider}
-              onChange={setProvider}
-              options={[
-                { id: "github", label: "GitHub" },
-                { id: "onedrive", label: "OneDrive" },
-                { id: "dropbox", label: "Dropbox" },
-              ]}
-            />
-          </div>
-          <p className="m-note">{t("m.sync.same")}</p>
-          {provider === "github" ? (
-            gh.connected ? (
-              <Section title={t("m.sync.pickRepo")}>
-                {repos === null && <div className="m-card-empty">…</div>}
-                {repos?.map((r) => (
-                  <Row key={r.fullName} title={r.fullName} sub={r.private ? t("m.sync.private") : undefined} chevron onClick={busy ? undefined : () => void pickRepo(r.fullName)} />
-                ))}
-              </Section>
-            ) : device ? (
-              <Section footer={t("m.sync.codeHint")}>
-                <div className="m-code">
-                  <b>{device.userCode}</b>
-                  <button className="m-link" onClick={() => void navigator.clipboard?.writeText(device.userCode).then(() => toast(t("m.copied")))}>
-                    <Copy size={16} />
-                  </button>
-                </div>
-                <Row tint title={t("m.sync.openGithub")} onClick={() => void api.openUrl(device.verificationUri)} />
-              </Section>
-            ) : (
-              <>
-                <Section title={t("m.sync.ghLogin")} footer={t("m.sync.ghClientHint")}>
-                  <label className="m-field">
-                    <span>Client ID</span>
-                    <input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="Ov23li…" autoCapitalize="off" autoCorrect="off" />
-                  </label>
-                  <Row tint icon={busy === "login" ? <Loader2 size={18} className="m-spin" /> : <LogIn size={18} />} title={t("m.sync.ghSignIn")} onClick={!clientId.trim() || busy ? undefined : () => void githubLogin()} />
-                </Section>
-                <Section title={t("m.sync.orToken")}>
-                  <label className="m-field">
-                    <KeyRound size={16} />
-                    <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="github_pat_…" autoCapitalize="off" autoCorrect="off" />
-                  </label>
-                  <Row tint title={t("m.sync.useToken")} onClick={!token.trim() || busy ? undefined : () => void githubToken()} />
-                </Section>
-              </>
-            )
-          ) : (
-            <Section footer={t("m.sync.cloudHint", { name: provider === "dropbox" ? "Dropbox" : "OneDrive" })}>
-              <Row
-                tint
-                icon={busy === "cloud" ? <Loader2 size={18} className="m-spin" /> : <LogIn size={18} />}
-                title={t("m.sync.cloudSignIn", { name: provider === "dropbox" ? "Dropbox" : "OneDrive" })}
-                onClick={busy || !info.cloudBuiltin[provider] ? undefined : () => void cloudLogin(provider)}
-              />
-              {!info.cloudBuiltin[provider] && <div className="m-card-empty small">{t("m.sync.noBuiltin")}</div>}
-            </Section>
-          )}
-        </>
+        <div className="ob-inline">
+          <p className="m-note">{t("ob.gh.lede")}</p>
+          <GithubConnect />
+        </div>
       )}
       {error && <div className="m-banner warn small pre">{error}</div>}
     </div>
@@ -390,7 +277,7 @@ export function SyncScreen({ onBack }: { onBack: () => void }) {
 
 // ---------------------------------------------------------------- license
 
-function LicenseForm() {
+export function LicenseForm() {
   const { t } = useI18n();
   const m = useM();
   const [key, setKey] = useState("");
@@ -464,26 +351,6 @@ export function LicenseScreen({ onBack }: { onBack: () => void }) {
       ) : (
         <LicenseForm />
       )}
-    </div>
-  );
-}
-
-/** Beta builds need a license before anything else. */
-export function LicenseGate() {
-  const { t } = useI18n();
-  const m = useM();
-  const notice = m.info.license.notice;
-  return (
-    <div className="m-app">
-      <div className="m-screen m-gate">
-        <div className="m-gate-logo">K</div>
-        <h1>Kero</h1>
-        <p>{notice === "other_device" ? t("m.lic.otherDevice") : notice === "revoked" ? t("m.lic.revoked") : t("m.lic.gate")}</p>
-        <LicenseForm />
-        <button className="m-link" onClick={() => m.setSample(true)}>
-          {t("m.empty.sample")}
-        </button>
-      </div>
     </div>
   );
 }

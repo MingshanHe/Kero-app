@@ -642,8 +642,13 @@ async fn beta_activate(app: &AppHandle, key: &str) -> Result<()> {
     if !v["ok"].as_bool().unwrap_or(false) {
         bail!("{}", beta_error(v["error"].as_str().unwrap_or("")));
     }
+    beta_store(app, &key, &v)
+}
+
+/// Remember an activation the license server accepted.
+fn beta_store(app: &AppHandle, key: &str, v: &Value) -> Result<()> {
     save_secret(&Secret {
-        key: key.clone(),
+        key: key.to_string(),
         instance_id: device_id(),
     })?;
     let now = Utc::now().to_rfc3339();
@@ -653,13 +658,41 @@ async fn beta_activate(app: &AppHandle, key: &str) -> Result<()> {
         l.activated = true;
         l.instance_id = device_id();
         l.instance_name = name.clone();
-        l.key_hint = hint(&key);
+        l.key_hint = hint(key);
         l.activated_at = Some(now.clone());
         l.last_validated = Some(now.clone());
         l.notice.clear();
-        apply_beta_info(l, &v);
+        apply_beta_info(l, v);
     })?;
     Ok(())
+}
+
+/// Activate with a Google account that is signed in, instead of typing the key: the license
+/// server gets Google's ID token for the account (proof of the address, access to nothing) and
+/// answers with the license issued to that address. Returns "ok", or why not: "no_license" (none
+/// for this address), "other_device", "revoked", "google" (the server did not accept the proof,
+/// e.g. the account signed in with your own OAuth client), "unavailable" (a server or a build
+/// without this).
+async fn beta_activate_google(app: &AppHandle, email: &str) -> Result<String> {
+    if !beta_mode() {
+        return Ok("unavailable".into());
+    }
+    let id_token = crate::google::id_token(&app.state::<AppState>(), email).await?;
+    let mut body = beta_body("");
+    body["idToken"] = Value::String(id_token);
+    let v = beta_post("activate-google", body).await?;
+    if !v["ok"].as_bool().unwrap_or(false) {
+        return Ok(match v["error"].as_str().unwrap_or("") {
+            code @ ("no_license" | "other_device" | "revoked" | "google") => code.to_string(),
+            _ => "unavailable".to_string(),
+        });
+    }
+    let key = v["license"]["key"].as_str().unwrap_or("").trim().to_uppercase();
+    if key.len() < 8 {
+        return Ok("unavailable".into());
+    }
+    beta_store(app, &key, &v)?;
+    Ok("ok".into())
 }
 
 async fn beta_validate(app: &AppHandle) -> Result<()> {
@@ -719,6 +752,27 @@ fn beta_start(app: AppHandle) {
 pub async fn license_activate(app: AppHandle, key: String) -> CmdResult<AppInfo> {
     activate(&app, &key).await.map_err(to_err)?;
     Ok(AppInfo::from_config(&app.state::<AppState>().config_snapshot()))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GoogleActivation {
+    /// "ok" | "no_license" | "other_device" | "revoked" | "google" | "unavailable"
+    pub status: String,
+    pub info: AppInfo,
+}
+
+/// Activate with the license issued to a Google account that is signed in (see `beta_activate_google`).
+#[tauri::command]
+pub async fn license_activate_google(app: AppHandle, email: String) -> CmdResult<GoogleActivation> {
+    let status = beta_activate_google(&app, email.trim()).await.map_err(to_err)?;
+    if status == "ok" {
+        broadcast(&app);
+    }
+    Ok(GoogleActivation {
+        status,
+        info: AppInfo::from_config(&app.state::<AppState>().config_snapshot()),
+    })
 }
 
 #[tauri::command]

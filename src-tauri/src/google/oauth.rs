@@ -34,6 +34,9 @@ pub struct TokenResponse {
     /// Space-separated scopes actually granted.
     #[serde(default)]
     pub scope: Option<String>,
+    /// Who the account is, signed by Google (with the `openid` scope). Gives access to nothing.
+    #[serde(default)]
+    pub id_token: Option<String>,
 }
 
 fn default_expiry() -> u64 {
@@ -47,13 +50,13 @@ pub struct UserInfo {
     pub picture: Option<String>,
 }
 
-fn random_token(bytes: usize) -> String {
+pub(crate) fn random_token(bytes: usize) -> String {
     let mut buf = vec![0u8; bytes];
     rand::thread_rng().fill_bytes(&mut buf);
     URL_SAFE_NO_PAD.encode(buf)
 }
 
-fn pkce_pair() -> (String, String) {
+pub(crate) fn pkce_pair() -> (String, String) {
     let verifier = random_token(48);
     let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
     (verifier, challenge)
@@ -91,7 +94,7 @@ pub async fn authorize(
     let auth_url = Url::parse_with_params(AUTH_URL, &params)?;
     crate::authweb::open(app, auth_url.as_str())?;
 
-    let code = tauri::async_runtime::spawn_blocking(move || wait_for_code(listener, &state))
+    let code = tauri::async_runtime::spawn_blocking(move || wait_for_code(listener, &state, "Google"))
         .await
         .map_err(|e| anyhow!("登录回调失败：{e}"));
     crate::authweb::close();
@@ -153,7 +156,9 @@ impl std::fmt::Display for AccessDenied {
 
 impl std::error::Error for AccessDenied {}
 
-fn wait_for_code(listener: TcpListener, expected_state: &str) -> Result<String> {
+/// Waits on the loopback listener for the sign-in page's redirect (`?code=…&state=…`). `who` is the
+/// service's name in messages; GitHub's sign-in (github.rs) comes back the same way.
+pub(crate) fn wait_for_code(listener: TcpListener, expected_state: &str, who: &str) -> Result<String> {
     listener.set_nonblocking(true)?;
     let deadline = Instant::now() + LOGIN_TIMEOUT;
     loop {
@@ -175,10 +180,10 @@ fn wait_for_code(listener: TcpListener, expected_state: &str) -> Result<String> 
 
                 if let Some(err) = params.get("error") {
                     respond(&mut stream, false, "登录已取消，可以关闭此页面。");
-                    if err == "access_denied" {
+                    if err == "access_denied" && who == "Google" {
                         return Err(AccessDenied.into());
                     }
-                    bail!("Google 登录被取消或拒绝：{err}");
+                    bail!("{who} 登录被取消或拒绝：{err}");
                 }
                 match (params.get("code"), params.get("state")) {
                     (Some(code), Some(st)) if st == expected_state => {
@@ -187,7 +192,7 @@ fn wait_for_code(listener: TcpListener, expected_state: &str) -> Result<String> 
                     }
                     _ => {
                         // favicon or stray request — keep waiting.
-                        respond(&mut stream, false, "等待 Google 登录回调…");
+                        respond(&mut stream, false, &format!("等待 {who} 登录回调…"));
                     }
                 }
             }

@@ -22,6 +22,13 @@ run_wrangler() {
 }
 run_wrangler npx --yes wrangler@4 deploy
 printf '%s' "$KERO_BETA_ADMIN_TOKEN" | run_wrangler npx --yes wrangler@4 secret put ADMIN_TOKEN
+# Activation with a Google account (/api/activate-google): the worker only accepts ID tokens
+# issued to Kero's own Google client, so it has to know that client's ID.
+if [ -n "${KERO_GOOGLE_CLIENT_ID:-}" ]; then
+  printf '%s' "$KERO_GOOGLE_CLIENT_ID" | tr -d '[:space:]' | run_wrangler npx --yes wrangler@4 secret put GOOGLE_CLIENT_ID
+else
+  echo "::notice title=Beta server::No KERO_GOOGLE_CLIENT_ID: activating with a Google account stays off."
+fi
 sub=$(workers_subdomain)
 url="https://kero-beta.${sub}.workers.dev"
 echo "url=$url" >> "${GITHUB_OUTPUT:-/dev/null}"

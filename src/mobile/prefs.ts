@@ -30,6 +30,8 @@ export interface MobilePrefs {
   lang: Lang;
   theme: MTheme;
   reminders: ReminderPrefs;
+  /** The first-run steps (Google, GitHub, notifications) were finished or skipped on this phone. */
+  onboarded: boolean;
 }
 
 export const DEFAULT_REMINDERS: ReminderPrefs = {
@@ -66,6 +68,7 @@ export function readMobilePrefs(info: AppInfo | null): MobilePrefs {
   return {
     lang: ui.lang ? normLang(ui.lang) : guessLang(),
     theme: m.theme === "light" || m.theme === "dark" ? m.theme : "system",
+    onboarded: m.onboarded === true,
     reminders: {
       events: bool(r.events, d.events),
       offCalendars: Array.isArray(r.offCalendars) ? r.offCalendars.filter((x): x is string => typeof x === "string") : [],
@@ -86,7 +89,7 @@ export function readMobilePrefs(info: AppInfo | null): MobilePrefs {
 /** Save to the real backend even while the sample data is shown. */
 export async function saveMobilePrefs(info: AppInfo, next: MobilePrefs): Promise<AppInfo> {
   const ui = (info.ui ?? {}) as Record<string, unknown>;
-  return realApi.setUiPrefs({ ...ui, lang: next.lang, mobile: { theme: next.theme, reminders: next.reminders } });
+  return realApi.setUiPrefs({ ...ui, lang: next.lang, mobile: { theme: next.theme, reminders: next.reminders, onboarded: next.onboarded } });
 }
 
 // ---------------------------------------------------------------- sample data switch (this device only)
