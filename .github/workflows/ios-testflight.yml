@@ -21,7 +21,7 @@ env:
   # The TestFlight app's own identifiers in the Apple Developer account (the
   # AltStore and Xcode builds keep app.kero.mobile from project.yml).
   KERO_IOS_BUNDLE_ID: ${{ vars.KERO_IOS_BUNDLE_ID || 'com.mingshanhe.kero' }}
-  KERO_IOS_WIDGET_BUNDLE_ID: ${{ vars.KERO_IOS_WIDGET_BUNDLE_ID || 'com.mingshanhe.kero-widget' }}
+  KERO_IOS_WIDGET_BUNDLE_ID: ${{ vars.KERO_IOS_WIDGET_BUNDLE_ID || 'com.mingshanhe.kero.widget' }}
   KERO_IOS_APP_GROUP: ${{ vars.KERO_IOS_APP_GROUP || 'group.com.mingshanhe.kero' }}
 
 concurrency:
