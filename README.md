@@ -340,12 +340,22 @@ cd src-tauri && cargo test
 
 ## 连接 Google 日历
 
+**带内置登录的安装包**：设置 → 账号 →「用 Google 登录」，在浏览器里选账号，勾选允许访问日历和 Gmail 即可，不用填任何东西。Google 验证通过之前，授权页会先提示“Google 尚未验证此应用”，点「高级 → 继续」。
+
+**内置登录怎么来的**（`src-tauri/src/google/mod.rs` 的 `builtin_client`）：构建时读 `KERO_GOOGLE_CLIENT_ID` / `KERO_GOOGLE_CLIENT_SECRET`（Kero 自己的 Google Cloud 项目里「桌面应用」类型的 OAuth 客户端；CI 里 ID 放仓库变量，密钥放仓库 secret）。两个都有时，没填自己客户端的用户就用它登录；设置里填了自己的客户端则优先用自己的。每个账号记着自己登录时用的客户端，换默认客户端不影响已登录的账号。
+
+- Google Cloud 项目要「发布应用」到 *In production*。没通过 Google 验证时，整个项目一共只能有 100 个用户（不能重置），授权页带未验证警告。
+- 日历是「敏感」权限，`gmail.modify` 是「受限」权限：去掉上限和警告需要通过 Google 的 OAuth 验证，受限权限可能还要做安全评估。
+- 学校 / 公司账号被组织禁止时，仍然可以在 设置 → 账号 里给那个账号单独用组织自己的客户端。
+
+**自己的 OAuth 客户端**（没有内置登录的构建，或者不想用内置的；设置 → 账号 →「高级」）：
+
 1. 打开 [Google Cloud Console](https://console.cloud.google.com/)，新建项目（如 “Kero”）。
-2. 「API 和服务 → 库」中启用 **Google Calendar API**。
+2. 「API 和服务 → 库」中启用 **Google Calendar API** 和 **Gmail API**。
 3. 「Google Auth Platform / OAuth 同意屏幕」：用户类型选 **外部**，填写应用名称和邮箱。
 4. 「目标对象 / Audience」中点击 **发布应用**，切换到 *In production*（否则登录 7 天后失效）。
 5. 「客户端 / 凭据」中创建 OAuth 客户端 ID，类型选 **桌面应用**。
-6. 在 Kero「设置 → Google 账号」中填入客户端 ID 和密钥，点击“添加 Google 账号”。浏览器中出现“Google 尚未验证此应用”时选择「高级 → 继续」。
+6. 在 Kero「设置 → 账号」中填入客户端 ID 和密钥，点击“用 Google 登录”。浏览器中出现“Google 尚未验证此应用”时选择「高级 → 继续」。
 
 每个 Google 账号都可以单独添加；每台电脑需要各自登录一次（凭证不经过网盘同步）。
 

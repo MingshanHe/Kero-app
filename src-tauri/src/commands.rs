@@ -19,7 +19,12 @@ pub fn to_err(e: anyhow::Error) -> String {
 #[serde(rename_all = "camelCase")]
 pub struct AppInfo {
     pub data_dir: Option<String>,
+    /// Signing in to Google is possible: your own OAuth client or the one built into this build.
     pub has_google_client: bool,
+    /// This build has Kero's own Google sign-in (no OAuth client to fill in).
+    pub google_builtin: bool,
+    /// You filled in your own OAuth client under Settings (new sign-ins use it).
+    pub google_own_client: bool,
     pub google_client_id: String,
     pub accounts: Vec<GoogleAccount>,
     pub hidden_calendars: Vec<String>,
@@ -44,7 +49,9 @@ impl AppInfo {
     pub fn from_config(c: &Config) -> Self {
         Self {
             data_dir: c.data_dir.clone(),
-            has_google_client: !c.google_client_id.trim().is_empty() && !c.google_client_secret.trim().is_empty(),
+            has_google_client: !crate::google::default_client_id(c).is_empty(),
+            google_builtin: crate::google::builtin_client().is_some(),
+            google_own_client: crate::google::own_client(c).is_some(),
             google_client_id: c.google_client_id.clone(),
             accounts: c.accounts.clone(),
             hidden_calendars: c.hidden_calendars.clone(),

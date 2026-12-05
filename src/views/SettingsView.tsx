@@ -495,6 +495,9 @@ function GoogleSection({ info, onInfo }: Props) {
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showHelp, setShowHelp] = useState(!info.hasGoogleClient);
+  // With Kero's own Google sign-in, the OAuth client is only for people who want their own.
+  const [advOpen, setAdvOpen] = useState(!info.googleBuiltin || info.googleOwnClient);
+  const oneClick = info.googleBuiltin && !info.googleOwnClient;
   const [status, setStatus] = useState<Record<string, AccountStatus>>({});
   const [checking, setChecking] = useState(false);
   const [busyEmail, setBusyEmail] = useState<string | null>(null);
@@ -553,6 +556,21 @@ function GoogleSection({ info, onInfo }: Props) {
     setError(null);
     try {
       onInfo(await api.setGoogleClient(clientId, secret));
+      setSecret("");
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /** Back to the sign-in built into Kero (accounts keep the client they signed in with). */
+  const backToBuiltin = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      onInfo(await api.setGoogleClient("", ""));
+      setClientId("");
       setSecret("");
     } catch (e) {
       setError(errorText(e));
@@ -622,7 +640,7 @@ function GoogleSection({ info, onInfo }: Props) {
           })}
           <div className="inline-row">
             <button className="btn primary" onClick={add} disabled={!info.hasGoogleClient || adding}>
-              {adding ? t("google.signingIn") : t("google.add")}
+              {adding ? t("google.signingIn") : info.accounts.length === 0 ? t("google.signIn") : t("google.add")}
             </button>
             {info.accounts.length > 0 && (
               <button className="btn ghost" onClick={check} disabled={checking}>
@@ -634,6 +652,7 @@ function GoogleSection({ info, onInfo }: Props) {
             </button>
           </div>
           {!info.hasGoogleClient && <span className="muted small">{t("google.needClient")}</span>}
+          {oneClick && <span className="muted small">{t("google.builtinHint")}</span>}
           {ownOpen && (
             <div className="own-client">
               <p className="muted small">{t("google.ownHint")}</p>
@@ -663,7 +682,7 @@ function GoogleSection({ info, onInfo }: Props) {
             )}
           </div>
         )}
-        <p className="muted small">{t("google.multiNote")}</p>
+        {!oneClick && <p className="muted small">{t("google.multiNote")}</p>}
       </section>
 
       {info.accounts.some((a) => a.scopes?.includes(GMAIL_SCOPE)) && (
@@ -682,31 +701,56 @@ function GoogleSection({ info, onInfo }: Props) {
 
       <section className="card">
         <div className="subsection-head">
-          <h3>{t("google.client")}</h3>
-          <button className="link" onClick={() => setShowHelp((s) => !s)}>
-            {showHelp ? t("google.hideHelp") : t("google.howTo")}
-          </button>
+          <h3>{info.googleBuiltin ? t("google.advanced") : t("google.client")}</h3>
+          {info.googleBuiltin ? (
+            <button className="link" onClick={() => setAdvOpen((o) => !o)}>
+              {advOpen ? t("google.advHide") : t("google.advShow")}
+            </button>
+          ) : (
+            <button className="link" onClick={() => setShowHelp((s) => !s)}>
+              {showHelp ? t("google.hideHelp") : t("google.howTo")}
+            </button>
+          )}
         </div>
-        {showHelp && <GoogleSetupSteps />}
-        <div className="field-row">
-          <label className="field grow">
-            <span>{t("google.clientId")}</span>
-            <input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="xxxx.apps.googleusercontent.com" />
-          </label>
-          <label className="field grow">
-            <span>{t("google.clientSecret")}</span>
-            <input
-              type="password"
-              value={secret}
-              onChange={(e) => setSecret(e.target.value)}
-              placeholder={info.hasGoogleClient ? t("google.secretSaved") : "GOCSPX-…"}
-            />
-          </label>
-        </div>
-        <button className="btn" onClick={saveClient} disabled={saving || !clientId.trim() || !secret.trim()}>
-          {saving ? t("save.saving") : t("google.saveClient")}
-        </button>
-        <p className="muted small">{t("google.clientChangeNote")}</p>
+        {advOpen && (
+          <>
+            {info.googleBuiltin && (
+              <p className="muted small">
+                {t("google.advancedHint")}{" "}
+                <button className="link" onClick={() => setShowHelp((s) => !s)}>
+                  {showHelp ? t("google.hideHelp") : t("google.howTo")}
+                </button>
+              </p>
+            )}
+            {showHelp && <GoogleSetupSteps />}
+            <div className="field-row">
+              <label className="field grow">
+                <span>{t("google.clientId")}</span>
+                <input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="xxxx.apps.googleusercontent.com" />
+              </label>
+              <label className="field grow">
+                <span>{t("google.clientSecret")}</span>
+                <input
+                  type="password"
+                  value={secret}
+                  onChange={(e) => setSecret(e.target.value)}
+                  placeholder={info.googleOwnClient ? t("google.secretSaved") : "GOCSPX-…"}
+                />
+              </label>
+            </div>
+            <div className="inline-row">
+              <button className="btn" onClick={saveClient} disabled={saving || !clientId.trim() || !secret.trim()}>
+                {saving ? t("save.saving") : t("google.saveClient")}
+              </button>
+              {info.googleBuiltin && info.googleOwnClient && (
+                <button className="btn ghost" onClick={backToBuiltin} disabled={saving}>
+                  {t("google.useBuiltin")}
+                </button>
+              )}
+            </div>
+            <p className="muted small">{t("google.clientChangeNote")}</p>
+          </>
+        )}
       </section>
     </>
   );
