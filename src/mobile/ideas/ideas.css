@@ -1,0 +1,27 @@
+/* Ideas: the search line, one idea's heading, the edit form's text. */
+.k-ideas-search {
+  margin-bottom: 12px;
+}
+.k-ideas-title {
+  margin: 4px 4px 8px;
+  font: 600 24px/1.25 var(--serif);
+  word-break: break-word;
+}
+.k-ideas-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 4px 14px;
+  font-size: 13px;
+  color: var(--label2);
+}
+.k-ideas-delete {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+/* Shorter than a journal page's editor: the photos sit right under it. */
+.k-editor.k-ideas-body {
+  min-height: 30vh;
+}

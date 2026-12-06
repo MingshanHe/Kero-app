@@ -1,11 +1,95 @@
 // The iPhone app's "journal" module. Keys start with "k.journal."; every key in all four languages.
 
-export const zh = {};
+export const zh = {
+  "k.journal.write": "写日报",
+  "k.journal.edit": "接着写",
+  "k.journal.empty": "这一天还没有写。",
+  "k.journal.linePh": "加一句…",
+  "k.journal.add": "加上",
+  "k.journal.added": "已加到今天的日报",
+  "k.journal.photo": "加一张照片",
+  "k.journal.prev": "前一天",
+  "k.journal.next": "后一天",
+  "k.journal.pickDay": "选一天",
+  "k.journal.toToday": "回到今天",
+  "k.journal.today": "今天",
+  "k.journal.recent": "最近的日报",
+  "k.journal.noDays": "这段时间还没有日报",
+  "k.journal.earlier": "更早的",
+  "k.journal.editorPh": "今天做了什么？",
+  "k.journal.editorHint": "离开这一页时，写下的内容会自动保存。",
+  "k.journal.written": "今天已写",
+  "k.journal.notYet": "今天还没写",
+  "k.journal.noPicture": "这张图片还没有同步到手机上",
+};
 
 type Keys = Record<keyof typeof zh, string>;
 
-export const en: Keys = {};
+export const en: Keys = {
+  "k.journal.write": "Write",
+  "k.journal.edit": "Keep writing",
+  "k.journal.empty": "Nothing written for this day yet.",
+  "k.journal.linePh": "Add a line…",
+  "k.journal.add": "Add",
+  "k.journal.added": "Added to today's journal",
+  "k.journal.photo": "Add a photo",
+  "k.journal.prev": "Previous day",
+  "k.journal.next": "Next day",
+  "k.journal.pickDay": "Pick a day",
+  "k.journal.toToday": "Back to today",
+  "k.journal.today": "Today",
+  "k.journal.recent": "Recent days",
+  "k.journal.noDays": "No journal entries in this period",
+  "k.journal.earlier": "Earlier",
+  "k.journal.editorPh": "What did you do today?",
+  "k.journal.editorHint": "What you wrote is saved when you leave this page.",
+  "k.journal.written": "Written today",
+  "k.journal.notYet": "Not written yet",
+  "k.journal.noPicture": "This picture has not synced to the phone yet",
+};
 
-export const ja: Keys = {};
+export const ja: Keys = {
+  "k.journal.write": "日報を書く",
+  "k.journal.edit": "続きを書く",
+  "k.journal.empty": "この日はまだ書いていません。",
+  "k.journal.linePh": "ひとこと追加…",
+  "k.journal.add": "追加",
+  "k.journal.added": "今日の日報に追加しました",
+  "k.journal.photo": "写真を追加",
+  "k.journal.prev": "前の日",
+  "k.journal.next": "次の日",
+  "k.journal.pickDay": "日付を選ぶ",
+  "k.journal.toToday": "今日に戻る",
+  "k.journal.today": "今日",
+  "k.journal.recent": "最近の日報",
+  "k.journal.noDays": "この期間の日報はまだありません",
+  "k.journal.earlier": "もっと前",
+  "k.journal.editorPh": "今日は何をしましたか？",
+  "k.journal.editorHint": "このページを離れると、書いた内容は自動で保存されます。",
+  "k.journal.written": "今日は記入済み",
+  "k.journal.notYet": "今日はまだです",
+  "k.journal.noPicture": "この画像はまだ iPhone に同期されていません",
+};
 
-export const ko: Keys = {};
+export const ko: Keys = {
+  "k.journal.write": "일지 쓰기",
+  "k.journal.edit": "이어서 쓰기",
+  "k.journal.empty": "이 날은 아직 쓰지 않았습니다.",
+  "k.journal.linePh": "한 줄 추가…",
+  "k.journal.add": "추가",
+  "k.journal.added": "오늘 일지에 추가했습니다",
+  "k.journal.photo": "사진 추가",
+  "k.journal.prev": "전날",
+  "k.journal.next": "다음 날",
+  "k.journal.pickDay": "날짜 선택",
+  "k.journal.toToday": "오늘로 돌아가기",
+  "k.journal.today": "오늘",
+  "k.journal.recent": "최근 일지",
+  "k.journal.noDays": "이 기간에는 아직 일지가 없습니다",
+  "k.journal.earlier": "더 이전",
+  "k.journal.editorPh": "오늘 무엇을 했나요?",
+  "k.journal.editorHint": "이 페이지를 나가면 쓴 내용이 자동으로 저장됩니다.",
+  "k.journal.written": "오늘 작성함",
+  "k.journal.notYet": "오늘은 아직입니다",
+  "k.journal.noPicture": "이 사진은 아직 휴대폰에 동기화되지 않았습니다",
+};
