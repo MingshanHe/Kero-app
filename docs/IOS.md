@@ -123,7 +123,7 @@ TestFlight 版有自己的标识符（`com.mingshanhe.kero`），和 Xcode / Alt
 
 和内置的 Google 登录一样，Kero 自己的 GitHub OAuth App 在构建时写进安装包，用户不用自己建：
 
-1. GitHub → Settings → Developer settings → OAuth Apps → New OAuth App。Homepage URL 填官网，**Authorization callback URL 填 `http://127.0.0.1/callback`**，并勾选 **Enable Device Flow**。
+1. GitHub → Settings → Developer settings → OAuth Apps → New OAuth App。Homepage URL 填官网，**Authorization callback URL（新版页面叫 Redirect URIs）填 `http://127.0.0.1/callback`**，并勾选 **Enable Device Flow**。必须是 `127.0.0.1`，填 `localhost` 会在登录时报 “The redirect_uri is not associated with this application”。
 2. 把 Client ID 存成仓库 secret（或变量）`KERO_GITHUB_CLIENT_ID`，再生成一个 Client secret 存成仓库 secret `KERO_GITHUB_CLIENT_SECRET`。
 3. 重新构建。两个都有时，登录是在 GitHub 页面上点一次 Authorize（网页授权，回调到本机 `127.0.0.1` 的一次性端口）；只有 Client ID 时是输入 8 位代码的方式（Device Flow，不需要 secret）；都没有时只能用访问令牌或自己的 OAuth App。
 
