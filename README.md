@@ -9,7 +9,7 @@
 
 ## iPhone 版（内测）
 
-见 [docs/IOS.md](docs/IOS.md)。今天的安排、Google 日历（含提醒）、课程和截止提醒、待办、随手记、桌面小组件，跟随系统浅色 / 深色。
+见 [docs/IOS.md](docs/IOS.md)。今天的安排、Google 日历（含提醒）、待办和快速记录，工作台里有宠物、报销、文献、看板、专注、日报、灵感、论文雷达、投稿、课程、求职、邮件、助手、插件和自己的卡片；桌面小组件，跟随系统浅色 / 深色。
 
 - **代码**：
   - 界面在 `src/mobile/`（入口 `mobile.html`）。
@@ -23,6 +23,14 @@
   - 内测用户：通过 AltStore Classic / SideStore 从网页安装。安装包放在内测许可证服务器，每个许可证有自己的源链接。
 - **许可证**：一个内测许可证可以同时用在一台电脑和一台手机上。
 - **第一次设置**：用 Google 登录（许可证登记的是这个邮箱时自动激活）→ 用 GitHub 登录（自动找到电脑用的数据仓库）→ 允许通知。内置的 GitHub 登录来自构建变量 `KERO_GITHUB_CLIENT_ID` / `KERO_GITHUB_CLIENT_SECRET`，见 [docs/IOS.md](docs/IOS.md#第一次设置)。
+
+## v1.4 全新的 iPhone 版
+
+- 界面在 `src/mobile/`：外壳（`MobileApp.tsx`、`nav.tsx`、`kero.css`）加每个功能一个模块（`src/mobile/<名字>/index.tsx` 导出 `HubModule`，见 `modules.tsx`）。方案见 [docs/MOBILE_PLAN.md](docs/MOBILE_PLAN.md)。
+- 模块：宠物、专注、日报、灵感、看板、报销、论文雷达、文献、投稿、课程、求职、邮件、助手、插件、我的卡片、搜索。手机上的排序和隐藏存在 `ui/mobile.json`，自己的卡片存在 `ui/mobile-cards.json`，都随数据文件夹同步。
+- 后端：文献、邮件、雷达、插件、宠物活动等命令在 iPhone 上也注册；新增 `library_pdf_fetch`（只下载一篇 PDF）、`share_file` / `share_text`（系统分享面板）、`plugin_save_files`。
+- 插件：manifest 新增 `"mobile": true`，`kero.platform` 可以是 `ios` / `android`。
+- **Mobile preview** 工作流：`mobile-*` 分支每次推送做类型检查和网页构建，并把手机界面发布到 `ui-preview-mobile` 分支。
 
 ## v1.3.2 修复内置 Google 登录
 
