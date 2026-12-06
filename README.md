@@ -372,7 +372,7 @@ cd src-tauri && cargo test
 **自己的 OAuth 客户端**（没有内置登录的构建，或者不想用内置的；设置 → 账号 →「高级」）：
 
 1. 打开 [Google Cloud Console](https://console.cloud.google.com/)，新建项目（如 “Kero”）。
-2. 「API 和服务 → 库」中启用 **Google Calendar API** 和 **Gmail API**。
+2. 「API 和服务 → 库」中启用 **Google Calendar API** 和 **Gmail API**；要用项目的「共享」，再启用 **Google Drive API**。
 3. 「Google Auth Platform / OAuth 同意屏幕」：用户类型选 **外部**，填写应用名称和邮箱。
 4. 「目标对象 / Audience」中点击 **发布应用**，切换到 *In production*（否则登录 7 天后失效）。
 5. 「客户端 / 凭据」中创建 OAuth 客户端 ID，类型选 **桌面应用**。

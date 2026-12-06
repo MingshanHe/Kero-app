@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::net::TcpListener;
+use std::net::{Ipv6Addr, TcpListener, TcpStream};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, State};
@@ -225,15 +225,23 @@ fn default_expiry() -> u64 {
 
 /// Browser sign-in; returns the tokens.
 async fn authorize(app: &AppHandle, p: Provider, client_id: &str) -> Result<TokenResponse> {
-    let (listener, redirect_uri) = match p {
+    let (listeners, redirect_uri) = match p {
         Provider::Dropbox => {
             let l = TcpListener::bind(("127.0.0.1", DBX_PORT)).with_context(|| format!("无法使用本机端口 {DBX_PORT} 接收 Dropbox 登录回调（是否有另一个程序占用？）"))?;
-            (l, format!("http://localhost:{DBX_PORT}/"))
+            (vec![l], format!("http://localhost:{DBX_PORT}/"))
         }
         Provider::OneDrive => {
             let l = TcpListener::bind("127.0.0.1:0").context("无法启动本地登录回调")?;
             let port = l.local_addr()?.port();
-            (l, format!("http://localhost:{port}"))
+            let mut ls = vec![l];
+            // The redirect says "localhost", which the iPhone may resolve to ::1 first,
+            // so answer there too when the port is free on that side.
+            if let Ok(l6) = TcpListener::bind((Ipv6Addr::LOCALHOST, port)) {
+                if l6.set_nonblocking(true).is_ok() {
+                    ls.push(l6);
+                }
+            }
+            (ls, format!("http://localhost:{port}"))
         }
     };
     let (verifier, challenge) = pkce_pair();
@@ -269,7 +277,7 @@ async fn authorize(app: &AppHandle, p: Provider, client_id: &str) -> Result<Toke
     crate::authweb::open(app, url.as_str())?;
 
     let name = p.name();
-    let code = tauri::async_runtime::spawn_blocking(move || wait_for_code(listener, &state, name))
+    let code = tauri::async_runtime::spawn_blocking(move || wait_for_code(listeners, &state, name))
         .await
         .map_err(|e| anyhow!("登录回调失败：{e}"));
     crate::authweb::close();
@@ -297,53 +305,73 @@ async fn authorize(app: &AppHandle, p: Provider, client_id: &str) -> Result<Toke
     Ok(resp.json::<TokenResponse>().await?)
 }
 
-fn wait_for_code(listener: TcpListener, expected_state: &str, service: &str) -> Result<String> {
-    listener.set_nonblocking(true)?;
+/// Wait for the browser to come back on any of the listeners; the first one is the
+/// one that must work, the others are extras whose errors are ignored.
+fn wait_for_code(listeners: Vec<TcpListener>, expected_state: &str, service: &str) -> Result<String> {
+    for l in &listeners {
+        l.set_nonblocking(true)?;
+    }
     let deadline = Instant::now() + LOGIN_TIMEOUT;
     loop {
-        match listener.accept() {
-            Ok((mut stream, _)) => {
-                stream.set_nonblocking(false)?;
-                stream.set_read_timeout(Some(Duration::from_secs(5)))?;
-                let mut buf = [0u8; 8192];
-                let n = stream.read(&mut buf).unwrap_or(0);
-                let request = String::from_utf8_lossy(&buf[..n]);
-                let target = request
-                    .lines()
-                    .next()
-                    .and_then(|l| l.split_whitespace().nth(1))
-                    .unwrap_or("/")
-                    .to_string();
-                let url = Url::parse(&format!("http://127.0.0.1{target}"))?;
-                let params: HashMap<String, String> = url.query_pairs().into_owned().collect();
-                if let Some(err) = params.get("error") {
-                    respond(&mut stream, false, "登录已取消，可以关闭此页面。");
-                    let desc = params.get("error_description").cloned().unwrap_or_default();
-                    bail!("{service} 登录被取消或拒绝：{err} {desc}");
-                }
-                match (params.get("code"), params.get("state")) {
-                    (Some(code), Some(st)) if st == expected_state => {
-                        respond(&mut stream, true, "登录成功！请回到 Kero。");
-                        return Ok(code.clone());
+        let mut idle = true;
+        for (i, listener) in listeners.iter().enumerate() {
+            match listener.accept() {
+                Ok((stream, _)) => {
+                    idle = false;
+                    if let Some(code) = read_code(stream, expected_state, service)? {
+                        return Ok(code);
                     }
-                    _ => respond(&mut stream, false, "等待登录回调…"),
                 }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
+                Err(e) if i == 0 => return Err(e.into()),
+                Err(_) => {}
             }
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                if crate::authweb::cancelled() {
-                    bail!("登录已取消");
-                }
-                if Instant::now() > deadline {
-                    bail!("登录超时（5 分钟），请重试");
-                }
-                std::thread::sleep(Duration::from_millis(150));
+        }
+        if idle {
+            if crate::authweb::cancelled() {
+                bail!("登录已取消");
             }
-            Err(e) => return Err(e.into()),
+            if Instant::now() > deadline {
+                bail!("登录超时（5 分钟），请重试");
+            }
+            std::thread::sleep(Duration::from_millis(150));
         }
     }
 }
 
-fn respond(stream: &mut std::net::TcpStream, ok: bool, message: &str) {
+/// One request from the browser: the sign-in code when this is the callback we wait for.
+fn read_code(mut stream: TcpStream, expected_state: &str, service: &str) -> Result<Option<String>> {
+    stream.set_nonblocking(false)?;
+    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
+    let mut buf = [0u8; 8192];
+    let n = stream.read(&mut buf).unwrap_or(0);
+    let request = String::from_utf8_lossy(&buf[..n]);
+    let target = request
+        .lines()
+        .next()
+        .and_then(|l| l.split_whitespace().nth(1))
+        .unwrap_or("/")
+        .to_string();
+    let url = Url::parse(&format!("http://127.0.0.1{target}"))?;
+    let params: HashMap<String, String> = url.query_pairs().into_owned().collect();
+    if let Some(err) = params.get("error") {
+        respond(&mut stream, false, "登录已取消，可以关闭此页面。");
+        let desc = params.get("error_description").cloned().unwrap_or_default();
+        bail!("{service} 登录被取消或拒绝：{err} {desc}");
+    }
+    match (params.get("code"), params.get("state")) {
+        (Some(code), Some(st)) if st == expected_state => {
+            respond(&mut stream, true, "登录成功！请回到 Kero。");
+            Ok(Some(code.clone()))
+        }
+        _ => {
+            respond(&mut stream, false, "等待登录回调…");
+            Ok(None)
+        }
+    }
+}
+
+fn respond(stream: &mut TcpStream, ok: bool, message: &str) {
     let color = if ok { "#2fa36b" } else { "#888" };
     let body = format!(
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>Kero</title></head>\

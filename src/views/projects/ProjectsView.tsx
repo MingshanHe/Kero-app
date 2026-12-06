@@ -48,12 +48,14 @@ interface Drag {
 
 export function ProjectsView({
   info,
+  onInfo,
   jump,
   onOpenHit,
   onOpenSettings,
   onOpenLink,
 }: {
   info: AppInfo;
+  onInfo: (i: AppInfo) => void;
   jump: JumpTarget | null;
   onOpenHit: (h: SearchHit) => void;
   onOpenSettings: () => void;
@@ -698,8 +700,8 @@ export function ProjectsView({
             )}
             {kindsOpen && <MeetingKindsModal kinds={kinds} onSave={saveKinds} onClose={() => setKindsOpen(false)} />}
             {tab === "code" && <ProjectCode project={project} onSave={saveProject} manuscripts={mss.list} />}
-            {tab === "share" && <ProjectShare project={project} info={info} onSave={saveProject} />}
-            {tab === "report" && <ProjectReport project={project} cards={cards} pages={nb.pages} papers={papers} />}
+            {tab === "share" && <ProjectShare project={project} info={info} onSave={saveProject} onInfo={onInfo} onOpenSettings={onOpenSettings} />}
+            {tab === "report" && <ProjectReport project={project} cards={cards} pages={nb.pages} papers={papers} info={info} onOpenSettings={onOpenSettings} />}
             {tab === "manuscripts" && <ProjectManuscripts project={project} ms={mss} dataDir={info.dataDir ?? ""} target={msTarget} />}
             {tab === "papers" && (
               <ProjectPapers

@@ -1,0 +1,156 @@
+/* Project → Report (ProjectReport.tsx). The report's own look is in lib/reportHtml.ts. */
+
+.report-latest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+/* Who it is for, and in which language. */
+.report-options {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.report-options .field {
+  min-width: 170px;
+}
+.report-reader-hint {
+  flex: 1 1 220px;
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+.report-ai {
+  margin-bottom: 4px;
+}
+
+.report-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+/* gathering → writing → shortening earlier parts → saving */
+.report-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.report-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.report-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.report-steps li.on {
+  color: var(--accent-strong);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.report-steps li.done {
+  color: var(--text);
+}
+
+/* The editions on the left, the preview on the right. */
+.report-body {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.report-body > .card {
+  margin: 0;
+}
+.report-editions {
+  padding: 16px 12px;
+}
+.report-editions h3 {
+  padding: 0 6px;
+}
+.report-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.report-list button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+  border: none;
+  background: none;
+  border-radius: 7px;
+  padding: 7px 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+.report-list button:hover {
+  background: var(--hover);
+}
+.report-list button.on {
+  background: var(--accent-soft);
+}
+.report-list span {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.report-list em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.report-preview .subsection-head {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.report-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.report-frame {
+  display: block;
+  width: 100%;
+  height: 72vh;
+  min-height: 420px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+/* The draft AI wrote, before it is saved. */
+.report-draft .report-steps {
+  margin: 10px 0 12px;
+}
+.report-draft-hint {
+  margin: 8px 0 12px;
+  line-height: 1.6;
+}
+.report-draft .field {
+  margin-bottom: 4px;
+}
+
+@media (max-width: 900px) {
+  .report-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

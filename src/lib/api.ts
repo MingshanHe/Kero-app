@@ -55,6 +55,8 @@ import type {
   SendInput,
 } from "./types";
 import { mockApi } from "./mock";
+// 1.5 shared Drive folder
+import type { DriveFile, DriveKind, DrivePerson, DriveRole } from "./drive";
 
 /** Something you did that earns the pet a reward (see lib/pet/engine.ts Activity). */
 export interface PetActivity {
@@ -123,6 +125,28 @@ export interface Api {
   calendarDeleteEvent(account: string, calendarId: string, eventId: string): Promise<void>;
   /** Make a new calendar in an account; returns its id. */
   calendarCreateCalendar(account: string, summary: string, timeZone?: string): Promise<string>;
+  // 1.5 shared Drive folder: a project's folder on Google Drive. `account` is a signed-in Google account's address.
+  /** Ask Google for the Drive permission of an account (it is not part of signing in); the app info with its new permissions. */
+  googleDriveGrant(account: string): Promise<AppInfo>;
+  /** A new folder at the top of the account's Drive. */
+  driveFolderCreate(account: string, name: string): Promise<DriveFile>;
+  /** An existing folder (from a pasted link): fails when the account cannot open it. */
+  driveFolderGet(account: string, folderId: string): Promise<DriveFile>;
+  /** What is in a folder: subfolders first, then files, newest first. */
+  driveList(account: string, folderId: string): Promise<DriveFile[]>;
+  /** A new Google Doc, Sheet, Slides file or subfolder. */
+  driveCreate(account: string, folderId: string, kind: DriveKind, name: string): Promise<DriveFile>;
+  /** Upload a file from this computer (its full path). */
+  driveUpload(account: string, folderId: string, path: string): Promise<DriveFile>;
+  driveRename(account: string, fileId: string, name: string): Promise<DriveFile>;
+  /** Move to Drive's trash (Google keeps it 30 days). */
+  driveTrash(account: string, fileId: string): Promise<void>;
+  /** Everyone who has access to a file or folder. */
+  drivePermissions(account: string, fileId: string): Promise<DrivePerson[]>;
+  /** Invite a Google account; Google mails the invitation with `message` in it. */
+  driveInvite(account: string, fileId: string, email: string, role: DriveRole, message?: string): Promise<DrivePerson>;
+  driveSetRole(account: string, fileId: string, permissionId: string, role: DriveRole): Promise<DrivePerson>;
+  driveUnshare(account: string, fileId: string, permissionId: string): Promise<void>;
 
   libraryList(): Promise<PaperMeta[]>;
   libraryImport(paths: string[]): Promise<ImportResult>;
@@ -203,6 +227,12 @@ export interface Api {
   dataRead(rel: string): Promise<string>;
   dataWrite(rel: string, content: string): Promise<void>;
   dataAppend(rel: string, line: string): Promise<void>;
+  // 1.5 report: projects/<pid>/reports/ holds report.json, report.html and a dated copy per edition.
+  /** A report file's text ("" when it does not exist yet). */
+  reportRead(pid: string, name: string): Promise<string>;
+  reportWrite(pid: string, name: string, content: string): Promise<void>;
+  /** Move a report file (an edition's dated copy) to the trash. */
+  reportDelete(pid: string, name: string): Promise<void>;
   /** How much data a built-in module has (before deleting it). */
   moduleDataSize(module: string): Promise<DataSize>;
   /** Move a module's folders to the trash (kept 30 days). */
@@ -413,6 +443,8 @@ export interface Api {
   feedbackIssueUrl(input: FeedbackInput): Promise<string>;
   syncNow(): Promise<SyncStatus>;
   syncStatus(): Promise<SyncStatus>;
+  // 1.5 sync safeguards: answer a paused sync ("delete" needs the counts the user saw).
+  syncResolve(input: { choice: "delete" | "keep"; deleteLocal: number; deleteRemote: number }): Promise<SyncStatus>;
   onSyncStatus(cb: (s: SyncStatus) => void): Promise<Unlisten>;
 
   pickFolder(title: string): Promise<string | null>;
@@ -438,10 +470,25 @@ export interface Api {
   mobileSchedule(items: MobileReminder[]): Promise<{ scheduled: number; permission: string }>;
   /** What the home-screen widget shows (JSON). */
   mobileWidget(snapshot: string): Promise<void>;
+  // 1.5 widgets
+  /** What was tapped on the home-screen widgets since last asked (asking empties the list). */
+  mobileWidgetActions(): Promise<WidgetAction[]>;
   /** When this install stops opening (Unix ms; 0 = no limit, e.g. TestFlight). */
   mobileInstallExpiry(): Promise<number>;
   /** Launched for screenshots with the sample data. */
   mobileLaunchSample(): Promise<boolean>;
+}
+
+// 1.5 widgets
+/** One tap on a button of a home-screen widget, waiting for the app to do it. */
+export interface WidgetAction {
+  id: string;
+  /** "feed" | "wash" | "play" | "pat" (the pet), "done" (a due item). */
+  kind: string;
+  /** When it was tapped (Unix ms). */
+  at: number;
+  /** "done": the due item's key. */
+  key?: string;
 }
 
 /** A local notification for the iPhone app: once (`atMs`) or every week. */
@@ -489,6 +536,19 @@ const tauriApi: Api = {
   calendarPatchEvent: (input) => invoke("calendar_patch_event", { input }),
   calendarDeleteEvent: (account, calendarId, eventId) => invoke("calendar_delete_event", { account, calendarId, eventId }),
   calendarCreateCalendar: (account, summary, timeZone) => invoke("calendar_create_calendar", { account, summary, timeZone }),
+  // 1.5 shared Drive folder
+  googleDriveGrant: (account) => invoke("google_drive_grant", { account }),
+  driveFolderCreate: (account, name) => invoke("drive_folder_create", { account, name }),
+  driveFolderGet: (account, folderId) => invoke("drive_folder_get", { account, folderId }),
+  driveList: (account, folderId) => invoke("drive_list", { account, folderId }),
+  driveCreate: (account, folderId, kind, name) => invoke("drive_create", { account, folderId, kind, name }),
+  driveUpload: (account, folderId, path) => invoke("drive_upload", { account, folderId, path }),
+  driveRename: (account, fileId, name) => invoke("drive_rename", { account, fileId, name }),
+  driveTrash: (account, fileId) => invoke("drive_trash", { account, fileId }),
+  drivePermissions: (account, fileId) => invoke("drive_permissions", { account, fileId }),
+  driveInvite: (account, fileId, email, role, message) => invoke("drive_invite", { account, fileId, email, role, message: message ?? null }),
+  driveSetRole: (account, fileId, permissionId, role) => invoke("drive_set_role", { account, fileId, permissionId, role }),
+  driveUnshare: (account, fileId, permissionId) => invoke("drive_unshare", { account, fileId, permissionId }),
 
   libraryList: () => invoke("library_list"),
   libraryImport: (paths) => invoke("library_import", { paths }),
@@ -548,6 +608,10 @@ const tauriApi: Api = {
   dataRead: (rel) => invoke("data_read", { rel }),
   dataWrite: (rel, content) => invoke("data_write", { rel, content }),
   dataAppend: (rel, line) => invoke("data_append", { rel, line }),
+  // 1.5 report
+  reportRead: (pid, name) => invoke("report_read", { pid, name }),
+  reportWrite: (pid, name, content) => invoke("report_write", { pid, name, content }),
+  reportDelete: (pid, name) => invoke("report_delete", { pid, name }),
   moduleDataSize: (module) => invoke("module_data_size", { module }),
   moduleDeleteData: (module) => invoke("module_delete_data", { module }),
   moduleTrashList: () => invoke("module_trash_list"),
@@ -731,6 +795,8 @@ const tauriApi: Api = {
   feedbackIssueUrl: (input) => invoke("feedback_issue_url", { input }),
   syncNow: () => invoke("sync_now"),
   syncStatus: () => invoke("sync_status"),
+  // 1.5 sync safeguards
+  syncResolve: (input) => invoke("sync_resolve", { input }),
   onSyncStatus: (cb) => listen<SyncStatus>("sync-status", (e) => cb(e.payload)),
 
   pickFiles: async (title) => {
@@ -779,6 +845,8 @@ const tauriApi: Api = {
   mobileNotifyPermission: (request) => invoke("mobile_notify_permission", { request }),
   mobileSchedule: (items) => invoke("mobile_schedule", { items }),
   mobileWidget: (snapshot) => invoke("mobile_widget", { snapshot }),
+  // 1.5 widgets
+  mobileWidgetActions: () => invoke("mobile_widget_actions"),
   mobileInstallExpiry: () => invoke("mobile_install_expiry"),
   mobileLaunchSample: () => invoke("mobile_launch_sample"),
   onVaultChanged: (cb) => listen<string[]>("vault-changed", (e) => cb(e.payload)),

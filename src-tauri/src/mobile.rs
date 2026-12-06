@@ -1,5 +1,5 @@
 //! iPhone only: the data folder inside the app, local notifications for reminders,
-//! and the snapshot the home-screen widget reads.
+//! the snapshot the home-screen widgets read, and what was tapped on them.
 
 use crate::commands::{to_err, CmdResult};
 use crate::state::AppState;
@@ -159,4 +159,33 @@ pub fn mobile_widget(app: AppHandle, snapshot: String) -> CmdResult<()> {
         Ok(())
     })()
     .map_err(to_err)
+}
+
+/// One tap on a widget's button, as the widget wrote it down (gen/apple/KeroWidget/KeroActions.swift).
+#[derive(Serialize, Deserialize)]
+pub struct WidgetAction {
+    #[serde(default)]
+    pub id: String,
+    /// "feed" | "wash" | "play" | "pat" (the pet), "done" (a due item).
+    pub kind: String,
+    /// When it was tapped (Unix milliseconds).
+    #[serde(default)]
+    pub at: f64,
+    /// "done": the due item's key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+}
+
+/// What was tapped on the widgets since the app last asked; asking empties the list. The
+/// widgets cannot run the app's rules, so the app applies each tap itself
+/// (src/mobile/widgets/actions.ts) and then sends the widgets a fresh snapshot.
+#[tauri::command(async)]
+pub fn mobile_widget_actions() -> CmdResult<Vec<WidgetAction>> {
+    let mut out = Vec::new();
+    for text in crate::ios_bridge::widget_take_actions() {
+        // A list that cannot be read is dropped: better no tap than a wrong one.
+        let Ok(list) = serde_json::from_str::<Vec<serde_json::Value>>(&text) else { continue };
+        out.extend(list.into_iter().filter_map(|v| serde_json::from_value::<WidgetAction>(v).ok()));
+    }
+    Ok(out)
 }

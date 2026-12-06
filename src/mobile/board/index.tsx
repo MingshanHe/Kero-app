@@ -11,7 +11,7 @@ import type { Project } from "../../lib/types";
 import { usePlan } from "../../views/board/usePlan";
 import type { HubModule } from "../modules";
 import { useM } from "../context";
-import { useNav } from "../nav";
+import { useNav, type Nav } from "../nav";
 import { invalidate, useLoad } from "../store";
 import { Btn, Chips, Dot, Empty, IconBtn, Loading, Page, Tag, toast } from "../ui";
 import { countDoing, dateText, moveTo, publishPlan, takeChanged } from "./store";
@@ -20,12 +20,13 @@ import { ProjectsPage } from "./ProjectsPage";
 
 const NEXT: Record<PlanState, PlanState> = { plan: "doing", doing: "done", done: "plan" };
 
-function BoardPage() {
+/** `project`: the project to show first (the Plan tab opens the board on one); all of them otherwise. */
+function BoardPage({ project }: { project?: string }) {
   const { t } = useI18n();
   const m = useM();
   const nav = useNav();
   const plan = usePlan();
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState(project ?? "all");
   const [allDone, setAllDone] = useState(false);
   const cols = useRef<HTMLDivElement>(null);
   const today = todayStr();
@@ -219,11 +220,16 @@ function Info() {
   return data ? <>{t("k.board.nDoing", { n: data })}</> : null;
 }
 
+/** Open the board, on one project's tasks and experiments when `projectId` is given. */
+export function openBoard(nav: Nav, projectId?: string) {
+  nav.push(() => <BoardPage project={projectId} />);
+}
+
 export const boardModule: HubModule = {
   id: "board",
   icon: Kanban,
   title: "k.mod.board",
   desktop: "board",
-  open: (nav) => nav.push(() => <BoardPage />),
+  open: (nav) => openBoard(nav),
   Info,
 };

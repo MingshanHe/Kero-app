@@ -115,6 +115,24 @@ jobs:
           awk '{ gsub(/%/, "%25"); c = c $0 "%0A"; n++; if (n == 40) { print "::error title=Build log::" c; c = ""; n = 0 } } END { if (n > 0) print "::error title=Build log::" c }' errors.txt
           exit 0
 
+      # The widgets' buttons are App Intents: without this folder in the built widget,
+      # iOS shows the buttons but a tap on them does nothing.
+      - name: Check the widget's buttons (App Intents)
+        run: |
+          found=0
+          ok=0
+          while IFS= read -r appex; do
+            found=1
+            echo "$appex"
+            if [ -d "$appex/Metadata.appintents" ]; then ok=1; fi
+          done < <(find "$GITHUB_WORKSPACE/src-tauri/gen/apple" "$HOME/Library/Developer/Xcode/DerivedData" -type d -name "KeroWidget.appex" 2>/dev/null | grep -v "/Index.noindex/")
+          if [ "$found" = 0 ]; then
+            echo "::warning title=Widget::KeroWidget.appex was not found in the build products, so its App Intents could not be checked."
+          elif [ "$ok" = 0 ]; then
+            echo "::error title=Widget::KeroWidget.appex has no Metadata.appintents folder: the buttons on the widgets (pat, feed, wash, play, tick) would do nothing. Check that the intents in KeroWidget/KeroActions.swift are compiled into the widget and that AppIntents.framework is linked (project.yml)."
+            exit 1
+          fi
+
       - name: Screenshots in the simulator
         run: |
           set -x

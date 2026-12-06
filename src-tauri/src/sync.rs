@@ -239,10 +239,15 @@ fn scan_local(
     (out, skipped)
 }
 
+/// Where a file goes instead of being deleted or overwritten: `.kero/trash/sync-<time>/<path>`.
+fn trash_path(root: &Path, rel: &str, stamp: &str) -> PathBuf {
+    root.join(".kero").join("trash").join(format!("sync-{stamp}")).join(rel)
+}
+
 /// Move a file into `.kero/trash/sync-<time>/` instead of deleting it.
 fn trash(root: &Path, rel: &str, stamp: &str) -> Result<()> {
     let src = root.join(rel);
-    let dst = root.join(".kero").join("trash").join(format!("sync-{stamp}")).join(rel);
+    let dst = trash_path(root, rel, stamp);
     if let Some(p) = dst.parent() {
         std::fs::create_dir_all(p)?;
     }
@@ -348,6 +353,31 @@ pub struct SyncReport {
     pub commit: String,
     /// A non-fatal problem (e.g. rate limit hit half-way).
     pub warning: Option<String>,
+    /// Deletions the run left alone (reaches the UI as `SyncStatus::waiting`).
+    #[serde(skip)]
+    pub waiting: Option<SyncWaiting>,
+}
+
+/// A run that stopped short of deleting files and waits for the user's answer (`sync_resolve`).
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncWaiting {
+    /// "deletions": more files to delete than a run deletes by itself; nothing was deleted,
+    /// the rest was synced. "empty": the cloud folder has none of the files synced before;
+    /// nothing at all was touched.
+    pub reason: String,
+    /// Files that would be deleted on this device / in the cloud.
+    pub delete_local: usize,
+    pub delete_remote: usize,
+}
+
+/// The user's answer to a waiting run.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Decision {
+    /// Make the deletions that were shown: at most this many here and in the cloud.
+    Delete { local: usize, remote: usize },
+    /// Delete nothing anywhere: forget what was synced and compare both sides afresh.
+    Keep,
 }
 
 #[derive(Default)]
@@ -762,6 +792,62 @@ fn save_cloud_state(path: &Path, s: &CloudState) -> Result<()> {
     write_atomic(path, &serde_json::to_vec(s)?)
 }
 
+// Safeguards of cloud sync. They sit in the engine, not in a service's code, so every
+// service (and any added later) gets them.
+
+/// From this many synced files on, a listing that has none of them is not believed.
+const EMPTY_LISTING_GUARD: usize = 5;
+
+/// The cloud folder shows not one of the files this device synced before. Following that
+/// would move every local file to the trash. A folder that was deleted, emptied or replaced
+/// in the cloud looks exactly like this (OneDrive and Dropbox answer "no such folder" with
+/// an empty list), and so would a listing that went wrong.
+fn lost_everything<T>(base: &BTreeMap<String, CloudFileState>, remote: &BTreeMap<String, T>) -> bool {
+    base.len() >= EMPTY_LISTING_GUARD && !base.keys().any(|k| remote.contains_key(k))
+}
+
+/// The cloud folder has none of the files synced before; the run stopped before touching anything.
+#[derive(Debug)]
+struct RemoteEmpty {
+    service: &'static str,
+    folder: String,
+    /// Files on this device that following the listing would delete.
+    files: usize,
+}
+
+impl std::fmt::Display for RemoteEmpty {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{} 上的「{}」里找不到以前同步过的任何文件（文件夹可能被删除、清空或换掉了）。为了安全，这次同步没有改动任何文件。",
+            self.service, self.folder
+        )
+    }
+}
+
+impl std::error::Error for RemoteEmpty {}
+
+/// Deletions a run makes on one side without asking: up to 20, or a tenth of what is synced.
+fn deletion_cap(synced: usize) -> usize {
+    (synced / 10).max(20)
+}
+
+/// Deleting this many files here (`local`) or in the cloud (`remote`) needs a yes first.
+fn too_many_deletions(local: usize, remote: usize, synced: usize) -> bool {
+    local.max(remote) > deletion_cap(synced)
+}
+
+/// The user's answer for this run, if it is of the wanted kind (taken, so it counts once).
+fn take_decision(keep: bool) -> Option<Decision> {
+    let mut d = rt().decision.lock().unwrap();
+    let current = *d;
+    match current {
+        Some(Decision::Keep) if keep => d.take(),
+        Some(Decision::Delete { .. }) if !keep => d.take(),
+        _ => None,
+    }
+}
+
 #[derive(Default, Debug, PartialEq)]
 struct CloudPlan {
     downloads: Vec<String>,
@@ -850,6 +936,12 @@ async fn run_cloud(app: &AppHandle, provider: crate::cloud::Provider) -> Result<
     let token = cloud::access_token(provider, &client).await?;
     let state_path = cloud_state_file(&st, &root, provider.id(), &folder);
     let mut state = load_cloud_state(&state_path);
+    if take_decision(true).is_some() {
+        // "Keep everything": with nothing remembered as synced, nothing can count as deleted.
+        // Files on one side only are copied to the other, same files are matched by content.
+        state.files.clear();
+        save_cloud_state(&state_path, &state)?;
+    }
     if state.pdfs != pdfs {
         // The set of synced files changed: re-learn which ones match.
         state.files.retain(|p, _| !ignored(p, pdfs));
@@ -858,7 +950,11 @@ async fn run_cloud(app: &AppHandle, provider: crate::cloud::Provider) -> Result<
     let max = provider.max_file();
 
     phase(app, "checking");
-    cloud::ensure_folder(provider, &token, &folder).await?;
+    // The folder is made on a first sync only. Once files were synced it exists; if it is
+    // gone, a new empty one must not be put in its place (see `lost_everything`).
+    if state.files.len() < EMPTY_LISTING_GUARD {
+        cloud::ensure_folder(provider, &token, &folder).await?;
+    }
     let listed = cloud::list(provider, &token, &folder).await?;
     // Match the remote names to local ones that differ only in case (the services ignore case).
     let local_names: std::collections::HashMap<String, String> = state.files.keys().map(|k| (k.to_lowercase(), k.clone())).collect();
@@ -868,6 +964,9 @@ async fn run_cloud(app: &AppHandle, provider: crate::cloud::Provider) -> Result<
         if !ignored(&key, pdfs) && e.size <= max {
             remote.insert(key, e);
         }
+    }
+    if lost_everything(&state.files, &remote) {
+        return Err(RemoteEmpty { service: provider.name(), folder, files: state.files.len() }.into());
     }
 
     let (local, skipped) = {
@@ -890,6 +989,22 @@ async fn run_cloud(app: &AppHandle, provider: crate::cloud::Provider) -> Result<
     let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
     let mut incomplete = false;
     let mut fetched_early: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+
+    // ---- many deletions at once: ask first
+    // Nothing is deleted on either side until the user said yes to the numbers shown (the
+    // yes counts for one run, and only if the run finds no more than was shown). New and
+    // changed files sync as usual meanwhile: every file is decided by itself, and the files
+    // left alone stay in the base, so the next run finds the same deletions again.
+    let (del_local, del_remote) = (plan.del_local.len(), plan.del_remote.len());
+    let confirmed = take_decision(false);
+    if too_many_deletions(del_local, del_remote, state.files.len()) {
+        let yes = matches!(confirmed, Some(Decision::Delete { local, remote }) if del_local <= local && del_remote <= remote);
+        if !yes {
+            plan.del_local.clear();
+            plan.del_remote.clear();
+            report.waiting = Some(SyncWaiting { reason: "deletions".into(), delete_local: del_local, delete_remote: del_remote });
+        }
+    }
 
     // ---- files on both sides that were never synced: same content?
     for path in std::mem::take(&mut plan.check) {
@@ -991,7 +1106,22 @@ async fn run_cloud(app: &AppHandle, provider: crate::cloud::Provider) -> Result<
         if let Some(parent) = full.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        write_atomic(&full, &bytes)?;
+        // The version that is about to be replaced is kept where deleted files go. A file
+        // that cannot be put aside is not overwritten.
+        let replaced = full.is_file();
+        if replaced {
+            if let Err(e) = trash(&root, &path, &stamp) {
+                report.warning = Some(format!("{path}: 无法备份旧版本，这次没有覆盖它（{e:#}）"));
+                incomplete = true;
+                continue;
+            }
+        }
+        if let Err(e) = write_atomic(&full, &bytes) {
+            if replaced {
+                let _ = std::fs::rename(trash_path(&root, &path, &stamp), &full);
+            }
+            return Err(e);
+        }
         if let Some((size, mtime)) = stat(&full) {
             new_base.insert(path.clone(), CloudFileState { sha: blob_sha(&bytes), size, mtime, rev: r.rev.clone(), etag: r.etag.clone() });
             report.downloaded += 1;
@@ -1094,6 +1224,8 @@ pub struct SyncStatus {
     pub last_sync: Option<String>,
     pub report: Option<SyncReport>,
     pub error: Option<String>,
+    /// The last run left deletions for the user to decide (cloud sync).
+    pub waiting: Option<SyncWaiting>,
 }
 
 struct Runtime {
@@ -1103,6 +1235,8 @@ struct Runtime {
     dirty: AtomicBool,
     last_change: Mutex<Option<Instant>>,
     next_due: Mutex<Option<Instant>>,
+    /// The user's answer to a waiting run, for the run that is going on.
+    decision: Mutex<Option<Decision>>,
 }
 
 fn rt() -> &'static Runtime {
@@ -1117,6 +1251,7 @@ fn rt() -> &'static Runtime {
         dirty: AtomicBool::new(false),
         last_change: Mutex::new(None),
         next_due: Mutex::new(None),
+        decision: Mutex::new(None),
     })
 }
 
@@ -1172,6 +1307,7 @@ pub fn refresh_status(cfg: &Config) {
             s.state = "idle".into();
             s.error = None;
             s.report = None;
+            s.waiting = None;
             s.last_sync = last;
         }
     });
@@ -1188,11 +1324,14 @@ pub fn request_soon(_app: &AppHandle) {
     *rt().next_due.lock().unwrap() = Some(Instant::now());
 }
 
-async fn run_guarded(app: &AppHandle) -> Result<SyncReport> {
+/// One run at a time. `decision` is the user's answer to a waiting run, if this run was
+/// started by it (`sync_resolve`); it counts for this run only.
+async fn run_guarded(app: &AppHandle, decision: Option<Decision>) -> Result<SyncReport> {
     let r = rt();
     if r.running.swap(true, Ordering::SeqCst) {
         bail!("正在同步中");
     }
+    *r.decision.lock().unwrap() = decision;
     r.dirty.store(false, Ordering::SeqCst);
     update(|s| {
         s.state = "syncing".into();
@@ -1202,6 +1341,7 @@ async fn run_guarded(app: &AppHandle) -> Result<SyncReport> {
     if matches!(&res, Err(e) if e.downcast_ref::<RefMoved>().is_some()) {
         res = run_once(app).await;
     }
+    *r.decision.lock().unwrap() = None;
     let cfg = app.state::<AppState>().config_snapshot();
     let interval = Duration::from_secs(u64::from(cfg.github.interval_min.max(1)) * 60);
     let next = match &res {
@@ -1225,14 +1365,19 @@ async fn run_guarded(app: &AppHandle) -> Result<SyncReport> {
             s.error = None;
             s.last_sync = Some(chrono::Local::now().to_rfc3339());
             s.report = Some(rep.clone());
+            s.waiting = rep.waiting.clone();
         }),
         Err(e) => {
             let msg = format!("{e:#}");
             crate::klog!("sync failed: {msg}");
+            let waiting = e
+                .downcast_ref::<RemoteEmpty>()
+                .map(|r| SyncWaiting { reason: "empty".into(), delete_local: r.files, delete_remote: 0 });
             update(|s| {
                 s.state = "error".into();
                 s.phase = None;
                 s.error = Some(msg);
+                s.waiting = waiting;
             });
         }
     }
@@ -1262,7 +1407,7 @@ pub fn start(app: AppHandle) {
                 // Only explicit requests (e.g. right after choosing a repo).
                 if due {
                     *rt().next_due.lock().unwrap() = None;
-                    let _ = tauri::async_runtime::block_on(run_guarded(&app));
+                    let _ = tauri::async_runtime::block_on(run_guarded(&app, None));
                     *rt().next_due.lock().unwrap() = None;
                 }
                 continue;
@@ -1276,7 +1421,7 @@ pub fn start(app: AppHandle) {
             let in_error = rt().status.lock().unwrap().state == "error";
             let dirty_due = rt().dirty.load(Ordering::SeqCst) && quiet && !in_error;
             if due || dirty_due {
-                let _ = tauri::async_runtime::block_on(run_guarded(&app));
+                let _ = tauri::async_runtime::block_on(run_guarded(&app, None));
             }
         }
     });
@@ -1343,7 +1488,31 @@ pub async fn fetch_remote_file(app: &AppHandle, rel: &str) -> Result<Option<Vec<
 
 #[tauri::command]
 pub async fn sync_now(app: AppHandle) -> Result<SyncStatus, String> {
-    run_guarded(&app).await.map_err(|e| format!("{e:#}"))?;
+    run_guarded(&app, None).await.map_err(|e| format!("{e:#}"))?;
+    Ok(rt().status.lock().unwrap().clone())
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResolveInput {
+    /// "delete" or "keep".
+    pub choice: String,
+    /// The numbers the user saw (`SyncWaiting`); "delete" is a yes to these and no more.
+    pub delete_local: usize,
+    pub delete_remote: usize,
+}
+
+/// The user's answer to a waiting run (`SyncStatus::waiting`), followed by a run at once:
+/// "delete" makes the deletions that were shown; "keep" deletes nothing anywhere — what was
+/// synced is forgotten, both sides are compared afresh and each gets the files it lacks.
+#[tauri::command]
+pub async fn sync_resolve(app: AppHandle, input: ResolveInput) -> Result<SyncStatus, String> {
+    let decision = match input.choice.as_str() {
+        "delete" => Decision::Delete { local: input.delete_local, remote: input.delete_remote },
+        "keep" => Decision::Keep,
+        other => return Err(format!("未知的选择：{other}")),
+    };
+    run_guarded(&app, Some(decision)).await.map_err(|e| format!("{e:#}"))?;
     Ok(rt().status.lock().unwrap().clone())
 }
 
@@ -1499,6 +1668,80 @@ mod tests {
         assert_eq!(p.del_local, vec!["e.md"]);
         assert_eq!(p.del_remote, vec!["f.md"]);
         assert_eq!(p.check, vec!["i.md"]);
+    }
+
+    #[test]
+    fn an_empty_listing_is_not_believed() {
+        let b = || CloudFileState { sha: "1".into(), size: 1, mtime: 1, rev: "r".into(), etag: "e".into() };
+        let base: BTreeMap<String, CloudFileState> = (0..6).map(|i| (format!("f{i}.md"), b())).collect();
+        let mut remote: BTreeMap<String, u8> = BTreeMap::new();
+        assert!(lost_everything(&base, &remote));
+        // Other files only: still nothing of what was synced.
+        remote.insert("new.md".into(), 0);
+        assert!(lost_everything(&base, &remote));
+        // One known file is enough: deletions on the other side are followed (up to the cap).
+        remote.insert("f3.md".into(), 0);
+        assert!(!lost_everything(&base, &remote));
+        // A first sync, or next to nothing synced yet: nothing to protect.
+        let few: BTreeMap<String, CloudFileState> = base.into_iter().take(4).collect();
+        assert!(!lost_everything(&few, &BTreeMap::<String, u8>::new()));
+        assert!(!lost_everything(&BTreeMap::new(), &BTreeMap::<String, u8>::new()));
+    }
+
+    #[test]
+    fn many_deletions_need_a_yes() {
+        assert_eq!(deletion_cap(0), 20);
+        assert_eq!(deletion_cap(150), 20);
+        assert_eq!(deletion_cap(3000), 300);
+        assert!(!too_many_deletions(20, 0, 50));
+        assert!(too_many_deletions(21, 0, 50));
+        assert!(too_many_deletions(0, 21, 50));
+        // Each side is counted by itself.
+        assert!(!too_many_deletions(20, 20, 50));
+        assert!(!too_many_deletions(300, 0, 3000));
+        assert!(too_many_deletions(301, 2, 3000));
+    }
+
+    #[test]
+    fn a_plan_with_many_deletions_is_counted() {
+        use crate::cloud::RemoteEntry;
+        let k = |i: usize| format!("notes/n{i:03}.md");
+        let mut local = BTreeMap::new();
+        let mut remote = BTreeMap::new();
+        let mut base = BTreeMap::new();
+        for i in 0..60 {
+            base.insert(k(i), CloudFileState { sha: "1".into(), size: 1, mtime: 1, rev: "r1".into(), etag: "r1".into() });
+            // 0..25 are gone in the cloud, 25..30 are gone here, the rest is on both sides.
+            if i >= 25 {
+                remote.insert(k(i), RemoteEntry { rev: "r1".into(), etag: "r1".into(), size: 1, hash: String::new() });
+            }
+            if !(25..30).contains(&i) {
+                local.insert(k(i), LocalFile { sha: "1".into(), size: 1, mtime: 1 });
+            }
+        }
+        let mut nb = base.clone();
+        let p = plan_cloud(&local, &remote, &base, &HashSet::new(), true, &mut nb);
+        assert_eq!((p.del_local.len(), p.del_remote.len()), (25, 5));
+        assert!(too_many_deletions(p.del_local.len(), p.del_remote.len(), base.len()));
+        assert!(!lost_everything(&base, &remote));
+        // Left alone, the files stay in the base: the next run finds the same deletions.
+        assert_eq!(nb.len(), 60);
+    }
+
+    #[test]
+    fn replaced_files_go_to_the_trash_folder() {
+        let root = std::env::temp_dir().join(format!("kero-sync-backup-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("journal")).unwrap();
+        std::fs::write(root.join("journal/a.md"), "old").unwrap();
+        trash(&root, "journal/a.md", "20261206-101500").unwrap();
+        let kept = trash_path(&root, "journal/a.md", "20261206-101500");
+        assert!(kept.ends_with(".kero/trash/sync-20261206-101500/journal/a.md"));
+        assert_eq!(std::fs::read_to_string(&kept).unwrap(), "old");
+        assert!(!root.join("journal/a.md").exists());
+        // The trash folder itself never syncs.
+        assert!(ignored(".kero/trash/sync-20261206-101500/journal/a.md", true));
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

@@ -1,16 +1,17 @@
 //! Calls into the Swift code that ships inside the iPhone app
 //! (gen/apple/Sources/kero/KeroBridge.swift): the in-app sign-in sheet, the
-//! home-screen widget's shared folder, the install's expiry date and the share
-//! sheet.
+//! home-screen widgets' shared folder (what they show, what was tapped on them), the
+//! install's expiry date and the share sheet.
 //!
-//! Swift hands Rust its function pointers at launch (`kero_set_bridge` and
-//! `kero_set_share_bridge`, called before the app starts), so the Rust library never references a
-//! Swift symbol directly — it also builds as a dylib, where those would be
-//! unresolved.
+//! Swift hands Rust its function pointers at launch (`kero_set_bridge`,
+//! `kero_set_share_bridge` and `kero_set_widget_bridge`, called before the app starts), so
+//! the Rust library never references a Swift symbol directly — it also builds as a dylib,
+//! where those would be unresolved.
 
-use std::ffi::CString;
+use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::Mutex;
 
 type StrFn = extern "C" fn(*const c_char);
 type VoidFn = extern "C" fn();
@@ -21,6 +22,11 @@ static AUTH_CLOSE: AtomicUsize = AtomicUsize::new(0);
 static WIDGET_UPDATE: AtomicUsize = AtomicUsize::new(0);
 static PROFILE_EXPIRY: AtomicUsize = AtomicUsize::new(0);
 static SHARE_FILE: AtomicUsize = AtomicUsize::new(0);
+static WIDGET_TAKE: AtomicUsize = AtomicUsize::new(0);
+/// What Swift handed over during the `take_actions` call in progress.
+static WIDGET_TAKEN: Mutex<Vec<String>> = Mutex::new(Vec::new());
+/// One `take_actions` at a time, so two callers never share a list.
+static WIDGET_TAKING: Mutex<()> = Mutex::new(());
 static AUTH_CANCELLED: AtomicBool = AtomicBool::new(false);
 
 /// Called once by Swift at launch.
@@ -37,6 +43,23 @@ pub extern "C" fn kero_set_bridge(auth_open: StrFn, auth_close: VoidFn, widget_u
 #[no_mangle]
 pub extern "C" fn kero_set_share_bridge(share_file: StrFn) {
     SHARE_FILE.store(share_file as usize, Ordering::SeqCst);
+}
+
+/// Called once by Swift at launch, next to `kero_set_bridge`: the widgets' buttons.
+#[no_mangle]
+pub extern "C" fn kero_set_widget_bridge(take_actions: VoidFn) {
+    WIDGET_TAKE.store(take_actions as usize, Ordering::SeqCst);
+}
+
+/// Called by Swift from inside `take_actions`: a list of taps (JSON), copied before it returns.
+#[no_mangle]
+pub extern "C" fn kero_widget_actions(json: *const c_char) {
+    if json.is_null() {
+        return;
+    }
+    // SAFETY: Swift passes a NUL-terminated string that lives for the length of this call.
+    let text = unsafe { CStr::from_ptr(json) }.to_string_lossy().into_owned();
+    WIDGET_TAKEN.lock().unwrap_or_else(|e| e.into_inner()).push(text);
 }
 
 /// Called by Swift when the user closes the sign-in sheet.
@@ -76,6 +99,20 @@ pub fn widget_update(json: &str) {
     if let (Some(f), Ok(c)) = (str_fn(&WIDGET_UPDATE), CString::new(json)) {
         f(c.as_ptr());
     }
+}
+
+/// What was tapped on the widgets since the last call (JSON lists, as the widgets wrote
+/// them); the Swift side empties its file. Nothing when the Swift side isn't there.
+pub fn widget_take_actions() -> Vec<String> {
+    let p = WIDGET_TAKE.load(Ordering::SeqCst);
+    if p == 0 {
+        return Vec::new();
+    }
+    let _one = WIDGET_TAKING.lock().unwrap_or_else(|e| e.into_inner());
+    // SAFETY: set from a valid `extern "C" fn()`.
+    let f = unsafe { std::mem::transmute::<usize, VoidFn>(p) };
+    f();
+    std::mem::take(&mut *WIDGET_TAKEN.lock().unwrap_or_else(|e| e.into_inner()))
 }
 
 /// Put up the system share sheet for a file (its full path). False when the Swift side isn't
