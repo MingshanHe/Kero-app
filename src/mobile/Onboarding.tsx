@@ -1,15 +1,16 @@
 // First run on the phone: sign in with Google (the calendar, and the license
-// when it was issued to that address), sign in with GitHub (sync with the
-// computer), allow notifications. Also what a build that needs a license shows
+// when it was issued to that address), sign in with GitHub or OneDrive (sync
+// with the computer), allow notifications. Also what a build that needs a license shows
 // until it has one.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Bell, CalendarDays, Check as CheckIcon, Loader2, RefreshCw } from "lucide-react";
+import { Bell, CalendarDays, Check as CheckIcon, Cloud, Loader2, RefreshCw } from "lucide-react";
 import { useI18n, type TKey } from "../i18n";
 import { errorText, realApi } from "../lib/api";
 import type { AppInfo } from "../lib/types";
 import { useM } from "./context";
 import type { MobilePrefs } from "./prefs";
 import { GithubConnect, GithubMark } from "./Github";
+import { OneDriveConnect } from "./OneDrive";
 import { LicenseForm } from "./Settings";
 import { toast } from "./ui";
 
@@ -47,6 +48,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
   /** Why signing in with Google did not bring a license (shown above the key field). */
   const [why, setWhy] = useState<{ status: string; email: string } | null>(null);
+  /** The sync step shows OneDrive instead of GitHub (the computer syncs through OneDrive). */
+  const [oneDrive, setOneDrive] = useState(false);
 
   const finish = async () => {
     await m.savePrefs({ ...m.prefs, onboarded: true });
@@ -190,6 +193,27 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         </div>
       </>
     );
+  } else if (step === "github" && oneDrive) {
+    icon = (
+      <div className="ob-badge dark">
+        <Cloud size={34} />
+      </div>
+    );
+    title = t("ob.gh.title");
+    lede = t("gsync.od.lede");
+    body = (
+      <>
+        <OneDriveConnect onDone={afterGithub} />
+        <div className="ob-links">
+          <button className="ob-link" onClick={() => setOneDrive(false)}>
+            {t("gsync.ob.useGithub")}
+          </button>
+          <button className="ob-link" onClick={afterGithub}>
+            {t("ob.later")}
+          </button>
+        </div>
+      </>
+    );
   } else if (step === "github") {
     icon = (
       <div className="ob-badge dark">
@@ -202,6 +226,9 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       <>
         <GithubConnect onDone={afterGithub} />
         <div className="ob-links">
+          <button className="ob-link" onClick={() => setOneDrive(true)}>
+            {t("gsync.ob.useOneDrive")}
+          </button>
           <button className="ob-link" onClick={afterGithub}>
             {t("ob.later")}
           </button>

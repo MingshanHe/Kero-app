@@ -828,9 +828,24 @@ const aiToolListeners = new Set<Listener<{ id: string; name: string; args: Recor
 const cancelled = new Set<string>();
 
 // 1.5 report: what the pretend AI writes for the sample project, in the format lib/report.ts reads
-// (a "TITLE:" line, then "## [id]" sections).
-function mockReportEdition(): string {
-  return L(
+// (a "TITLE:" line, then "## [id]" sections). It writes in the language the system prompt names
+// ("Write in English, …"); an update (the material speaks of "the last report") gets a later period.
+function reportPick(system?: string): (zh: string, en: string, ja: string, ko: string) => string {
+  const s = system ?? "";
+  const lang = /Write in English/.test(s) ? "en" : /Write in Japanese/.test(s) ? "ja" : /Write in Korean/.test(s) ? "ko" : /Write in Simplified Chinese/.test(s) ? "zh" : MOCK_LANG;
+  return (zh, en, ja, ko) => (lang === "en" ? en : lang === "ja" ? ja : lang === "ko" ? ko : zh);
+}
+
+function mockReportEdition(system: string | undefined, update: boolean): string {
+  const pick = reportPick(system);
+  if (update)
+    return pick(
+      "TITLE: 稳定性奖励结果确认，摩擦系数消融开始\n\n## [summary]\n上次报告之后，稳定性奖励实验跑完了，3 个种子的平均成功率是 83%，和初步结果一致。摩擦系数消融已经开始，Related Work 写了初稿。\n\n## [experiments]\n- **加入稳定性奖励**（进行中 → 完成）：3 个种子平均 83%\n- **摩擦系数消融**（计划中 → 进行中）：先测 μ 偏小 30% 的情况\n\n## [tasks]\n- **已完成**：整理 baseline 实验数据\n- **进行中**：写 Related Work（初稿已完成）\n\n## [next]\n- 跑完摩擦系数消融的另一半（μ 偏大 30%）\n- 请导师看 Related Work 初稿\n",
+      "TITLE: Stability reward confirmed, friction ablation started\n\n## [summary]\nSince the last report the stability-reward run finished: 83% success on average over 3 seeds, in line with the preliminary result. The friction ablation has started, and Related Work has a first draft.\n\n## [experiments]\n- **With the stability reward** (running → done): 83% on average over 3 seeds\n- **Friction ablation** (planned → running): μ 30% too low first\n\n## [tasks]\n- **Finished**: clean up the baseline experiment data\n- **In progress**: write Related Work (first draft done)\n\n## [next]\n- Run the other half of the friction ablation (μ 30% too high)\n- Ask the advisor to read the Related Work draft\n",
+      "TITLE: 安定性報酬の結果を確認、摩擦係数のアブレーションを開始\n\n## [summary]\n前回のレポート以降、安定性報酬の実験が終わり、3 シードの平均成功率は 83% で暫定結果と一致しました。摩擦係数のアブレーションを開始し、Related Work の初稿ができました。\n\n## [experiments]\n- **安定性報酬あり**（実行中 → 完了）：3 シード平均 83%\n- **摩擦係数のアブレーション**（計画中 → 実行中）：まず μ が 30% 小さい場合\n\n## [tasks]\n- **完了**：baseline 実験データの整理\n- **進行中**：Related Work を書く（初稿完了）\n\n## [next]\n- 摩擦係数のアブレーションの残り半分（μ が 30% 大きい場合）\n- 指導教員に Related Work の初稿を見てもらう\n",
+      "TITLE: 안정성 보상 결과 확인, 마찰 계수 어블레이션 시작\n\n## [summary]\n지난 보고서 이후 안정성 보상 실험을 마쳤고, 시드 3개의 평균 성공률은 83%로 잠정 결과와 일치합니다. 마찰 계수 어블레이션을 시작했고 Related Work 초안을 썼습니다.\n\n## [experiments]\n- **안정성 보상 추가**(진행 중 → 완료): 시드 3개 평균 83%\n- **마찰 계수 어블레이션**(계획 → 진행 중): 먼저 μ가 30% 작은 경우\n\n## [tasks]\n- **완료**: baseline 실험 데이터 정리\n- **진행 중**: Related Work 작성(초안 완료)\n\n## [next]\n- 마찰 계수 어블레이션의 나머지 절반(μ가 30% 큰 경우)\n- 지도교수님께 Related Work 초안 검토 요청\n",
+    );
+  return pick(
     "TITLE: baseline 复现完成，稳定性奖励初见效果\n\n## [summary]\n这段时间完成了 baseline 的复现（第 3 组成功率 71%），加入稳定性奖励的实验正在进行，初步结果为 84%。和导师确认了实验设计，决定在消融实验里加入摩擦系数。\n\n## [tasks]\n- **已完成**：搭建仿真环境\n- **进行中**：整理 baseline 实验数据\n- **待开始**：写 Related Work、和导师确认实验设计\n\n## [experiments]\n- **Baseline 第 3 组**（完成）：lr=3e-4，seed=3，成功率 71%\n- **加入稳定性奖励**（进行中）：w_s=0.5，初步 84%\n- **摩擦系数消融**（计划中）：检验 μ 估计误差 ±30% 时的鲁棒性\n\n## [meetings]\n- **组会**：先固定归一化方式，再做消融\n- **导师面谈**：消融实验加入摩擦系数\n- 还没完成的待办：调研最新的触觉方法、写 Related Work 初稿、准备下次组会的幻灯片\n\n## [risks]\n- reward 曲线震荡，怀疑和归一化有关，还没有定位\n\n## [next]\n- 跑完稳定性奖励实验，确认 84% 是否稳定\n- 开始摩擦系数消融\n- 写 Related Work 初稿\n",
     "TITLE: Baseline reproduced, first signs from the stability reward\n\n## [summary]\nThe baseline is reproduced (run #3 reaches 71% success) and the run with the stability reward is under way, with a preliminary 84%. The experiment design was settled with the advisor: the ablations will include the friction coefficient.\n\n## [tasks]\n- **Finished**: set up the simulator\n- **In progress**: clean up the baseline experiment data\n- **Not started**: write Related Work, confirm the experiment design with the advisor\n\n## [experiments]\n- **Baseline run #3** (done): lr=3e-4, seed=3, success 71%\n- **With the stability reward** (running): w_s=0.5, preliminary 84%\n- **Friction ablation** (planned): robustness when μ is off by ±30%\n\n## [meetings]\n- **Lab meeting**: fix the normalization first, then run the ablations\n- **Advisor**: add the friction coefficient to the ablations\n- Still open: survey recent tactile methods, draft Related Work, slides for the next lab meeting\n\n## [risks]\n- The reward curve oscillates; normalization is suspected but not confirmed\n\n## [next]\n- Finish the stability-reward run and check that 84% holds\n- Start the friction ablation\n- Draft Related Work\n",
     "TITLE: baseline を再現、安定性報酬に最初の手応え\n\n## [summary]\nbaseline の再現が終わり（第 3 組の成功率 71%）、安定性報酬を加えた実験が進行中で、暫定結果は 84% です。指導教員と実験設計を確認し、アブレーションに摩擦係数を加えることにしました。\n\n## [tasks]\n- **完了**：シミュレータの構築\n- **進行中**：baseline 実験データの整理\n- **未着手**：Related Work を書く、指導教員と実験設計を確認\n\n## [experiments]\n- **Baseline 第 3 組**（完了）：lr=3e-4、seed=3、成功率 71%\n- **安定性報酬あり**（実行中）：w_s=0.5、暫定 84%\n- **摩擦係数のアブレーション**（計画中）：μ の推定誤差 ±30% での頑健性\n\n## [meetings]\n- **ゼミ**：正規化を先に固定し、その後アブレーションを行う\n- **面談**：アブレーションに摩擦係数を加える\n- 未完了：最新の触覚手法の調査、Related Work の初稿、次回ゼミのスライド\n\n## [risks]\n- 報酬曲線が振動する。正規化が疑われるが未確認\n\n## [next]\n- 安定性報酬の実験を終え、84% が安定するか確認\n- 摩擦係数のアブレーションを開始\n- Related Work の初稿を書く\n",
@@ -838,8 +853,8 @@ function mockReportEdition(): string {
   );
 }
 
-function mockReportDigest(): string {
-  return L(
+function mockReportDigest(system: string | undefined): string {
+  return reportPick(system)(
     "- baseline 复现完成：第 3 组成功率 71%\n- 加入稳定性奖励后初步达到 84%（w_s=0.5）\n- 决定：先固定归一化方式，消融实验加入摩擦系数\n- 没解决的问题：reward 曲线震荡\n",
     "- Baseline reproduced: run #3 reaches 71% success\n- With the stability reward: a preliminary 84% (w_s=0.5)\n- Decided: fix the normalization first; the ablations include the friction coefficient\n- Still open: the reward curve oscillates\n",
     "- baseline を再現：第 3 組の成功率 71%\n- 安定性報酬ありで暫定 84%（w_s=0.5）\n- 決定：正規化を先に固定し、アブレーションに摩擦係数を加える\n- 未解決：報酬曲線が振動する\n",
@@ -847,11 +862,11 @@ function mockReportDigest(): string {
   );
 }
 
-function mockAnswer(input: { messages: { content: string }[]; tools: boolean; context?: string }): string {
+function mockAnswer(input: { messages: { content: string }[]; tools: boolean; context?: string; system?: string }): string {
   const q = input.messages[input.messages.length - 1]?.content ?? "";
   // 1.5 report: the project report's requests (lib/report.ts), told by their first words.
-  if (q.startsWith("Project report material")) return mockReportEdition();
-  if (q.startsWith("Project report edition to compress") || q.startsWith("Project report digests to merge")) return mockReportDigest();
+  if (q.startsWith("Project report material")) return mockReportEdition(input.system, q.includes("(the last report)"));
+  if (q.startsWith("Project report edition to compress") || q.startsWith("Project report digests to merge")) return mockReportDigest(input.system);
   if (/journal|日报|日報|일지/i.test(q)) return L("# 今天\n\n## 今日完成\n- 10:00 组会：汇报 baseline 结果\n- 整理第 3 组实验数据\n\n## 遇到的问题\n- reward 曲线震荡，怀疑归一化有问题\n\n## 明日计划\n- [ ] 和导师确认实验设计\n- [ ] 写 Related Work\n", "# Today\n\n## Done today\n- 10:00 lab meeting: presented the baseline results\n- Cleaned up run #3 data\n\n## Problems\n- Reward curve oscillates; normalization suspected\n\n## Plan for tomorrow\n- [ ] Confirm experiment design with advisor\n- [ ] Write Related Work\n", "# 今日\n\n## 今日やったこと\n- 10:00 ゼミ：baseline の結果を発表\n- 第 3 組の実験データを整理\n\n## 課題\n- 報酬曲線が振動、正規化を疑う\n\n## 明日の予定\n- [ ] 指導教員と実験設計を確認\n- [ ] Related Work を書く\n", "# 오늘\n\n## 오늘 한 일\n- 10:00 랩 미팅: baseline 결과 발표\n- 3번째 실험 데이터 정리\n\n## 문제\n- reward 곡선이 진동함, 정규화 문제로 의심\n\n## 내일 계획\n- [ ] 지도교수님과 실험 설계 확인\n- [ ] Related Work 작성\n");
   if (/brief|晨报|朝|브리핑/i.test(q)) return L("- **10:00 组会**，记得带上 baseline 曲线\n- 田中先生来信：下周组会改到周三，需要提前共享资料\n- 「写 Related Work」4 天后截止\n- RA-L 大修还有 **9 天**截止，R2 的意见尚未回复\n- 今天建议专注：完成审稿回复初稿", "- **10:00 lab meeting** — bring the baseline curves\n- Prof. Tanaka: next week's meeting moves to Wednesday, share slides the day before\n- “Write Related Work” is due in 4 days\n- RA-L major revision due in **9 days**; reviewer 2 still unanswered\n- Suggested focus today: finish the first draft of the response letter", "- **10:00 ゼミ**、baseline の曲線を忘れずに\n- 田中先生より：来週のゼミは水曜日に変更、資料は前日までに共有\n- 「Related Work を書く」は 4 日後が期限\n- RA-L の大修正は締切まで **9 日**、R2 のコメントが未対応\n- 今日のおすすめ：査読への回答の初稿を仕上げる", "- **10:00 랩 미팅** — baseline 곡선을 챙기세요\n- 다나카 교수님: 다음 주 랩 미팅은 수요일로 변경, 자료는 전날까지 공유\n- 「Related Work 작성」 마감까지 4일\n- RA-L 대폭 수정 마감까지 **9일**, R2 의견에 아직 답하지 않음\n- 오늘의 추천: 심사 답변서 초안 완성");
   return L("根据你的数据：\n\n1. 本周完成了 **3 组 baseline 实验**并整理了数据\n2. 精读了 *Proximal Policy Optimization Algorithms*，高亮了 2 处\n3. 待办中「写 Related Work」将在 4 天后截止\n\n需要我把这些整理进周报吗？", "From your notes:\n\n1. You finished **3 baseline runs** this week and cleaned up the data\n2. You read *Proximal Policy Optimization Algorithms* closely and made 2 highlights\n3. “Write Related Work” is due in 4 days\n\nShall I put this into your weekly report?", "あなたのデータによると：\n\n1. 今週は **baseline 実験を 3 組**終えてデータを整理しました\n2. *Proximal Policy Optimization Algorithms* を精読し、2 か所ハイライトしました\n3. 「Related Work を書く」は 4 日後が期限です\n\n週報にまとめましょうか？", "노트를 보면:\n\n1. 이번 주에 **baseline 실험 3개**를 마치고 데이터를 정리했습니다\n2. *Proximal Policy Optimization Algorithms*를 정독하고 하이라이트 2개를 남겼습니다\n3. 「Related Work 작성」 마감이 4일 남았습니다\n\n이 내용을 주간 보고에 정리할까요?");
@@ -1642,8 +1657,14 @@ export const mockApi: Api = {
   feedbackIssueUrl: async (input) =>
     delay(`https://github.com/MingshanHe/kero-feedback/issues/new?labels=${input.kind === "bug" ? "bug" : "enhancement"}&title=${encodeURIComponent(input.title)}&body=${encodeURIComponent(input.body)}`),
   syncNow: async () => {
+    // 1.5 sync safeguards: a paused sync finds the same thing again until it is answered.
+    const paused = syncState.waiting ? syncState : null;
     setSync({ ...syncState, state: "syncing", phase: "checking" });
     await delay(null, 500);
+    if (paused) {
+      setSync({ ...paused, lastSync: paused.waiting?.reason === "empty" ? paused.lastSync : new Date().toISOString() });
+      return syncState;
+    }
     setSync({ ...syncState, phase: "downloading" });
     await delay(null, 600);
     setSync({ ...syncState, phase: "uploading" });

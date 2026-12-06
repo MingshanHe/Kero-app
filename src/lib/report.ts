@@ -301,7 +301,8 @@ const EXP_KEY: Record<ExperimentStatus, TKey> = {
 
 /** What is new in the project since the last edition, for one kind of reader, with hard size limits. */
 export function gather({ project, cards, pages, papers, manuscripts, prev, reader, t, kindName }: GatherInput): Material {
-  const since = prev?.to ?? "";
+  // Compared as times: some stamps carry a local offset, others are UTC.
+  const since = prev ? Date.parse(prev.to) : NaN;
   const day = today();
   const allowed = new Set(READER_SECTIONS[reader]);
   const seen: Record<string, string> = {};
@@ -325,7 +326,7 @@ export function gather({ project, cards, pages, papers, manuscripts, prev, reade
         news.push(x);
         if (prev) fresh.add(x.id);
       } else if (before !== now) news.push(x);
-      else if (x.updatedAt > since) edited.push(x);
+      else if (Date.parse(x.updatedAt) > since) edited.push(x);
     }
     return { news, edited, fresh };
   };
@@ -854,15 +855,22 @@ export async function draftEdition(input: DraftInput): Promise<Draft> {
   let detail = material.sections;
   if (useAi) {
     // The short "Also updated" lines are made by rule and added to what AI writes.
-    const withUpdated = (d: Detail): Detail => (material.sections.updated ? { ...d, updated: material.sections.updated } : d);
+    // A section this reader's report has no place for (a funder's has no problems) is dropped.
+    const allowed = READER_SECTIONS[reader];
+    const withUpdated = (d: Detail): Detail => {
+      const out: Detail = {};
+      for (const id of allowed) if (id !== "updated" && d[id]) out[id] = d[id];
+      if (material.sections.updated) out.updated = material.sections.updated;
+      return out;
+    };
     const reply = parseSections(
       await ask(job, writeSystem(lang, reader), `${WRITE_HEAD}\n\n${material.text}`, (full) => {
         const part = parseSections(full);
         input.onText?.(part.title, withUpdated(part.detail));
       }),
     );
-    if (!Object.keys(reply.detail).length) throw EMPTY_REPLY;
     detail = withUpdated(reply.detail);
+    if (!Object.keys(detail).some((id) => id !== "updated")) throw EMPTY_REPLY;
     if (reply.title) title = reply.title;
   }
   return {

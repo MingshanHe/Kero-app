@@ -34,7 +34,7 @@ import { SignatureSettings } from "./mail/SignatureSettings";
 import { LANGS, useI18n, type TKey } from "../i18n";
 import { ACCENTS, FONT_SIZES, THEMES, usePrefs, type ThemeId } from "../lib/prefs";
 import { MarkdownEditor } from "../components/MarkdownEditor";
-import { CloudSyncCard, PROVIDER_NAME } from "../components/CloudSync";
+import { CloudSyncCard, PROVIDER_NAME, SyncWaitingBanner } from "../components/CloudSync";
 import { ConnectorState, ConnectorSteps, ConnectorUpdateNotice, useConnector } from "../components/ConnectorGuide";
 import { ymd } from "../lib/dates";
 import { ModulesSection } from "./settings/ModulesSection";
@@ -1496,7 +1496,11 @@ function SyncSection({ info, onInfo, sync }: Props & { sync: SyncStatus | null }
             </div>
           </div>
           <SyncLine sync={sync} />
-          {sync?.state === "error" && sync.error && <div className="banner error pre">{sync.error}</div>}
+          {sync?.waiting ? (
+            <SyncWaitingBanner waiting={sync.waiting} name={PROVIDER_NAME[provider]} syncing={sync.state === "syncing"} />
+          ) : (
+            sync?.state === "error" && sync.error && <div className="banner error pre">{sync.error}</div>
+          )}
           {report && (
             <div className="sync-report">
               <span>↓ {t("sync.downloaded", { n: report.downloaded })}</span>

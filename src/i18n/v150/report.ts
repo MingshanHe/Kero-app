@@ -15,6 +15,8 @@ export const zh = {
   "report.useAi": "让 AI 来写（会先给你看草稿）",
   "report.aiHint": "还没有设置 AI，现在生成的报告是把项目里的记录直接列出来。设置之后，AI 会把它们写成一篇更好读的报告。",
   "report.openAi": "去设置 AI",
+  "report.aiPro": "让 AI 写报告是 Kero Pro 的功能，现在生成的报告是把项目里的记录直接列出来。",
+  "report.openPro": "去激活 Pro",
   "report.latest": "最新一期：{date}",
   "report.editions": "历次报告",
   "report.ed.ai": "AI 撰写",
@@ -57,6 +59,7 @@ export const zh = {
   "report.draft.name": "标题",
   "report.draft.save": "保存为本期报告",
   "report.draft.discard": "不要了",
+  "report.draft.empty": "草稿里没有可以保存的内容。",
   "report.err.stale": "报告在别处更新过了，这份草稿已经对不上。请关掉它，重新生成。",
 
   // The report itself (report.html and the Markdown copy)
@@ -119,6 +122,8 @@ export const en: Keys = {
   "report.useAi": "Let AI write it (you see a draft first)",
   "report.aiHint": "AI is not set up, so the report lists the project's records as they are. Once it is set up, AI writes them into a report that reads better.",
   "report.openAi": "Set up AI",
+  "report.aiPro": "Having AI write the report is a Kero Pro feature, so the report lists the project's records as they are.",
+  "report.openPro": "Activate Pro",
   "report.latest": "Latest edition: {date}",
   "report.editions": "Editions",
   "report.ed.ai": "Written by AI",
@@ -161,6 +166,7 @@ export const en: Keys = {
   "report.draft.name": "Title",
   "report.draft.save": "Save as this period's report",
   "report.draft.discard": "Discard",
+  "report.draft.empty": "The draft has nothing to save.",
   "report.err.stale": "The report was updated somewhere else, so this draft no longer fits. Close it and make the report again.",
 
   "report.docTitle": "{name} · Project report",
@@ -219,6 +225,8 @@ export const ja: Keys = {
   "report.useAi": "AI に書いてもらう（先に下書きを確認できます）",
   "report.aiHint": "AI が未設定のため、レポートはプロジェクトの記録をそのまま並べたものになります。設定すると、AI が読みやすいレポートに書き上げます。",
   "report.openAi": "AI を設定",
+  "report.aiPro": "AI によるレポート作成は Kero Pro の機能のため、レポートはプロジェクトの記録をそのまま並べたものになります。",
+  "report.openPro": "Pro を有効にする",
   "report.latest": "最新号：{date}",
   "report.editions": "これまでのレポート",
   "report.ed.ai": "AI が執筆",
@@ -261,6 +269,7 @@ export const ja: Keys = {
   "report.draft.name": "タイトル",
   "report.draft.save": "今期のレポートとして保存",
   "report.draft.discard": "破棄",
+  "report.draft.empty": "下書きに保存できる内容がありません。",
   "report.err.stale": "レポートがほかの場所で更新されたため、この下書きは合わなくなりました。閉じて、もう一度作成してください。",
 
   "report.docTitle": "{name} · プロジェクトレポート",
@@ -319,6 +328,8 @@ export const ko: Keys = {
   "report.useAi": "AI가 쓰도록 하기 (먼저 초안을 보여 줍니다)",
   "report.aiHint": "AI가 설정되지 않아, 보고서는 프로젝트의 기록을 그대로 나열한 것입니다. 설정하면 AI가 읽기 좋은 보고서로 써 줍니다.",
   "report.openAi": "AI 설정하기",
+  "report.aiPro": "AI가 보고서를 쓰는 것은 Kero Pro 기능이라, 보고서는 프로젝트의 기록을 그대로 나열한 것입니다.",
+  "report.openPro": "Pro 활성화하기",
   "report.latest": "최신 호: {date}",
   "report.editions": "지난 보고서",
   "report.ed.ai": "AI 작성",
@@ -361,6 +372,7 @@ export const ko: Keys = {
   "report.draft.name": "제목",
   "report.draft.save": "이번 기간 보고서로 저장",
   "report.draft.discard": "버리기",
+  "report.draft.empty": "초안에 저장할 내용이 없습니다.",
   "report.err.stale": "보고서가 다른 곳에서 업데이트되어 이 초안과 맞지 않습니다. 닫고 다시 만들어 주세요.",
 
   "report.docTitle": "{name} · 프로젝트 보고서",

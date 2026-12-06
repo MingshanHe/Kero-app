@@ -110,7 +110,8 @@ export function ProjectReport({
   const quiet = useRef(true);
   quiet.current = !busy && !review;
 
-  const aiReady = info.ai.hasKey;
+  // AI needs a key and Pro (the backend refuses AI requests without it).
+  const aiReady = info.ai.hasKey && info.license.pro;
   const ai = aiReady && useAi;
 
   // The project's report (again after "Refresh"), and its papers' versions for "what is new".
@@ -126,7 +127,7 @@ export function ProjectReport({
       .then((d) => {
         if (!alive) return;
         setDoc(d);
-        if (d.reader) setReader(d.reader);
+        setReader(d.reader ?? "advisor");
       })
       .catch((e) => alive && setLoadError(errorText(e)));
     void loadManuscripts(pid).then((m) => alive && setManuscripts(m));
@@ -252,7 +253,10 @@ export function ProjectReport({
     if (!doc || !review?.draft) return;
     const draft = review.draft;
     const detail = parseSections(review.text, langTools(draft.lang).t).detail;
-    if (!Object.keys(detail).length) return;
+    if (!Object.keys(detail).length) {
+      setReview({ ...review, error: t("report.draft.empty") });
+      return;
+    }
     const job = newJob();
     jobRef.current = job;
     setReview({ ...review, step: "digest", error: null });
@@ -419,9 +423,9 @@ export function ProjectReport({
               </>
             ) : (
               <p className="muted small">
-                {t("report.aiHint")}{" "}
+                {t(info.license.pro ? "report.aiHint" : "report.aiPro")}{" "}
                 <button className="link small" onClick={onOpenSettings}>
-                  {t("report.openAi")}
+                  {t(info.license.pro ? "report.openAi" : "report.openPro")}
                 </button>
               </p>
             )}
