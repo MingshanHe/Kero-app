@@ -69,6 +69,40 @@ if (typeof location !== "undefined" && /[?&]beta=1/.test(location.search)) {
 
 const projectNotes: Record<string, string> = {};
 const dataFiles: Record<string, string> = {};
+// The iPhone app's preview and its sample data come with a pet that hatched three weeks ago
+// (the desktop preview starts without one, to show the egg).
+if (typeof location !== "undefined" && /mobile\.html$/.test(location.pathname)) {
+  const ago = (days: number) => new Date(Date.now() - days * 86400_000).toISOString();
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  dataFiles["pet/profile.json"] = JSON.stringify({ v: 1, name: "Kero", avatar: "pixel", personality: "", created: ago(24), sleepFrom: 0, sleepTo: 7 });
+  dataFiles["pet/state.json"] = JSON.stringify({
+    v: 1,
+    born: ago(24),
+    hatched: ago(21),
+    pattern: "stars",
+    seed: 7,
+    species: "cat",
+    boost: 0,
+    at: now.toISOString(),
+    stats: { hunger: 58, clean: 76, mood: 84, energy: 70, health: 96 },
+    asleep: false,
+    sick: 0,
+    dead: null,
+    exp: 640,
+    coins: 320,
+    attrs: { int: 14, str: 8, charm: 9 },
+    affinity: 40,
+    items: { cookie: 3, onigiri: 2, soap: 2 },
+    outfit: {},
+    away: null,
+    awards: {},
+    day: { date: today, coins: 0 },
+    pats: 12,
+    lastPat: "",
+    updatedAt: now.toISOString(),
+  });
+}
 const mockTrash: TrashedModule[] = [];
 
 // Preview: a sample code plugin and a theme pack, to try the plugin pages.
