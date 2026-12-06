@@ -4,6 +4,7 @@ import { installErrorLogging } from "../lib/errors";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { MobileApp } from "./MobileApp";
 import "./mobile.css";
+import "./kero.css";
 
 installErrorLogging("mobile");
 
