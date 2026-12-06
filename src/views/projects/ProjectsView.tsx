@@ -12,6 +12,8 @@ import { ProjectMeetings } from "./ProjectMeetings";
 import { MeetingKindsModal } from "./MeetingForm";
 import { newMeeting, useMeetingKinds } from "../../lib/meetings";
 import { ProjectCode } from "./ProjectCode";
+import { ProjectShare } from "./ProjectShare";
+import { ProjectReport } from "./ProjectReport";
 import { ProjectManuscripts } from "./ProjectManuscripts";
 import { parseMsKey, useManuscripts, type MsTarget } from "../../lib/manuscripts";
 import { usePages } from "./usePages";
@@ -696,6 +698,8 @@ export function ProjectsView({
             )}
             {kindsOpen && <MeetingKindsModal kinds={kinds} onSave={saveKinds} onClose={() => setKindsOpen(false)} />}
             {tab === "code" && <ProjectCode project={project} onSave={saveProject} manuscripts={mss.list} />}
+            {tab === "share" && <ProjectShare project={project} info={info} onSave={saveProject} />}
+            {tab === "report" && <ProjectReport project={project} cards={cards} pages={nb.pages} papers={papers} />}
             {tab === "manuscripts" && <ProjectManuscripts project={project} ms={mss} dataDir={info.dataDir ?? ""} target={msTarget} />}
             {tab === "papers" && (
               <ProjectPapers

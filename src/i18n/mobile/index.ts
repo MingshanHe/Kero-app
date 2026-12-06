@@ -17,6 +17,9 @@ import * as assistant from "./assistant";
 import * as cards from "./cards";
 import * as plugins from "./plugins";
 import * as mail from "./mail";
+import * as plan from "./plan";
+import * as today from "./today";
+import * as widgets from "./widgets";
 
 export const zhMobile = {
   ...core.zh,
@@ -36,6 +39,9 @@ export const zhMobile = {
   ...cards.zh,
   ...plugins.zh,
   ...mail.zh,
+  ...plan.zh,
+  ...today.zh,
+  ...widgets.zh,
 };
 
 export const enMobile = {
@@ -56,6 +62,9 @@ export const enMobile = {
   ...cards.en,
   ...plugins.en,
   ...mail.en,
+  ...plan.en,
+  ...today.en,
+  ...widgets.en,
 };
 
 export const jaMobile = {
@@ -76,6 +85,9 @@ export const jaMobile = {
   ...cards.ja,
   ...plugins.ja,
   ...mail.ja,
+  ...plan.ja,
+  ...today.ja,
+  ...widgets.ja,
 };
 
 export const koMobile = {
@@ -96,4 +108,7 @@ export const koMobile = {
   ...cards.ko,
   ...plugins.ko,
   ...mail.ko,
+  ...plan.ko,
+  ...today.ko,
+  ...widgets.ko,
 };

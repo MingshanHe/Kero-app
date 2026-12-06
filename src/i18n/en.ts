@@ -7,6 +7,7 @@ import { en110 } from "./v110";
 import { en120 } from "./v120";
 import { en130 } from "./v130";
 import { en140 } from "./v140";
+import { en150 } from "./v150";
 import { enMobile } from "./mobile";
 
 export const en: Dict = {
@@ -18,6 +19,7 @@ export const en: Dict = {
   ...en120,
   ...en130,
   ...en140,
+  ...en150,
   ...enMobile,
   "fmt.longDate": "EEEE, MMMM d, yyyy",
   "fmt.month": "MMMM yyyy",
