@@ -31,6 +31,7 @@ export const zh = {
   "k.pro.needTitle": "需要 Kero Pro",
   "k.pro.assistantBody": "助手是 Kero Pro 的功能。解锁 Kero Pro 后就能使用。",
   "k.pro.privacy": "隐私政策",
+  "k.pro.keySeat": "这台 iPhone 会占用许可证的一个设备名额；在「Kero Pro」里停用后名额会空出来。",
   "k.pro.open": "查看 Kero Pro",
 };
 
@@ -63,6 +64,7 @@ export const en: Record<keyof typeof zh, string> = {
   "k.pro.needTitle": "Kero Pro needed",
   "k.pro.assistantBody": "The assistant is a Kero Pro feature. Unlock Kero Pro to use it.",
   "k.pro.privacy": "Privacy Policy",
+  "k.pro.keySeat": "This iPhone takes one of the key's device seats; deactivate it in Kero Pro to free the seat.",
   "k.pro.open": "See Kero Pro",
 };
 
@@ -95,6 +97,7 @@ export const ja: Record<keyof typeof zh, string> = {
   "k.pro.needTitle": "Kero Pro が必要です",
   "k.pro.assistantBody": "アシスタントは Kero Pro の機能です。Kero Pro のロックを解除すると使えます。",
   "k.pro.privacy": "プライバシーポリシー",
+  "k.pro.keySeat": "この iPhone はライセンスキーのデバイス枠を 1 つ使います。「Kero Pro」で無効にすると枠が空きます。",
   "k.pro.open": "Kero Pro を見る",
 };
 
@@ -127,5 +130,6 @@ export const ko: Record<keyof typeof zh, string> = {
   "k.pro.needTitle": "Kero Pro가 필요합니다",
   "k.pro.assistantBody": "어시스턴트는 Kero Pro 기능입니다. Kero Pro 잠금을 해제하면 사용할 수 있습니다.",
   "k.pro.privacy": "개인정보 처리방침",
+  "k.pro.keySeat": "이 iPhone은 라이선스 키의 기기 자리 하나를 사용합니다. 「Kero Pro」에서 비활성화하면 자리가 비워집니다.",
   "k.pro.open": "Kero Pro 보기",
 };

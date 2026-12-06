@@ -427,7 +427,8 @@ export function LicenseForm() {
           {t("m.lic.activate")}
         </Btn>
       </div>
-      <Note>{t("m.lic.keyHint")}</Note>
+      {/* App Store builds check website keys with Lemon Squeezy, where the phone takes one of the key's seats. */}
+      <Note>{m.info.license.store ? t("k.pro.keySeat") : t("m.lic.keyHint")}</Note>
       {error && <div className="k-banner warn pre">{error}</div>}
     </>
   );

@@ -126,5 +126,5 @@ The virtual pet's egg takes a while to hatch; with the sample data it is already
   - 文献库的 PDF。
   
   审核员可能觉得这是「需要别的 App 才能用」（4.2.3）。审核备注里说明它是电脑版的配套 App；示例数据能看到这些模块的样子。
-- 插件里「用 AI 做插件」也算 4.7 的范围。如果被拒，最快的办法是 App Store 版隐藏插件。
+- 插件里「用 AI 做插件」也算 4.7 的范围。另外，从电脑同步过来的插件（包括后台的 main 脚本）在手机上也会运行，它们不一定来自插件目录（`src/lib/plugins/host.tsx`）。如果被拒，最快的办法是 App Store 版隐藏插件；或者只运行来自目录和手机上做的插件。
 - 示例数据模式里显示的是假的「已激活」许可证（mock）。只影响演示。
