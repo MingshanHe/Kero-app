@@ -1,19 +1,25 @@
-// Today: the day's schedule with a "now" line, what's due soon, anniversaries
-// and where today's time went.
+// Today: what comes next, what has to be done today, then the tiles and blocks
+// the modules add (focus, papers, the pet, your own cards).
 import { useEffect, useMemo, useState } from "react";
 import { addDays, startOfDay } from "date-fns";
-import { Bell, CalendarPlus, Cloud, FlaskConical, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
-import { useI18n } from "../i18n";
+import { Bell, CalendarPlus, FlaskConical, RefreshCw, TriangleAlert } from "lucide-react";
+import { useI18n, type TKey } from "../i18n";
 import { catColor, fmtShort, totals, useTimeData, UNCATEGORISED_COLOR } from "../lib/timeStats";
-import { ym } from "../lib/dates";
+import { ym, ymd } from "../lib/dates";
 import { useM } from "./context";
-import { dayEntries, dueGroup } from "./data";
-import { DueRow, EntryRow } from "./rows";
-import { Empty, LargeTitle, Section } from "./ui";
+import { dayEntries, dueGroup, type DayEntry } from "./data";
+import { useModules } from "./layout";
+import { useNav } from "./nav";
+import { DueRow, EntryRow, hm } from "./rows";
+import { AccountsPage } from "./Settings";
+import { Btn, Card, Empty, IconBtn, List, Page, Sec } from "./ui";
+
+const greeting = (h: number): TKey => (h < 5 ? "k.today.night" : h < 11 ? "k.today.morning" : h < 13 ? "k.today.noon" : h < 18 ? "k.today.afternoon" : "k.today.evening");
 
 export function TodayScreen() {
   const { t, fmt } = useI18n();
   const m = useM();
+  const nav = useNav();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 30_000);
@@ -25,13 +31,17 @@ export function TodayScreen() {
   const entries = useMemo(() => dayEntries(m.data, now), [m.data, now]);
   const allDay = entries.filter((e) => e.allDay);
   const timed = entries.filter((e) => !e.allDay);
-  const nowIndex = timed.findIndex((e) => e.start.getTime() > now.getTime());
+  const live = timed.find((e) => e.start.getTime() <= now.getTime() && e.end.getTime() > now.getTime());
+  const next = timed.find((e) => e.start.getTime() > now.getTime());
+  const focusOn: DayEntry | undefined = live ?? next;
+  const upcoming = timed.filter((e) => e.end.getTime() > now.getTime() && e !== focusOn);
+  const past = timed.filter((e) => e.end.getTime() <= now.getTime());
+
+  const soon = ymd(addDays(now, 3));
   const due = m.data.due.filter((d) => {
     const g = dueGroup(d, now);
-    return g === "overdue" || g === "today" || g === "tomorrow" || (g === "week" && (d.due <= addDaysYmd(now, 3)));
+    return g === "overdue" || g === "today" || g === "tomorrow" || (g === "week" && d.due <= soon);
   });
-  const dueToday = m.data.due.filter((d) => dueGroup(d, now) === "today").length;
-  const classes = timed.filter((e) => e.kind === "class").length;
 
   const tt = useMemo(() => totals(m.data.events, settings, marks, startOfDay(now), addDays(startOfDay(now), 1), now), [m.data.events, settings, marks, now]);
   const catRows = [...tt.byCat.entries()].sort((a, b) => b[1] - a[1]);
@@ -40,178 +50,191 @@ export function TodayScreen() {
   const fresh = !google && !m.data.hasContent && !m.sample;
   const expDays = m.expiryMs ? Math.floor((m.expiryMs - now.getTime()) / 86400_000) : null;
 
-  const events = entries.length - classes;
-  const summary = [
-    events === 1 ? t("m.n.event1") : t("m.n.events", { n: events }),
-    classes ? (classes === 1 ? t("m.n.class1") : t("m.n.classes", { n: classes })) : "",
-    dueToday ? (dueToday === 1 ? t("m.n.due1") : t("m.n.due", { n: dueToday })) : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const mods = useModules();
+  const Companion = mods.find((x) => x.Companion)?.Companion;
+  const tiles = mods.filter((x) => x.Tile);
+  const sections = mods.filter((x) => x.Section);
 
   return (
-    <div className="m-screen">
-      <LargeTitle
-        title={t("m.tab.today")}
-        subtitle={`${fmt.monthDay(now)} ${fmt.weekdayLong(now)}`}
-        right={
-          <button className="m-icon-btn" onClick={() => void m.reload()} aria-label={t("m.refresh")}>
-            {m.loading ? <Loader2 size={20} className="m-spin" /> : <RefreshCw size={20} />}
-          </button>
-        }
-      />
+    <Page
+      title={t(greeting(now.getHours()))}
+      eyebrow={`${fmt.monthDay(now)} ${fmt.weekdayLong(now)}`}
+      right={
+        <>
+          <IconBtn icon={<RefreshCw size={18} className={m.loading ? "m-spin" : undefined} />} label={t("m.refresh")} onClick={() => void m.reload()} />
+          {Companion && <Companion />}
+        </>
+      }
+    >
       {m.sample && <SampleBanner />}
       {expDays !== null && expDays <= 2 && expDays >= 0 && (
-        <div className="m-banner warn">
+        <div className="k-banner warn">
           <TriangleAlert size={18} />
           <span>{t("m.expirySoon", { n: expDays })}</span>
         </div>
       )}
       {!m.sample && m.permission !== "granted" && (google || m.data.hasContent) && (
-        <div className="m-banner">
+        <div className="k-banner">
           <Bell size={18} />
           <span>{m.permission === "denied" ? t("m.rem.denied") : t("m.rem.ask")}</span>
           {m.permission !== "denied" && (
-            <button className="m-pill-btn" onClick={() => void m.requestPermission()}>
+            <Btn small kind="soft" onClick={() => void m.requestPermission()}>
               {t("m.rem.allow")}
-            </button>
+            </Btn>
           )}
         </div>
       )}
 
       {fresh ? (
-        <Welcome />
+        <Empty title={t("m.empty.title")} body={t("m.empty.body")}>
+          <Btn kind="fill" icon={<CalendarPlus size={18} />} onClick={() => nav.push(() => <AccountsPage />)}>
+            {t("k.today.connect")}
+          </Btn>
+          <Btn kind="ghost" onClick={() => m.setSample(true)}>
+            {t("m.empty.sample")}
+          </Btn>
+        </Empty>
       ) : (
         <>
-          <div className="m-summary">{summary}</div>
-          {m.data.eventsError && <div className="m-banner warn small">{m.data.eventsError}</div>}
-          <Section title={t("m.schedule")}>
-            {allDay.length > 0 && (
-              <div className="m-allday">
-                {allDay.map((e) => (
-                  <button key={e.key} className="m-allday-chip" style={{ borderColor: e.color }} onClick={() => e.event && m.openEvent(e.event)}>
-                    <span className="m-dot" style={{ background: e.color }} />
-                    {e.title}
-                    {e.span && <small className="m-allday-span">{`${e.span.n}/${e.span.total}`}</small>}
-                  </button>
-                ))}
-              </div>
-            )}
-            {timed.length === 0 && allDay.length === 0 && <div className="m-card-empty">{t("m.nothingToday")}</div>}
-            {timed.map((e, i) => (
-              <div key={e.key}>
-                {i === nowIndex && <NowLine now={now} start={i === 0} />}
-                <EntryRow e={e} settings={settings} marks={marks} now={now} onOpen={() => e.event && m.openEvent(e.event)} />
-              </div>
-            ))}
-            {timed.length > 0 && nowIndex === -1 && <NowLine now={now} end />}
-          </Section>
+          {m.data.eventsError && <div className="k-banner warn">{m.data.eventsError}</div>}
 
-          {due.length > 0 && (
-            <Section
-              title={
-                <span className="m-section-title-row">
-                  <span>{t("m.due.title")}</span>
-                  <button className="m-link small" onClick={() => m.goTab("todo")}>
-                    {t("m.seeAll")}
-                  </button>
-                </span>
-              }
-            >
-              {due.slice(0, 6).map((d) => (
-                <DueRow key={d.key} item={d} />
-              ))}
-            </Section>
+          {focusOn ? (
+            <Card tone="tint" onClick={() => focusOn.event && m.openEvent(focusOn.event)}>
+              <div className="k-next-label">{focusOn === live ? t("k.today.nowUntil", { t: hm(focusOn.end) }) : t("k.today.nextIn", { t: untilText(focusOn.start, now, t) })}</div>
+              <div className="k-next-title">{focusOn.title}</div>
+              <div className="k-next-meta">{[`${hm(focusOn.start)}–${hm(focusOn.end)}`, focusOn.sub].filter(Boolean).join(" · ")}</div>
+            </Card>
+          ) : (
+            <Card tone="plain">
+              <span className="k-mute">{timed.length ? t("k.today.doneForToday") : t("k.today.free")}</span>
+            </Card>
           )}
 
+          {(upcoming.length > 0 || allDay.length > 0) && (
+            <Sec title={t("k.today.later")}>
+              <div className="k-card flush">
+                {allDay.length > 0 && (
+                  <div className="k-allday">
+                    {allDay.map((e) => (
+                      <button key={e.key} onClick={() => e.event && m.openEvent(e.event)}>
+                        <i style={{ background: e.color }} />
+                        {e.title}
+                        {e.span && <small className="k-mute">{`${e.span.n}/${e.span.total}`}</small>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {upcoming.map((e) => (
+                  <EntryRow key={e.key} e={e} settings={settings} marks={marks} now={now} onOpen={() => e.event && m.openEvent(e.event)} />
+                ))}
+              </div>
+            </Sec>
+          )}
+          {past.length > 0 && <div className="k-past">{`${t("k.today.past")} · ${past.map((e) => e.title).join(" · ")}`}</div>}
+
+          <Sec
+            title={`${t("k.today.todo")}${due.length ? ` · ${due.length}` : ""}`}
+            action={
+              <button onClick={() => m.goTab("plan")}>
+                {t("m.seeAll")}
+              </button>
+            }
+          >
+            {due.length ? (
+              <List>
+                {due.slice(0, 5).map((d) => (
+                  <DueRow key={d.key} item={d} />
+                ))}
+              </List>
+            ) : (
+              <Card tone="plain">
+                <span className="k-mute">{t("k.today.todoNone")}</span>
+              </Card>
+            )}
+          </Sec>
+
+          {tiles.length > 0 && (
+            <Sec>
+              <div className="k-grid2">
+                {tiles.map((x) => {
+                  const Tile = x.Tile!;
+                  return <Tile key={x.id} />;
+                })}
+              </div>
+            </Sec>
+          )}
+
+          {sections.map((x) => {
+            const Section = x.Section!;
+            return <Section key={x.id} />;
+          })}
+
           {m.data.anniversaries.length > 0 && (
-            <Section title={t("m.anniv")}>
-              {m.data.anniversaries.slice(0, 3).map((a) => (
-                <div key={a.date} className="m-anniv">
-                  <span className="m-anniv-emoji">{a.mark.emoji}</span>
-                  <span className="m-anniv-main">
-                    <b>{a.mark.label}</b>
-                    <small>{a.inDays === 0 ? t("m.anniv.today", { n: a.years }) : t("m.anniv.inDays", { n: a.inDays, years: a.years })}</small>
-                  </span>
-                </div>
-              ))}
-            </Section>
+            <Sec title={t("m.anniv")}>
+              <List>
+                {m.data.anniversaries.slice(0, 3).map((a) => (
+                  <div key={a.date} className="k-item">
+                    <span className="k-item-lead" style={{ fontSize: 22 }}>
+                      {a.mark.emoji}
+                    </span>
+                    <span className="k-item-main">
+                      <span className="k-item-title">{a.mark.label}</span>
+                      <span className="k-item-sub">{a.inDays === 0 ? t("m.anniv.today", { n: a.years }) : t("m.anniv.inDays", { n: a.inDays, years: a.years })}</span>
+                    </span>
+                  </div>
+                ))}
+              </List>
+            </Sec>
           )}
 
           {tt.done > 0 && (
-            <Section title={`${t("m.timeToday")} · ${fmtShort(tt.done)}`}>
-              <div className="m-timebar">
-                {catRows.map(([id, min]) => {
-                  const c = settings.categories.find((x) => x.id === id);
-                  return <span key={id || "-"} style={{ flex: min, background: c ? catColor(c.color) : UNCATEGORISED_COLOR }} />;
-                })}
-              </div>
-              <div className="m-timelegend">
-                {catRows.map(([id, min]) => {
-                  const c = settings.categories.find((x) => x.id === id);
-                  return (
-                    <span key={id || "-"}>
-                      <span className="m-dot" style={{ background: c ? catColor(c.color) : UNCATEGORISED_COLOR }} />
-                      {c ? c.name : t("m.uncategorised")} {fmtShort(min)}
-                    </span>
-                  );
-                })}
-              </div>
-            </Section>
+            <Sec title={`${t("m.timeToday")} · ${fmtShort(tt.done)}`}>
+              <Card>
+                <div className="k-timebar">
+                  {catRows.map(([id, min]) => {
+                    const c = settings.categories.find((x) => x.id === id);
+                    return <span key={id || "-"} style={{ flex: min, background: c ? catColor(c.color) : UNCATEGORISED_COLOR }} />;
+                  })}
+                </div>
+                <div className="k-legend">
+                  {catRows.map(([id, min]) => {
+                    const c = settings.categories.find((x) => x.id === id);
+                    return (
+                      <span key={id || "-"}>
+                        <span className="m-dot" style={{ background: c ? catColor(c.color) : UNCATEGORISED_COLOR, width: 8, height: 8 }} />
+                        {c ? c.name : t("m.uncategorised")} {fmtShort(min)}
+                      </span>
+                    );
+                  })}
+                </div>
+              </Card>
+            </Sec>
           )}
         </>
       )}
-    </div>
+    </Page>
   );
 }
 
-const addDaysYmd = (d: Date, n: number) => {
-  const x = addDays(d, n);
-  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
-};
-
-function NowLine({ now, end, start }: { now: Date; end?: boolean; start?: boolean }) {
-  const { t } = useI18n();
-  return (
-    <div className={`m-now${end ? " end" : ""}${start ? " start" : ""}`}>
-      <span className="m-now-time">{`${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`}</span>
-      <span className="m-now-dot" />
-      <span className="m-now-line" />
-      <span className="m-sr">{t("m.now")}</span>
-    </div>
-  );
+/** "10 分钟" / "2 小时 5 分钟" until `at`. */
+function untilText(at: Date, now: Date, t: (k: TKey, v?: Record<string, string | number>) => string): string {
+  const min = Math.max(1, Math.round((at.getTime() - now.getTime()) / 60_000));
+  if (min < 60) return t("k.dur.min", { n: min });
+  const h = Math.floor(min / 60);
+  const r = min % 60;
+  return r ? t("k.dur.hourMin", { h, n: r }) : t("k.dur.hour", { h });
 }
 
 export function SampleBanner() {
   const { t } = useI18n();
   const m = useM();
   return (
-    <div className="m-banner sample">
+    <div className="k-banner">
       <FlaskConical size={18} />
       <span>{t("m.sample.banner")}</span>
-      <button className="m-pill-btn" onClick={() => m.setSample(false)}>
+      <Btn small kind="ghost" onClick={() => m.setSample(false)}>
         {t("m.sample.exit")}
-      </button>
+      </Btn>
     </div>
-  );
-}
-
-function Welcome() {
-  const { t } = useI18n();
-  const m = useM();
-  return (
-    <Empty title={t("m.empty.title")} body={t("m.empty.body")}>
-      <div className="m-welcome-actions">
-        <button className="m-btn-fill" onClick={() => m.goTab("me", "google")}>
-          <CalendarPlus size={18} /> {t("m.empty.google")}
-        </button>
-        <button className="m-btn-soft" onClick={() => m.goTab("me", "sync")}>
-          <Cloud size={18} /> {t("m.empty.sync")}
-        </button>
-        <button className="m-link" onClick={() => m.setSample(true)}>
-          {t("m.empty.sample")}
-        </button>
-      </div>
-    </Empty>
   );
 }

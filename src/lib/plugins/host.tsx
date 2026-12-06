@@ -6,7 +6,7 @@
 // events for plugins (task done, paper added, focus ended, a new day), a watchdog, safe mode (after
 // a start that hung) and a check that the sandbox really is one on this computer.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, errorText, isMac } from "../api";
+import { api, errorText, isMac, isPhone } from "../api";
 import { useI18n, type Lang } from "../../i18n";
 import { usePrefs } from "../prefs";
 import { runAi } from "../ai";
@@ -16,7 +16,7 @@ import { toPage } from "../notebook";
 import { cardState, columnFor, expState, stampCard } from "../plan";
 import { onSession } from "../focus";
 import type { PluginInfo, ViewId } from "../types";
-import { cmpVersion, METHOD_PERMISSION, parseManifest, text, type Manifest, type Permission, type Text } from "./manifest";
+import { cmpVersion, METHOD_PERMISSION, onPhone, parseManifest, text, type Manifest, type Permission, type Text } from "./manifest";
 import { frameDoc, shellDoc, themeSnapshot, type FrameEnv } from "./sdk";
 
 export interface PluginEntry {
@@ -126,6 +126,16 @@ const SAFE = "kero.plugins.safe";
 const AI_PER_DAY = 50;
 const INDEX_CACHE = "kero.plugins.index";
 const AUTO_UPDATE = "kero.plugins.autoUpdate";
+
+/** A short message: the desktop's toast, or the phone's own (mobile/ui.tsx listens for this event). */
+const notify = (message: string) => {
+  if (isPhone) window.dispatchEvent(new CustomEvent("kero:m-toast", { detail: message }));
+  else showToast({ text: message });
+};
+/** kero.env.platform. The phone first: an iPhone's user agent says "like Mac OS X". */
+export const hostPlatform = (): string => (isPhone ? (/Android/i.test(navigator.userAgent) ? "android" : "ios") : isMac ? "macos" : navigator.userAgent.includes("Windows") ? "windows" : "other");
+/** On the phone a plugin that says it is not for phones ("mobile": false) does not run. */
+const runsHere = (m: Manifest) => !isPhone || onPhone(m);
 
 const lsGet = (k: string) => {
   try {
@@ -259,6 +269,22 @@ export function PluginProvider({ children, version, hasData }: { children: React
   useEffect(() => {
     if (safeMode || !entries.some((e) => e.manifest?.kind === "code" && !e.blocked)) return;
     lsSet(BOOT, String(Date.now()));
+    if (isPhone) {
+      // The phone's app is often closed seconds after it opened. Going to the background shows
+      // it did not hang (a hung page could not answer the event), and so does a shorter wait.
+      const clear = () => lsSet(BOOT, null);
+      const onHide = () => {
+        if (document.visibilityState === "hidden") clear();
+      };
+      const timer = window.setTimeout(clear, 6000);
+      document.addEventListener("visibilitychange", onHide);
+      window.addEventListener("pagehide", clear);
+      return () => {
+        window.clearTimeout(timer);
+        document.removeEventListener("visibilitychange", onHide);
+        window.removeEventListener("pagehide", clear);
+      };
+    }
     const id = window.setTimeout(() => lsSet(BOOT, null), 20_000);
     return () => window.clearTimeout(id);
   }, [safeMode, entries]);
@@ -386,7 +412,7 @@ export function PluginProvider({ children, version, hasData }: { children: React
         return null;
       }
       case "ui.toast":
-        showToast({ text: `${name}: ${String(a(0)).slice(0, 300)}` });
+        notify(`${name}: ${String(a(0)).slice(0, 300)}`);
         return null;
       case "ui.confirm":
         return api.confirm(`${name}\n\n${String(a(0)).slice(0, 1000)}`);
@@ -673,8 +699,12 @@ export function PluginProvider({ children, version, hasData }: { children: React
   // Watchdog: a main script that stops answering is stopped. Pings go to the plugin frame inside
   // each main shell (even one that never said anything yet).
   useEffect(() => {
+    let lastTick = Date.now();
     const id = window.setInterval(() => {
       const now = Date.now();
+      // The phone stops the app in the background: nobody could answer meanwhile, so count again.
+      if (isPhone && now - lastTick > 20_000) for (const k of [...lastPong.current.keys()]) lastPong.current.set(k, now);
+      lastTick = now;
       // Frames that were removed (plugin turned off, page closed) are forgotten.
       for (const [w] of frames.current) if (w.closed) frames.current.delete(w);
       for (const [shell, f] of shells.current) {
@@ -687,7 +717,7 @@ export function PluginProvider({ children, version, hasData }: { children: React
         if (now - last > 25_000) {
           setStopped((s) => new Set(s).add(f.pluginId));
           log(f.pluginId, "error", "Not responding; stopped.");
-          showToast({ text: t("plg.unresponsive", { name: f.pluginId }) });
+          notify(t("plg.unresponsive", { name: f.pluginId }));
           lastPong.current.delete(f.pluginId);
           continue;
         }
@@ -707,19 +737,22 @@ export function PluginProvider({ children, version, hasData }: { children: React
   // next start is in safe mode (see plugins.rs). And if that happened last time, say so now.
   const running = entries.some((e) => e.manifest?.kind === "code" && !e.blocked);
   useEffect(() => {
+    // The phone has no second window to watch this one (its own check: the BOOT flag above).
+    if (isPhone) return;
     const beat = () => void api.pluginHeartbeat(running).catch(() => {});
     beat();
     const id = window.setInterval(beat, 5000);
     return () => window.clearInterval(id);
   }, [running]);
   useEffect(() => {
+    if (isPhone) return;
     void api
       .pluginTakeSafeFlag()
       .then((hung) => {
         if (!hung) return;
         lsSet(SAFE, "1");
         setSafe(true);
-        showToast({ text: t("plg.safeOn") });
+        notify(t("plg.safeOn"));
       })
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -734,7 +767,7 @@ export function PluginProvider({ children, version, hasData }: { children: React
       viewId,
       lang: langRef.current,
       version,
-      platform: isMac ? "macos" : navigator.userAgent.includes("Windows") ? "windows" : "other",
+      platform: hostPlatform(),
       theme: themeSnapshot(),
     }),
     [version],
@@ -766,7 +799,7 @@ export function PluginProvider({ children, version, hasData }: { children: React
   }, []);
 
   // The main scripts of the code plugins that may run.
-  const runnable = entries.filter((e) => e.manifest?.kind === "code" && e.manifest.main && !e.blocked);
+  const runnable = entries.filter((e) => e.manifest?.kind === "code" && e.manifest.main && !e.blocked && runsHere(e.manifest));
   const [mainDocs, setMainDocs] = useState<Record<string, string>>({});
   const runKey = runnable.map((e) => `${e.info.id}@${e.manifest!.version}#${gens[e.info.id] ?? 0}`).join(",");
   useEffect(() => {
@@ -955,7 +988,8 @@ export function PluginProvider({ children, version, hasData }: { children: React
   const updating = useRef(false);
   const tried = useRef(new Set<string>());
   useEffect(() => {
-    if (!autoUpdate || updating.current) return;
+    // Not on the phone: the computer updates the synced folder; there, updating is a tap (the plugin's page).
+    if (isPhone || !autoUpdate || updating.current) return;
     // Each version is tried once per session (no loop if a release doesn't match its listing).
     const due = entries.filter((e) => e.update && e.info.source === "installed" && !tried.current.has(`${e.info.id}@${e.update.version}`));
     if (!due.length) return;

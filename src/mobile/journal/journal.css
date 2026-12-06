@@ -1,0 +1,52 @@
+/* Journal: the day switcher, the composer's camera, and pictures inside a note. */
+.k-journal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 0 14px;
+}
+.k-journal-nav .k-time {
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 16px;
+  text-align: center;
+}
+.k-journal-day {
+  margin-top: 12px;
+}
+.k-journal-back {
+  display: block;
+  min-height: 40px;
+  margin: 12px auto 0;
+  padding: 0 14px;
+}
+.k-journal-more {
+  margin-top: 16px;
+}
+.k-journal-cam {
+  flex: none;
+}
+.k-journal-cam input {
+  display: none;
+}
+
+/* Used by ideas too (prose.tsx). */
+.k-journal-prose > * + * {
+  margin-top: 8px;
+}
+.k-journal-pic {
+  display: block;
+  max-width: 100%;
+  border-radius: 12px;
+}
+.k-journal-nopic {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--fill2);
+  font-size: 13px;
+  color: var(--label2);
+}

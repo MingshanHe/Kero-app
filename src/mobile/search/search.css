@@ -1,0 +1,87 @@
+/* Search on the phone. */
+
+/* The field sits in the page's bar, where the title would be. */
+.k-search.k-search-box {
+  height: 38px;
+  font-family: var(--sans);
+  font-weight: 400;
+}
+.k-search.k-search-box > svg {
+  flex: none;
+}
+.k-search.k-search-box input {
+  font-family: var(--sans);
+  font-weight: 400;
+}
+.k-search.k-search-box button {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--label3);
+}
+/* A larger area to hit than the cross shows. */
+.k-search.k-search-box button::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+.k-bar:has(.k-search-box) .k-bar-right {
+  min-width: 0;
+  padding-right: 2px;
+}
+
+/* ------------------------------------------------------------ results */
+.k-search-mark {
+  background: none;
+  color: var(--tint);
+  font-weight: 600;
+}
+.k-search-results .k-item {
+  align-items: flex-start;
+}
+.k-search-results .k-item-lead {
+  margin-top: 1px;
+}
+/* The text around a match may take two lines. */
+.k-search-results .k-item-sub {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.k-search-results .k-item-value {
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+/* ------------------------------------------------------------ what a result opens */
+.k-search-head {
+  margin: 4px 6px 14px;
+}
+.k-search-head h2 {
+  margin: 0;
+  font: 600 24px/1.25 var(--serif);
+  overflow-wrap: anywhere;
+}
+.k-search-fact + .k-search-fact {
+  margin-top: 10px;
+}
+.k-search-fact small {
+  display: block;
+  font-size: 13px;
+  color: var(--label2);
+}
+.k-search-fact p {
+  margin: 1px 0 0;
+  font-size: 16px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}

@@ -1,13 +1,40 @@
 // What runs inside a plugin's sandboxed frame before its own code: the `kero` object (every call
 // is a message to Kero, which checks it), console forwarding, and Kero's look (colours + a few
 // styles). The frame has no same-origin access, no network (CSP connect-src 'none'), no eval.
+import { isPhone } from "../api";
 
 /** Kero's colour variables, copied into the frame so plugins look at home in light and dark. */
 export const THEME_VARS = ["--bg", "--panel", "--side", "--border", "--border-strong", "--text", "--muted", "--hover", "--accent", "--accent-soft", "--accent-strong", "--error", "--error-bg", "--ok-bg", "--warn-bg", "--radius", "--font", "--mono"];
 
+/** The phone has its own palette (mobile/kero.css): the same names are filled from it. */
+const PHONE_VARS: Record<string, string> = {
+  "--bg": "--bg",
+  "--panel": "--card",
+  "--side": "--card2",
+  "--border": "--sep",
+  "--border-strong": "--label3",
+  "--text": "--label",
+  "--muted": "--label2",
+  "--hover": "--fill2",
+  "--accent": "--tint",
+  "--accent-soft": "--tint-soft",
+  "--accent-strong": "--tint",
+  "--error": "--red",
+  "--error-bg": "--red-soft",
+  "--ok-bg": "--tint-soft",
+  "--warn-bg": "--orange-soft",
+  "--font": "--sans",
+};
+const PHONE_FIXED: Record<string, string> = { "--radius": "12px", "--mono": "ui-monospace, Menlo, monospace" };
+
 export function themeSnapshot(): Record<string, string> {
   const cs = getComputedStyle(document.documentElement);
   const out: Record<string, string> = {};
+  if (isPhone) {
+    for (const v of THEME_VARS) out[v] = PHONE_FIXED[v] ?? cs.getPropertyValue(PHONE_VARS[v] ?? v).trim();
+    out["--color-scheme"] = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    return out;
+  }
   for (const v of THEME_VARS) out[v] = cs.getPropertyValue(v).trim();
   out["--color-scheme"] = document.documentElement.dataset.theme === "dark" || document.documentElement.dataset.theme === "midnight" ? "dark" : "light";
   return out;
@@ -38,6 +65,23 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);bor
 .tag{font-size:11px;background:var(--hover);border-radius:5px;padding:1px 6px}
 .error{color:var(--error)}
 table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--border);padding:6px 8px;text-align:left;font-size:13px}
+`;
+
+/** On the phone, after KERO_UI_CSS: a page on the paper background, finger-sized controls, 16px inputs (no zoom on focus). */
+const PHONE_UI_CSS = `
+html,body{font-size:16px;-webkit-text-size-adjust:100%}
+*{-webkit-tap-highlight-color:transparent}
+html:has(body:not(.card-frame)){background:var(--bg)}
+body:not(.card-frame){padding:16px;min-height:100vh;background:var(--bg)}
+h1{font-size:22px}h2{font-size:18px}h3{font-size:16px}
+.small{font-size:13px}
+button,.btn{font-size:15px;min-height:40px;padding:8px 16px;border-radius:999px}
+input,select,textarea{font-size:16px;min-height:40px;padding:8px 10px;border-radius:10px;max-width:100%}
+input[type=checkbox],input[type=radio]{min-height:0;width:20px;height:20px}
+.card{border:0;border-radius:16px}
+.list>*{padding:11px 2px}
+.tag{font-size:12px}
+td,th{font-size:14px}
 `;
 
 /** The `kero` object inside the frame. `__KERO_ENV__` is replaced with the frame's details. */
@@ -151,7 +195,8 @@ export interface FrameEnv {
 /** The whole document of a plugin frame: CSP, Kero's styles, the SDK, then the plugin's script. */
 export function frameDoc(env: FrameEnv, script: string, opts: { body?: string; html?: string } = {}): string {
   const sdk = SDK.replace("__KERO_ENV__", JSON.stringify(env).replace(/</g, "\\u003c"));
-  const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${inStyle(KERO_UI_CSS)}</style><script>${inScript(sdk)}</script>`;
+  const css = env.platform === "ios" || env.platform === "android" ? KERO_UI_CSS + PHONE_UI_CSS : KERO_UI_CSS;
+  const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${inStyle(css)}</style><script>${inScript(sdk)}</script>`;
   if (opts.html !== undefined) {
     // An .html entry: Kero's head (with the CSP) always comes first, before anything of the plugin
     // can run; its own scripts must be inline (no files can be loaded).

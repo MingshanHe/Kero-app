@@ -1,20 +1,22 @@
-// Kero for iPhone: today, calendar, quick capture, to-dos and settings, with
+// Kero for iPhone: Today, Plan, quick capture, the hub of modules and Me, with
 // local reminders and a home-screen widget. Shares the data folder (synced with
 // the computer) and the Rust backend with the desktop app.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, CircleCheckBig, Plus, Sun, User } from "lucide-react";
+import { CalendarDays, LayoutGrid, Plus, Sun, UserRound } from "lucide-react";
 import { api, errorText, isTauri, realApi, setSampleBackend } from "../lib/api";
 import type { AppInfo, CalEvent, SyncStatus } from "../lib/types";
 import { I18nProvider, useI18n } from "../i18n";
-import { Ctx, type CaptureKind, type MeScreenId, type MobileCtx, type TabId } from "./context";
+import { Ctx, type CaptureKind, type MobileCtx, type TabId } from "./context";
 import { EMPTY_DATA, loadAll, setDueDone, type DueItem, type MobileData } from "./data";
 import { readMobilePrefs, sampleWanted, saveMobilePrefs, setSampleWanted, useAppearance, type MobilePrefs } from "./prefs";
 import { buildReminders } from "./reminders";
 import { pushWidget } from "./widget";
 import { ToastHost, toast } from "./ui";
+import { NavHost, useNav, type Nav } from "./nav";
+import { invalidateAll } from "./store";
 import { TodayScreen } from "./Today";
-import { CalendarScreen } from "./Calendar";
-import { TodoScreen } from "./Todo";
+import { PlanScreen } from "./Plan";
+import { HubScreen } from "./Hub";
 import { MeScreen } from "./Me";
 import { CaptureSheet } from "./Capture";
 import { EventSheet } from "./EventSheet";
@@ -46,7 +48,7 @@ function Shell({ info, setInfo, prefs }: { info: AppInfo; setInfo: (i: AppInfo) 
   const { t, fmt } = useI18n();
   const dark = useAppearance(prefs.theme);
   const [tab, setTab] = useState<TabId>("today");
-  const [meScreen, setMeScreen] = useState<MeScreenId | null>(null);
+  const navRef = useRef<Nav | null>(null);
   const [sample, setSampleState] = useState(sampleWanted);
   const [data, setData] = useState<MobileData>(EMPTY_DATA);
   const [loading, setLoading] = useState(true);
@@ -201,6 +203,8 @@ function Shell({ info, setInfo, prefs }: { info: AppInfo; setInfo: (i: AppInfo) 
     setSampleBackend(on);
     setSampleState(on);
     setData(EMPTY_DATA);
+    invalidateAll(true);
+    navRef.current?.reset();
   }, []);
 
   const runSync = useCallback(async () => {
@@ -223,12 +227,10 @@ function Shell({ info, setInfo, prefs }: { info: AppInfo; setInfo: (i: AppInfo) 
     toggleDone,
     openEvent: setEvent,
     openCapture: (k) => setCapture(k ?? "idea"),
-    goTab: (tb, screen) => {
+    goTab: (tb) => {
       setTab(tb);
-      setMeScreen(screen ?? null);
+      navRef.current?.reset();
     },
-    meScreen,
-    setMeScreen,
     sample,
     setSample,
     permission,
@@ -251,47 +253,54 @@ function Shell({ info, setInfo, prefs }: { info: AppInfo; setInfo: (i: AppInfo) 
 
   const tabs: { id: TabId; icon: typeof Sun; label: string }[] = [
     { id: "today", icon: Sun, label: t("m.tab.today") },
-    { id: "calendar", icon: CalendarDays, label: t("m.tab.calendar") },
-    { id: "todo", icon: CircleCheckBig, label: t("m.tab.todo") },
-    { id: "me", icon: User, label: t("m.tab.me") },
+    { id: "plan", icon: CalendarDays, label: t("k.tab.plan") },
+    { id: "hub", icon: LayoutGrid, label: t("k.tab.hub") },
+    { id: "me", icon: UserRound, label: t("k.tab.me") },
   ];
 
   return (
     <Ctx.Provider value={ctx}>
-      <div className="m-app">
-        <main className="m-main">
-          {tab === "today" && <TodayScreen />}
-          {tab === "calendar" && <CalendarScreen />}
-          {tab === "todo" && <TodoScreen />}
-          {tab === "me" && <MeScreen />}
-        </main>
-        <nav className="m-tabbar">
-          {tabs.slice(0, 2).map((x) => (
-            <TabButton key={x.id} {...x} active={tab === x.id} onClick={() => setTab(x.id)} />
-          ))}
-          <button className="m-tab-add" aria-label={t("m.tab.add")} onClick={() => setCapture("idea")}>
-            <span>
-              <Plus size={26} strokeWidth={2.6} />
-            </span>
-          </button>
-          {tabs.slice(2).map((x) => (
-            <TabButton
-              key={x.id}
-              {...x}
-              active={tab === x.id}
-              onClick={() => {
-                if (x.id === "me" && tab === "me") setMeScreen(null);
-                setTab(x.id);
-              }}
-            />
-          ))}
-        </nav>
-        {capture && <CaptureSheet initial={capture} onClose={() => setCapture(null)} />}
-        {event && <EventSheet event={event} onClose={() => setEvent(null)} />}
-        <ToastHost />
-      </div>
+      <NavHost
+        over={
+          <>
+            {capture && <CaptureSheet initial={capture} onClose={() => setCapture(null)} />}
+            {event && <EventSheet event={event} onClose={() => setEvent(null)} />}
+            <ToastHost />
+          </>
+        }
+      >
+        <NavRef to={navRef} />
+        <div className="k-app">
+          <main className="k-main" key={tab}>
+            {tab === "today" && <TodayScreen />}
+            {tab === "plan" && <PlanScreen />}
+            {tab === "hub" && <HubScreen />}
+            {tab === "me" && <MeScreen />}
+          </main>
+          <nav className="k-tabbar">
+            {tabs.slice(0, 2).map((x) => (
+              <TabButton key={x.id} {...x} active={tab === x.id} onClick={() => setTab(x.id)} />
+            ))}
+            <button className="k-tab-add" aria-label={t("m.tab.add")} onClick={() => setCapture("idea")}>
+              <Plus size={24} strokeWidth={2.4} />
+            </button>
+            {tabs.slice(2).map((x) => (
+              <TabButton key={x.id} {...x} active={tab === x.id} onClick={() => setTab(x.id)} />
+            ))}
+          </nav>
+        </div>
+      </NavHost>
     </Ctx.Provider>
   );
+}
+
+/** Hands the page stack to the shell (to close it when the tab or the data changes). */
+function NavRef({ to }: { to: { current: Nav | null } }) {
+  const nav = useNav();
+  useEffect(() => {
+    to.current = nav;
+  }, [nav, to]);
+  return null;
 }
 
 /** Simulator screenshots in CI: the web view's viewport numbers in a corner. */
@@ -311,8 +320,8 @@ function showLayoutProbe() {
 
 function TabButton({ icon: Icon, label, active, onClick }: { icon: typeof Sun; label: string; active: boolean; onClick: () => void }) {
   return (
-    <button className={`m-tab${active ? " on" : ""}`} onClick={onClick} aria-current={active ? "page" : undefined}>
-      <Icon size={24} strokeWidth={active ? 2.3 : 1.9} />
+    <button className={`k-tab${active ? " on" : ""}`} onClick={onClick} aria-current={active ? "page" : undefined}>
+      <Icon size={23} strokeWidth={active ? 2.2 : 1.8} />
       <span>{label}</span>
     </button>
   );

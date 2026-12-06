@@ -1,46 +1,43 @@
-// Rows shared by Today, Calendar and To-do.
-import { BookOpen, FileText, GraduationCap, LayoutList, Users, X, Check as CheckIcon, MapPin } from "lucide-react";
+// Rows shared by Today and Plan: a calendar entry and something with a due date.
+import { BookOpen, FileText, GraduationCap, LayoutList, Users, X, Check as CheckIcon } from "lucide-react";
 import { useI18n, type TKey } from "../i18n";
 import { catColor, categoryOf, stateOf, type Marks, type TimeSettings } from "../lib/timeStats";
 import { useM } from "./context";
 import { dueInDays, type DayEntry, type DueItem, type DueKind } from "./data";
 import { dueLabel } from "./widget";
-import { Check } from "./ui";
+import { Item, Tick } from "./ui";
 
-const hm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+export const hm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 
 export const KIND_ICON: Record<DueKind, typeof FileText> = { submission: FileText, assignment: GraduationCap, card: LayoutList, action: Users };
 
-export function DueRow({ item, showKind = true }: { item: DueItem; showKind?: boolean }) {
+export function DueRow({ item }: { item: DueItem }) {
   const { t } = useI18n();
   const { doneKeys, toggleDone } = useM();
   const done = !!doneKeys[item.key];
   const n = dueInDays(item);
-  const Icon = KIND_ICON[item.kind];
   const overdue = n !== null && n < 0 && !done;
   return (
-    <div className={`m-due${done ? " done" : ""}`}>
-      {item.kind === "submission" ? (
-        <span className="m-due-icon" style={{ color: item.color }}>
-          <FileText size={18} />
-        </span>
-      ) : (
-        <Check done={done} color={item.color} onClick={() => void toggleDone(item)} label={t("m.todo.markDone")} />
-      )}
-      <div className="m-due-main">
-        <div className="m-due-title">{item.title}</div>
-        <div className="m-due-sub">
-          {showKind && <Icon size={12} />}
-          <span>{item.sub || t(`m.kind.${item.kind}` as TKey)}</span>
-        </div>
-      </div>
-      {item.due && (
-        <span className={`m-due-when${overdue ? " overdue" : n === 0 ? " today" : ""}`}>
-          {dueLabel(t, n)}
-          {item.time ? ` ${item.time}` : ""}
-        </span>
-      )}
-    </div>
+    <Item
+      done={done}
+      lead={
+        item.kind === "submission" ? (
+          <FileText size={20} style={{ color: item.color }} />
+        ) : (
+          <Tick done={done} onClick={() => void toggleDone(item)} label={t("m.todo.markDone")} />
+        )
+      }
+      title={item.title}
+      sub={item.sub || t(`m.kind.${item.kind}` as TKey)}
+      trail={
+        item.due ? (
+          <span className={`k-item-value${overdue ? " late" : n === 0 ? " soon" : ""}`}>
+            {dueLabel(t, n)}
+            {item.time ? ` ${item.time}` : ""}
+          </span>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -54,9 +51,10 @@ export function EntryRow({ e, settings, marks, now, onOpen }: { e: DayEntry; set
   const past = e.end.getTime() <= now.getTime();
   const live = !e.allDay && e.start.getTime() <= now.getTime() && !past;
   const color = catObj ? catColor(catObj.color) : e.color;
+  const sub = [e.span ? t("cal.dayOf", { n: e.span.n, total: e.span.total }) : "", e.sub, catObj ? `${catObj.emoji ? `${catObj.emoji} ` : ""}${catObj.name}` : ""].filter(Boolean).join(" · ");
   return (
-    <button className={`m-entry${past && !e.allDay ? " past" : ""}${live ? " live" : ""}`} onClick={onOpen}>
-      <span className="m-entry-time">
+    <button className={`k-ag${past && !e.allDay ? " past" : ""}${live ? " live" : ""}`} onClick={onOpen}>
+      <span className="k-ag-time">
         {e.allDay ? (
           <span>{t("m.allDay")}</span>
         ) : e.span && e.span.n > 1 ? (
@@ -71,38 +69,25 @@ export function EntryRow({ e, settings, marks, now, onOpen }: { e: DayEntry; set
           </>
         )}
       </span>
-      <span className="m-entry-bar" style={{ background: color }} />
-      <span className="m-entry-main">
-        <span className="m-entry-title">
-          {e.kind === "class" && <BookOpen size={13} className="m-entry-kind" />}
+      <span className="k-ag-bar" style={{ background: color }} />
+      <span className="k-ag-main">
+        <div className="k-ag-title">
+          {e.kind === "class" && <BookOpen size={13} style={{ marginRight: 5, verticalAlign: -1 }} />}
           {e.title}
-        </span>
-        <span className="m-entry-sub">
-          {e.span && <span className="m-entry-span">{t("cal.dayOf", { n: e.span.n, total: e.span.total })}</span>}
-          {e.sub && (
-            <>
-              <MapPin size={11} /> {e.sub}
-            </>
-          )}
-          {catObj && (
-            <span className="m-entry-cat">
-              {catObj.emoji ? `${catObj.emoji} ` : ""}
-              {catObj.name}
-            </span>
-          )}
-        </span>
+        </div>
+        {sub && <div className="k-ag-sub">{sub}</div>}
       </span>
       {state === "done" && (
-        <span className="m-entry-state done" title={t("m.ev.done")}>
-          <CheckIcon size={14} strokeWidth={3} />
+        <span className="k-ag-state done" title={t("m.ev.done")}>
+          <CheckIcon size={13} strokeWidth={3} />
         </span>
       )}
       {state === "skipped" && (
-        <span className="m-entry-state skipped" title={t("m.ev.skipped")}>
-          <X size={14} strokeWidth={3} />
+        <span className="k-ag-state skipped" title={t("m.ev.skipped")}>
+          <X size={13} strokeWidth={3} />
         </span>
       )}
-      {state === "pending" && <span className="m-entry-state pending" title={t("m.ev.pending")} />}
+      {state === "pending" && <span className="k-ag-state pending" title={t("m.ev.pending")} />}
     </button>
   );
 }

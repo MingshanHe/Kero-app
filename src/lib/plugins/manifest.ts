@@ -48,7 +48,15 @@ export interface Manifest {
   /** theme: the variables file (default theme.json); pet-pack: the pack file (default pack.json). */
   theme?: string;
   pack?: string;
+  /**
+   * Whether the plugin is made for the phone too. Not set: a code plugin's pages and Today cards
+   * are offered there; false: it stays on the computer. The desktop app does not read it.
+   */
+  mobile?: boolean;
 }
+
+/** A code plugin whose pages, Today cards and scripts are used on the phone. */
+export const onPhone = (m: Manifest): boolean => m.kind === "code" && m.mobile !== false;
 
 const ID = /^[a-z][a-z0-9-]{1,49}$/;
 const SUB_ID = /^[a-z0-9][a-z0-9._-]{0,49}$/;
@@ -86,6 +94,7 @@ export function parseManifest(raw: unknown): { manifest: Manifest | null; errors
   const kind = str("kind") as PluginKind;
   if (!KINDS.includes(kind)) errors.push(`kind must be one of ${KINDS.join(", ")}`);
   if (o.minKero !== undefined && !SEMVER.test(str("minKero"))) errors.push("minKero must look like 1.1.0");
+  if (o.mobile !== undefined && typeof o.mobile !== "boolean") errors.push("mobile must be true or false");
   const permissions = Array.isArray(o.permissions) ? (o.permissions as unknown[]) : [];
   for (const p of permissions) if (!PERMISSIONS.includes(p as Permission)) errors.push(`unknown permission: ${String(p)}`);
   const network = Array.isArray(o.network) ? (o.network as unknown[]).map(String) : [];
@@ -125,6 +134,7 @@ export function parseManifest(raw: unknown): { manifest: Manifest | null; errors
       contributes,
       theme: str("theme") || undefined,
       pack: str("pack") || undefined,
+      mobile: typeof o.mobile === "boolean" ? o.mobile : undefined,
     },
     errors,
   };

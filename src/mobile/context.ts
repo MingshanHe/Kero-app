@@ -3,9 +3,9 @@ import type { AppInfo, CalEvent, SyncStatus } from "../lib/types";
 import type { MobileData, DueItem } from "./data";
 import type { MobilePrefs } from "./prefs";
 
-export type CaptureKind = "idea" | "note" | "todo" | "event";
-export type TabId = "today" | "calendar" | "todo" | "me";
-export type MeScreenId = "journal" | "ideas" | "submissions" | "reminders" | "appearance" | "language" | "google" | "sync" | "license" | "about";
+/** What quick capture opens with: "idea", "note", "todo", "event", or the id of a module with its own form ("expenses"). */
+export type CaptureKind = string;
+export type TabId = "today" | "plan" | "hub" | "me";
 
 export interface MobileCtx {
   info: AppInfo;
@@ -20,10 +20,7 @@ export interface MobileCtx {
   toggleDone: (item: DueItem) => Promise<void>;
   openEvent: (ev: CalEvent) => void;
   openCapture: (kind?: CaptureKind) => void;
-  goTab: (tab: TabId, screen?: MeScreenId) => void;
-  /** The settings / list screen open in the "Me" tab (null = the tab's root). */
-  meScreen: MeScreenId | null;
-  setMeScreen: (s: MeScreenId | null) => void;
+  goTab: (tab: TabId) => void;
   sample: boolean;
   setSample: (on: boolean) => void;
   /** Notification permission: "granted" | "denied" | "prompt". */

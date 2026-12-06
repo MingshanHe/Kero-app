@@ -23,6 +23,7 @@
     "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$" },
     "minKero": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
     "kind": { "enum": ["code", "theme", "pet-pack", "template"] },
+    "mobile": { "type": "boolean", "description": "Code plugins: false keeps the plugin off the iPhone app. Default: its views and Today cards are offered there." },
     "author": { "type": "string" },
     "description": { "$ref": "#/$defs/text" },
     "repo": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$" },

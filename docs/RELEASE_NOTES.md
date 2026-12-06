@@ -1,3 +1,37 @@
+## Kero 1.4.0 — 全新的 iPhone 版
+
+**中文**
+- **iPhone 版整个重做了**：新的界面和导航：今天 · 计划 · ＋ · 工作台 · 我。「我」里的设置收短了，只有账号、提醒、外观与语言，以及各模块自己的设置。
+- **工作台**里每个功能是一个模块，可以自己排序和隐藏，上面有搜索（日报、灵感、文献、项目）：
+  - **宠物**：桌面上的宠物也在手机里，喂食、洗澡、玩耍、睡觉，商店、打工与上课、日记、聊天、好友；它也在「今天」的右上角。
+  - **报销**：先填金额、拍下小票就能记一笔；状态一步步推进，材料清单，导出 CSV。
+  - **文献**：论文、笔记和阅读状态；PDF 在点开时才从同步仓库下载，直接在手机里读。
+  - **看板**：跨项目的总览看板（不是完整的项目页）。
+  - 还有专注、日报（可以写，可以带照片）、灵感、论文雷达、投稿、课程、求职、邮件、助手。
+- **我的卡片**：在「今天」里放自己的卡片：倒数日、计数器、打卡、便签、链接、快速记录。
+- **手机上的插件**：声明了 `"mobile": true` 的插件可以在手机上运行；也可以描述想要的东西，让 AI 做一个插件（页面或「今天」卡片）。
+- **快速记录**（中间的 ＋）：灵感、笔记、待办、日程、报销；灵感和笔记可以带照片。
+- 手机上还没有的：宠物的房间和自定义宠物、周报；论文雷达加入文献时不会下载 PDF；专注结束时没有通知。
+- **桌面版**：功能没有变化。插件接口新增 `mobile` 字段，`platform` 可以是 `ios` / `android`。
+
+**English**
+- **The iPhone app is rebuilt from scratch**: a new look and new navigation: Today · Plan · ＋ · Hub · Me. Settings under "Me" are short: account, reminders, look and language, and the settings the modules add.
+- **Hub**: every feature is a module that you can reorder and hide, with search on top (journal, ideas, papers, projects):
+  - **Pet**: the desktop pet lives on the phone too. Feed, wash, play, sleep, shop, work and classes, diary, chat, friends; it also sits at the top of Today.
+  - **Expenses**: record one with the amount first and a photo of the receipt; status steps, a documents checklist, CSV export.
+  - **Library**: papers, notes and reading state; a PDF is downloaded from the sync repository only when you open it, and read in the app.
+  - **Board**: the Overview board across projects (not the full project view).
+  - Also focus, journal (write it, with photos), ideas, paper radar, submissions, courses, jobs, mail, assistant.
+- **My cards**: your own cards on Today: countdown, counter, habit, note, link, quick capture.
+- **Plugins on the phone**: plugins that declare `"mobile": true` run on the phone; you can also describe what you want and let AI make a plugin (a page or a Today card).
+- **Quick capture** (the ＋ in the middle): idea, note, todo, event, expense; ideas and notes can carry photos.
+- Not on the phone yet: the pet's room and custom pets, the weekly report; adding a radar paper to the library does not download its PDF; no notification when a focus session ends.
+- **Desktop**: no change in features. The plugin API gains the `mobile` field, and `platform` may be `ios` / `android`.
+
+**日本語**：iPhone 版を作り直しました。新しいデザインと「今日・計画・＋・ワークベンチ・自分」のナビゲーション。ペット、経費（金額とレシートの写真ですぐ記録）、文献（PDF は開いたときにダウンロード）、ボード、集中、日報、アイデア、論文レーダー、投稿、授業、就職、メール、アシスタントがモジュールとして入り、並べ替えと非表示ができます。「今日」に自分のカードを置けます。`"mobile": true` のプラグインは iPhone でも動きます。デスクトップ版の機能は変わりません。
+
+**한국어**: iPhone 버전을 새로 만들었습니다. 새 디자인과 「오늘 · 계획 · ＋ · 워크벤치 · 나」 내비게이션. 펫, 경비(금액과 영수증 사진으로 바로 기록), 문헌(PDF는 열 때 내려받음), 보드, 집중, 일지, 아이디어, 논문 레이더, 투고, 수업, 구직, 메일, 어시스턴트가 모듈로 들어 있고 순서를 바꾸거나 숨길 수 있습니다. 「오늘」에 나만의 카드를 둘 수 있습니다. `"mobile": true` 플러그인은 iPhone에서도 실행됩니다. 데스크톱 버전의 기능은 그대로입니다.
+
 ## Kero 1.3.2 — 修复「用 Google 登录」
 
 **中文**

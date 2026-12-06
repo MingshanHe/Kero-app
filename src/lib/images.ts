@@ -2,7 +2,7 @@ import { api, isTauri } from "./api";
 
 const MAX_SIDE = 2000;
 
-function blobToBase64(blob: Blob): Promise<string> {
+export function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result).split(",")[1] ?? "");
@@ -22,7 +22,7 @@ function base64ToBlob(b64: string, type: string): Blob {
  * Shrink big images (long side ≤ 2000 px). Screenshots stay PNG while small;
  * photos and large images become JPEG. GIFs are kept as they are.
  */
-async function compress(blob: Blob, name: string): Promise<{ blob: Blob; name: string }> {
+export async function compress(blob: Blob, name: string): Promise<{ blob: Blob; name: string }> {
   if (blob.type === "image/gif" || blob.type === "image/svg+xml") return { blob, name };
   let bitmap: ImageBitmap;
   try {

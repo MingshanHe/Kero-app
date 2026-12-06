@@ -80,6 +80,8 @@ export interface ConnectorStatus {
 export const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 export const isMac = typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent);
+/** The iPhone app (its own page, mobile.html), also when it is previewed in a desktop browser. */
+export const isPhone = typeof location !== "undefined" && /mobile\.html$/.test(location.pathname);
 
 export type Unlisten = () => void;
 export type TemplateKind = "daily" | "weekly";
@@ -163,6 +165,22 @@ export interface Api {
   projectDelete(id: string): Promise<void>;
   projectNotesRead(id: string): Promise<string>;
   assetWrite(dir: string, name: string, base64: string): Promise<string>;
+  /**
+   * iPhone: make sure a paper's PDF is on the phone. The phone's sync skips PDFs, so this
+   * downloads library/<id>/paper.pdf from the sync remote when it is missing. False: the
+   * paper has no PDF anywhere (or sync is off).
+   */
+  libraryPdfFetch(id: string): Promise<boolean>;
+  /**
+   * Create or replace a plugin written on this device (the phone's AI-made plugins): its files
+   * go to plugins/<id>/ in the data folder and it is added to plugins/installed.json, enabled.
+   * `files` must hold a valid kero-plugin.json.
+   */
+  pluginSaveFiles(id: string, files: { path: string; content: string }[]): Promise<void>;
+  /** iPhone: hand a file of the data folder ("expenses/e-1/assets/receipt.jpg") to the share sheet. */
+  shareFile(rel: string): Promise<void>;
+  /** iPhone: hand a text file made on the spot (a CSV export) to the share sheet. */
+  shareText(name: string, content: string): Promise<void>;
   /** Copy a file from disk into an asset folder; returns "assets/<file>". */
   assetImport(dir: string, path: string): Promise<string>;
   /** An image file from disk into an asset folder, shrunk natively when big. */
@@ -511,6 +529,10 @@ const tauriApi: Api = {
   projectDelete: (id) => invoke("project_delete", { id }),
   projectNotesRead: (id) => invoke("project_notes_read", { id }),
   assetWrite: (dir, name, base64) => invoke("asset_write", { dir, name, data: base64 }),
+  libraryPdfFetch: (id) => invoke("library_pdf_fetch", { id }),
+  pluginSaveFiles: (id, files) => invoke("plugin_save_files", { id, files }),
+  shareFile: (rel) => invoke("share_file", { rel }),
+  shareText: (name, content) => invoke("share_text", { name, content }),
   assetImport: (dir, path) => invoke("asset_import", { dir, path }),
   assetImportImage: (dir, path) => invoke("asset_import_image", { dir, path }),
   assetWriteImage: (dir, name, bytes) => invoke("asset_write_image", bytes, { headers: { "x-dir": encodeURIComponent(dir), "x-name": encodeURIComponent(name) } }),

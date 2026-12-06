@@ -242,7 +242,7 @@ pub async fn asset_write_image(app: AppHandle, request: tauri::ipc::Request<'_>)
 /// Largest textbook / slides file a course can hold (sync skips files over 95 MB).
 const MAX_COURSE_FILE: u64 = 400 * 1024 * 1024;
 
-fn plain_name(name: &str) -> Result<()> {
+pub(crate) fn plain_name(name: &str) -> Result<()> {
     if name.is_empty() || name.contains('/') || name.contains('\\') || name.starts_with('.') {
         bail!("无效的文件名：{name}");
     }

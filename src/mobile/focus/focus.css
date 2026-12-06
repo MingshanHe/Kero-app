@@ -1,0 +1,135 @@
+/* Focus: the countdown ring, the length presets and the week's bars. */
+.k-focus-ring {
+  position: relative;
+  width: min(66vw, 264px);
+  aspect-ratio: 1;
+  margin: 10px auto 20px;
+}
+.k-focus-ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.k-focus-ring circle {
+  fill: none;
+  stroke-width: 7;
+}
+.k-focus-track {
+  stroke: var(--fill2);
+}
+.k-focus-arc {
+  stroke: var(--tint);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+.k-focus-center {
+  position: absolute;
+  inset: 0;
+  padding: 0 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+}
+.k-focus-time {
+  font: 600 54px/1 var(--serif);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.k-focus-state {
+  font-size: 14px;
+  color: var(--label2);
+}
+.k-focus-label {
+  max-width: 100%;
+  font-size: 14px;
+  color: var(--tint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.k-focus-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.k-focus-presets button {
+  min-height: 44px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--label2);
+  font-size: 15px;
+  text-align: center;
+}
+.k-focus-presets button.on {
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 600;
+}
+.k-focus-go {
+  margin-top: 14px;
+}
+.k-focus-actions {
+  display: flex;
+  gap: 10px;
+}
+.k-focus-actions > .k-btn {
+  flex: 1;
+}
+.k-focus-hint {
+  text-align: center;
+}
+
+.k-focus-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.k-focus-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--label2);
+}
+.k-focus-bar small {
+  min-height: 16px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--label3);
+}
+.k-focus-bar-track {
+  width: 100%;
+  height: 64px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.k-focus-bar-track i {
+  display: block;
+  width: 60%;
+  max-width: 22px;
+  min-height: 3px;
+  border-radius: 5px;
+  background: var(--fill);
+}
+.k-focus-bar.today i {
+  background: var(--tint);
+}
+.k-focus-bar.today span,
+.k-focus-bar.today small {
+  color: var(--label);
+  font-weight: 600;
+}
+
+/* The tile on Today: the number opens the page, the button starts 25 minutes. */
+.k-focus-tilehead {
+  display: block;
+  width: 100%;
+}

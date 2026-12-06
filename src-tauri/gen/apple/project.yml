@@ -57,6 +57,11 @@ targets:
         # Only to warn about double alerts when Google Calendar is installed.
         LSApplicationQueriesSchemes: [googlecalendar]
         ITSAppUsesNonExemptEncryption: false
+        # Taking a photo for a note or a receipt (the page's photo button offers the camera),
+        # picking one from the library, and "Save Image" in the share sheet.
+        NSCameraUsageDescription: Kero uses the camera when you take a photo for a note or a receipt.
+        NSPhotoLibraryUsageDescription: Kero reads the photos you choose to add to a note or a receipt.
+        NSPhotoLibraryAddUsageDescription: Kero saves an image to your photo library when you ask it to.
         UISupportedInterfaceOrientations~ipad:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown
