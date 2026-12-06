@@ -90,18 +90,18 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <!-- ================================================================ English -->
 <article lang="en" data-lang="en">
   <h1>Privacy Policy</h1>
-  <p class="date">Effective November 24, 2026</p>
+  <p class="date">Effective December 7, 2026</p>
 
   <div class="summary">
     <strong>In short</strong>
     <ul>
-      <li>Kero is a desktop app. Your notes, papers, PDFs, boards and submissions are files in a folder on your computer.</li>
+      <li>Kero is a desktop app and an iPhone app. Your notes, papers, PDFs, boards and submissions are files in a folder on your computer or iPhone.</li>
       <li>There is no Kero account, no analytics or telemetry, no advertising, and we never sell data.</li>
       <li>Kero only talks to other services when you use a feature that needs them, directly from your computer — never through a Kero server.</li>
     </ul>
   </div>
 
-  <p>This policy explains what the Kero desktop app (“Kero”) and this website do with information. Kero is made by Mingshan He (“we”, “us”).</p>
+  <p>This policy explains what the Kero desktop app, the Kero iPhone app (together “Kero”) and this website do with information. Kero is made by Mingshan He (“we”, “us”).</p>
 
   <h2>1. Data that stays on your computer</h2>
   <ul>
@@ -109,10 +109,14 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     <li><strong>Settings and search index</strong> — kept in the app's own folder on each computer.</li>
     <li><strong>Log and crash reports</strong> — a log of app events and errors (no note, mail or chat contents) in the app's log folder. It stays on your computer unless you attach it to a bug report.</li>
     <li><strong>Secrets</strong> — Google sign-in tokens, your AI API key, your GitHub, OneDrive or Dropbox token and your license key are stored in the system keychain (macOS Keychain / Windows Credential Manager), not in files.</li>
+    <li><strong>On iPhone</strong> — the iPhone app keeps your data in its own folder on the phone (“Kero Data”, visible in the Files app) and its settings inside the app. Sign-in tokens, your AI API key and your license key are kept in the iOS Keychain. The home-screen widgets read a small summary that the app writes for them in a folder shared only between the app and its widgets. Reminders are notifications scheduled on the phone itself; nothing goes through a push server.</li>
   </ul>
 
   <h2>2. Services Kero connects to</h2>
   <p>Each of these is used only if you turn on or use the related feature.</p>
+
+  <h3>The iPhone app</h3>
+  <p>The iPhone app connects to the same kinds of services as the desktop app, directly from the phone and only when you use them: Google Calendar and Gmail, sync with GitHub, Google Drive or OneDrive, your own AI provider and the plugin directory. Before you save an AI API key on the iPhone, the app tells you what will be sent to that AI provider and asks for your consent; without it the key is not saved. Pet friends are not available in the App Store version of the iPhone app.</p>
 
   <h3>Google Calendar and Gmail</h3>
   <p>When you sign in with Google, Kero receives an access token and reads or changes your calendars and mail on your request (for example, showing events, creating an event, sending or archiving a message). This data goes directly between your computer and Google; it is not sent to us. If you allow the AI assistant to read calendar and mail, the items it needs are sent to the AI provider you configured (see below). You can sign out in Settings → Accounts, and revoke access at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
@@ -166,6 +170,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 
   <h2>3. Purchases</h2>
   <p>Kero licenses are sold by Lemon Squeezy, our merchant of record, which processes payments, taxes and refunds. We receive the order details needed to provide the license and support (name, email, country, product and amount). Your card details never reach us. See <a href="https://www.lemonsqueezy.com/privacy">Lemon Squeezy's privacy policy</a>.</p>
+  <p>In the iPhone app, Kero Pro is sold by Apple as an in-app purchase, and Apple processes the payment under <a href="https://www.apple.com/legal/privacy/">its own privacy policy</a>. We do not receive your payment details or your Apple ID. The app asks Apple whether your Apple ID owns Kero Pro (also when you tap Restore Purchases), and sends a random identifier with the purchase that is not linked to your identity. Apple gives us sales reports that do not identify you. If you enter a Kero license key on the iPhone instead, it is checked with Lemon Squeezy as described under License checks.</p>
 
   <h2>4. This website</h2>
   <p>The website uses no cookies and no analytics. It remembers your language choice in your browser's local storage. Fonts are loaded from Google Fonts, so your browser connects to Google to fetch them. Downloads are served from GitHub Pages.</p>
@@ -176,6 +181,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     <li>Signing out of Google or disconnecting GitHub, OneDrive or Dropbox in Settings deletes the stored tokens.</li>
     <li>Order records are kept by Lemon Squeezy and us as long as tax and accounting law requires.</li>
     <li>Feedback sent privately is kept while it is useful for improving Kero; ask us and we will delete it. Public GitHub issues can be edited or deleted by you.</li>
+    <li>On iPhone, deleting the app removes its data folder and settings. Sign-ins saved in the iOS Keychain can outlast the app, so sign out in Me → Accounts first if you want them removed. Data you synced stays in your own GitHub, Google Drive or OneDrive.</li>
   </ul>
 
   <h2>6. Your rights</h2>
@@ -194,18 +200,18 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <!-- ================================================================ 中文 -->
 <article lang="zh-CN" data-lang="zh" hidden>
   <h1>隐私政策</h1>
-  <p class="date">生效日期：2026 年 11 月 24 日</p>
+  <p class="date">生效日期：2026 年 12 月 7 日</p>
 
   <div class="summary">
     <strong>简要说明</strong>
     <ul>
-      <li>Kero 是桌面应用。你的日报、文献、PDF、看板和投稿都是保存在你电脑上某个文件夹里的文件。</li>
+      <li>Kero 有桌面版和 iPhone 版。你的日报、文献、PDF、看板和投稿都是保存在你电脑或 iPhone 上某个文件夹里的文件。</li>
       <li>Kero 没有账号系统，不做统计分析或遥测，没有广告，也绝不出售数据。</li>
       <li>只有在你使用需要联网的功能时，Kero 才会从你的电脑直接连接相应的服务，不经过任何 Kero 服务器。</li>
     </ul>
   </div>
 
-  <p>本政策说明 Kero 桌面应用（以下简称“Kero”）和本网站如何处理信息。Kero 由 Mingshan He（以下简称“我们”）开发。</p>
+  <p>本政策说明 Kero 桌面应用、Kero iPhone 应用（以下合称“Kero”）和本网站如何处理信息。Kero 由 Mingshan He（以下简称“我们”）开发。</p>
 
   <h2>1. 保存在你电脑上的数据</h2>
   <ul>
@@ -213,10 +219,14 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     <li><strong>设置和搜索索引</strong>——保存在每台电脑上应用自己的文件夹中。</li>
     <li><strong>日志和崩溃报告</strong>——应用运行记录和错误信息（不含笔记、邮件或对话内容），保存在应用的日志文件夹中。除非你在问题报告中附上，否则不会离开你的电脑。</li>
     <li><strong>密钥类信息</strong>——Google 登录凭据、AI API Key、GitHub / OneDrive / Dropbox 令牌和许可证保存在系统钥匙串（macOS 钥匙串 / Windows 凭据管理器）中，不写入文件。</li>
+    <li><strong>iPhone 上</strong>——iPhone 版把你的数据保存在手机上应用自己的文件夹里（「Kero Data」，在「文件」App 中可以看到），设置保存在应用内；登录凭据、AI API Key 和许可证保存在 iOS 钥匙串中。桌面小组件只读取应用为它们写的一小份摘要，这份摘要放在只有应用和它的小组件能访问的共享文件夹里。提醒是在手机上安排的本地通知，不经过任何推送服务器。</li>
   </ul>
 
   <h2>2. Kero 会连接的服务</h2>
   <p>以下服务只在你开启或使用对应功能时才会用到。</p>
+
+  <h3>iPhone 应用</h3>
+  <p>iPhone 版连接的服务和桌面版是同一类，都直接从手机连接，而且只在你使用时才连接：Google 日历和 Gmail，通过 GitHub、Google Drive 或 OneDrive 同步，你自己选的 AI 服务，以及插件目录。在 iPhone 上保存 AI 的 API Key 之前，应用会说明哪些内容会发给这个 AI 服务，并征求你的同意；不同意就不会保存。App Store 版的 iPhone 应用不提供宠物朋友功能。</p>
 
   <h3>Google 日历和 Gmail</h3>
   <p>使用 Google 登录后，Kero 会获得访问令牌，并按照你的操作读取或修改日历和邮件（例如显示日程、创建日程、发送或归档邮件）。这些数据直接在你的电脑和 Google 之间传输，不会发送给我们。如果你允许 AI 助理读取日历和邮件，助理需要的内容会发送给你设置的 AI 服务商（见下文）。你可以在「设置 → 账号」中退出，也可以随时在 <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a> 撤销授权。</p>
@@ -270,6 +280,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 
   <h2>3. 购买</h2>
   <p>Kero 许可证由 Lemon Squeezy 作为代收方（Merchant of Record）销售，负责处理付款、税费和退款。我们会收到提供许可证和售后支持所需的订单信息（姓名、邮箱、国家或地区、商品和金额）。你的银行卡信息不会经过我们。详见 <a href="https://www.lemonsqueezy.com/privacy">Lemon Squeezy 隐私政策</a>。</p>
+  <p>在 iPhone 应用中，Kero Pro 由 Apple 以应用内购买的方式销售，付款由 Apple 按照<a href="https://www.apple.com/legal/privacy/">其隐私政策</a>处理。我们收不到你的付款信息，也不知道你的 Apple ID。应用会向 Apple 查询你的 Apple ID 是否已购买 Kero Pro（包括点「恢复购买」时），并在购买时附带一个与你身份无关的随机标识。Apple 提供给我们的销售报告不包含能识别你的信息。如果你在 iPhone 上改为输入 Kero 许可证，会按「许可证验证」中所述向 Lemon Squeezy 验证。</p>
 
   <h2>4. 本网站</h2>
   <p>本网站不使用 Cookie，也不做统计分析。网站会在浏览器的本地存储中记住你选择的语言。字体从 Google Fonts 加载，因此你的浏览器会连接 Google。安装包由 GitHub Pages 提供下载。</p>
@@ -280,6 +291,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     <li>在设置中退出 Google 或断开 GitHub、OneDrive、Dropbox，会删除已保存的令牌。</li>
     <li>订单记录会按照税务和会计法规的要求由 Lemon Squeezy 和我们保存。</li>
     <li>私下发送的反馈会在对改进 Kero 有用期间保存，你可以要求我们删除。公开的 GitHub Issue 可以由你自己编辑或删除。</li>
+    <li>在 iPhone 上，删除应用会删除它的数据文件夹和设置。保存在 iOS 钥匙串中的登录信息可能在删除应用后仍然保留，如需一并删除，请先在「我 → 账号」中退出登录。已同步的数据仍保留在你自己的 GitHub、Google Drive 或 OneDrive 中。</li>
   </ul>
 
   <h2>6. 你的权利</h2>
@@ -298,18 +310,18 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <!-- ================================================================ 日本語 -->
 <article lang="ja" data-lang="ja" hidden>
   <h1>プライバシーポリシー</h1>
-  <p class="date">施行日：2026 年 11 月 24 日</p>
+  <p class="date">施行日：2026 年 12 月 7 日</p>
 
   <div class="summary">
     <strong>概要</strong>
     <ul>
-      <li>Kero はデスクトップアプリです。日報、文献、PDF、ボード、投稿はすべて、あなたのコンピューター上のフォルダーにファイルとして保存されます。</li>
+      <li>Kero にはデスクトップアプリと iPhone アプリがあります。日報、文献、PDF、ボード、投稿はすべて、あなたのコンピューターまたは iPhone 上のフォルダーにファイルとして保存されます。</li>
       <li>Kero にはアカウントがなく、分析・テレメトリー・広告はなく、データを販売することもありません。</li>
       <li>Kero が外部サービスに接続するのは、その機能を使うときだけです。接続はあなたのコンピューターから直接行われ、Kero のサーバーを経由することはありません。</li>
     </ul>
   </div>
 
-  <p>本ポリシーは、Kero デスクトップアプリ（以下「Kero」）および本 Web サイトが情報をどのように扱うかを説明します。Kero は Mingshan He（以下「当方」）が開発しています。</p>
+  <p>本ポリシーは、Kero デスクトップアプリと Kero iPhone アプリ（以下あわせて「Kero」）および本 Web サイトが情報をどのように扱うかを説明します。Kero は Mingshan He（以下「当方」）が開発しています。</p>
 
   <h2>1. あなたのコンピューターに保存されるデータ</h2>
   <ul>
@@ -317,10 +329,14 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     <li><strong>設定と検索インデックス</strong>——各コンピューターのアプリ専用フォルダーに保存されます。</li>
     <li><strong>ログとクラッシュレポート</strong>——アプリの動作記録とエラー（ノート・メール・チャットの内容は含みません）をアプリのログフォルダーに保存します。不具合の報告に添付しない限り、コンピューターの外に出ることはありません。</li>
     <li><strong>秘密情報</strong>——Google のサインイン情報、AI の API キー、GitHub / OneDrive / Dropbox のトークン、ライセンスキーは、ファイルではなくシステムのキーチェーン（macOS キーチェーン / Windows 資格情報マネージャー）に保存されます。</li>
+    <li><strong>iPhone</strong>——iPhone アプリは、データを iPhone 上のアプリ専用フォルダー（「Kero Data」、「ファイル」App で確認できます）に、設定をアプリ内に保存します。サインイン情報、AI の API キー、ライセンスキーは iOS のキーチェーンに保存されます。ホーム画面のウィジェットは、アプリとウィジェットだけが使える共有フォルダーにアプリが書き出す小さな要約だけを読み取ります。リマインダーは iPhone 上で予約されるローカル通知で、プッシュサーバーは使いません。</li>
   </ul>
 
   <h2>2. Kero が接続するサービス</h2>
   <p>以下は、関連する機能を有効にした場合、または使用した場合にのみ利用されます。</p>
+
+  <h3>iPhone アプリ</h3>
+  <p>iPhone アプリは、デスクトップアプリと同じ種類のサービスに、使うときだけ iPhone から直接接続します：Google カレンダーと Gmail、GitHub・Google Drive・OneDrive による同期、ご自身で選んだ AI サービス、プラグインディレクトリ。iPhone で AI の API キーを保存する前に、どの内容がその AI サービスに送られるかを説明し、同意を求めます。同意しない場合、キーは保存されません。App Store 版の iPhone アプリでは、ペットのともだち機能は提供していません。</p>
 
   <h3>Google カレンダーと Gmail</h3>
   <p>Google でサインインすると、Kero はアクセストークンを受け取り、あなたの操作に応じてカレンダーやメールを読み取り・変更します（予定の表示や作成、メールの送信やアーカイブなど）。これらのデータはあなたのコンピューターと Google の間で直接やり取りされ、当方には送信されません。AI アシスタントにカレンダーとメールの読み取りを許可した場合は、必要な項目が設定した AI プロバイダーに送信されます（下記参照）。サインアウトは「設定 → アカウント」から、アクセスの取り消しは <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a> からいつでも行えます。</p>
@@ -374,6 +390,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 
   <h2>3. 購入</h2>
   <p>Kero のライセンスは、販売代行者（Merchant of Record）である Lemon Squeezy が販売し、支払い・税金・返金を処理します。当方はライセンスの提供とサポートに必要な注文情報（氏名、メールアドレス、国・地域、商品、金額）を受け取ります。カード情報が当方に届くことはありません。<a href="https://www.lemonsqueezy.com/privacy">Lemon Squeezy のプライバシーポリシー</a>をご覧ください。</p>
+  <p>iPhone アプリでは、Kero Pro は Apple の App 内課金として販売され、支払いは Apple が<a href="https://www.apple.com/legal/privacy/">同社のプライバシーポリシー</a>に従って処理します。当方は支払い情報や Apple ID を受け取りません。アプリは、あなたの Apple ID が Kero Pro を購入済みかどうかを Apple に問い合わせ（「購入を復元」をタップしたときを含む）、購入時にはあなたの身元と結び付かないランダムな識別子を送ります。Apple から当方に届く売上レポートには、あなたを特定できる情報は含まれません。iPhone でライセンスキーを入力した場合は、「ライセンスの確認」に記載のとおり Lemon Squeezy で確認します。</p>
 
   <h2>4. 本 Web サイト</h2>
   <p>本 Web サイトは Cookie も分析ツールも使用しません。選択した言語をブラウザーのローカルストレージに保存します。フォントは Google Fonts から読み込むため、ブラウザーが Google に接続します。ダウンロードは GitHub Pages から提供されます。</p>
@@ -384,6 +401,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     <li>設定で Google からサインアウトするか GitHub・OneDrive・Dropbox の接続を解除すると、保存されたトークンは削除されます。</li>
     <li>注文記録は、税務・会計法令で必要な期間、Lemon Squeezy と当方が保管します。</li>
     <li>非公開で送られたフィードバックは Kero の改善に役立つ間保管し、ご依頼があれば削除します。公開の GitHub Issue はご自身で編集・削除できます。</li>
+    <li>iPhone では、アプリを削除するとデータフォルダーと設定が削除されます。iOS のキーチェーンに保存されたサインイン情報はアプリの削除後も残ることがあるため、削除したい場合は先に「自分 → アカウント」でサインアウトしてください。同期したデータは、ご自身の GitHub・Google Drive・OneDrive に残ります。</li>
   </ul>
 
   <h2>6. あなたの権利</h2>
@@ -402,18 +420,18 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 <!-- ================================================================ 한국어 -->
 <article lang="ko" data-lang="ko" hidden>
   <h1>개인정보 처리방침</h1>
-  <p class="date">시행일: 2026년 11월 24일</p>
+  <p class="date">시행일: 2026년 12월 7일</p>
 
   <div class="summary">
     <strong>요약</strong>
     <ul>
-      <li>Kero는 데스크톱 앱입니다. 이용자의 노트, 논문, PDF, 보드, 투고 기록은 이용자 컴퓨터의 폴더에 파일로 저장됩니다.</li>
+      <li>Kero에는 데스크톱 앱과 iPhone 앱이 있습니다. 이용자의 노트, 논문, PDF, 보드, 투고 기록은 이용자의 컴퓨터나 iPhone 폴더에 파일로 저장됩니다.</li>
       <li>Kero 계정, 분석 도구나 텔레메트리, 광고가 없으며, 저희는 어떠한 데이터도 판매하지 않습니다.</li>
       <li>Kero는 다른 서비스가 필요한 기능을 이용자가 사용할 때에만 해당 서비스와 통신하며, 이때에도 Kero 서버를 거치지 않고 이용자의 컴퓨터에서 직접 연결합니다.</li>
     </ul>
   </div>
 
-  <p>이 방침은 Kero 데스크톱 앱(이하 “Kero”)과 이 웹사이트가 정보를 어떻게 처리하는지 설명합니다. Kero는 Mingshan He(이하 “저희”)가 개발합니다.</p>
+  <p>이 방침은 Kero 데스크톱 앱과 Kero iPhone 앱(이하 통칭 “Kero”) 및 이 웹사이트가 정보를 어떻게 처리하는지 설명합니다. Kero는 Mingshan He(이하 “저희”)가 개발합니다.</p>
 
   <h2>1. 이용자의 컴퓨터에 보관되는 데이터</h2>
   <ul>
@@ -421,10 +439,14 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     <li><strong>설정 및 검색 색인</strong> — 각 컴퓨터에 있는 앱 전용 폴더에 보관됩니다.</li>
     <li><strong>로그 및 오류 보고서</strong> — 앱 이벤트와 오류 기록(노트, 메일, 채팅 내용은 포함되지 않음)이 앱의 로그 폴더에 저장됩니다. 이용자가 버그 신고에 직접 첨부하지 않는 한 이용자의 컴퓨터를 벗어나지 않습니다.</li>
     <li><strong>보안 정보</strong> — Google 로그인 토큰, AI API 키, GitHub / OneDrive / Dropbox 토큰, 라이선스 키는 파일이 아닌 시스템 키체인(macOS 키체인 / Windows 자격 증명 관리자)에 저장됩니다.</li>
+    <li><strong>iPhone</strong> — iPhone 앱은 데이터를 iPhone에 있는 앱 전용 폴더(“Kero Data”, ‘파일’ 앱에서 볼 수 있음)에, 설정을 앱 안에 저장합니다. 로그인 토큰, AI API 키, 라이선스 키는 iOS 키체인에 저장됩니다. 홈 화면 위젯은 앱과 위젯만 접근할 수 있는 공유 폴더에 앱이 써 둔 작은 요약만 읽습니다. 알림은 iPhone에서 예약되는 로컬 알림이며 푸시 서버를 거치지 않습니다.</li>
   </ul>
 
   <h2>2. Kero가 연결하는 서비스</h2>
   <p>아래의 각 서비스는 이용자가 관련 기능을 켜거나 사용하는 경우에만 이용됩니다.</p>
+
+  <h3>iPhone 앱</h3>
+  <p>iPhone 앱은 데스크톱 앱과 같은 종류의 서비스에, 이용자가 사용할 때에만 iPhone에서 직접 연결합니다: Google 캘린더와 Gmail, GitHub·Google Drive·OneDrive 동기화, 이용자가 선택한 AI 서비스, 플러그인 디렉터리. iPhone에서 AI API 키를 저장하기 전에 어떤 내용이 그 AI 서비스로 전송되는지 알리고 동의를 구하며, 동의하지 않으면 키를 저장하지 않습니다. App Store 버전의 iPhone 앱에서는 펫 친구 기능을 제공하지 않습니다.</p>
 
   <h3>Google 캘린더 및 Gmail</h3>
   <p>이용자가 Google 계정으로 로그인하면 Kero는 액세스 토큰을 받아, 이용자의 요청에 따라 캘린더와 메일을 읽거나 변경합니다(예: 일정 표시, 일정 생성, 메일 전송 또는 보관). 이 데이터는 이용자의 컴퓨터와 Google 사이에서 직접 오가며, 저희에게 전송되지 않습니다. 이용자가 AI 어시스턴트에 캘린더와 메일을 읽도록 허용한 경우, 필요한 항목은 이용자가 설정한 AI 제공업체로 전송됩니다(아래 참조). 설정 → 계정에서 로그아웃할 수 있으며, <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>에서 언제든지 액세스 권한을 철회할 수 있습니다.</p>
@@ -478,6 +500,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
 
   <h2>3. 구매</h2>
   <p>Kero 라이선스는 판매 대행사(Merchant of Record)인 Lemon Squeezy가 판매하며, Lemon Squeezy가 결제, 세금, 환불을 처리합니다. 저희는 라이선스 제공과 지원에 필요한 주문 정보(이름, 이메일, 국가, 제품, 금액)를 받습니다. 이용자의 카드 정보는 저희에게 전달되지 않습니다. 자세한 내용은 <a href="https://www.lemonsqueezy.com/privacy">Lemon Squeezy 개인정보 처리방침</a>을 참고하시기 바랍니다.</p>
+  <p>iPhone 앱에서 Kero Pro는 Apple의 앱 내 구입으로 판매되며, 결제는 Apple이 <a href="https://www.apple.com/legal/privacy/">자체 개인정보 처리방침</a>에 따라 처리합니다. 저희는 결제 정보나 Apple ID를 받지 않습니다. 앱은 이용자의 Apple ID가 Kero Pro를 구입했는지 Apple에 확인하고(‘구매 복원’을 탭할 때 포함), 구입 시 이용자의 신원과 연결되지 않는 무작위 식별자를 함께 보냅니다. Apple이 저희에게 제공하는 판매 보고서에는 이용자를 식별할 수 있는 정보가 없습니다. iPhone에서 Kero 라이선스 키를 입력하는 경우에는 ‘라이선스 확인’에 설명된 대로 Lemon Squeezy에서 확인합니다.</p>
 
   <h2>4. 이 웹사이트</h2>
   <p>이 웹사이트는 쿠키와 분석 도구를 사용하지 않습니다. 이용자가 선택한 언어는 브라우저의 로컬 저장소에 기억됩니다. 글꼴은 Google Fonts에서 불러오므로, 이를 가져오기 위해 브라우저가 Google에 연결합니다. 다운로드 파일은 GitHub Pages에서 제공됩니다.</p>
@@ -488,6 +511,7 @@ html:lang(ko) body { word-break: keep-all; overflow-wrap: anywhere; }
     <li>설정에서 Google 계정에서 로그아웃하거나 GitHub·OneDrive·Dropbox 연결을 해제하면 저장된 토큰이 삭제됩니다.</li>
     <li>주문 기록은 세법 및 회계 관련 법령에서 요구하는 기간 동안 Lemon Squeezy와 저희가 보관합니다.</li>
     <li>비공개로 보낸 피드백은 Kero 개선에 도움이 되는 동안 보관하며, 요청하시면 삭제합니다. 공개 GitHub 이슈는 이용자가 직접 수정하거나 삭제할 수 있습니다.</li>
+    <li>iPhone에서는 앱을 삭제하면 데이터 폴더와 설정이 삭제됩니다. iOS 키체인에 저장된 로그인 정보는 앱을 삭제한 뒤에도 남을 수 있으므로, 함께 지우려면 먼저 ‘나 → 계정’에서 로그아웃하세요. 동기화한 데이터는 이용자의 GitHub, Google Drive 또는 OneDrive에 그대로 남습니다.</li>
   </ul>
 
   <h2>6. 이용자의 권리</h2>

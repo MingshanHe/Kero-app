@@ -40,7 +40,7 @@ GitHub → Actions → **iOS TestFlight** → Run workflow，勾选 **appstore**
      - 日历、邮件
      - 笔记、照片
      - AI 对话的内容
-6. **隐私政策网址**：填 `https://mingshanhe.github.io/Kero-app/privacy.html`。现在的隐私政策只写了电脑版，要加 iPhone 版的一节（草稿见 §5）。
+6. **隐私政策网址**：填 `https://mingshanhe.github.io/Kero-app/privacy.html`。隐私政策已加上 iPhone 版和应用内购买（四种语言），PR 合并到 main 后上线。
 7. **App 信息**：
    - 类别：生产力 / 教育。
    - 年龄分级：问卷里「无限制的网页访问」选否；「用户生成内容」在隐藏宠物好友后可以选无。
