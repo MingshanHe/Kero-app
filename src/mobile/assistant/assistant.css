@@ -1,0 +1,127 @@
+/* The assistant: the chat and the daily brief. */
+
+/* ------------------------------------------------------------ chat */
+.k-assistant-hello {
+  padding: 30px 8px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--label3);
+}
+.k-assistant-hello-title {
+  font: 600 22px/1.25 var(--serif);
+  color: var(--label);
+}
+.k-assistant-turns {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 4px 2px 0;
+}
+.k-assistant-q {
+  align-self: flex-end;
+  max-width: 86%;
+  padding: 10px 14px;
+  border-radius: 18px 18px 6px 18px;
+  background: var(--card);
+  font-size: 16px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.k-assistant-a {
+  min-width: 0;
+}
+.k-assistant-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  color: var(--label2);
+}
+.k-assistant-tools > span {
+  min-width: 0;
+}
+.k-assistant-foot {
+  display: flex;
+  gap: 18px;
+  margin-top: 4px;
+}
+.k-assistant-foot .k-linkbtn {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+}
+/* The last thing in the list: scrolled to, clear of the composer. */
+.k-assistant-end {
+  height: 1px;
+  scroll-margin-bottom: 170px;
+}
+
+/* ------------------------------------------------------------ composer (in the page footer) */
+.k-assistant-composer {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.k-assistant-composer textarea {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  max-height: 116px;
+  padding: 10px 14px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  border-radius: 22px;
+  background: var(--card);
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--label);
+}
+.k-assistant-composer textarea::placeholder {
+  color: var(--label3);
+}
+.k-assistant-send {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--on-tint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.k-assistant-send.stop {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.k-assistant-send:active {
+  transform: scale(0.94);
+}
+
+/* ------------------------------------------------------------ daily brief (Today) */
+.k-assistant-brief {
+  max-height: 122px; /* about five lines */
+  overflow: hidden;
+}
+.k-assistant-brief.open {
+  max-height: none;
+}
+.k-assistant-brief .m-md {
+  font-size: 15px;
+}
+.k-assistant-make {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--label2);
+}

@@ -1301,7 +1301,7 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14.5px;
+  font-size: 13.5px;
 }
 .k-item-value {
   max-width: 55%;
