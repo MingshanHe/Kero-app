@@ -1024,7 +1024,13 @@ export const mockApi: Api = {
   projectNotesRead: async (id) => delay(projectNotes[id] ?? ""),
   assetWrite: async (_dir, name) => delay(`assets/${name}`),
   libraryPdfFetch: async () => delay(true),
-  pluginSaveFiles: async () => delay(undefined),
+  pluginSaveFiles: async (id, files) => {
+    for (const f of files) mockPluginFiles[`${id}/${f.path}`] = f.content;
+    const manifest: unknown = JSON.parse(files.find((f) => f.path === "kero-plugin.json")?.content ?? "{}");
+    const prev = mockPlugins.find((p) => p.id === id);
+    const next: PluginInfo = { id, source: "installed", path: `plugins/${id}`, manifest, enabled: true, granted: prev?.granted ?? [], sha256: "", repo: "", installedAt: prev?.installedAt ?? new Date().toISOString() };
+    mockPlugins = [...mockPlugins.filter((p) => p.id !== id), next];
+  },
   shareFile: async () => delay(undefined),
   shareText: async () => delay(undefined),
   fileReadBase64: async () => "",

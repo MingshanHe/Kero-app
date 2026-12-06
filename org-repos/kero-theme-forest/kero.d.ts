@@ -28,7 +28,7 @@ export interface Kero {
     lang: "zh" | "en" | "ja" | "ko";
     /** Kero's version, e.g. "1.1.0". */
     version: string;
-    platform: "macos" | "windows" | "other";
+    platform: "macos" | "windows" | "other" | "ios" | "android";
     /** Kero's colours (CSS variables, already applied to :root). */
     theme: Record<string, string>;
   };
