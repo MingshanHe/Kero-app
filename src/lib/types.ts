@@ -276,6 +276,18 @@ export interface SyncStatus {
   lastSync?: string | null;
   report?: SyncReport | null;
   error?: string | null;
+  // 1.5 sync safeguards: the last run left something for the user to decide.
+  waiting?: SyncWaiting | null;
+}
+
+// 1.5 sync safeguards
+export interface SyncWaiting {
+  /** "deletions": too many files would be deleted. "empty": the cloud folder lost everything. */
+  reason: "deletions" | "empty";
+  /** Files that would be deleted on this device ("empty": files this device has synced before). */
+  deleteLocal: number;
+  /** Files that would be deleted in the cloud. */
+  deleteRemote: number;
 }
 
 export interface AiConfig {
@@ -755,6 +767,12 @@ export interface Project {
   papers?: string[];
   /** GitHub repository with the project's code ("owner/name"). */
   repo?: string;
+  // 1.5 shared Drive folder
+  /**
+   * The project's shared folder on Google Drive, and the Google account that opens it.
+   * `linkOnly`: a folder somebody else made, of which Kero only keeps the link (`account` is "").
+   */
+  drive?: { account: string; folderId: string; name: string; url: string; linkOnly?: true };
   /** Order of the notebook categories (built-in ones and custom ones' ids). */
   nbSections?: string[];
   /** Custom notebook categories (they can hold pages, experiments and meetings together). */

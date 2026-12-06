@@ -5,10 +5,12 @@ import { Check as CheckIcon, KeyRound, LogIn, RefreshCw } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { LANGS, useI18n, type Lang, type TFn, type TKey } from "../i18n";
 import { api, errorText, realApi } from "../lib/api";
-import type { SyncProvider } from "../lib/types";
+import type { SyncProvider, SyncWaiting } from "../lib/types";
+import { PROVIDER_NAME, waitingText } from "../components/CloudSync";
 import { useM } from "./context";
 import { calendarQuiet, DEFAULT_REMINDERS, type MTheme, type ReminderPrefs } from "./prefs";
 import { GithubConnect } from "./Github";
+import { OneDriveConnect } from "./OneDrive";
 import { Btn, Card, Dot, Field, Item, List, Note, Page, Sec, Segmented, Toggle, toast } from "./ui";
 
 export function licenseLabel(lic: { state: string; pro: boolean; trialDaysLeft: number; beta: boolean }, t: TFn): string {
@@ -198,58 +200,192 @@ function GoogleBlock() {
   );
 }
 
+/** The ways a phone can sync (Dropbox is not offered on the phone; an old Dropbox phone keeps it). */
+type Way = "github" | "onedrive";
+
 function SyncBlock() {
   const { t, locale } = useI18n();
   const m = useM();
   const gh = m.info.github;
   const cloud = m.info.cloud;
-  // GitHub is the phone's way to sync; a phone that was set up with OneDrive / Dropbox keeps it until it is turned off.
-  const active: SyncProvider | "" = gh.connected && gh.repo && !cloud.provider ? "github" : cloud.connected ? (cloud.provider as SyncProvider) : "";
+  // The way this phone syncs now: OneDrive / Dropbox when chosen and signed in, else GitHub with a repository.
+  const p = cloud.provider;
+  const active: SyncProvider | "" = p === "onedrive" || p === "dropbox" ? (cloud.connected && cloud.accountProvider === p ? p : "") : gh.connected && gh.repo ? "github" : "";
+  const [choosing, setChoosing] = useState(false);
+  const [way, setWay] = useState<Way>(active === "onedrive" ? "onedrive" : "github");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const s = m.sync;
-  const disconnect = async () => {
+  const run = async (fn: () => Promise<void>) => {
     setError(null);
     setBusy(true);
     try {
-      if (!(await api.confirm(t("m.sync.disconnectConfirm")))) return;
-      m.setInfo(active === "github" ? await api.githubDisconnect() : await api.cloudDisconnect());
+      await fn();
     } catch (e) {
       setError(errorText(e));
     } finally {
       setBusy(false);
     }
   };
+  const disconnect = () =>
+    run(async () => {
+      if (!(await api.confirm(t("m.sync.disconnectConfirm")))) return;
+      m.setInfo(active === "github" ? await api.githubDisconnect() : await api.cloudDisconnect());
+    });
+  const switched = (to: Way) => {
+    setChoosing(false);
+    toast(t("gsync.switch.done", { name: PROVIDER_NAME[to] }));
+  };
+  const confirmText = (to: Way) => (active && active !== to ? t("gsync.switch.confirm", { to: PROVIDER_NAME[to], from: PROVIDER_NAME[active] }) : undefined);
+  // GitHub is still set up from before (the phone synced with OneDrive meanwhile): switch back in one tap.
+  const backToGithub = () =>
+    run(async () => {
+      const ask = confirmText("github");
+      if (ask && !(await api.confirm(ask))) return;
+      m.setInfo(await api.syncSettings({ provider: "github", folder: cloud.folder, autoSync: true, intervalMin: 10, syncPdfs: false, deviceName: gh.deviceName || "iPhone" }));
+      switched("github");
+    });
   const last = s?.lastSync ? formatDistanceToNow(new Date(s.lastSync), { addSuffix: true, locale }) : null;
   const syncing = s?.state === "syncing";
+  const waiting = active ? s?.waiting : null;
+  const status = waiting
+    ? waiting.reason === "empty"
+      ? t("gsync.empty.title")
+      : t("gsync.paused.short")
+    : s?.state === "error"
+      ? (s.error ?? "")
+      : last
+        ? t("m.sync.last", { t: last })
+        : t("m.sync.never");
+
+  const chooser = (
+    <Card>
+      <Segmented<Way>
+        value={way}
+        onChange={setWay}
+        options={[
+          { id: "github", label: "GitHub" },
+          { id: "onedrive", label: "OneDrive" },
+        ]}
+      />
+      <div style={{ marginTop: 12 }}>
+        {way === active ? (
+          <p className="k-note" style={{ margin: 0 }}>
+            {t("gsync.current", { name: PROVIDER_NAME[way] })}
+          </p>
+        ) : (
+          <>
+            {active && (
+              <p className="k-note" style={{ margin: "0 0 12px" }}>
+                {t("gsync.switch.note", { to: PROVIDER_NAME[way], from: PROVIDER_NAME[active] })}
+              </p>
+            )}
+            {way === "github" ? (
+              gh.connected && gh.repo ? (
+                <Btn kind="fill" wide busy={busy} onClick={() => void backToGithub()}>
+                  {t("gsync.switch.use", { name: `GitHub · ${gh.repo}` })}
+                </Btn>
+              ) : (
+                <>
+                  <p className="k-note" style={{ margin: "0 0 12px" }}>
+                    {t("ob.gh.lede")}
+                  </p>
+                  <GithubConnect onDone={() => switched("github")} />
+                </>
+              )
+            ) : (
+              <>
+                <p className="k-note" style={{ margin: "0 0 12px" }}>
+                  {t("gsync.od.lede")}
+                </p>
+                <OneDriveConnect confirmText={confirmText("onedrive")} onDone={() => switched("onedrive")} />
+              </>
+            )}
+          </>
+        )}
+      </div>
+      {active && (
+        <div style={{ marginTop: 12 }}>
+          <Btn kind="ghost" small onClick={() => setChoosing(false)}>
+            {t("common.cancel")}
+          </Btn>
+        </div>
+      )}
+    </Card>
+  );
+
   return (
     <Sec title={t("m.me.sync")}>
       {active ? (
         <>
           <List>
             <Item
-              title={active === "github" ? `GitHub · ${gh.repo}` : `${active === "dropbox" ? "Dropbox" : "OneDrive"} · ${cloud.account}`}
-              sub={s?.state === "error" ? (s.error ?? "") : last ? t("m.sync.last", { t: last }) : t("m.sync.never")}
+              title={active === "github" ? `GitHub · ${gh.repo}` : `${PROVIDER_NAME[active]} · ${cloud.account}`}
+              sub={status}
               trail={
                 <Btn small kind="soft" busy={syncing} icon={<RefreshCw size={14} />} onClick={() => void m.runSync()}>
                   {syncing ? t("m.sync.syncing") : t("m.sync.now")}
                 </Btn>
               }
             />
+            {!choosing && <Item tone="tint" title={t("gsync.change")} chevron onClick={() => setChoosing(true)} />}
             <Item tone="danger" title={t("m.sync.disconnect")} onClick={busy ? undefined : () => void disconnect()} />
           </List>
-          <Note>{t("m.sync.hint")}</Note>
+          {waiting && <SyncWaitingCard waiting={waiting} name={PROVIDER_NAME[active]} syncing={syncing} />}
+          {choosing ? <div style={{ marginTop: 10 }}>{chooser}</div> : <Note>{t("m.sync.hint")}</Note>}
         </>
       ) : (
-        <Card>
-          <p className="k-note" style={{ margin: "0 0 12px" }}>
-            {t("ob.gh.lede")}
-          </p>
-          <GithubConnect />
-        </Card>
+        chooser
       )}
       {error && <div className="k-banner warn pre">{error}</div>}
     </Sec>
+  );
+}
+
+/**
+ * A sync that stopped to ask: many deletions at once (delete them, or keep everything), or a
+ * cloud folder without any of the synced files (upload this phone's data again).
+ */
+function SyncWaitingCard({ waiting, name, syncing }: { waiting: SyncWaiting; name: string; syncing: boolean }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState<"keep" | "delete" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const empty = waiting.reason === "empty";
+  const here = t("gsync.here.phone");
+  const resolve = async (choice: "keep" | "delete") => {
+    if (choice === "delete" && !(await api.confirm(t("gsync.paused.deleteConfirm", { n: waiting.deleteLocal + waiting.deleteRemote })))) return;
+    setError(null);
+    setBusy(choice);
+    try {
+      await api.syncResolve({ choice, deleteLocal: waiting.deleteLocal, deleteRemote: waiting.deleteRemote });
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <Card tone="warn" style={{ marginTop: 10 }}>
+      <div className="k-strong">{empty ? t("gsync.empty.title") : t("gsync.paused.title")}</div>
+      <p className="k-small" style={{ margin: "6px 0 0" }}>
+        {empty ? t("gsync.empty.text", { name }) : `${waitingText(waiting, t, here, name)} ${t("gsync.paused.tail")}`}
+      </p>
+      <p className="k-small k-mute" style={{ margin: "6px 0 12px" }}>
+        {empty ? t("gsync.empty.hint.phone") : t("gsync.paused.keepHint")}
+      </p>
+      {/* An empty cloud folder is put right from the computer: the phone has no PDFs, so it does not re-upload. */}
+      {!empty && (
+        <div className="k-rowflex" style={{ flexWrap: "wrap", gap: 8 }}>
+          <Btn small kind="ink" busy={busy === "keep"} disabled={!!busy || syncing} onClick={() => void resolve("keep")}>
+            {t("gsync.paused.keep")}
+          </Btn>
+          <Btn small kind="danger" busy={busy === "delete"} disabled={!!busy || syncing} onClick={() => void resolve("delete")}>
+            {t("gsync.paused.delete")}
+          </Btn>
+        </div>
+      )}
+      {error && <div className="k-banner warn pre" style={{ marginTop: 10 }}>{error}</div>}
+    </Card>
   );
 }
 

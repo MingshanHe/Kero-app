@@ -1,6 +1,7 @@
 //! Google accounts (desktop OAuth with loopback redirect + PKCE) and
 //! Google Calendar access. Refresh tokens are kept in the OS keychain.
 
+pub mod drive;
 pub mod gmail;
 pub mod mailwatch;
 pub(crate) mod oauth;
@@ -170,10 +171,39 @@ pub struct AddAccountInput {
     pub login_hint: String,
 }
 
+/// Whether a sign-in also asks for Google Drive. It is never asked by default: only people who
+/// share a project folder see that permission.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum DriveAsk {
+    No,
+    /// Signing in again to an account that already has Drive: ask again, so it keeps it.
+    Keep,
+    /// "Allow Google Drive" for one account: that account only, and Drive must be ticked.
+    Grant,
+}
+
 #[tauri::command]
 pub async fn google_add_account(app: AppHandle, input: Option<AddAccountInput>) -> CmdResult<AppInfo> {
     let state = app.state::<AppState>();
-    add_account(&app, &state, input.unwrap_or_default()).await.map_err(to_err)
+    add_account(&app, &state, input.unwrap_or_default(), DriveAsk::No).await.map_err(to_err)
+}
+
+/// A sign-in for an account Kero already knows: the account preselected, with the client it uses.
+fn again_input(cfg: &Config, email: &str) -> AddAccountInput {
+    let own = cfg.accounts.iter().find(|a| a.email == email).map(|a| a.client_id.trim().to_string()).unwrap_or_default();
+    let mut input = AddAccountInput { login_hint: email.to_string(), ..Default::default() };
+    // Not the default client: the one it signed in with (when Kero still has its secret).
+    if !own.is_empty() && own != default_client_id(cfg) {
+        if let Some((id, secret)) = pick_client(own_client(cfg), builtin_client(), &own, oauth::load_client_secret) {
+            input.client_id = id;
+            input.client_secret = secret;
+        }
+    }
+    input
+}
+
+fn has_drive(cfg: &Config, email: &str) -> bool {
+    cfg.accounts.iter().any(|a| a.email == email && a.scopes.iter().any(|s| drive::is_drive(s)))
 }
 
 /// Sign in again to an existing account, with the client it uses.
@@ -182,21 +212,24 @@ pub async fn google_reauth_account(app: AppHandle, email: String) -> CmdResult<A
     let state = app.state::<AppState>();
     let run = async {
         let cfg = state.config_snapshot();
-        let own = cfg.accounts.iter().find(|a| a.email == email).map(|a| a.client_id.trim().to_string()).unwrap_or_default();
-        let mut input = AddAccountInput { login_hint: email.clone(), ..Default::default() };
-        // Not the default client: the one it signed in with (when Kero still has its secret).
-        if !own.is_empty() && own != default_client_id(&cfg) {
-            if let Some((id, secret)) = pick_client(own_client(&cfg), builtin_client(), &own, oauth::load_client_secret) {
-                input.client_id = id;
-                input.client_secret = secret;
-            }
-        }
-        add_account(&app, &state, input).await
+        let ask = if has_drive(&cfg, &email) { DriveAsk::Keep } else { DriveAsk::No };
+        add_account(&app, &state, again_input(&cfg, &email), ask).await
     };
     run.await.map_err(to_err)
 }
 
-async fn add_account(app: &AppHandle, state: &AppState, input: AddAccountInput) -> Result<AppInfo> {
+/// Google's permission page once more for `email`, asking for what it has plus Google Drive
+/// (drive.rs: `google_drive_grant`). The new token is stored the way a sign-in stores it.
+/// What can go wrong with Drive itself comes back as a code the Sharing tab translates.
+async fn grant_drive(app: &AppHandle, state: &AppState, email: &str) -> Result<AppInfo> {
+    let cfg = state.config_snapshot();
+    if !cfg.accounts.iter().any(|a| a.email == email) {
+        return Err(drive::coded("no_account", ""));
+    }
+    add_account(app, state, again_input(&cfg, email), DriveAsk::Grant).await
+}
+
+async fn add_account(app: &AppHandle, state: &AppState, input: AddAccountInput, drive_ask: DriveAsk) -> Result<AppInfo> {
     let custom = !input.client_id.trim().is_empty();
     let (client_id, client_secret) = if custom {
         if input.client_secret.trim().is_empty() {
@@ -208,7 +241,16 @@ async fn add_account(app: &AppHandle, state: &AppState, input: AddAccountInput) 
     };
     let hint = input.login_hint.trim();
     let builtin = builtin_client().is_some_and(|(id, _)| id == client_id);
-    let tok = oauth::authorize(app, &state.http, &client_id, &client_secret, Some(hint)).await.map_err(|e| {
+    // With Drive: everything the account already has, plus Drive.
+    let mut extra: Vec<String> = Vec::new();
+    if drive_ask != DriveAsk::No {
+        if let Some(a) = state.config_snapshot().accounts.iter().find(|a| a.email == hint) {
+            extra.extend(a.scopes.iter().cloned());
+        }
+        extra.push(drive::DRIVE_SCOPE.to_string());
+    }
+    let choose_account = drive_ask != DriveAsk::Grant;
+    let tok = oauth::authorize(app, &state.http, &client_id, &client_secret, Some(hint), &extra, choose_account).await.map_err(|e| {
         // Kero's own client: nothing for the user to change in Google Cloud.
         if builtin && e.downcast_ref::<oauth::AccessDenied>().is_some() {
             anyhow!("{BUILTIN_DENIED}")
@@ -221,6 +263,10 @@ async fn add_account(app: &AppHandle, state: &AppState, input: AddAccountInput) 
         .clone()
         .ok_or_else(|| anyhow!("Google 没有返回 refresh token，请重试"))?;
     let user = oauth::userinfo(&state.http, &tok.access_token).await?;
+    // The permission was asked for one account: nothing is stored when another one answered.
+    if drive_ask == DriveAsk::Grant && !user.email.eq_ignore_ascii_case(hint) {
+        return Err(drive::coded("wrong_account", &user.email));
+    }
     if custom && !builtin {
         oauth::store_client_secret(&client_id, &client_secret)?;
     }
@@ -257,6 +303,9 @@ async fn add_account(app: &AppHandle, state: &AppState, input: AddAccountInput) 
     })?;
     // Google lets people untick permissions on the consent page.
     let granted = tok.scope.as_deref().unwrap_or("");
+    if drive_ask == DriveAsk::Grant && !granted.split_whitespace().any(drive::is_drive) {
+        return Err(drive::coded("unticked", ""));
+    }
     let missing = missing_scopes(granted);
     if !missing.is_empty() {
         bail!(

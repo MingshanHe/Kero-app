@@ -118,7 +118,8 @@ targets:
           - $(SRCROOT)/Externals/x86_64/${CONFIGURATION}/libapp.a
           - $(SRCROOT)/Externals/arm64/${CONFIGURATION}/libapp.a
   # widget-begin
-  # Home-screen / Lock Screen widgets (SwiftUI). Reads widget.json from the App Group.
+  # Home-screen / Lock Screen widgets (SwiftUI): schedule, pet and board. They read widget.json
+  # from the App Group; their buttons (App Intents, iOS 17) write widget-actions.json there.
   KeroWidget:
     type: app-extension
     platform: iOS
@@ -150,4 +151,6 @@ targets:
     dependencies:
       - sdk: WidgetKit.framework
       - sdk: SwiftUI.framework
+      # The buttons on the widgets. Linked by name so Xcode collects the intents' metadata.
+      - sdk: AppIntents.framework
   # widget-end

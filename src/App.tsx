@@ -424,7 +424,7 @@ function Shell({ info, onInfo, startView }: { info: AppInfo; onInfo: (i: AppInfo
         {view === "mail" && <MailView info={info} onInfo={onInfo} onOpenSettings={openSettings} />}
         {view === "board" && <BoardView onGo={go} />}
         {view.startsWith("plugin:") && <PluginView view={view} onSettings={openPluginSettings} />}
-        {view === "projects" && <ProjectsView info={info} jump={jump} onOpenHit={openHit} onOpenSettings={openSettings} onOpenLink={openKero} />}
+        {view === "projects" && <ProjectsView info={info} onInfo={onInfo} jump={jump} onOpenHit={openHit} onOpenSettings={openSettings} onOpenLink={openKero} />}
         {view === "ideas" && <IdeasView info={info} jump={jump} onOpenLink={openKero} onOpenSettings={openSettings} onCapture={() => setCapture(true)} />}
         {view === "submissions" && <SubmissionsView info={info} jump={jump} />}
         {view === "expenses" && <ExpensesView info={info} jump={jump} />}

@@ -1,0 +1,268 @@
+/* Project → Sharing: the shared folder on Google Drive (ProjectShare.tsx). */
+
+.share-connect,
+.share-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.share-connect h3,
+.share-head h3 {
+  margin: 0;
+}
+.share-connect .banner,
+.share-head .banner,
+.share-allow .banner {
+  margin: 0;
+}
+.share-input,
+.share-select {
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--panel);
+  color: var(--text);
+  outline: none;
+  min-width: 0;
+}
+.share-input:focus,
+.share-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.share-select {
+  padding: 5px 8px;
+}
+.share-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.share-allow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.6;
+}
+.share-allow .banner {
+  align-self: stretch;
+}
+
+/* The two ways to get a folder, side by side. */
+.share-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+.share-way {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  line-height: 1.5;
+}
+.share-way b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.share-way form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  align-self: stretch;
+}
+.share-way .share-input,
+.share-way .banner {
+  align-self: stretch;
+}
+.share-way .banner {
+  margin: 0;
+}
+
+.share-name {
+  font-size: 16px;
+  font-weight: 700;
+}
+.share-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.share-count {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* People */
+.share-invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.share-invite-email {
+  flex: 2;
+  min-width: 200px;
+}
+.share-invite-message {
+  flex: 3;
+  min-width: 160px;
+}
+.share-form-error {
+  margin-top: 6px;
+}
+.share-people,
+.share-files {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.share-people li,
+.share-files li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 2px;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+.share-people li:last-child,
+.share-files li:last-child {
+  border-bottom: none;
+}
+.share-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  object-fit: cover;
+  font-size: 12px;
+}
+.share-person {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+.share-person-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.share-person > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.share-no-action {
+  width: 28px;
+  flex-shrink: 0;
+}
+
+/* Files */
+.share-files-head {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.share-files-head h3 {
+  margin: 0;
+}
+.share-crumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+}
+.share-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.share-crumbs .link {
+  font-size: 12px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.share-crumbs .link:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+/* What the list holds, and the way to the rest. */
+.share-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.share-note span {
+  flex: 1;
+  line-height: 1.5;
+}
+.share-empty {
+  margin: 14px 0 0;
+}
+.share-ico {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.share-ico.doc {
+  color: #4285f4;
+}
+.share-ico.sheet {
+  color: #0f9d58;
+}
+.share-ico.slides {
+  color: #e0a100;
+}
+.share-ico.pdf {
+  color: #d93025;
+}
+.share-file-name {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 13px;
+  color: var(--text);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.share-file-name:hover {
+  color: var(--accent);
+}
+.share-file-actions {
+  display: inline-flex;
+  flex-shrink: 0;
+  opacity: 0.35;
+  transition: opacity 0.12s;
+}
+.share-files li:hover .share-file-actions,
+.share-file-actions:focus-within {
+  opacity: 1;
+}

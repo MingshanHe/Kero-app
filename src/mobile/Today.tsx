@@ -1,10 +1,11 @@
-// Today: what comes next, what has to be done today, then the tiles and blocks
-// the modules add (focus, papers, the pet, your own cards).
+// Today: what comes next, what has to be done today, the tiles and blocks the
+// modules add (focus, papers, your own cards), then the dashboard (today/).
+import "./today/today.css";
 import { useEffect, useMemo, useState } from "react";
-import { addDays, startOfDay } from "date-fns";
+import { addDays } from "date-fns";
 import { Bell, CalendarPlus, FlaskConical, RefreshCw, TriangleAlert } from "lucide-react";
 import { useI18n, type TKey } from "../i18n";
-import { catColor, fmtShort, totals, useTimeData, UNCATEGORISED_COLOR } from "../lib/timeStats";
+import { useTimeData } from "../lib/timeStats";
 import { ym, ymd } from "../lib/dates";
 import { useM } from "./context";
 import { dayEntries, dueGroup, type DayEntry } from "./data";
@@ -12,6 +13,7 @@ import { useModules } from "./layout";
 import { useNav } from "./nav";
 import { DueRow, EntryRow, hm } from "./rows";
 import { AccountsPage } from "./Settings";
+import { Dashboard } from "./today/Dashboard";
 import { Btn, Card, Empty, IconBtn, List, Page, Sec } from "./ui";
 
 const greeting = (h: number): TKey => (h < 5 ? "k.today.night" : h < 11 ? "k.today.morning" : h < 13 ? "k.today.noon" : h < 18 ? "k.today.afternoon" : "k.today.evening");
@@ -43,9 +45,6 @@ export function TodayScreen() {
     return g === "overdue" || g === "today" || g === "tomorrow" || (g === "week" && d.due <= soon);
   });
 
-  const tt = useMemo(() => totals(m.data.events, settings, marks, startOfDay(now), addDays(startOfDay(now), 1), now), [m.data.events, settings, marks, now]);
-  const catRows = [...tt.byCat.entries()].sort((a, b) => b[1] - a[1]);
-
   const google = m.info.accounts.length > 0;
   const fresh = !google && !m.data.hasContent && !m.sample;
   const expDays = m.expiryMs ? Math.floor((m.expiryMs - now.getTime()) / 86400_000) : null;
@@ -55,15 +54,16 @@ export function TodayScreen() {
   const tiles = mods.filter((x) => x.Tile);
   const sections = mods.filter((x) => x.Section);
 
+  // The pet and refresh sit on the date's line, so the greeting keeps the full width in every language.
   return (
     <Page
       title={t(greeting(now.getHours()))}
-      eyebrow={`${fmt.monthDay(now)} ${fmt.weekdayLong(now)}`}
-      right={
-        <>
-          <IconBtn icon={<RefreshCw size={18} className={m.loading ? "m-spin" : undefined} />} label={t("m.refresh")} onClick={() => void m.reload()} />
+      eyebrow={
+        <div className="k-td-top">
+          <span className="k-td-date">{`${fmt.monthDay(now)} ${fmt.weekdayLong(now)}`}</span>
           {Companion && <Companion />}
-        </>
+          <IconBtn icon={<RefreshCw size={18} className={m.loading ? "m-spin" : undefined} />} label={t("m.refresh")} onClick={() => void m.reload()} />
+        </div>
       }
     >
       {m.sample && <SampleBanner />}
@@ -169,47 +169,7 @@ export function TodayScreen() {
             return <Section key={x.id} />;
           })}
 
-          {m.data.anniversaries.length > 0 && (
-            <Sec title={t("m.anniv")}>
-              <List>
-                {m.data.anniversaries.slice(0, 3).map((a) => (
-                  <div key={a.date} className="k-item">
-                    <span className="k-item-lead" style={{ fontSize: 22 }}>
-                      {a.mark.emoji}
-                    </span>
-                    <span className="k-item-main">
-                      <span className="k-item-title">{a.mark.label}</span>
-                      <span className="k-item-sub">{a.inDays === 0 ? t("m.anniv.today", { n: a.years }) : t("m.anniv.inDays", { n: a.inDays, years: a.years })}</span>
-                    </span>
-                  </div>
-                ))}
-              </List>
-            </Sec>
-          )}
-
-          {tt.done > 0 && (
-            <Sec title={`${t("m.timeToday")} · ${fmtShort(tt.done)}`}>
-              <Card>
-                <div className="k-timebar">
-                  {catRows.map(([id, min]) => {
-                    const c = settings.categories.find((x) => x.id === id);
-                    return <span key={id || "-"} style={{ flex: min, background: c ? catColor(c.color) : UNCATEGORISED_COLOR }} />;
-                  })}
-                </div>
-                <div className="k-legend">
-                  {catRows.map(([id, min]) => {
-                    const c = settings.categories.find((x) => x.id === id);
-                    return (
-                      <span key={id || "-"}>
-                        <span className="m-dot" style={{ background: c ? catColor(c.color) : UNCATEGORISED_COLOR, width: 8, height: 8 }} />
-                        {c ? c.name : t("m.uncategorised")} {fmtShort(min)}
-                      </span>
-                    );
-                  })}
-                </div>
-              </Card>
-            </Sec>
-          )}
+          <Dashboard now={now} settings={settings} marks={marks} />
         </>
       )}
     </Page>

@@ -1,0 +1,10 @@
+/* Kero's widgets in the widget gallery: their names and what they are for, and the line a
+   widget shows before Kero has been opened. The keys are the English texts in the Swift files. */
+
+"Today's schedule and what's due. Tick a due item off right here." = "今日の予定と、もうすぐ締め切りのもの。その場でチェックして完了にできます。";
+"Kero pet" = "Kero ペット";
+"Your pet as it is right now. Pat it, feed it, play with it or wash it right here." = "ペットのいまの様子。その場でなでたり、ごはん・あそび・おふろもできます。";
+"Kero board" = "Kero 研究の進み具合";
+"Your projects' progress, this week's work, focus today and the next deadline." = "各プロジェクトの進み具合、今週の完了、今日の集中、次の締め切り。";
+"Open Kero to load today" = "Kero を開いて今日の予定を読み込む";
+"Open Kero to see your pet here" = "Kero を開くと、ここにペットが出てきます";

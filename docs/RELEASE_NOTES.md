@@ -1,3 +1,39 @@
+## Kero 1.5.0 — 项目共享与报告、更丰富的手机版、桌面宠物小组件（测试版）
+
+**中文**
+- **项目「共享」**（桌面版，项目里的新标签）：用 Google Drive 给项目建一个共享文件夹，用对方的 Google 账号邀请合作者（可编辑 / 可评论 / 只读），文档、表格和幻灯片在浏览器里多人同时编辑。可以从 Kero 新建文档、上传文件、改名、移到回收站。
+  - Kero 只申请「它自己创建或打开的文件」的权限（`drive.file`），所以列表里只显示通过 Kero 加入的文件，其余的点「在 Drive 中打开」。
+  - 别人建的文件夹可以「只保存链接」，一键打开。
+  - 第一次使用要在 Google 页面上允许一次 Drive 权限。
+- **项目「报告」**（桌面版，项目里的新标签）：把任务、实验、会议、文献和笔记整理成一份 `report.html`，可以发送或打印。之后每次「更新报告」只详细写新的内容，之前的部分压缩成几行（最近 5 期 + 一段「更早」）；之后又改过的旧内容单独列在「另有更新」。
+  - 可以选写给谁（导师 / 自己 / 资助方）和报告的语言（中 / 英 / 日 / 韩）。
+  - 用 AI 写时先给你一份可以修改的草稿，确认后才保存（需要 Pro 和 AI 设置）；不用 AI 时按规则整理。每一期另存一份带日期的副本。
+- **手机「计划」**：分成 日程 · 待办 · 总览。日程里加入了里程碑（投稿截止、实验结束、标了「里程碑」的任务）、日报和周报，可以按类型筛选；「总览」有本周、里程碑和各项目进度。周报可以让 AI 起草，也可以自己写，不会悄悄覆盖。
+- **手机「今天」**：参考桌面版的控制中心，加入了科研节奏、本周数据、截止、项目、活跃热力图、最近动态、纪念日、今天的时间，还有可选的实验、投稿、产出、阅读；可以在「编辑显示内容」里开关和排序。
+- **手机桌面小组件**：新增「宠物」（小号、中号、锁屏）和「科研看板」（中号、大号）。不用打开 Kero 就能摸摸、喂食、玩耍、洗澡，待办可以直接在小组件上勾掉；效果在下次打开 Kero 时按正常规则结算。日程小组件也换成了同样的纸张风格。在「我 → 主屏幕小组件」里有说明。
+- **手机同步**：除了 GitHub，现在也可以用 **OneDrive**（要和电脑用同一个应用 ID）。
+- **同步更安全**（OneDrive / Dropbox）：网盘上的文件夹被清空或删除时同步会停下来，不会清空本机；一次要删除很多文件时先问你（「全部保留」或「删除这些文件」）；下载覆盖本地文件前先把旧文件放进 `.kero/trash`。
+- 这是测试版，还没有的：用 Google Drive 同步数据文件夹（下一个测试版）、点小组件跳到 App 里的具体页面。
+
+**English**
+- **Project "Sharing"** (desktop, a new tab in each project): give a project a shared Google Drive folder and invite collaborators by their Google accounts (can edit / comment / view). Documents, spreadsheets and slides are edited together in the browser. Create documents, upload, rename and move files to the bin from Kero.
+  - Kero only asks for access to the files it creates or opens (`drive.file`), so the list shows the files added through Kero; "Open in Drive" shows the rest.
+  - A folder someone else created can be kept as a link that opens in one click.
+  - The first time, allow Drive once on Google's page.
+- **Project "Report"** (desktop, a new tab in each project): turns tasks, experiments, meetings, papers and notes into one `report.html` you can send or print. Each later update details only what is new and folds the earlier parts into a few lines (the last 5 periods plus one "Earlier"); older items edited since are listed under "Also updated".
+  - Choose who it is for (advisor / yourself / funder) and its language (Chinese / English / Japanese / Korean).
+  - With AI you first get an editable draft and nothing is saved until you confirm (needs Pro and AI set up); without AI the report is built by rules. Every edition also keeps a dated copy.
+- **Phone "Plan"**: Schedule · To-do · Overview. The schedule now shows milestones (submission deadlines, experiment ends, tasks labelled "milestone"), the journal and the weekly review, with filters; Overview shows this week, milestones and project progress. The weekly review can be drafted by AI or written by hand, and is never overwritten silently.
+- **Phone "Today"**: inspired by the desktop control center: research rhythm, this week, deadlines, projects, an activity heat map, recent activity, anniversaries and time today, plus optional experiments, submissions, output and reading; switch and reorder them under "Edit what shows here".
+- **Home-screen widgets**: new "Pet" (small, medium, Lock Screen) and "Research" board (medium, large) widgets. Pat, feed, play and wash without opening Kero, and tick off to-dos right on the widget; the effects are settled with the normal rules next time Kero opens. The schedule widget has the same paper look. See Me → Home-screen widgets.
+- **Phone sync**: besides GitHub, the phone can now sync with **OneDrive** (use the same app ID as on the computer).
+- **Safer sync** (OneDrive / Dropbox): sync stops when the cloud folder was emptied or deleted instead of emptying this device; a run that would delete many files asks first ("Keep everything" or "Delete these files"); a download that replaces a local file first moves the old one to `.kero/trash`.
+- This is a test version. Not yet: syncing the data folder through Google Drive (next test version), and opening a specific page from a widget.
+
+**日本語**：プロジェクトに「共有」タブ（Google Drive の共有フォルダを作り、Google アカウントで共同編集者を招待）と「レポート」タブ（`report.html` を書き出し、次回からは新しい内容だけを詳しく、以前の部分は短くまとめる。読み手と言語を選べ、AI の下書きは確認してから保存）を追加しました。iPhone の「計画」に日程・ToDo・概要とマイルストーン・日報・週報、「今日」に研究リズムや今週の数字などのブロック、ホーム画面にペットと研究ボードのウィジェット（アプリを開かずにお世話や ToDo の完了ができます）、OneDrive での同期を追加しました。同期はクラウドのフォルダが空になったときに止まり、大量の削除の前には確認します。テスト版です。
+
+**한국어**: 프로젝트에 「공유」 탭(Google Drive 공유 폴더를 만들고 Google 계정으로 공동 작업자 초대)과 「보고서」 탭(`report.html` 내보내기, 다음부터는 새 내용만 자세히 쓰고 이전 부분은 짧게 정리. 읽는 사람과 언어를 고를 수 있고 AI 초안은 확인한 뒤 저장)을 추가했습니다. iPhone 「계획」에 일정·할 일·개요와 마일스톤·일지·주간 보고, 「오늘」에 연구 리듬과 이번 주 숫자 등의 블록, 홈 화면에 펫과 연구 보드 위젯(앱을 열지 않고 돌보기와 할 일 완료), OneDrive 동기화를 추가했습니다. 클라우드 폴더가 비면 동기화가 멈추고, 많은 파일을 지우기 전에는 먼저 묻습니다. 테스트 버전입니다.
+
 ## Kero 1.4.0 — 全新的 iPhone 版
 
 **中文**

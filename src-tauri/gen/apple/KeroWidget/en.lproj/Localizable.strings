@@ -1,0 +1,10 @@
+/* Kero's widgets in the widget gallery: their names and what they are for, and the line a
+   widget shows before Kero has been opened. The keys are the English texts in the Swift files. */
+
+"Today's schedule and what's due. Tick a due item off right here." = "Today's schedule and what's due. Tick a due item off right here.";
+"Kero pet" = "Kero pet";
+"Your pet as it is right now. Pat it, feed it, play with it or wash it right here." = "Your pet as it is right now. Pat it, feed it, play with it or wash it right here.";
+"Kero board" = "Kero board";
+"Your projects' progress, this week's work, focus today and the next deadline." = "Your projects' progress, this week's work, focus today and the next deadline.";
+"Open Kero to load today" = "Open Kero to load today";
+"Open Kero to see your pet here" = "Open Kero to see your pet here";

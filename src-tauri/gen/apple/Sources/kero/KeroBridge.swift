@@ -1,7 +1,7 @@
 // Native pieces of Kero for iPhone, called from Rust (src-tauri/src/ios_bridge.rs)
 // through function pointers handed over at launch:
-// the in-app sign-in sheet, the home-screen widget's shared data, the date
-// a free-account install expires, and the share sheet.
+// the in-app sign-in sheet, the home-screen widgets' shared data and what was tapped
+// on them, the date a free-account install expires, and the share sheet.
 
 import AuthenticationServices
 import Foundation
@@ -37,6 +37,7 @@ func keroAppGroupID() -> String {
 public func keroBridgeRegister() {
     kero_set_bridge(keroAuthOpen, keroAuthClose, keroWidgetUpdate, keroProfileExpiry)
     kero_set_share_bridge(keroShareFile)
+    kero_set_widget_bridge(keroWidgetTakeActions)
     keroFullScreenWebView()
 }
 
@@ -150,6 +151,29 @@ func keroWidgetUpdate(_ json: UnsafePointer<CChar>?) {
     }
     DispatchQueue.main.async {
         WidgetCenter.shared.reloadAllTimelines()
+    }
+}
+
+/// Hand Rust what was tapped on the widgets since last time, and empty the list. The
+/// widgets' buttons (KeroWidget/KeroActions.swift) add to widget-actions.json in the App
+/// Group folder; the app applies each tap with its own rules. The file is moved aside
+/// before it is read, so a tap that lands at the same moment starts a new list instead
+/// of being lost. Each list goes to Rust through `kero_widget_actions` before this returns.
+func keroWidgetTakeActions() {
+    let fm = FileManager.default
+    guard let dir = fm.containerURL(forSecurityApplicationGroupIdentifier: keroAppGroupID()) else { return }
+    let queue = dir.appendingPathComponent("widget-actions.json")
+    let taken = dir.appendingPathComponent("widget-actions.taken.json")
+    // First what an earlier call moved aside but could not hand over, then the list itself.
+    for step in 0..<2 {
+        if step == 1 {
+            guard (try? fm.moveItem(at: queue, to: taken)) != nil else { break }
+        }
+        guard let data = try? Data(contentsOf: taken) else { continue }
+        try? fm.removeItem(at: taken)
+        if let text = String(data: data, encoding: .utf8) {
+            text.withCString { kero_widget_actions($0) }
+        }
     }
 }
 

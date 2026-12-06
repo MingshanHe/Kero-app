@@ -1,0 +1,643 @@
+/* Today: the header line and the dashboard blocks under the day's agenda.
+   Paper and ink: one accent (--tint), red only for what is late, numbers in serif. */
+
+/* ------------------------------------------------------------ header */
+/* The date, the pet and refresh share the line above the greeting, so the
+   greeting has the whole width ("おはようございます", "Good afternoon"). The
+   line asks for more than the header's width and is cut back to it: that is
+   what stretches the title column to full width. */
+.k-td-top {
+  width: 100vw;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.k-head-text:has(> .k-eyebrow > .k-td-top) {
+  flex: 1 1 auto;
+}
+.k-td-date {
+  flex: none;
+  align-self: flex-end;
+  margin-right: auto;
+  padding-bottom: 1px;
+  white-space: nowrap;
+}
+/* The pet takes what the date leaves; its words shrink first. */
+.k-td-top .k-pet-comp {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.k-td-top .k-pet-comp-say {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 150px;
+}
+.k-td-top .k-pet-comp > .k-pet-face {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+}
+.k-td-top > .k-iconbtn {
+  flex: none;
+}
+
+/* ------------------------------------------------------------ shared pieces */
+.k-td-wait {
+  height: 2px;
+  margin: 24px 6px 0;
+  border-radius: 1px;
+  background: var(--fill2);
+}
+.k-td-edit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 18px auto 0;
+  padding: 0 18px;
+  font-size: 13px;
+  color: var(--label2);
+}
+.k-td-edit:active {
+  color: var(--label);
+}
+
+/* A line of a block that is a list: deadlines, projects, the feed. */
+.k-td-row {
+  position: relative;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.k-td-row + .k-td-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 0;
+  height: 0.5px;
+  background: var(--sep);
+}
+.k-td-row:active {
+  background: var(--fill2);
+}
+.k-td-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.k-td-title {
+  font-size: 15px;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.k-td-sub {
+  font-size: 13px;
+  color: var(--label2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.k-td-bar {
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--fill2);
+  overflow: hidden;
+}
+.k-td-bar > b {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--tint);
+}
+
+/* ------------------------------------------------------------ rhythm */
+.k-td-rhythm {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.k-td-ring {
+  position: relative;
+  flex: none;
+}
+.k-td-ring svg {
+  display: block;
+}
+.k-td-ring-track {
+  fill: none;
+  stroke: var(--fill2);
+}
+.k-td-ring-bar {
+  fill: none;
+  stroke: var(--tint);
+  stroke-linecap: round;
+}
+.k-td-ring-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.k-td-ring-in b {
+  font: 600 30px/1 var(--serif);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.k-td-ring-in small {
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--label2);
+}
+.k-td-parts {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(24px, 1fr) max-content;
+  align-items: center;
+  gap: 9px 8px;
+}
+.k-td-part {
+  display: contents;
+}
+.k-td-part > span {
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--label2);
+  white-space: nowrap;
+}
+.k-td-part > i {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--fill2);
+  overflow: hidden;
+}
+.k-td-part > i > b {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--tint);
+}
+.k-td-part.late > i > b {
+  background: var(--red);
+}
+.k-td-part > em {
+  min-width: 32px;
+  font: 600 13px/1.2 var(--serif);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.k-td-how {
+  margin: 14px 0 0;
+  padding-top: 11px;
+  border-top: 0.5px solid var(--sep);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--label2);
+}
+
+/* ------------------------------------------------------------ this week */
+.k-td-week {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.k-td-cell {
+  position: relative;
+  min-width: 0;
+  min-height: 84px;
+  padding: 13px 4px 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+.k-td-cell + .k-td-cell::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 0.5px;
+  background: var(--sep);
+}
+.k-td-cell:active {
+  background: var(--fill2);
+}
+.k-td-cell-label,
+.k-td-cell-sub {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--label2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.k-td-cell-value {
+  font: 600 23px/1.2 var(--serif);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.k-td-cell-value small {
+  margin-left: 2px;
+  font: 400 12px var(--sans);
+  letter-spacing: 0;
+  color: var(--label2);
+}
+
+/* ------------------------------------------------------------ heat map */
+.k-td-heat {
+  max-width: 340px;
+}
+.k-td-heat-months,
+.k-td-heat-grid {
+  display: grid;
+  column-gap: 4px;
+}
+.k-td-heat-months {
+  margin-bottom: 5px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--label3);
+}
+.k-td-heat-months > span {
+  min-width: 0;
+  white-space: nowrap;
+}
+.k-td-heat-grid {
+  grid-template-rows: repeat(7, auto);
+  grid-auto-flow: column;
+  row-gap: 4px;
+}
+.k-td-heat-grid > span {
+  align-self: center;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--label3);
+}
+.k-td-heat-grid > i {
+  aspect-ratio: 1;
+  border-radius: 4px;
+}
+.k-td-heat-grid > i.today {
+  outline: 1.5px solid var(--label);
+  outline-offset: 1.5px;
+}
+.k-td-heat-grid > i.sel {
+  outline: 2px solid var(--tint);
+  outline-offset: 1.5px;
+}
+.k-td-l0 {
+  background: var(--fill2);
+}
+.k-td-l1 {
+  background: color-mix(in srgb, var(--tint) 26%, var(--card));
+}
+.k-td-l2 {
+  background: color-mix(in srgb, var(--tint) 50%, var(--card));
+}
+.k-td-l3 {
+  background: color-mix(in srgb, var(--tint) 76%, var(--card));
+}
+.k-td-l4 {
+  background: var(--tint);
+}
+.k-td-heat-foot {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--label2);
+}
+.k-td-heat-scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--label3);
+}
+.k-td-heat-scale > i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+/* ------------------------------------------------------------ deadlines */
+.k-td-dl-n {
+  flex: none;
+  width: 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.k-td-dl-n b {
+  font: 600 26px/1.05 var(--serif);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.k-td-dl-n b.word {
+  font-size: 19px;
+  line-height: 1.4;
+}
+.k-td-dl-n small {
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--label2);
+  white-space: nowrap;
+}
+.k-td-row.late .k-td-dl-n b,
+.k-td-row.late .k-td-dl-n small {
+  color: var(--red);
+}
+
+/* ------------------------------------------------------------ projects */
+.k-td-proj {
+  align-items: flex-start;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.k-td-proj-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--tint);
+}
+.k-td-proj.watch .k-td-proj-dot {
+  background: none;
+  border: 2px solid var(--red);
+}
+.k-td-proj.late .k-td-proj-dot {
+  background: var(--red);
+}
+.k-td-proj.idle .k-td-proj-dot {
+  background: var(--label3);
+}
+.k-td-proj-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.k-td-proj-head > .k-td-title {
+  flex: 1;
+  min-width: 0;
+}
+.k-td-proj-health {
+  flex: none;
+  font-size: 12px;
+  color: var(--label2);
+}
+.k-td-proj.watch .k-td-proj-health,
+.k-td-proj.late .k-td-proj-health {
+  color: var(--red);
+}
+.k-td-proj-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--label2);
+  font-variant-numeric: tabular-nums;
+}
+.k-td-proj-foot > span {
+  flex: none;
+}
+
+/* ------------------------------------------------------------ experiments */
+.k-td-seg {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.k-td-seg > i {
+  min-width: 4px;
+}
+.k-td-st-running {
+  background: var(--tint);
+}
+.k-td-st-ok {
+  background: color-mix(in srgb, var(--tint) 42%, var(--card));
+}
+.k-td-st-failed {
+  background: var(--red);
+}
+.k-td-st-plan {
+  background: var(--fill);
+}
+.k-td-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--label2);
+}
+.k-td-keys > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.k-td-keys i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.k-td-keys b {
+  font: 600 15px/1 var(--serif);
+  font-variant-numeric: tabular-nums;
+  color: var(--label);
+}
+
+/* ------------------------------------------------------------ submissions */
+.k-td-pipe {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.k-td-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.k-td-stage + .k-td-stage::before {
+  content: "";
+  position: absolute;
+  top: 13px;
+  left: -8px;
+  width: 16px;
+  height: 1px;
+  background: var(--sep);
+}
+.k-td-stage > b {
+  font: 600 24px/1.1 var(--serif);
+  font-variant-numeric: tabular-nums;
+  color: var(--label3);
+}
+.k-td-stage.on > b {
+  color: var(--label);
+}
+.k-td-stage.accepted.on > b {
+  color: var(--tint);
+}
+.k-td-stage > span {
+  max-width: 100%;
+  font-size: 12px;
+  color: var(--label2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ------------------------------------------------------------ output */
+.k-td-out {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.k-td-out-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.k-td-out-n {
+  height: 13px;
+  font: 600 12px/13px var(--serif);
+  font-variant-numeric: tabular-nums;
+  color: var(--label2);
+}
+.k-td-out-bar {
+  width: 100%;
+  max-width: 22px;
+  height: 56px;
+  display: flex;
+  align-items: flex-end;
+}
+.k-td-out-bar > b {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  border-radius: 4px 4px 1px 1px;
+  background: color-mix(in srgb, var(--tint) 36%, var(--card));
+}
+.k-td-out-col.cur .k-td-out-bar > b {
+  background: var(--tint);
+}
+.k-td-out-day {
+  height: 15px;
+  font-size: 12px;
+  line-height: 15px;
+  color: var(--label3);
+  white-space: nowrap;
+}
+.k-td-out-col.cur .k-td-out-n,
+.k-td-out-col.cur .k-td-out-day {
+  color: var(--label);
+}
+
+/* ------------------------------------------------------------ recently */
+.k-td-feed {
+  min-height: 48px;
+}
+.k-td-feed-icon {
+  flex: none;
+  color: var(--label3);
+}
+.k-td-feed.late .k-td-feed-icon {
+  color: var(--red);
+}
+.k-td-feed-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.k-td-feed-when {
+  flex: none;
+  font-size: 12px;
+  color: var(--label2);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ reading */
+.k-td-tiles {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.k-td-tiles > .k-card + .k-card {
+  margin-top: 0;
+}
+.k-td-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+}
+.k-td-tile-value {
+  font: 600 28px/1.15 var(--serif);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* ------------------------------------------------------------ the edit page */
+.k-td-moves {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+.k-td-move {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--label2);
+}
+.k-td-move:active {
+  background: var(--fill2);
+}
+.k-td-moves > .m-toggle {
+  margin-left: 6px;
+}
+.k-td-reset {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}

@@ -1,6 +1,6 @@
 // "Me": who is signed in, then the few settings there are — reminders,
 // accounts, look — and what the modules add (the assistant's key, the pet).
-import { Bell, ChevronRight, FlaskConical, Info, Palette, UserRound } from "lucide-react";
+import { Bell, ChevronRight, FlaskConical, Info, LayoutGrid, Palette, UserRound } from "lucide-react";
 import { LANGS, useI18n } from "../i18n";
 import { useM } from "./context";
 import { useModules } from "./layout";
@@ -8,6 +8,7 @@ import { useNav } from "./nav";
 import { AboutPage, AccountsPage, LookPage, RemindersPage, licenseLabel } from "./Settings";
 import { SampleBanner } from "./Today";
 import { Card, Item, List, Note, Page, Sec, Toggle } from "./ui";
+import { WidgetsPage } from "./widgets";
 
 export function MeScreen() {
   const { t } = useI18n();
@@ -53,6 +54,7 @@ export function MeScreen() {
             chevron
             onClick={() => nav.push(() => <LookPage />)}
           />
+          <Item lead={<LayoutGrid size={19} />} title={t("k.wg.title")} chevron onClick={() => nav.push(() => <WidgetsPage />)} />
           {mods.map((x) => {
             const s = x.settings!;
             const Icon = x.icon;

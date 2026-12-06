@@ -62,31 +62,48 @@ pub(crate) fn pkce_pair() -> (String, String) {
     (verifier, challenge)
 }
 
+/// The permissions a sign-in asks for: the usual ones, then `extra` (those not already among them).
+fn scope_param(extra: &[String]) -> String {
+    let mut all: Vec<&str> = SCOPES.split_whitespace().collect();
+    for s in extra.iter().map(|s| s.trim()) {
+        if !s.is_empty() && !all.contains(&s) {
+            all.push(s);
+        }
+    }
+    all.join(" ")
+}
+
 /// Full interactive sign-in. Returns tokens for the chosen Google account.
+/// `extra_scopes` are asked on top of the usual permissions (Google Drive, for people who share
+/// a folder). `choose_account` shows Google's account chooser; without it the page goes straight
+/// to the account in `login_hint`.
 pub async fn authorize(
     app: &AppHandle,
     http: &reqwest::Client,
     client_id: &str,
     client_secret: &str,
     login_hint: Option<&str>,
+    extra_scopes: &[String],
+    choose_account: bool,
 ) -> Result<TokenResponse> {
     let listener = TcpListener::bind("127.0.0.1:0").context("无法启动本地登录回调")?;
     let port = listener.local_addr()?.port();
     let redirect_uri = format!("http://127.0.0.1:{port}");
     let (verifier, challenge) = pkce_pair();
     let state = random_token(16);
+    let scopes = scope_param(extra_scopes);
 
     let mut params: Vec<(&str, &str)> = vec![
             ("client_id", client_id),
             ("redirect_uri", redirect_uri.as_str()),
             ("response_type", "code"),
-            ("scope", SCOPES),
+            ("scope", scopes.as_str()),
             ("code_challenge", challenge.as_str()),
             ("code_challenge_method", "S256"),
             ("state", state.as_str()),
             ("access_type", "offline"),
             ("include_granted_scopes", "true"),
-            ("prompt", "consent select_account"),
+            ("prompt", if choose_account { "consent select_account" } else { "consent" }),
     ];
     if let Some(h) = login_hint.filter(|h| !h.is_empty()) {
         params.push(("login_hint", h));
@@ -334,6 +351,14 @@ mod tests {
         assert_eq!(classify_error(r#"{"error":"unauthorized_client"}"#).0, "client");
         assert_eq!(classify_error(r#"{"error":"admin_policy_enforced"}"#).0, "admin");
         assert_eq!(classify_error("not json").0, "other");
+    }
+
+    #[test]
+    fn extra_scopes_are_added_once() {
+        assert_eq!(scope_param(&[]), SCOPES);
+        let drive = "https://www.googleapis.com/auth/drive".to_string();
+        let asked = scope_param(&[GMAIL_SCOPE.to_string(), drive.clone(), drive.clone(), " ".to_string()]);
+        assert_eq!(asked, format!("{SCOPES} {drive}"));
     }
 
     #[test]

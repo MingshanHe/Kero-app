@@ -115,7 +115,7 @@ TestFlight 版有自己的标识符（`com.mingshanhe.kero`），和 Xcode / Alt
 2. **用 GitHub 登录**：授权后 Kero 会在你的私有仓库里找电脑上用的那个数据仓库（顶层有 `.kero`、`journal` 或 `templates` 的私有仓库，名字或描述里带 kero 的优先），找到就直接开始同步；找不到时让你选一个私有仓库，或者新建私有仓库 `kero-data`。手机不同步 PDF。
 3. **允许通知**。
 
-手机上只用 GitHub 同步。之前已经用 OneDrive / Dropbox 连好的手机继续可用，断开之后只能改用 GitHub。
+手机上可以用 GitHub 或 OneDrive 同步（OneDrive 要和电脑用同一个应用 ID 和同一个文件夹名）。之前用 Dropbox 连好的手机继续可用。
 
 - **小组件**：长按主屏幕 → 左上角 + → 搜索 Kero，有小号、中号、大号和锁屏样式。
 
@@ -123,7 +123,7 @@ TestFlight 版有自己的标识符（`com.mingshanhe.kero`），和 Xcode / Alt
 
 和内置的 Google 登录一样，Kero 自己的 GitHub OAuth App 在构建时写进安装包，用户不用自己建：
 
-1. GitHub → Settings → Developer settings → OAuth Apps → New OAuth App。Homepage URL 填官网，**Authorization callback URL 填 `http://127.0.0.1/callback`**，并勾选 **Enable Device Flow**。
+1. GitHub → Settings → Developer settings → OAuth Apps → New OAuth App。Homepage URL 填官网，**Authorization callback URL（新版页面叫 Redirect URIs）填 `http://127.0.0.1/callback`**，并勾选 **Enable Device Flow**。必须是 `127.0.0.1`，填 `localhost` 会在登录时报 “The redirect_uri is not associated with this application”。
 2. 把 Client ID 存成仓库 secret（或变量）`KERO_GITHUB_CLIENT_ID`，再生成一个 Client secret 存成仓库 secret `KERO_GITHUB_CLIENT_SECRET`。
 3. 重新构建。两个都有时，登录是在 GitHub 页面上点一次 Authorize（网页授权，回调到本机 `127.0.0.1` 的一次性端口）；只有 Client ID 时是输入 8 位代码的方式（Device Flow，不需要 secret）；都没有时只能用访问令牌或自己的 OAuth App。
 
@@ -152,6 +152,6 @@ iOS 一个 App 最多同时排 64 个通知，Kero 按时间取最近的，每�
 
 - 界面：`src/mobile/`（React，入口 `mobile.html`）。第一次设置的三步在 `Onboarding.tsx`，GitHub 登录和选仓库在 `Github.tsx`（「我 → 同步」也用它）。浏览器里打开 `mobile.html` 会用示例数据（`src/lib/mock.ts`）。
 - Rust：和桌面共用 `src-tauri/`；桌面专用部分用 `#[cfg(desktop)]` 关掉，iPhone 专用命令在 `src-tauri/src/mobile.rs`。
-- Xcode 工程：`src-tauri/gen/apple/project.yml`（XcodeGen 生成 `kero.xcodeproj`，不提交）。Swift：`Sources/kero/KeroBridge.swift`（Kero 内登录窗口、小组件数据、安装到期时间）、`KeroWidget/KeroWidget.swift`（小组件）。
+- Xcode 工程：`src-tauri/gen/apple/project.yml`（XcodeGen 生成 `kero.xcodeproj`，不提交）。Swift：`Sources/kero/KeroBridge.swift`（Kero 内登录窗口、小组件数据、安装到期时间）、`KeroWidget/`（小组件：`KeroWidget.swift` 日程与待办、`KeroPetWidget.swift` 宠物、`KeroBoardWidget.swift` 看板、`KeroActions.swift` 不打开 App 就生效的按钮，`*.lproj` 是组件库里的名字）。
 - CI：`.github/workflows/ios.yml` 在模拟器里编译、运行并截图（浅色 / 深色），截图推到 `ios-preview` 分支。
 - TestFlight：`.github/workflows/ios-testflight.yml` 在 `macos-26` 上用最新的 Xcode 换成 TestFlight 版的标识符编出不签名的归档，补上版本号和权限声明（App Group）后用 App Store Connect API 密钥导出签名（`xcodebuild -exportArchive -allowProvisioningUpdates`），检查后用 `altool` 上传。`scripts/ios-asc.rb` 负责开头的检查和写出密钥文件。同一个归档再按 Ad Hoc 导出一次（`method: release-testing`），由 `beta-server/upload-ios.sh … ios-adhoc` 传到许可证服务器；服务器的 `/install/<token>/manifest.plist` 和 `/install/<token>/Kero.ipa` 供 Safari 安装。官网的二维码在部署网站时生成（`static.yml`）。

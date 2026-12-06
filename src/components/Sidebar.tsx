@@ -81,9 +81,11 @@ export function Sidebar({ view, onChange, onSearch, onAssistant, assistantOpen, 
       ? t("sync.state.syncing")
       : sync.state === "error"
         ? t("sync.state.error")
-        : sync.lastSync
-          ? t("sync.short", { time: formatDistanceToNow(new Date(sync.lastSync), { addSuffix: true, locale }) })
-          : t("sync.state.never");
+        : sync.waiting
+          ? t("gsync.paused.short")
+          : sync.lastSync
+            ? t("sync.short", { time: formatDistanceToNow(new Date(sync.lastSync), { addSuffix: true, locale }) })
+            : t("sync.state.never");
   return (
     <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
       <div className="sidebar-drag" data-tauri-drag-region />

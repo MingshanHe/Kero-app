@@ -10,7 +10,7 @@ import { Ctx, type CaptureKind, type MobileCtx, type TabId } from "./context";
 import { EMPTY_DATA, loadAll, setDueDone, type DueItem, type MobileData } from "./data";
 import { readMobilePrefs, sampleWanted, saveMobilePrefs, setSampleWanted, useAppearance, type MobilePrefs } from "./prefs";
 import { buildReminders } from "./reminders";
-import { pushWidget } from "./widget";
+import { pushWidget, watchWidgets } from "./widget";
 import { ToastHost, toast } from "./ui";
 import { NavHost, useNav, type Nav } from "./nav";
 import { invalidateAll } from "./store";
@@ -161,8 +161,15 @@ function Shell({ info, setInfo, prefs }: { info: AppInfo; setInfo: (i: AppInfo) 
         setPermission(r.permission);
       })
       .catch(() => {});
-    void pushWidget(data, t, fmt);
-  }, [data, prefs.reminders, expiryMs, sample, t, fmt]);
+    void pushWidget(data, t, fmt, { version: info.version, reload });
+  }, [data, prefs.reminders, expiryMs, sample, t, fmt, info.version, reload]);
+
+  // The home-screen widgets: what was tapped on them comes in when Kero comes to the front,
+  // and they get a fresh picture when it is left or the pet changes.
+  useEffect(() => {
+    if (!data.loadedAt || sample) return;
+    return watchWidgets(() => void pushWidget(data, t, fmt, { version: info.version, reload }));
+  }, [data, sample, t, fmt, info.version, reload]);
 
   const requestPermission = useCallback(async () => {
     try {

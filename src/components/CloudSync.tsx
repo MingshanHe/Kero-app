@@ -3,10 +3,62 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Cloud, Loader2, LogIn } from "lucide-react";
 import { api, errorText } from "../lib/api";
-import type { AppInfo } from "../lib/types";
-import { useI18n } from "../i18n";
+import type { AppInfo, SyncWaiting } from "../lib/types";
+import { useI18n, type TFn } from "../i18n";
 
 export const PROVIDER_NAME = { github: "GitHub", onedrive: "OneDrive", dropbox: "Dropbox" } as const;
+
+/** What a sync that stopped for many deletions would delete, and where (also used by the phone). */
+export function waitingText(w: SyncWaiting, t: TFn, here: string, name: string): string {
+  if (w.deleteLocal > 0 && w.deleteRemote > 0) return t("gsync.paused.both", { here, name, local: w.deleteLocal, remote: w.deleteRemote });
+  if (w.deleteRemote > 0) return t("gsync.paused.remote", { here, name, n: w.deleteRemote });
+  return t("gsync.paused.local", { here, name, n: w.deleteLocal });
+}
+
+/**
+ * A cloud sync that stopped to ask (`SyncStatus.waiting`): many deletions at once (delete them,
+ * or keep everything), or a cloud folder without any of the synced files (upload again).
+ */
+export function SyncWaitingBanner({ waiting, name, syncing }: { waiting: SyncWaiting; name: string; syncing: boolean }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState<"keep" | "delete" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const empty = waiting.reason === "empty";
+  const here = t("gsync.here.computer");
+  const resolve = async (choice: "keep" | "delete") => {
+    if (choice === "delete" && !(await api.confirm(t("gsync.paused.deleteConfirm", { n: waiting.deleteLocal + waiting.deleteRemote })))) return;
+    setError(null);
+    setBusy(choice);
+    try {
+      await api.syncResolve({ choice, deleteLocal: waiting.deleteLocal, deleteRemote: waiting.deleteRemote });
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <div className="banner warn pre">
+      <AlertTriangle size={14} />
+      <div style={{ flex: 1 }}>
+        <b>{empty ? t("gsync.empty.title") : t("gsync.paused.title")}</b>
+        <p className="small">{empty ? t("gsync.empty.text", { name }) : `${waitingText(waiting, t, here, name)} ${t("gsync.paused.tail")}`}</p>
+        <p className="small muted">{empty ? t("gsync.empty.hint.computer") : t("gsync.paused.keepHint")}</p>
+        <div className="inline-row">
+          <button className="btn small primary" onClick={() => void resolve("keep")} disabled={!!busy || syncing}>
+            {busy === "keep" ? <Loader2 size={13} className="spin" /> : null} {empty ? t("gsync.empty.keep", { here }) : t("gsync.paused.keep")}
+          </button>
+          {!empty && (
+            <button className="btn small danger-ghost" onClick={() => void resolve("delete")} disabled={!!busy || syncing}>
+              {busy === "delete" ? <Loader2 size={13} className="spin" /> : null} {t("gsync.paused.delete")}
+            </button>
+          )}
+        </div>
+        {error && <p className="small">{error}</p>}
+      </div>
+    </div>
+  );
+}
 
 export function CloudSyncCard({
   info,

@@ -1,0 +1,314 @@
+/* The Plan tab: marks under the week strip, the kinds to show, milestone and
+   journal rows, the week page and the overview. Paper and ink, one accent. */
+
+/* ------------------------------------------------------------ week header */
+.k-plan-navbtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 6px;
+}
+.k-plan-navbtn,
+.k-plan-navright {
+  flex: none;
+  white-space: nowrap;
+}
+.k-plan-navright {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.k-plan-navdate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Under a day of the strip: something on (dot), a journal entry (line), a milestone (flag). */
+.k-plan-marks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 9px;
+  color: var(--tint);
+}
+.k-plan-dot {
+  flex: none;
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--label3);
+}
+.k-plan-line {
+  flex: none;
+  display: inline-block;
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--label3);
+}
+.k-plan-ring {
+  flex: none;
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1.2px solid var(--label3);
+}
+.k-plan-flag {
+  flex: none;
+}
+.k-week-day.sel .k-plan-marks {
+  color: var(--on-ink);
+}
+.k-week-day.sel .k-plan-dot,
+.k-week-day.sel .k-plan-line {
+  background: var(--on-ink);
+}
+
+/* ------------------------------------------------------------ kinds to show */
+.k-chips.k-plan-kinds {
+  margin-top: 10px;
+}
+.k-plan-kind {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px dashed var(--sep);
+  color: var(--label3);
+  font-size: 14px;
+}
+/* The pill stays slim; the finger gets 40px. */
+.k-plan-kind::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+.k-plan-kind.on {
+  border: 1px solid transparent;
+  background: var(--card);
+  color: var(--label);
+}
+.k-plan-kind.on .k-plan-flag {
+  color: var(--tint);
+}
+.k-plan-kind.on .k-plan-line {
+  background: var(--label2);
+}
+
+/* ------------------------------------------------------------ rows of a day */
+.k-plan-ms-lead {
+  display: flex;
+  color: var(--tint);
+}
+.k-plan-ms-lead.late {
+  color: var(--red);
+}
+.k-plan-ms-title {
+  font-weight: 600;
+}
+.k-plan-quiet {
+  color: var(--label3);
+}
+.k-plan-journal {
+  display: block;
+  font-size: 15px;
+  color: var(--label2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.k-plan-journal b {
+  font-weight: 500;
+  color: var(--label);
+}
+
+/* ------------------------------------------------------------ shared: a thin progress bar, a row of buttons */
+.k-plan-bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--fill2);
+  overflow: hidden;
+}
+.k-plan-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--tint);
+}
+.k-plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* ------------------------------------------------------------ week page */
+.k-plan-nums {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.k-plan-nums:empty {
+  display: none;
+}
+.k-plan-nums > .k-card + .k-card {
+  margin-top: 0;
+}
+.k-plan-nums > .k-card:last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+.k-card.k-plan-num {
+  padding: 14px 16px;
+}
+.k-plan-num-label {
+  font-size: 13px;
+  color: var(--label2);
+}
+.k-plan-num-value {
+  margin-top: 4px;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.k-plan-num-value b {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.k-plan-num-value span {
+  font-size: 13px;
+  color: var(--label2);
+}
+.k-plan-num-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--label2);
+}
+.k-plan-cat {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  font-size: 14px;
+}
+.k-plan-cat-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.k-plan-cat-name > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.k-plan-cat-val {
+  min-width: 52px;
+  text-align: right;
+  font-size: 13px;
+  color: var(--label2);
+}
+.k-plan-draft-head {
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--tint);
+}
+
+/* ------------------------------------------------------------ overview: the week at a glance */
+.k-card.k-plan-glance {
+  padding: 10px 6px 12px;
+}
+.k-plan-cols {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.k-plan-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--label2);
+}
+.k-plan-col:active {
+  background: var(--fill2);
+}
+.k-plan-col b {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--label);
+}
+.k-plan-col.past b {
+  color: var(--label3);
+}
+.k-plan-col.today b {
+  color: var(--tint);
+}
+.k-plan-col-n {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.k-plan-col-n.flag,
+.k-plan-legend .flag .k-plan-flag {
+  color: var(--tint);
+}
+.k-plan-legend {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--sep);
+  font-size: 12px;
+  color: var(--label2);
+}
+.k-plan-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ------------------------------------------------------------ overview: projects */
+.k-item-main.k-plan-proj {
+  gap: 7px;
+}
+.k-plan-proj-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.k-plan-proj-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.k-plan-proj-pct {
+  flex: none;
+  font-size: 15px;
+  color: var(--label2);
+}

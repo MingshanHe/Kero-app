@@ -24,6 +24,8 @@ mod radar;
 #[cfg(mobile)]
 mod mobile;
 mod records;
+// 1.5 report
+mod report;
 mod social;
 mod state;
 mod sync;
@@ -123,6 +125,19 @@ pub fn run() {
             google::calendar_patch_event,
             google::calendar_delete_event,
             google::calendar_create_calendar,
+            // 1.5 shared Drive folder
+            google::drive::google_drive_grant,
+            google::drive::drive_folder_create,
+            google::drive::drive_folder_get,
+            google::drive::drive_list,
+            google::drive::drive_create,
+            google::drive::drive_upload,
+            google::drive::drive_rename,
+            google::drive::drive_trash,
+            google::drive::drive_permissions,
+            google::drive::drive_invite,
+            google::drive::drive_set_role,
+            google::drive::drive_unshare,
             library::library_list,
             library::library_import,
             library::library_create,
@@ -161,6 +176,10 @@ pub fn run() {
             records::project_delete,
             records::project_notes_read,
             records::project_notes_write,
+            // 1.5 report
+            report::report_read,
+            report::report_write,
+            report::report_delete,
             github::github_get,
             github::github_connected,
             kgraph::graph_data,
@@ -267,6 +286,8 @@ pub fn run() {
             github::github_configure,
             sync::sync_now,
             sync::sync_status,
+            // 1.5 sync safeguards
+            sync::sync_resolve,
             cloud::cloud_connect,
             cloud::cloud_disconnect,
             cloud::sync_settings,
@@ -348,6 +369,19 @@ pub fn run() {
         google::calendar_patch_event,
         google::calendar_delete_event,
         google::calendar_create_calendar,
+        // 1.5 shared Drive folder
+        google::drive::google_drive_grant,
+        google::drive::drive_folder_create,
+        google::drive::drive_folder_get,
+        google::drive::drive_list,
+        google::drive::drive_create,
+        google::drive::drive_upload,
+        google::drive::drive_rename,
+        google::drive::drive_trash,
+        google::drive::drive_permissions,
+        google::drive::drive_invite,
+        google::drive::drive_set_role,
+        google::drive::drive_unshare,
         library::library_list,
         library::library_create,
         library::library_update,
@@ -384,6 +418,10 @@ pub fn run() {
         records::project_delete,
         records::project_notes_read,
         records::project_notes_write,
+        // 1.5 report
+        report::report_read,
+        report::report_write,
+        report::report_delete,
         records::submission_files,
         records::submission_remove_file,
         github::github_get,
@@ -464,6 +502,8 @@ pub fn run() {
         github::github_configure,
         sync::sync_now,
         sync::sync_status,
+        // 1.5 sync safeguards
+        sync::sync_resolve,
         cloud::cloud_connect,
         cloud::cloud_disconnect,
         cloud::sync_settings,
@@ -487,6 +527,8 @@ pub fn run() {
         mobile::mobile_notify_permission,
         mobile::mobile_schedule,
         mobile::mobile_widget,
+        // 1.5 widgets: what was tapped on the home-screen widgets
+        mobile::mobile_widget_actions,
         mobile::mobile_install_expiry,
         mobile::mobile_launch_sample,
     ]);

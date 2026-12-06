@@ -57,7 +57,12 @@ export function GithubConnect({ onDone }: { onDone?: () => void }) {
     setError(null);
     setStage("saving");
     try {
-      m.setInfo(await api.githubConfigure({ repo, autoSync: true, intervalMin: 10, syncPdfs: false, deviceName: m.info.github.deviceName || "iPhone" }));
+      let next = await api.githubConfigure({ repo, autoSync: true, intervalMin: 10, syncPdfs: false, deviceName: m.info.github.deviceName || "iPhone" });
+      // A phone that synced through OneDrive / Dropbox syncs through GitHub from now on.
+      if (next.cloud.provider === "onedrive" || next.cloud.provider === "dropbox") {
+        next = await api.syncSettings({ provider: "github", folder: next.cloud.folder, autoSync: true, intervalMin: 10, syncPdfs: false, deviceName: next.github.deviceName || "iPhone" });
+      }
+      m.setInfo(next);
       await m.runSync();
       if (!alive.current) return;
       setStage("idle");

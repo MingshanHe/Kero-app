@@ -6,6 +6,8 @@ import type { AppInfo, RepoInfo, SyncStatus, CalEvent, CalendarInfo, KEdge, KNod
 import { checkDataPath } from "./dataPaths";
 import { makeSocialMock } from "./socialMock";
 import { makeRadarMock, radarFetch, scholarAlertThread } from "./radarMock";
+// 1.5 shared Drive folder
+import { DRIVE_SCOPE, makeDriveMock } from "./drive";
 import { GMAIL_SCOPE } from "./types";
 import { SAMPLE_PDF_BASE64 } from "./samplePdf";
 import { occurrences, parseRRule } from "./rrule";
@@ -32,7 +34,17 @@ const journal = new Map<string, string>([
     L(`# ${d(-3)}\n\n## 今日完成\n- 组会汇报\n- 修改投稿论文的 Related Work\n`, `# ${d(-3)}\n\n## Done today\n- Lab meeting presentation\n- Revised Related Work of the submission\n`, `# ${d(-3)}\n\n## 今日やったこと\n- ゼミ発表\n- 投稿論文の Related Work を修正\n`),
   ],
 ]);
-const weekly = new Map<string, string>();
+// 1.5 plan tab: last week's report (key like "2026-W48", as weekKey in lib/dates.ts makes it), so the phone's week page has one to show
+const weekly = new Map<string, string>([
+  [
+    format(addDays(today, -7), "RRRR-'W'II"),
+    L(
+      "# 周报\n\n## 本周进展\n- 跑完 3 组 baseline，成功率 71%\n- 稳定性奖励的第一版实验已经开始\n\n## 遇到的问题\n- 仿真环境 reward 曲线震荡，怀疑归一化有问题\n\n## 下周计划\n- [ ] 和导师确认实验设计\n- [ ] 写 Related Work\n",
+      "# Weekly report\n\n## Progress\n- Finished 3 baseline runs, 71% success\n- Started the first stability-reward experiment\n\n## Problems\n- Reward curve oscillates in simulation; normalization suspected\n\n## Next week\n- [ ] Confirm the experiment design with my advisor\n- [ ] Write Related Work\n",
+      "# 週報\n\n## 今週の進捗\n- baseline を 3 組完了、成功率 71%\n- 安定性報酬の最初の実験を開始\n\n## 課題\n- シミュレーションの報酬曲線が振動、正規化を疑う\n\n## 来週の予定\n- [ ] 指導教員と実験設計を確認\n- [ ] Related Work を書く\n",
+    ),
+  ],
+]);
 let info: AppInfo = {
   dataDir: "/Users/demo/Kero-Data",
   hasGoogleClient: true,
@@ -69,6 +81,11 @@ if (typeof location !== "undefined" && /[?&]beta=1/.test(location.search)) {
 
 const projectNotes: Record<string, string> = {};
 const dataFiles: Record<string, string> = {};
+// 1.5 report: projects/<pid>/reports/<name>, keyed "<pid>/<name>" (names as in report.rs).
+const reportFiles: Record<string, string> = {};
+function checkReportFile(name: string): void {
+  if (!/^report(\.json|\.html|-\d[\d-]{8,12}\d\.html)$/.test(name)) throw new Error(`不允许的文件：${name}`);
+}
 // The iPhone app's preview and its sample data come with a pet that hatched three weeks ago
 // (the desktop preview starts without one, to show the egg).
 if (typeof location !== "undefined" && /mobile\.html$/.test(location.pathname)) {
@@ -101,6 +118,68 @@ if (typeof location !== "undefined" && /mobile\.html$/.test(location.pathname)) 
     pats: 12,
     lastPat: "",
     updatedAt: now.toISOString(),
+  });
+}
+// 1.5 today: the iPhone preview's dashboard needs something to count. Focus sessions of the last
+// ten days (focus/YYYY/MM.jsonl, as lib/focus.ts logs them, kept off the calendar) and a paper
+// radar with three days of papers (feeds/profile.json and feeds/days/<date>.json, as
+// lib/radar/model.ts reads them). Only on the phone: the desktop preview stays as it was.
+if (typeof location !== "undefined" && /mobile\.html$/.test(location.pathname)) {
+  const two = (n: number) => String(n).padStart(2, "0");
+  const dayAt = (daysAgo: number, hour: number, min = 0) => {
+    const x = new Date();
+    x.setDate(x.getDate() - daysAgo);
+    x.setHours(hour, min, 0, 0);
+    return x;
+  };
+  const dateOf = (x: Date) => `${x.getFullYear()}-${two(x.getMonth() + 1)}-${two(x.getDate())}`;
+  const labels = [
+    L("写 Related Work", "Write Related Work", "Related Work を書く", "Related Work 작성"),
+    L("整理 baseline 实验数据", "Clean up baseline data", "baseline データの整理", "baseline 데이터 정리"),
+    L("读论文", "Reading papers", "論文を読む", "논문 읽기"),
+  ];
+  // Minutes of each session of a day, today first; one day off.
+  const focusDays: number[][] = [[50], [50, 50, 25], [90, 50], [50, 25], [100, 50, 50], [50], [], [75, 50], [50, 50, 25], [90], [50, 50]];
+  focusDays.forEach((list, daysAgo) =>
+    list.forEach((minutes, i) => {
+      const start = dayAt(daysAgo, [9, 14, 16][i], 30);
+      const end = new Date(start.getTime() + minutes * 60_000);
+      if (end.getTime() > Date.now()) return;
+      const rel = `focus/${start.getFullYear()}/${two(start.getMonth() + 1)}.jsonl`;
+      const entry = { id: `f-sample-${daysAgo}-${i}`, start: start.toISOString(), end: end.toISOString(), minutes, label: labels[(daysAgo + i) % labels.length], projectId: "pr-grasp", kind: "", ref: "", cal: "off" };
+      dataFiles[rel] = `${dataFiles[rel] ?? ""}${JSON.stringify(entry)}\n`;
+    }),
+  );
+
+  const dirId = "dir-grasp";
+  dataFiles["feeds/profile.json"] = JSON.stringify({
+    v: 1,
+    about: "",
+    updated: dayAt(12, 9).toISOString(),
+    directions: [
+      { id: dirId, name: L("机器人抓取", "Robot grasping", "ロボット把持", "로봇 파지"), desc: "", weight: 1, cats: ["cs.RO"], must: [], plus: ["grasp", "tactile"], exclude: [], authors: [], seeds: { collections: [], tags: [], mine: false } },
+    ],
+  });
+  // [days ago, the AI's score, title, one-line summary]
+  const radarPapers: [number, number, string, string][] = [
+    [0, 9, "Tactile-Guided Regrasping of Unknown Objects with Soft Fingers", L("用指尖触觉判断抓取是否稳定，不稳就重新抓。", "Fingertip touch decides whether a grasp holds, and regrasps when it does not.", "指先の触覚で把持の安定性を判断し、不安定なら持ち直す。")],
+    [0, 7, "A Benchmark for Sim-to-Real Transfer in Dexterous Grasping", L("一套比较灵巧手抓取从仿真到真机效果的基准。", "A benchmark that compares dexterous grasping in simulation and on real hands.", "器用な把持のシミュレーションと実機の差を比べるベンチマーク。")],
+    [0, 5, "Vision-Language Priors for Grasp Affordance Prediction", L("用图文模型的先验预测物体哪里好抓。", "Uses vision-language priors to predict where an object can be grasped.", "視覚言語モデルの事前知識で把持しやすい場所を予測する。")],
+    [1, 8, "Learning Grasp Stability from Force-Torque Histories", L("从力和力矩的历史学习抓取稳定性。", "Learns grasp stability from the history of forces and torques.", "力とトルクの履歴から把持の安定性を学習する。")],
+    [1, 6, "Diffusion Policies for Cluttered Bin Picking", L("用扩散策略在杂乱的料箱里抓取。", "Diffusion policies for picking from cluttered bins.", "拡散方策で乱雑な箱からピッキングする。")],
+    [2, 8, "Slip Detection with Event-Based Tactile Sensors", L("用事件型触觉传感器检测打滑。", "Detects slip with event-based tactile sensors.", "イベント型触覚センサーで滑りを検出する。")],
+    [2, 4, "Compliant Gripper Design via Differentiable Simulation", L("用可微仿真设计柔性夹爪。", "Designs compliant grippers with differentiable simulation.", "微分可能シミュレーションで柔軟グリッパーを設計する。")],
+  ];
+  [0, 1, 2].forEach((daysAgo) => {
+    const found = dayAt(daysAgo, 7);
+    const date = dateOf(found);
+    const papers = radarPapers
+      .filter((p) => p[0] === daysAgo)
+      .map(([, score, title, sum], i) => ({
+        key: `sample:radar-${daysAgo}-${i}`, title, authors: ["A. Sample", "B. Example"], year: found.getFullYear(), abstract: "", url: "", arxiv: "", doi: "", venue: "arXiv", date,
+        src: ["arxiv:cs.RO"], d: { [dirId]: { l: score / 10, ai: score, f: score } }, sum, sl: MOCK_LANG, found: found.toISOString(),
+      }));
+    dataFiles[`feeds/days/${date}.json`] = JSON.stringify({ v: 1, date, runs: [], fetched: 42 - daysAgo * 6, papers, reports: {} });
   });
 }
 const mockTrash: TrashedModule[] = [];
@@ -517,6 +596,8 @@ const records = new Map<string, RecordFile[]>([
     { id: "c-2", meta: { title: L("写 Related Work", "Write Related Work", "Related Work を書く"), column: "todo", order: 1000, start: new Date(now + 1 * 86400e3).toISOString().slice(0, 10), due: new Date(now + 4 * 86400e3).toISOString().slice(0, 10), labels: [L("论文", "paper", "論文")], papers: ["p-20261011-a1b2c3d4"], createdAt: new Date().toISOString() }, body: "" },
     { id: "c-3", meta: { title: L("和导师确认实验设计", "Confirm experiment design with advisor", "指導教員と実験設計を確認"), column: "todo", order: 2000, due: "", labels: [], papers: [], createdAt: new Date().toISOString() }, body: "" },
     { id: "c-4", meta: { title: L("搭建仿真环境", "Set up the simulator", "シミュレータの構築"), column: "done", order: 1000, start: new Date(now - 14 * 86400e3).toISOString().slice(0, 10), due: new Date(now - 7 * 86400e3).toISOString().slice(0, 10), doneAt: new Date(now - 6 * 86400e3).toISOString().slice(0, 10), labels: [L("实验", "experiment", "実験")], papers: [], createdAt: new Date().toISOString() }, body: "" },
+    // 1.5 plan tab: a task labelled as a milestone, due in a few days
+    { id: "c-5", meta: { title: L("完成全部对比实验", "Finish all comparison experiments", "比較実験をすべて終える"), column: "todo", order: 3000, due: new Date(now + 3 * 86400e3).toISOString().slice(0, 10), labels: [L("里程碑", "milestone", "マイルストーン")], papers: [], createdAt: new Date().toISOString() }, body: "" },
   ]],
   ["submissions", [
     { id: "s-iros", meta: { title: "Learning Diverse and Stable Grasps", venue: "IROS 2027", status: "under_review", manuscriptId: "1432",
@@ -736,6 +817,8 @@ let projects: Project[] = [
         q: L("如果摩擦系数估计不准，方法还成立吗？", "Does the method still hold if the friction coefficient is misestimated?", "摩擦係数の推定がずれても手法は成り立つか？", "마찰 계수 추정이 틀려도 방법이 성립하나?") },
     ] },
   { id: "pr-tactile", name: L("触觉传感器标定", "Tactile sensor calibration", "触覚センサの校正", "촉각 센서 보정"), color: "#6250d6", description: "", createdAt: "2026-10-01",
+    // 1.5 shared Drive folder: a folder a collaborator made, kept as a link only.
+    drive: { account: "", folderId: "1kEroPreviewLabSharedFolder0xYz", name: L("传感器标定 共享资料", "Sensor calibration (lab share)", "センサ校正 共有資料", "센서 보정 공유 자료"), url: "https://drive.google.com/drive/folders/1kEroPreviewLabSharedFolder0xYz", linkOnly: true },
     columns: [{ id: "todo", name: L("待办", "To do", "未着手", "할 일") }, { id: "done", name: L("完成", "Done", "完了", "완료") }] },
 ];
 
@@ -744,8 +827,46 @@ const aiStreamListeners = new Set<Listener<{ id: string; delta: string }>>();
 const aiToolListeners = new Set<Listener<{ id: string; name: string; args: Record<string, unknown> }>>();
 const cancelled = new Set<string>();
 
-function mockAnswer(input: { messages: { content: string }[]; tools: boolean; context?: string }): string {
+// 1.5 report: what the pretend AI writes for the sample project, in the format lib/report.ts reads
+// (a "TITLE:" line, then "## [id]" sections). It writes in the language the system prompt names
+// ("Write in English, …"); an update (the material speaks of "the last report") gets a later period.
+function reportPick(system?: string): (zh: string, en: string, ja: string, ko: string) => string {
+  const s = system ?? "";
+  const lang = /Write in English/.test(s) ? "en" : /Write in Japanese/.test(s) ? "ja" : /Write in Korean/.test(s) ? "ko" : /Write in Simplified Chinese/.test(s) ? "zh" : MOCK_LANG;
+  return (zh, en, ja, ko) => (lang === "en" ? en : lang === "ja" ? ja : lang === "ko" ? ko : zh);
+}
+
+function mockReportEdition(system: string | undefined, update: boolean): string {
+  const pick = reportPick(system);
+  if (update)
+    return pick(
+      "TITLE: 稳定性奖励结果确认，摩擦系数消融开始\n\n## [summary]\n上次报告之后，稳定性奖励实验跑完了，3 个种子的平均成功率是 83%，和初步结果一致。摩擦系数消融已经开始，Related Work 写了初稿。\n\n## [experiments]\n- **加入稳定性奖励**（进行中 → 完成）：3 个种子平均 83%\n- **摩擦系数消融**（计划中 → 进行中）：先测 μ 偏小 30% 的情况\n\n## [tasks]\n- **已完成**：整理 baseline 实验数据\n- **进行中**：写 Related Work（初稿已完成）\n\n## [next]\n- 跑完摩擦系数消融的另一半（μ 偏大 30%）\n- 请导师看 Related Work 初稿\n",
+      "TITLE: Stability reward confirmed, friction ablation started\n\n## [summary]\nSince the last report the stability-reward run finished: 83% success on average over 3 seeds, in line with the preliminary result. The friction ablation has started, and Related Work has a first draft.\n\n## [experiments]\n- **With the stability reward** (running → done): 83% on average over 3 seeds\n- **Friction ablation** (planned → running): μ 30% too low first\n\n## [tasks]\n- **Finished**: clean up the baseline experiment data\n- **In progress**: write Related Work (first draft done)\n\n## [next]\n- Run the other half of the friction ablation (μ 30% too high)\n- Ask the advisor to read the Related Work draft\n",
+      "TITLE: 安定性報酬の結果を確認、摩擦係数のアブレーションを開始\n\n## [summary]\n前回のレポート以降、安定性報酬の実験が終わり、3 シードの平均成功率は 83% で暫定結果と一致しました。摩擦係数のアブレーションを開始し、Related Work の初稿ができました。\n\n## [experiments]\n- **安定性報酬あり**（実行中 → 完了）：3 シード平均 83%\n- **摩擦係数のアブレーション**（計画中 → 実行中）：まず μ が 30% 小さい場合\n\n## [tasks]\n- **完了**：baseline 実験データの整理\n- **進行中**：Related Work を書く（初稿完了）\n\n## [next]\n- 摩擦係数のアブレーションの残り半分（μ が 30% 大きい場合）\n- 指導教員に Related Work の初稿を見てもらう\n",
+      "TITLE: 안정성 보상 결과 확인, 마찰 계수 어블레이션 시작\n\n## [summary]\n지난 보고서 이후 안정성 보상 실험을 마쳤고, 시드 3개의 평균 성공률은 83%로 잠정 결과와 일치합니다. 마찰 계수 어블레이션을 시작했고 Related Work 초안을 썼습니다.\n\n## [experiments]\n- **안정성 보상 추가**(진행 중 → 완료): 시드 3개 평균 83%\n- **마찰 계수 어블레이션**(계획 → 진행 중): 먼저 μ가 30% 작은 경우\n\n## [tasks]\n- **완료**: baseline 실험 데이터 정리\n- **진행 중**: Related Work 작성(초안 완료)\n\n## [next]\n- 마찰 계수 어블레이션의 나머지 절반(μ가 30% 큰 경우)\n- 지도교수님께 Related Work 초안 검토 요청\n",
+    );
+  return pick(
+    "TITLE: baseline 复现完成，稳定性奖励初见效果\n\n## [summary]\n这段时间完成了 baseline 的复现（第 3 组成功率 71%），加入稳定性奖励的实验正在进行，初步结果为 84%。和导师确认了实验设计，决定在消融实验里加入摩擦系数。\n\n## [tasks]\n- **已完成**：搭建仿真环境\n- **进行中**：整理 baseline 实验数据\n- **待开始**：写 Related Work、和导师确认实验设计\n\n## [experiments]\n- **Baseline 第 3 组**（完成）：lr=3e-4，seed=3，成功率 71%\n- **加入稳定性奖励**（进行中）：w_s=0.5，初步 84%\n- **摩擦系数消融**（计划中）：检验 μ 估计误差 ±30% 时的鲁棒性\n\n## [meetings]\n- **组会**：先固定归一化方式，再做消融\n- **导师面谈**：消融实验加入摩擦系数\n- 还没完成的待办：调研最新的触觉方法、写 Related Work 初稿、准备下次组会的幻灯片\n\n## [risks]\n- reward 曲线震荡，怀疑和归一化有关，还没有定位\n\n## [next]\n- 跑完稳定性奖励实验，确认 84% 是否稳定\n- 开始摩擦系数消融\n- 写 Related Work 初稿\n",
+    "TITLE: Baseline reproduced, first signs from the stability reward\n\n## [summary]\nThe baseline is reproduced (run #3 reaches 71% success) and the run with the stability reward is under way, with a preliminary 84%. The experiment design was settled with the advisor: the ablations will include the friction coefficient.\n\n## [tasks]\n- **Finished**: set up the simulator\n- **In progress**: clean up the baseline experiment data\n- **Not started**: write Related Work, confirm the experiment design with the advisor\n\n## [experiments]\n- **Baseline run #3** (done): lr=3e-4, seed=3, success 71%\n- **With the stability reward** (running): w_s=0.5, preliminary 84%\n- **Friction ablation** (planned): robustness when μ is off by ±30%\n\n## [meetings]\n- **Lab meeting**: fix the normalization first, then run the ablations\n- **Advisor**: add the friction coefficient to the ablations\n- Still open: survey recent tactile methods, draft Related Work, slides for the next lab meeting\n\n## [risks]\n- The reward curve oscillates; normalization is suspected but not confirmed\n\n## [next]\n- Finish the stability-reward run and check that 84% holds\n- Start the friction ablation\n- Draft Related Work\n",
+    "TITLE: baseline を再現、安定性報酬に最初の手応え\n\n## [summary]\nbaseline の再現が終わり（第 3 組の成功率 71%）、安定性報酬を加えた実験が進行中で、暫定結果は 84% です。指導教員と実験設計を確認し、アブレーションに摩擦係数を加えることにしました。\n\n## [tasks]\n- **完了**：シミュレータの構築\n- **進行中**：baseline 実験データの整理\n- **未着手**：Related Work を書く、指導教員と実験設計を確認\n\n## [experiments]\n- **Baseline 第 3 組**（完了）：lr=3e-4、seed=3、成功率 71%\n- **安定性報酬あり**（実行中）：w_s=0.5、暫定 84%\n- **摩擦係数のアブレーション**（計画中）：μ の推定誤差 ±30% での頑健性\n\n## [meetings]\n- **ゼミ**：正規化を先に固定し、その後アブレーションを行う\n- **面談**：アブレーションに摩擦係数を加える\n- 未完了：最新の触覚手法の調査、Related Work の初稿、次回ゼミのスライド\n\n## [risks]\n- 報酬曲線が振動する。正規化が疑われるが未確認\n\n## [next]\n- 安定性報酬の実験を終え、84% が安定するか確認\n- 摩擦係数のアブレーションを開始\n- Related Work の初稿を書く\n",
+    "TITLE: baseline 재현 완료, 안정성 보상의 첫 성과\n\n## [summary]\nbaseline 재현을 마쳤고(3차 성공률 71%), 안정성 보상을 넣은 실험이 진행 중이며 잠정 결과는 84%입니다. 지도교수님과 실험 설계를 확인했고, 어블레이션에 마찰 계수를 넣기로 했습니다.\n\n## [tasks]\n- **완료**: 시뮬레이터 구축\n- **진행 중**: baseline 실험 데이터 정리\n- **시작 전**: Related Work 작성, 지도교수님과 실험 설계 확인\n\n## [experiments]\n- **Baseline 3차**(완료): lr=3e-4, seed=3, 성공률 71%\n- **안정성 보상 추가**(진행 중): w_s=0.5, 잠정 84%\n- **마찰 계수 어블레이션**(계획): μ 추정 오차 ±30%에서의 견고성\n\n## [meetings]\n- **랩 미팅**: 정규화를 먼저 고정한 뒤 어블레이션 진행\n- **지도교수 면담**: 어블레이션에 마찰 계수 추가\n- 아직 남은 일: 최신 촉각 방법 조사, Related Work 초안, 다음 랩 미팅 슬라이드\n\n## [risks]\n- reward 곡선이 진동함. 정규화 문제로 의심되지만 확인되지 않음\n\n## [next]\n- 안정성 보상 실험을 마치고 84%가 유지되는지 확인\n- 마찰 계수 어블레이션 시작\n- Related Work 초안 작성\n",
+  );
+}
+
+function mockReportDigest(system: string | undefined): string {
+  return reportPick(system)(
+    "- baseline 复现完成：第 3 组成功率 71%\n- 加入稳定性奖励后初步达到 84%（w_s=0.5）\n- 决定：先固定归一化方式，消融实验加入摩擦系数\n- 没解决的问题：reward 曲线震荡\n",
+    "- Baseline reproduced: run #3 reaches 71% success\n- With the stability reward: a preliminary 84% (w_s=0.5)\n- Decided: fix the normalization first; the ablations include the friction coefficient\n- Still open: the reward curve oscillates\n",
+    "- baseline を再現：第 3 組の成功率 71%\n- 安定性報酬ありで暫定 84%（w_s=0.5）\n- 決定：正規化を先に固定し、アブレーションに摩擦係数を加える\n- 未解決：報酬曲線が振動する\n",
+    "- baseline 재현 완료: 3차 성공률 71%\n- 안정성 보상 추가 시 잠정 84%(w_s=0.5)\n- 결정: 정규화를 먼저 고정하고 어블레이션에 마찰 계수 추가\n- 미해결: reward 곡선이 진동함\n",
+  );
+}
+
+function mockAnswer(input: { messages: { content: string }[]; tools: boolean; context?: string; system?: string }): string {
   const q = input.messages[input.messages.length - 1]?.content ?? "";
+  // 1.5 report: the project report's requests (lib/report.ts), told by their first words.
+  if (q.startsWith("Project report material")) return mockReportEdition(input.system, q.includes("(the last report)"));
+  if (q.startsWith("Project report edition to compress") || q.startsWith("Project report digests to merge")) return mockReportDigest(input.system);
   if (/journal|日报|日報|일지/i.test(q)) return L("# 今天\n\n## 今日完成\n- 10:00 组会：汇报 baseline 结果\n- 整理第 3 组实验数据\n\n## 遇到的问题\n- reward 曲线震荡，怀疑归一化有问题\n\n## 明日计划\n- [ ] 和导师确认实验设计\n- [ ] 写 Related Work\n", "# Today\n\n## Done today\n- 10:00 lab meeting: presented the baseline results\n- Cleaned up run #3 data\n\n## Problems\n- Reward curve oscillates; normalization suspected\n\n## Plan for tomorrow\n- [ ] Confirm experiment design with advisor\n- [ ] Write Related Work\n", "# 今日\n\n## 今日やったこと\n- 10:00 ゼミ：baseline の結果を発表\n- 第 3 組の実験データを整理\n\n## 課題\n- 報酬曲線が振動、正規化を疑う\n\n## 明日の予定\n- [ ] 指導教員と実験設計を確認\n- [ ] Related Work を書く\n", "# 오늘\n\n## 오늘 한 일\n- 10:00 랩 미팅: baseline 결과 발표\n- 3번째 실험 데이터 정리\n\n## 문제\n- reward 곡선이 진동함, 정규화 문제로 의심\n\n## 내일 계획\n- [ ] 지도교수님과 실험 설계 확인\n- [ ] Related Work 작성\n");
   if (/brief|晨报|朝|브리핑/i.test(q)) return L("- **10:00 组会**，记得带上 baseline 曲线\n- 田中先生来信：下周组会改到周三，需要提前共享资料\n- 「写 Related Work」4 天后截止\n- RA-L 大修还有 **9 天**截止，R2 的意见尚未回复\n- 今天建议专注：完成审稿回复初稿", "- **10:00 lab meeting** — bring the baseline curves\n- Prof. Tanaka: next week's meeting moves to Wednesday, share slides the day before\n- “Write Related Work” is due in 4 days\n- RA-L major revision due in **9 days**; reviewer 2 still unanswered\n- Suggested focus today: finish the first draft of the response letter", "- **10:00 ゼミ**、baseline の曲線を忘れずに\n- 田中先生より：来週のゼミは水曜日に変更、資料は前日までに共有\n- 「Related Work を書く」は 4 日後が期限\n- RA-L の大修正は締切まで **9 日**、R2 のコメントが未対応\n- 今日のおすすめ：査読への回答の初稿を仕上げる", "- **10:00 랩 미팅** — baseline 곡선을 챙기세요\n- 다나카 교수님: 다음 주 랩 미팅은 수요일로 변경, 자료는 전날까지 공유\n- 「Related Work 작성」 마감까지 4일\n- RA-L 대폭 수정 마감까지 **9일**, R2 의견에 아직 답하지 않음\n- 오늘의 추천: 심사 답변서 초안 완성");
   return L("根据你的数据：\n\n1. 本周完成了 **3 组 baseline 实验**并整理了数据\n2. 精读了 *Proximal Policy Optimization Algorithms*，高亮了 2 处\n3. 待办中「写 Related Work」将在 4 天后截止\n\n需要我把这些整理进周报吗？", "From your notes:\n\n1. You finished **3 baseline runs** this week and cleaned up the data\n2. You read *Proximal Policy Optimization Algorithms* closely and made 2 highlights\n3. “Write Related Work” is due in 4 days\n\nShall I put this into your weekly report?", "あなたのデータによると：\n\n1. 今週は **baseline 実験を 3 組**終えてデータを整理しました\n2. *Proximal Policy Optimization Algorithms* を精読し、2 か所ハイライトしました\n3. 「Related Work を書く」は 4 日後が期限です\n\n週報にまとめましょうか？", "노트를 보면:\n\n1. 이번 주에 **baseline 실험 3개**를 마치고 데이터를 정리했습니다\n2. *Proximal Policy Optimization Algorithms*를 정독하고 하이라이트 2개를 남겼습니다\n3. 「Related Work 작성」 마감이 4일 남았습니다\n\n이 내용을 주간 보고에 정리할까요?");
@@ -807,10 +928,27 @@ function setSync(s: SyncStatus) {
   syncListeners.forEach((l) => l(s));
 }
 
+// 1.5 sync safeguards: preview OneDrive connected with a paused sync: ?syncpaused=1
+// (?syncpaused=empty for the cloud folder that lost everything).
+if (typeof location !== "undefined" && /[?&]syncpaused=/.test(location.search)) {
+  info = { ...info, cloud: { ...info.cloud, provider: "onedrive", connected: true, accountProvider: "onedrive", account: "Mingshan He <mingshan@outlook.com>" } };
+  const lastSync = new Date(Date.now() - 3600e3).toISOString();
+  syncState = /[?&]syncpaused=empty/.test(location.search)
+    ? {
+        state: "error",
+        lastSync,
+        error: "OneDrive 上的「Kero Data」里找不到以前同步过的任何文件（文件夹可能被删除、清空或换掉了）。为了安全，这次同步没有改动任何文件。",
+        waiting: { reason: "empty", deleteLocal: 412, deleteRemote: 0 },
+      }
+    : { state: "idle", lastSync, waiting: { reason: "deletions", deleteLocal: 34, deleteRemote: 0 } };
+}
+
 export const mockApi: Api = {
   mobileNotifyPermission: async () => "granted",
   mobileSchedule: async (items) => delay({ scheduled: Math.min(items.length, 64), permission: "granted" }),
   mobileWidget: async () => {},
+  // 1.5 widgets: no widgets in the browser, so nothing was tapped
+  mobileWidgetActions: async () => [],
   mobileInstallExpiry: async () => Date.now() + 5 * 86400_000,
   mobileLaunchSample: async () => false,
   getAppInfo: () => delay({ ...info }),
@@ -874,6 +1012,15 @@ export const mockApi: Api = {
       400,
     ),
   googleRemoveAccount: async (email) => ((info = { ...info, accounts: info.accounts.filter((a) => a.email !== email) }), delay({ ...info })),
+  // 1.5 shared Drive folder: a pretend Drive (lib/drive.ts); allowing Drive adds the permission to the sample account.
+  ...makeDriveMock({
+    text: L,
+    nameOf: (account) => info.accounts.find((a) => a.email === account)?.name || account,
+    grant: (account) => {
+      info = { ...info, accounts: info.accounts.map((a) => (a.email === account ? { ...a, scopes: [...new Set([...(a.scopes ?? []), DRIVE_SCOPE])] } : a)) };
+      return { ...info };
+    },
+  }),
   calendarList: () => delay(calendars.map((c) => ({ ...c, hidden: info.hiddenCalendars.includes(`${c.account}|${c.id}`) }))),
   calendarEvents: (timeMin, timeMax) =>
     delay(
@@ -1081,6 +1228,10 @@ export const mockApi: Api = {
   dataRead: async (rel) => (checkDataPath(rel), delay(dataFiles[rel] ?? "")),
   dataWrite: async (rel, content) => (checkDataPath(rel), void (dataFiles[rel] = content)),
   dataAppend: async (rel, line) => (checkDataPath(rel), void (dataFiles[rel] = (dataFiles[rel] ?? "") + line + "\n")),
+  // 1.5 report: the same file names as report.rs; the preview starts without a report.
+  reportRead: async (pid, name) => (checkReportFile(name), delay(reportFiles[`${pid}/${name}`] ?? "")),
+  reportWrite: async (pid, name, content) => (checkReportFile(name), void (reportFiles[`${pid}/${name}`] = content)),
+  reportDelete: async (pid, name) => (checkReportFile(name), void delete reportFiles[`${pid}/${name}`]),
   moduleDataSize: async () => delay({ files: 12, bytes: 48_000 }),
   moduleDeleteData: async (module) => {
     const item = { id: `module-${module}-${Date.now()}`, module, at: new Date().toISOString(), files: 12, bytes: 48_000, dirs: [module] };
@@ -1506,8 +1657,14 @@ export const mockApi: Api = {
   feedbackIssueUrl: async (input) =>
     delay(`https://github.com/MingshanHe/kero-feedback/issues/new?labels=${input.kind === "bug" ? "bug" : "enhancement"}&title=${encodeURIComponent(input.title)}&body=${encodeURIComponent(input.body)}`),
   syncNow: async () => {
+    // 1.5 sync safeguards: a paused sync finds the same thing again until it is answered.
+    const paused = syncState.waiting ? syncState : null;
     setSync({ ...syncState, state: "syncing", phase: "checking" });
     await delay(null, 500);
+    if (paused) {
+      setSync({ ...paused, lastSync: paused.waiting?.reason === "empty" ? paused.lastSync : new Date().toISOString() });
+      return syncState;
+    }
     setSync({ ...syncState, phase: "downloading" });
     await delay(null, 600);
     setSync({ ...syncState, phase: "uploading" });
@@ -1520,6 +1677,28 @@ export const mockApi: Api = {
     return syncState;
   },
   syncStatus: async () => delay(syncState),
+  // 1.5 sync safeguards: "keep" brings the files back on the side that lost them.
+  syncResolve: async (input) => {
+    const keep = input.choice === "keep";
+    setSync({ state: "syncing", phase: "checking", lastSync: syncState.lastSync });
+    await delay(null, 900);
+    setSync({
+      state: "idle",
+      lastSync: new Date().toISOString(),
+      report: {
+        downloaded: keep ? input.deleteRemote : 0,
+        uploaded: keep ? input.deleteLocal : 0,
+        deletedLocal: keep ? 0 : input.deleteLocal,
+        deletedRemote: keep ? 0 : input.deleteRemote,
+        conflicts: [],
+        skipped: [],
+        pending: 0,
+        commit: "",
+        warning: null,
+      },
+    });
+    return syncState;
+  },
   onSyncStatus: async (cb) => (syncListeners.add(cb), () => void syncListeners.delete(cb)),
   pickFiles: async () => ["/Users/demo/Downloads/manuscript_v3.pdf"],
   saveAsDialog: async (_t, name) => `/Users/demo/Downloads/${name}`,
