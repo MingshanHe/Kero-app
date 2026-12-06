@@ -135,7 +135,11 @@ export function CaptureSheet({ initial, onClose }: { initial: CaptureKind; onClo
         })}
       </div>
 
-      {Form && <Form onClose={onClose} />}
+      {Form && (
+        <div className="k-sheet-pad">
+          <Form onClose={onClose} />
+        </div>
+      )}
 
       {builtIn && (
         <>

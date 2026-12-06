@@ -989,6 +989,10 @@ export const mockApi: Api = {
   projectDelete: async (id) => void (projects = projects.filter((x) => x.id !== id)),
   projectNotesRead: async (id) => delay(projectNotes[id] ?? ""),
   assetWrite: async (_dir, name) => delay(`assets/${name}`),
+  libraryPdfFetch: async () => delay(true),
+  pluginSaveFiles: async () => delay(undefined),
+  shareFile: async () => delay(undefined),
+  shareText: async () => delay(undefined),
   fileReadBase64: async () => "",
   paperBacklinks: async () => delay([]),
   graphData: async () => {

@@ -1274,3 +1274,38 @@ body {
   word-break: break-word;
   margin-top: 10px;
 }
+
+/* Sheets: the new blocks keep the sheet's side margins. */
+:root[data-theme="dark"] .m-sheet {
+  background: var(--bg);
+}
+.m-sheet-body > .k-card,
+.m-sheet-body > .k-kinds,
+.m-sheet-body > .k-banner,
+.m-sheet-body > .k-cap-hint,
+.m-sheet-body > .k-sec {
+  margin-left: 16px;
+  margin-right: 16px;
+}
+.m-sheet-body > .k-card {
+  margin-bottom: 12px;
+}
+.k-sheet-pad {
+  padding: 0 16px;
+}
+.k-mod {
+  min-width: 0;
+}
+.k-mod-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14.5px;
+}
+.k-item-value {
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

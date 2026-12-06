@@ -1,7 +1,7 @@
 // "Me": who is signed in, then the few settings there are — reminders,
 // accounts, look — and what the modules add (the assistant's key, the pet).
 import { Bell, ChevronRight, FlaskConical, Info, Palette, UserRound } from "lucide-react";
-import { LANGS, useI18n, type TKey } from "../i18n";
+import { LANGS, useI18n } from "../i18n";
 import { useM } from "./context";
 import { useModules } from "./layout";
 import { useNav } from "./nav";
@@ -30,7 +30,8 @@ export function MeScreen() {
           <span className="k-avatar">{acct ? (acct.name || acct.email).trim().charAt(0).toUpperCase() : <UserRound size={22} />}</span>
           <span className="k-grow" style={{ textAlign: "left" }}>
             <div className="k-acct-name">{name}</div>
-            <div className="k-acct-sub">{acct?.name ? `${acct.email} · ${sub}` : sub}</div>
+            {acct?.name && <div className="k-acct-sub">{acct.email}</div>}
+            <div className="k-acct-sub">{sub}</div>
           </span>
           <ChevronRight size={18} className="k-item-chev" />
         </div>
@@ -48,7 +49,7 @@ export function MeScreen() {
           <Item
             lead={<Palette size={19} />}
             title={t("k.me.look")}
-            value={`${t(`m.theme.${m.prefs.theme}` as TKey)} · ${LANGS.find((l) => l.id === m.prefs.lang)?.label ?? ""}`}
+            value={LANGS.find((l) => l.id === m.prefs.lang)?.label}
             chevron
             onClick={() => nav.push(() => <LookPage />)}
           />
