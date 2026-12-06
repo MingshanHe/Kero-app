@@ -1,0 +1,67 @@
+name: Mobile preview
+
+# A quick look at the iPhone app's UI while it is being worked on: type-check,
+# build the frontend, and publish it on the ui-preview-mobile branch. Served
+# from there with any static server, mobile.html runs in a browser with the
+# built-in mock backend. No app build, so it takes a few minutes.
+on:
+  push:
+    branches: ["mobile-**"]
+    paths: ["src/**", "mobile.html", "package.json", "package-lock.json", "vite.config.ts", "tsconfig*.json", ".github/workflows/mobile-preview.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Type-check + UI preview
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      # Type errors are reported, but the preview is published either way:
+      # a half-finished screen is still worth looking at.
+      - name: Type-check
+        id: tsc
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          npx tsc 2>&1 | tee tsc.log
+      - name: Report type errors
+        if: steps.tsc.outcome == 'failure'
+        shell: bash
+        run: |
+          grep -E "error TS[0-9]+" tsc.log | head -150 | tr -d '\r' > errors.txt || true
+          [ -s errors.txt ] || tail -60 tsc.log | tr -d '\r' > errors.txt
+          awk '{ gsub(/%/, "%25"); c = c $0 "%0A"; n++; if (n == 30) { print "::error title=Type errors::" c; c = ""; n = 0 } } END { if (n > 0) print "::error title=Type errors::" c }' errors.txt
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          npx vite build 2>&1 | tee build.log
+      - name: Report build errors
+        if: failure()
+        shell: bash
+        run: |
+          tail -60 build.log | tr -d '\r' | awk '{ gsub(/%/, "%25"); c = c $0 "%0A" } END { print "::error title=Build log::" c }'
+      - name: Publish the preview (ui-preview-mobile branch)
+        run: |
+          mkdir preview && cp -r dist preview/
+          cd preview
+          git init -q -b ui-preview-mobile
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Mobile UI preview for ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ui-preview-mobile
+      - name: Fail on type errors
+        if: steps.tsc.outcome == 'failure'
+        run: exit 1
