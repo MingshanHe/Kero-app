@@ -27,7 +27,7 @@
 ## v1.5 项目共享与报告、更丰富的手机版、桌面宠物小组件
 
 - 方案和八个决定见 [docs/PLAN_1.5.md](docs/PLAN_1.5.md)。
-- **项目「共享」**：`src/views/projects/ProjectShare.tsx`、`src/lib/drive.ts`，后端 `src-tauri/src/google/drive.rs`（权限 `drive.file`，常量 `DRIVE_SCOPE`；命令 `google_drive_grant`、`drive_*`）。文件夹记在 `project.json` 的 `drive` 字段。需要在 Google Cloud 启用 **Google Drive API**，并在同意屏幕的数据访问里加上 `drive.file`。
+- **项目「共享」**：`src/views/projects/ProjectShare.tsx`、`src/lib/drive.ts`，后端 `src-tauri/src/google/drive.rs`（权限是整个 Drive `https://www.googleapis.com/auth/drive`，常量 `DRIVE_SCOPE`；1.5.0 测试版 1 授权的 `drive.file` 仍可用，但只看得到通过 Kero 加的文件，界面会请它再授权一次；命令 `google_drive_grant`、`drive_*`）。文件夹记在 `project.json` 的 `drive` 字段。需要在 Google Cloud 启用 **Google Drive API**，并在同意屏幕的数据访问里加上 `https://www.googleapis.com/auth/drive`。
 - **项目「报告」**：`src/views/projects/ProjectReport.tsx`、`src/lib/report.ts`、`src/lib/reportHtml.ts`，后端 `src-tauri/src/report.rs`。文件在 `projects/<id>/reports/`：`report.json`、`report.html`、`report-YYYY-MM-DD.html`。
 - **手机「计划」**：`src/mobile/Plan.tsx` + `src/mobile/plan/`；**手机「今天」**：`src/mobile/Today.tsx` + `src/mobile/today/`（布局存在本机 `kero.m.today.v1`）。
 - **小组件**：`src-tauri/gen/apple/KeroWidget/`（`KeroPetWidget.swift`、`KeroBoardWidget.swift`、`KeroActions.swift` 的 App Intents 按钮队列）；App 这边 `src/mobile/widget.ts`、`src/mobile/widgets/`、命令 `mobile_widget_actions`。`ios.yml` 会检查小组件里有没有 `Metadata.appintents`。
@@ -381,7 +381,7 @@ cd src-tauri && cargo test
 **自己的 OAuth 客户端**（没有内置登录的构建，或者不想用内置的；设置 → 账号 →「高级」）：
 
 1. 打开 [Google Cloud Console](https://console.cloud.google.com/)，新建项目（如 “Kero”）。
-2. 「API 和服务 → 库」中启用 **Google Calendar API** 和 **Gmail API**；要用项目的「共享」，再启用 **Google Drive API**。
+2. 「API 和服务 → 库」中启用 **Google Calendar API** 和 **Gmail API**；要用项目的「共享」，再启用 **Google Drive API**，并在「Google Auth Platform → 数据访问」里加上 `https://www.googleapis.com/auth/drive`。
 3. 「Google Auth Platform / OAuth 同意屏幕」：用户类型选 **外部**，填写应用名称和邮箱。
 4. 「目标对象 / Audience」中点击 **发布应用**，切换到 *In production*（否则登录 7 天后失效）。
 5. 「客户端 / 凭据」中创建 OAuth 客户端 ID，类型选 **桌面应用**。

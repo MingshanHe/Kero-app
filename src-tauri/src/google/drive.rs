@@ -16,18 +16,17 @@ use std::path::PathBuf;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, State};
 
-/// The Drive permission Kero asks for. `drive.file` reaches only what was made through Kero:
-/// the folder it creates, the people invited to it, the files added through Kero. Files that
-/// collaborators add in the browser and folders somebody else made stay out of reach.
-/// To let Kero see everything, put `FULL_SCOPE` here. This is the only line to change: the app
-/// follows what each account was granted (`fullDrive` in src/lib/drive.ts).
-pub const DRIVE_SCOPE: &str = "https://www.googleapis.com/auth/drive.file";
-/// The whole Drive. An account that has it can do all that `DRIVE_SCOPE` allows, and more.
-const FULL_SCOPE: &str = "https://www.googleapis.com/auth/drive";
+/// The Drive permission Kero asks for: the whole Drive, so that a shared folder shows every
+/// file in it (also those collaborators add in the browser) and a folder somebody else made
+/// can be opened. The app follows what each account was granted (`fullDrive` in src/lib/drive.ts).
+pub const DRIVE_SCOPE: &str = "https://www.googleapis.com/auth/drive";
+/// What 1.5.0 test version 1 asked for: only what was made through Kero. An account that has
+/// only this still works, with that limit, and is asked to allow `DRIVE_SCOPE`.
+pub(super) const FILE_SCOPE: &str = "https://www.googleapis.com/auth/drive.file";
 
 /// A granted permission that lets Kero use Drive.
 pub(super) fn is_drive(scope: &str) -> bool {
-    scope == DRIVE_SCOPE || scope == FULL_SCOPE
+    scope == DRIVE_SCOPE || scope == FILE_SCOPE
 }
 
 /// An error the UI translates: "drive:<code>", then, when they help, Google's own words (or a
@@ -243,7 +242,7 @@ pub async fn drive_folder_create(state: State<'_, AppState>, account: String, na
 }
 
 /// Look at a folder: its name today, and what this account may do in it. "drive:not_found"
-/// when the account cannot open it (with `drive.file`: any folder Kero did not make).
+/// when the account cannot open it (with only `FILE_SCOPE`: any folder Kero did not make).
 #[tauri::command]
 pub async fn drive_folder_get(state: State<'_, AppState>, account: String, folder_id: String) -> CmdResult<DriveFile> {
     async {
@@ -259,8 +258,9 @@ pub async fn drive_folder_get(state: State<'_, AppState>, account: String, folde
     .map_err(to_err)
 }
 
-/// What is in a folder: subfolders first, then files, newest first. With `drive.file` Google
-/// lists only what was added through Kero.
+/// What is in a folder: subfolders first, then files, newest first: everybody's, also what
+/// collaborators added in the browser. With only `FILE_SCOPE` Google lists only what was added
+/// through Kero.
 #[tauri::command]
 pub async fn drive_list(state: State<'_, AppState>, account: String, folder_id: String) -> CmdResult<Vec<DriveFile>> {
     async {
@@ -656,8 +656,9 @@ mod tests {
     }
 
     #[test]
-    fn the_whole_drive_counts_as_allowed_too() {
-        assert!(is_drive(DRIVE_SCOPE) && is_drive(FULL_SCOPE));
+    fn the_old_narrow_permission_counts_as_allowed_too() {
+        assert!(is_drive(DRIVE_SCOPE) && is_drive(FILE_SCOPE));
+        assert_ne!(DRIVE_SCOPE, FILE_SCOPE);
         assert!(!is_drive("https://www.googleapis.com/auth/calendar"));
     }
 

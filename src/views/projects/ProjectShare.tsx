@@ -166,7 +166,7 @@ export function ProjectShare({ project, info, onSave, onInfo, onOpenSettings }: 
 
   const link = project.drive;
   if (!link) return <Connect key={project.id} project={project} accounts={live.accounts} onSave={onSave} onInfo={gotInfo} onOpenSettings={onOpenSettings} />;
-  if (link.linkOnly) return <LinkedFolder key={`${project.id}:${link.folderId}`} project={project} link={link} onSave={onSave} />;
+  if (link.linkOnly) return <LinkedFolder key={`${project.id}:${link.folderId}`} project={project} link={link} accounts={live.accounts} onSave={onSave} />;
   return (
     <SharedFolder
       key={`${project.id}:${link.folderId}`}
@@ -195,8 +195,11 @@ function SettingsHint({ text, onOpenSettings }: { text: string; onOpenSettings?:
   );
 }
 
-/** The account has not allowed Drive yet: one sentence and the button that asks Google. */
-function AllowDrive({ account, onInfo, onDone }: { account: string; onInfo: (i: AppInfo) => void; onDone?: () => void }) {
+/**
+ * The account has not allowed Drive yet, or only the narrow permission of 1.5.0 test version 1
+ * (`wider`): one sentence and the button that asks Google.
+ */
+function AllowDrive({ account, onInfo, onDone, wider }: { account: string; onInfo: (i: AppInfo) => void; onDone?: () => void; wider?: boolean }) {
   const { t } = useI18n();
   const problem = useProblem();
   const [busy, setBusy] = useState(false);
@@ -215,7 +218,7 @@ function AllowDrive({ account, onInfo, onDone }: { account: string; onInfo: (i: 
   };
   return (
     <div className="share-allow">
-      <span className="muted small">{t("collab.needDrive", { account })}</span>
+      <span className="muted small">{t(wider ? "collab.needFullDrive" : "collab.needDrive", { account })}</span>
       <button className="btn primary" disabled={busy} onClick={() => void allow()}>
         {busy ? <Loader2 size={14} className="spin" /> : <KeyRound size={14} />} {busy ? t("collab.allowing") : t("collab.allow")}
       </button>
@@ -243,7 +246,7 @@ function Connect({
   const { t } = useI18n();
   const [picked, setPicked] = useState("");
   // The one you picked; else one that already allowed Drive; else the first.
-  const account: GoogleAccount | undefined = accounts.find((a) => a.email === picked) ?? accounts.find((a) => hasDrive(a)) ?? accounts[0];
+  const account: GoogleAccount | undefined = accounts.find((a) => a.email === picked) ?? accounts.find((a) => fullDrive(a)) ?? accounts.find((a) => hasDrive(a)) ?? accounts[0];
   // An existing folder can be opened only by an account that sees the whole Drive; "" when it does not.
   const whole = account && fullDrive(account) ? account.email : "";
 
@@ -277,10 +280,10 @@ function Connect({
                     <b>{account.email}</b>
                   )}
                 </label>
-                {hasDrive(account) ? (
+                {fullDrive(account) ? (
                   <CreateFolder key={account.email} project={project} account={account.email} onSave={onSave} />
                 ) : (
-                  <AllowDrive key={account.email} account={account.email} onInfo={onInfo} />
+                  <AllowDrive key={account.email} account={account.email} onInfo={onInfo} wider={hasDrive(account)} />
                 )}
               </>
             )}
@@ -394,10 +397,31 @@ function LinkFolder({ project, account, onSave }: { project: Project; account: s
 
 // ---------------------------------------------------------------- a link only
 
-/** A folder somebody else made: Kero has its link and nothing more. */
-function LinkedFolder({ project, link, onSave }: { project: Project; link: FolderLink; onSave: Props["onSave"] }) {
+/**
+ * A folder kept as a link only (made by somebody else, before Kero could see the whole Drive).
+ * An account signed in here that sees the whole Drive can open it in Kero.
+ */
+function LinkedFolder({ project, link, accounts, onSave }: { project: Project; link: FolderLink; accounts: GoogleAccount[]; onSave: Props["onSave"] }) {
   const { t } = useI18n();
+  const problem = useProblem();
   const url = linkUrl(link);
+  const able = accounts.filter((a) => fullDrive(a));
+  const [picked, setPicked] = useState("");
+  const account = able.find((a) => a.email === picked)?.email ?? able[0]?.email ?? "";
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const openHere = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const f = await api.driveFolderGet(account, link.folderId);
+      await onSave({ ...project, drive: { account, folderId: f.id, name: f.name, url: f.webViewLink || url } });
+    } catch (e) {
+      setError(problem(e, account).text);
+    } finally {
+      setBusy(false);
+    }
+  };
   const disconnect = async () => {
     if (await api.confirm(t("collab.disconnectConfirm", { name: link.name }))) void onSave({ ...project, drive: undefined });
   };
@@ -420,6 +444,26 @@ function LinkedFolder({ project, link, onSave }: { project: Project; link: Folde
           </button>
         </div>
         <span className="muted small">{t("collab.linkOnly")}</span>
+        {account && (
+          <div className="share-allow">
+            <span className="muted small">{t("collab.openHereHint")}</span>
+            <div className="row gap">
+              {able.length > 1 && (
+                <select className="share-select" value={account} onChange={(e) => setPicked(e.target.value)}>
+                  {able.map((a) => (
+                    <option key={a.email} value={a.email}>
+                      {a.email}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button className="btn primary" disabled={busy} onClick={() => void openHere()}>
+                {busy ? <Loader2 size={14} className="spin" /> : <FolderOpen size={14} />} {t("collab.openHere", { account })}
+              </button>
+            </div>
+            {error && <div className="banner error pre">{error}</div>}
+          </div>
+        )}
       </section>
     </div>
   );
@@ -502,6 +546,7 @@ function SharedFolder({
         <span className="muted small">{t("collab.editHint")}</span>
         {!account && <SettingsHint text={t("collab.otherAccount", { account: link.account })} onOpenSettings={onOpenSettings} />}
         {account && !ready && <AllowDrive account={account.email} onInfo={onInfo} />}
+        {account && ready && !fullDrive(account) && !error && <AllowDrive account={account.email} onInfo={onInfo} onDone={retry} wider />}
         {error?.code === "not_granted" && account ? (
           <AllowDrive account={account.email} onInfo={onInfo} onDone={retry} />
         ) : (

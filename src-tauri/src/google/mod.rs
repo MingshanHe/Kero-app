@@ -244,8 +244,9 @@ async fn add_account(app: &AppHandle, state: &AppState, input: AddAccountInput, 
     // With Drive: everything the account already has, plus Drive.
     let mut extra: Vec<String> = Vec::new();
     if drive_ask != DriveAsk::No {
+        // (not the narrow Drive permission of 1.5.0 test version 1: the whole Drive replaces it)
         if let Some(a) = state.config_snapshot().accounts.iter().find(|a| a.email == hint) {
-            extra.extend(a.scopes.iter().cloned());
+            extra.extend(a.scopes.iter().filter(|s| s.as_str() != drive::FILE_SCOPE).cloned());
         }
         extra.push(drive::DRIVE_SCOPE.to_string());
     }
@@ -303,7 +304,8 @@ async fn add_account(app: &AppHandle, state: &AppState, input: AddAccountInput, 
     })?;
     // Google lets people untick permissions on the consent page.
     let granted = tok.scope.as_deref().unwrap_or("");
-    if drive_ask == DriveAsk::Grant && !granted.split_whitespace().any(drive::is_drive) {
+    // Asked for the whole Drive: the narrow permission an account may still hold is not it.
+    if drive_ask == DriveAsk::Grant && !granted.split_whitespace().any(|s| s == drive::DRIVE_SCOPE) {
         return Err(drive::coded("unticked", ""));
     }
     let missing = missing_scopes(granted);

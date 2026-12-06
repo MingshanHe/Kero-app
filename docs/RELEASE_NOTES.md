@@ -2,8 +2,8 @@
 
 **中文**
 - **项目「共享」**（桌面版，项目里的新标签）：用 Google Drive 给项目建一个共享文件夹，用对方的 Google 账号邀请合作者（可编辑 / 可评论 / 只读），文档、表格和幻灯片在浏览器里多人同时编辑。可以从 Kero 新建文档、上传文件、改名、移到回收站。
-  - Kero 只申请「它自己创建或打开的文件」的权限（`drive.file`），所以列表里只显示通过 Kero 加入的文件，其余的点「在 Drive 中打开」。
-  - 别人建的文件夹可以「只保存链接」，一键打开。
+  - 文件列表显示文件夹里所有人的文件，包括协作者在浏览器里加的（测试版 2 起；Kero 申请的是整个 Google Drive 的权限，测试版 1 里已经允许过的账号要再允许一次）。
+  - 别人建的文件夹粘贴链接就能在 Kero 里完整打开；之前只保存了链接的，可以点「在 Kero 里打开」。
   - 第一次使用要在 Google 页面上允许一次 Drive 权限。
 - **项目「报告」**（桌面版，项目里的新标签）：把任务、实验、会议、文献和笔记整理成一份 `report.html`，可以发送或打印。之后每次「更新报告」只详细写新的内容，之前的部分压缩成几行（最近 5 期 + 一段「更早」）；之后又改过的旧内容单独列在「另有更新」。
   - 可以选写给谁（导师 / 自己 / 资助方）和报告的语言（中 / 英 / 日 / 韩）。
@@ -17,8 +17,8 @@
 
 **English**
 - **Project "Sharing"** (desktop, a new tab in each project): give a project a shared Google Drive folder and invite collaborators by their Google accounts (can edit / comment / view). Documents, spreadsheets and slides are edited together in the browser. Create documents, upload, rename and move files to the bin from Kero.
-  - Kero only asks for access to the files it creates or opens (`drive.file`), so the list shows the files added through Kero; "Open in Drive" shows the rest.
-  - A folder someone else created can be kept as a link that opens in one click.
+  - The file list shows everybody's files in the folder, also those collaborators add in the browser (from test version 2; Kero asks for access to the whole Google Drive, so an account allowed in test version 1 is asked once more).
+  - A folder someone else created opens fully in Kero from its link; one kept as a link before can be opened with "Open in Kero".
   - The first time, allow Drive once on Google's page.
 - **Project "Report"** (desktop, a new tab in each project): turns tasks, experiments, meetings, papers and notes into one `report.html` you can send or print. Each later update details only what is new and folds the earlier parts into a few lines (the last 5 periods plus one "Earlier"); older items edited since are listed under "Also updated".
   - Choose who it is for (advisor / yourself / funder) and its language (Chinese / English / Japanese / Korean).
