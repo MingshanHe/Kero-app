@@ -1,11 +1,83 @@
 // The iPhone app's "courses" module. Keys start with "k.courses."; every key in all four languages.
 
-export const zh = {};
+export const zh = {
+  "k.courses.week": "本周课表",
+  "k.courses.weekEmpty": "这周没有课",
+  "k.courses.term": "本学期",
+  "k.courses.noneNow": "没有正在上的课",
+  "k.courses.ended": "已结课 · {n}",
+  "k.courses.done": "已完成 · {n}",
+  "k.courses.show": "展开",
+  "k.courses.hide": "收起",
+  "k.courses.emptyBody": "在电脑上添加课程和上课时间后，这里会显示课表、作业和笔记。",
+  "k.courses.infoTasks": "{n} 项作业",
+  "k.courses.gone": "找不到这门课，可能已在电脑上删除或归档",
+  "k.courses.noNext": "还没有排课时间",
+  "k.courses.noNotes": "还没有笔记",
+  "k.courses.noteEmpty": "这一页还是空的",
+  "k.courses.addTask": "添加作业",
+  "k.courses.time": "时间",
+  "k.courses.filesNote": "课本和讲义只保存在电脑上，手机上不显示。",
+};
 
 type Keys = Record<keyof typeof zh, string>;
 
-export const en: Keys = {};
+export const en: Keys = {
+  "k.courses.week": "This week",
+  "k.courses.weekEmpty": "No classes this week",
+  "k.courses.term": "This term",
+  "k.courses.noneNow": "No courses running",
+  "k.courses.ended": "Finished · {n}",
+  "k.courses.done": "Done · {n}",
+  "k.courses.show": "Show",
+  "k.courses.hide": "Hide",
+  "k.courses.emptyBody": "Add your courses and class times on the computer; the timetable, assignments and notes show up here.",
+  "k.courses.infoTasks": "{n} to hand in",
+  "k.courses.gone": "Course not found. It may have been deleted or archived on the computer.",
+  "k.courses.noNext": "No class times yet",
+  "k.courses.noNotes": "No notes yet",
+  "k.courses.noteEmpty": "This page is still empty",
+  "k.courses.addTask": "Add assignment",
+  "k.courses.time": "Time",
+  "k.courses.filesNote": "Textbooks and slides stay on the computer and are not shown here.",
+};
 
-export const ja: Keys = {};
+export const ja: Keys = {
+  "k.courses.week": "今週の時間割",
+  "k.courses.weekEmpty": "今週は授業がありません",
+  "k.courses.term": "今学期",
+  "k.courses.noneNow": "受講中の授業はありません",
+  "k.courses.ended": "終了 · {n}",
+  "k.courses.done": "完了 · {n}",
+  "k.courses.show": "表示",
+  "k.courses.hide": "隠す",
+  "k.courses.emptyBody": "パソコンで授業と時間を追加すると、ここに時間割・課題・ノートが表示されます。",
+  "k.courses.infoTasks": "課題 {n} 件",
+  "k.courses.gone": "この授業が見つかりません。パソコンで削除またはアーカイブされた可能性があります。",
+  "k.courses.noNext": "授業時間が未設定です",
+  "k.courses.noNotes": "ノートはまだありません",
+  "k.courses.noteEmpty": "このページはまだ空です",
+  "k.courses.addTask": "課題を追加",
+  "k.courses.time": "時刻",
+  "k.courses.filesNote": "教科書と資料はパソコンにだけ保存され、ここには表示されません。",
+};
 
-export const ko: Keys = {};
+export const ko: Keys = {
+  "k.courses.week": "이번 주 시간표",
+  "k.courses.weekEmpty": "이번 주에는 수업이 없습니다",
+  "k.courses.term": "이번 학기",
+  "k.courses.noneNow": "수강 중인 수업이 없습니다",
+  "k.courses.ended": "종강 · {n}",
+  "k.courses.done": "완료 · {n}",
+  "k.courses.show": "펼치기",
+  "k.courses.hide": "접기",
+  "k.courses.emptyBody": "컴퓨터에서 수업과 수업 시간을 추가하면 여기에 시간표, 과제, 노트가 표시됩니다.",
+  "k.courses.infoTasks": "과제 {n}건",
+  "k.courses.gone": "수업을 찾을 수 없습니다. 컴퓨터에서 삭제되었거나 보관되었을 수 있습니다.",
+  "k.courses.noNext": "수업 시간이 아직 없습니다",
+  "k.courses.noNotes": "아직 노트가 없습니다",
+  "k.courses.noteEmpty": "이 페이지는 아직 비어 있습니다",
+  "k.courses.addTask": "과제 추가",
+  "k.courses.time": "시간",
+  "k.courses.filesNote": "교재와 강의 자료는 컴퓨터에만 저장되며 여기에는 표시되지 않습니다.",
+};

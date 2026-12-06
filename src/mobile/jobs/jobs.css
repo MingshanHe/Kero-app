@@ -1,0 +1,92 @@
+/* Positions on the phone. */
+/* A row's right side: the stage. */
+.k-jobs-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.k-jobs-side small,
+.k-jobs-entry small {
+  font-size: 12px;
+  color: var(--label2);
+  font-variant-numeric: tabular-nums;
+}
+.k-jobs-due {
+  font-size: 13px;
+  color: var(--label2);
+}
+.k-jobs-due.soon {
+  color: var(--orange);
+}
+.k-jobs-due.late {
+  color: var(--red);
+}
+.k-jobs-title {
+  font: 600 20px/1.3 var(--serif);
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+.k-jobs-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+/* The stage: how far along, and the way on. */
+.k-jobs-stage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.k-jobs-steps {
+  display: flex;
+  gap: 4px;
+  margin-top: 12px;
+}
+.k-jobs-steps > i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--fill);
+}
+.k-jobs-steps > i.on {
+  background: var(--tint);
+}
+.k-jobs-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--label2);
+}
+.k-jobs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.k-jobs-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.k-jobs-note {
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.k-jobs-plain {
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.k-jobs-check,
+.k-jobs-out {
+  flex: none;
+  color: var(--tint);
+}
