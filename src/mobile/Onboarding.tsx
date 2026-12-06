@@ -17,6 +17,10 @@ import { toast } from "./ui";
 type Step = "google" | "license" | "github" | "notify";
 
 const synced = (info: AppInfo) => (info.github.connected && !!info.github.repo) || info.cloud.connected;
+/** App Store build without Kero Pro: syncing is a Pro feature, so the first run doesn't offer it. */
+const noSync = (info: AppInfo) => info.license.store && !info.license.pro;
+/** The step after Google: setting up sync, unless there's nothing to set up. */
+const afterGoogle = (info: AppInfo): Step => (synced(info) || noSync(info) ? "notify" : "github");
 
 /** Whether the first-run steps come before the app: no license yet, or a phone nothing was set up on. */
 export function needsOnboarding(info: AppInfo, prefs: MobilePrefs): boolean {
@@ -42,7 +46,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState<Step>(() => {
     if (locked) return info.hasGoogleClient ? "google" : "license";
     if (info.accounts.length === 0 && info.hasGoogleClient) return "google";
-    return synced(info) ? "notify" : "github";
+    return afterGoogle(info);
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +87,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       const email = next.accounts.find((a) => !before.has(a.email))?.email ?? next.accounts[next.accounts.length - 1]?.email ?? "";
       if (next.license.locked && !(email && (await activate(email)))) return;
       void m.reload();
-      setStep(synced(next) ? "notify" : "github");
+      setStep(afterGoogle(next));
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -98,7 +102,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     tried.current = true;
     setBusy(true);
     activate(info.accounts[0].email)
-      .then((ok) => ok && setStep(synced(info) ? "notify" : "github"))
+      .then((ok) => ok && setStep(afterGoogle(info)))
       .catch(() => {})
       .finally(() => setBusy(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -106,7 +110,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 
   // The key was typed and accepted.
   useEffect(() => {
-    if (step === "license" && !locked) setStep(synced(info) ? "notify" : "github");
+    if (step === "license" && !locked) setStep(afterGoogle(info));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, locked]);
 
@@ -115,7 +119,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     await finish();
   };
 
-  const steps: Step[] = ["google", "github", "notify"];
+  const steps: Step[] = noSync(info) ? ["google", "notify"] : ["google", "github", "notify"];
   const at = steps.indexOf(step === "license" ? "google" : step);
   const whyText = why
     ? t((why.status === "no_license" ? "ob.lic.noLicense" : why.status === "other_device" ? "ob.lic.otherDevice" : why.status === "revoked" ? "ob.lic.revoked" : "ob.lic.manual") as TKey, { email: why.email })
@@ -136,10 +140,12 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             <CalendarDays size={18} />
             <span>{t("ob.point.calendar")}</span>
           </li>
-          <li>
-            <RefreshCw size={18} />
-            <span>{t("ob.point.sync")}</span>
-          </li>
+          {!noSync(info) && (
+            <li>
+              <RefreshCw size={18} />
+              <span>{t("ob.point.sync")}</span>
+            </li>
+          )}
           <li>
             <Bell size={18} />
             <span>{t("ob.point.remind")}</span>
@@ -150,7 +156,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           <span>{busy ? t("ob.google.busy") : t("ob.google.btn")}</span>
         </button>
         <p className="ob-hint">{locked ? t("ob.google.hint") : t("ob.google.hintFree")}</p>
-        <p className="ob-hint dim">{t("ob.google.unverified")}</p>
+        {!info.license.store && <p className="ob-hint dim">{t("ob.google.unverified")}</p>}
         {error && <div className="m-banner warn small pre">{error}</div>}
         <div className="ob-links">
           {locked ? (
@@ -158,7 +164,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               {t("ob.useKey")}
             </button>
           ) : (
-            <button className="ob-link" onClick={() => setStep("github")}>
+            <button className="ob-link" onClick={() => setStep(afterGoogle(info))}>
               {t("ob.skip")}
             </button>
           )}

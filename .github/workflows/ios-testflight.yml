@@ -19,6 +19,10 @@ on:
         description: "Also sign the build for registered iPhones and publish it on the license server (install from the website)"
         type: boolean
         default: true
+      appstore:
+        description: "App Store build: Kero Pro as an in-app purchase, no beta license and no web install (the build to submit for review)"
+        type: boolean
+        default: false
 
 env:
   CARGO_TERM_COLOR: never
@@ -135,6 +139,13 @@ jobs:
         env:
           KERO_BETA_URL: ${{ vars.KERO_BETA_URL || 'https://kero-beta.hemingshan1999.workers.dev' }}
           KERO_BETA_MIRRORS: ${{ vars.KERO_BETA_MIRRORS }}
+          # App Store build (src-tauri/src/license.rs): no beta server; Pro from the in-app purchase
+          # (KERO_IAP_PRODUCT_ID, the product id in App Store Connect) or a website license key,
+          # checked against the Lemon Squeezy store like the computer builds.
+          KERO_APPSTORE: ${{ inputs.appstore && '1' || '' }}
+          KERO_IAP_PRODUCT_ID: ${{ vars.KERO_IAP_PRODUCT_ID }}
+          KERO_LS_STORE_ID: ${{ inputs.appstore && (vars.KERO_LS_STORE_ID || secrets.KERO_LS_STORE_ID || '495195') || '' }}
+          KERO_LS_PRODUCT_IDS: ${{ inputs.appstore && (vars.KERO_LS_PRODUCT_IDS || secrets.KERO_LS_PRODUCT_IDS) || '' }}
           KERO_DROPBOX_APP_KEY: ${{ vars.KERO_DROPBOX_APP_KEY }}
           KERO_ONEDRIVE_CLIENT_ID: ${{ vars.KERO_ONEDRIVE_CLIENT_ID }}
           KERO_GOOGLE_CLIENT_ID: ${{ vars.KERO_GOOGLE_CLIENT_ID || secrets.KERO_GOOGLE_CLIENT_ID }}
@@ -280,7 +291,7 @@ jobs:
       # there is nothing to sign for.
       - name: Sign for registered iPhones (install from the website)
         id: adhoc
-        if: github.event_name == 'push' || inputs.web_install
+        if: (github.event_name == 'push' || inputs.web_install) && !inputs.appstore
         run: |
           set -o pipefail
           key="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"

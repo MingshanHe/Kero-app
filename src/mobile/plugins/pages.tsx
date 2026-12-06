@@ -7,6 +7,7 @@ import { api, errorText } from "../../lib/api";
 import { PERMISSION_LABEL, type IndexPlugin, type PluginEntry } from "../../lib/plugins/host";
 import { cmpVersion, onPhone, SENSITIVE, text, type Manifest, type Permission, type SettingDef, type Text } from "../../lib/plugins/manifest";
 import { parseRepo } from "../../lib/repo";
+import { useM } from "../context";
 import { useNav } from "../nav";
 import { Btn, Card, Empty, Field, IconBtn, Item, List, Loading, Note, Page, Sec, Sheet, Tag, Toggle, toast } from "../ui";
 import { MY_PREFIX, type Base } from "./generate";
@@ -423,6 +424,8 @@ function ViewPage({ pluginId, viewId }: { pluginId: string; viewId: string }) {
 function BrowsePage() {
   const { t, lang } = useI18n();
   const nav = useNav();
+  // App Store builds: only plugins from the reviewed directory (guideline 4.7), no installing from any repository.
+  const store = useM().info.license.store;
   const host = usePhonePlugins();
   const [q, setQ] = useState("");
   const [repo, setRepo] = useState("");
@@ -530,18 +533,20 @@ function BrowsePage() {
         );
       })}
 
-      <Sec title={t("plg.installGithub")}>
-        <label className="k-search">
-          <Github size={17} />
-          <input value={repo} placeholder={t("plg.githubPh")} autoCapitalize="none" autoCorrect="off" spellCheck={false} onChange={(e) => setRepo(e.target.value)} />
-        </label>
-        <div className="k-plugins-gap-top">
-          <Btn wide kind="soft" busy={busy === "github"} disabled={!repo.trim() || !!busy} onClick={() => void installRepo()}>
-            {t("plg.install")}
-          </Btn>
-        </div>
-        <Note>{t("plg.githubHint")}</Note>
-      </Sec>
+      {!store && (
+        <Sec title={t("plg.installGithub")}>
+          <label className="k-search">
+            <Github size={17} />
+            <input value={repo} placeholder={t("plg.githubPh")} autoCapitalize="none" autoCorrect="off" spellCheck={false} onChange={(e) => setRepo(e.target.value)} />
+          </label>
+          <div className="k-plugins-gap-top">
+            <Btn wide kind="soft" busy={busy === "github"} disabled={!repo.trim() || !!busy} onClick={() => void installRepo()}>
+              {t("plg.install")}
+            </Btn>
+          </div>
+          <Note>{t("plg.githubHint")}</Note>
+        </Sec>
+      )}
     </Page>
   );
 }

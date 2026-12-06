@@ -28,6 +28,7 @@ mod records;
 mod report;
 mod social;
 mod state;
+mod storekit;
 mod sync;
 mod tools;
 mod update;
@@ -312,6 +313,10 @@ pub fn run() {
             license::license_refresh,
             license::license_deactivate,
             license::license_status,
+            license::store_product,
+            license::store_purchase,
+            license::store_restore,
+            license::store_manage,
             crashlog::diag_pending_crash,
             crashlog::diag_ack_crash,
             crashlog::diag_report,
@@ -515,6 +520,10 @@ pub fn run() {
         license::license_refresh,
         license::license_deactivate,
         license::license_status,
+        license::store_product,
+        license::store_purchase,
+        license::store_restore,
+        license::store_manage,
         crashlog::diag_pending_crash,
         crashlog::diag_ack_crash,
         crashlog::diag_report,

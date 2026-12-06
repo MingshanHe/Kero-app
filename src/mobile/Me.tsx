@@ -1,11 +1,12 @@
 // "Me": who is signed in, then the few settings there are — reminders,
 // accounts, look — and what the modules add (the assistant's key, the pet).
-import { Bell, ChevronRight, FlaskConical, Info, LayoutGrid, Palette, UserRound } from "lucide-react";
+import { Bell, ChevronRight, Crown, FlaskConical, Info, LayoutGrid, Palette, UserRound } from "lucide-react";
 import { LANGS, useI18n } from "../i18n";
 import { useM } from "./context";
 import { useModules } from "./layout";
 import { useNav } from "./nav";
 import { AboutPage, AccountsPage, LookPage, RemindersPage, licenseLabel } from "./Settings";
+import { ProPage } from "./Pro";
 import { SampleBanner } from "./Today";
 import { Card, Item, List, Note, Page, Sec, Toggle } from "./ui";
 import { WidgetsPage } from "./widgets";
@@ -37,6 +38,14 @@ export function MeScreen() {
           <ChevronRight size={18} className="k-item-chev" />
         </div>
       </Card>
+
+      {m.info.license.store && (
+        <Sec>
+          <List>
+            <Item lead={<Crown size={19} />} title={t("k.pro.title")} value={m.info.license.pro ? t("k.pro.on") : t("k.pro.off")} chevron onClick={() => nav.push(() => <ProPage />)} />
+          </List>
+        </Sec>
+      )}
 
       <Sec title={t("k.me.settings")}>
         <List>

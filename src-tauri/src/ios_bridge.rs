@@ -1,10 +1,10 @@
 //! Calls into the Swift code that ships inside the iPhone app
 //! (gen/apple/Sources/kero/KeroBridge.swift): the in-app sign-in sheet, the
 //! home-screen widgets' shared folder (what they show, what was tapped on them), the
-//! install's expiry date and the share sheet.
+//! install's expiry date, the share sheet and in-app purchases (StoreKit, see storekit.rs).
 //!
-//! Swift hands Rust its function pointers at launch (`kero_set_bridge`,
-//! `kero_set_share_bridge` and `kero_set_widget_bridge`, called before the app starts), so
+//! Swift hands Rust its function pointers at launch (`kero_set_bridge`, `kero_set_share_bridge`,
+//! `kero_set_widget_bridge` and `kero_set_store_bridge`, called before the app starts), so
 //! the Rust library never references a Swift symbol directly — it also builds as a dylib,
 //! where those would be unresolved.
 
@@ -28,6 +28,9 @@ static WIDGET_TAKEN: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// One `take_actions` at a time, so two callers never share a list.
 static WIDGET_TAKING: Mutex<()> = Mutex::new(());
 static AUTH_CANCELLED: AtomicBool = AtomicBool::new(false);
+static STORE_REQUEST: AtomicUsize = AtomicUsize::new(0);
+/// Where StoreKit's answers go (storekit.rs sets it at start-up).
+static STORE_REPLY: Mutex<Option<fn(String)>> = Mutex::new(None);
 
 /// Called once by Swift at launch.
 #[no_mangle]
@@ -49,6 +52,29 @@ pub extern "C" fn kero_set_share_bridge(share_file: StrFn) {
 #[no_mangle]
 pub extern "C" fn kero_set_widget_bridge(take_actions: VoidFn) {
     WIDGET_TAKE.store(take_actions as usize, Ordering::SeqCst);
+}
+
+/// Called once by Swift at launch, next to `kero_set_bridge`: in-app purchases. `request` takes a
+/// JSON request ({"id", "op", "productId", …}) and returns at once; the answer comes later through
+/// `kero_store_reply`.
+#[no_mangle]
+pub extern "C" fn kero_set_store_bridge(request: StrFn) {
+    STORE_REQUEST.store(request as usize, Ordering::SeqCst);
+}
+
+/// Called by Swift, on any thread, with StoreKit's answer to a request or with a transaction that
+/// arrived by itself (a purchase approved later, a refund): JSON, copied before it returns.
+#[no_mangle]
+pub extern "C" fn kero_store_reply(json: *const c_char) {
+    if json.is_null() {
+        return;
+    }
+    // SAFETY: Swift passes a NUL-terminated string that lives for the length of this call.
+    let text = unsafe { CStr::from_ptr(json) }.to_string_lossy().into_owned();
+    let handler = *STORE_REPLY.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(f) = handler {
+        f(text);
+    }
 }
 
 /// Called by Swift from inside `take_actions`: a list of taps (JSON), copied before it returns.
@@ -137,4 +163,20 @@ pub fn profile_expiry() -> f64 {
     // SAFETY: set from a valid `extern "C" fn() -> f64`.
     let f = unsafe { std::mem::transmute::<usize, F64Fn>(p) };
     f()
+}
+
+/// Where StoreKit's answers go.
+pub fn set_store_handler(f: fn(String)) {
+    *STORE_REPLY.lock().unwrap_or_else(|e| e.into_inner()) = Some(f);
+}
+
+/// Hand StoreKit a request (JSON). False when the Swift side isn't there to take it.
+pub fn store_request(json: &str) -> bool {
+    match (str_fn(&STORE_REQUEST), CString::new(json)) {
+        (Some(f), Ok(c)) => {
+            f(c.as_ptr());
+            true
+        }
+        _ => false,
+    }
 }
