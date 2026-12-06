@@ -1,16 +1,20 @@
-//! GitHub account for syncing the data folder: device-flow sign-in (OAuth
-//! App) or a personal access token, plus the small REST helpers sync.rs uses.
-//! The token lives in the OS keychain.
+//! GitHub account for syncing the data folder: sign-in through Kero's own OAuth
+//! App when this build has one (one tap in the browser, or a code to type),
+//! device-flow sign-in with your own OAuth App, or a personal access token; plus
+//! the small REST helpers sync.rs uses. The token lives in the OS keychain.
 
 use crate::commands::{to_err, AppInfo, CmdResult};
 use crate::state::AppState;
 use anyhow::{anyhow, bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::sync::OnceLock;
+use std::net::TcpListener;
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 use tauri::{AppHandle, State};
+#[cfg(desktop)]
 use tauri_plugin_opener::OpenerExt;
+use url::Url;
 
 const KEYRING_SERVICE: &str = "app.kero.desktop.github";
 pub const API: &str = "https://api.github.com";
@@ -144,6 +148,88 @@ pub fn status_of(e: &anyhow::Error) -> Option<u16> {
 
 // ---------------------------------------------------------------- sign-in
 
+/// Kero's own GitHub OAuth App, given at compile time (like the Google client in google/mod.rs).
+/// With the ID and the secret, signing in is one tap on GitHub's page; with the ID alone it is
+/// the device flow (a code to type), which needs no secret.
+const BUILTIN_ID: Option<&str> = option_env!("KERO_GITHUB_CLIENT_ID");
+const BUILTIN_SECRET: Option<&str> = option_env!("KERO_GITHUB_CLIENT_SECRET");
+
+fn filled(v: Option<&'static str>) -> Option<&'static str> {
+    v.map(str::trim).filter(|s| !s.is_empty())
+}
+
+/// How this build signs in without a client of your own: "web", "device" or "" (not at all).
+pub fn builtin_login() -> &'static str {
+    match (filled(BUILTIN_ID), filled(BUILTIN_SECRET)) {
+        (Some(_), Some(_)) => "web",
+        (Some(_), None) => "device",
+        _ => "",
+    }
+}
+
+/// The client of the device-flow sign-in that is under way (the poll has to use the same one).
+static PENDING_CLIENT: Mutex<String> = Mutex::new(String::new());
+
+/// Sign in on GitHub's own page with the client built into Kero: the page opens (in the browser,
+/// or in a sheet on iPhone), you choose "Authorize", and GitHub hands the result to a one-shot
+/// listener on this device.
+#[tauri::command]
+pub async fn github_login(app: AppHandle, state: State<'_, AppState>) -> CmdResult<AppInfo> {
+    use crate::google::oauth;
+    async {
+        let (Some(id), Some(secret)) = (filled(BUILTIN_ID), filled(BUILTIN_SECRET)) else {
+            bail!("这个版本没有内置的 GitHub 登录");
+        };
+        let listener = TcpListener::bind("127.0.0.1:0").context("无法启动本地登录回调")?;
+        let port = listener.local_addr()?.port();
+        let redirect_uri = format!("http://127.0.0.1:{port}/callback");
+        let (verifier, challenge) = oauth::pkce_pair();
+        let st = oauth::random_token(16);
+        let url = Url::parse_with_params(
+            "https://github.com/login/oauth/authorize",
+            &[
+                ("client_id", id),
+                ("redirect_uri", redirect_uri.as_str()),
+                ("scope", "repo"),
+                ("state", st.as_str()),
+                ("code_challenge", challenge.as_str()),
+                ("code_challenge_method", "S256"),
+            ],
+        )?;
+        crate::authweb::open(&app, url.as_str())?;
+        let code = tauri::async_runtime::spawn_blocking(move || oauth::wait_for_code(listener, &st, "GitHub"))
+            .await
+            .map_err(|e| anyhow!("登录回调失败：{e}"));
+        crate::authweb::close();
+        let code = code??;
+        let v: Value = http()
+            .post("https://github.com/login/oauth/access_token")
+            .header("Accept", "application/json")
+            .form(&[
+                ("client_id", id),
+                ("client_secret", secret),
+                ("code", code.as_str()),
+                ("redirect_uri", redirect_uri.as_str()),
+                ("code_verifier", verifier.as_str()),
+            ])
+            .send()
+            .await?
+            .json()
+            .await
+            .context("GitHub 返回了无法识别的内容")?;
+        let Some(t) = v["access_token"].as_str().filter(|t| !t.is_empty()) else {
+            bail!(
+                "GitHub 登录失败：{} {}",
+                v["error"].as_str().unwrap_or(""),
+                v["error_description"].as_str().unwrap_or("")
+            );
+        };
+        finish_login(&state, t).await
+    }
+    .await
+    .map_err(to_err)
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceCode {
@@ -157,11 +243,17 @@ pub struct DeviceCode {
 #[tauri::command]
 pub async fn github_device_start(app: AppHandle, state: State<'_, AppState>, client_id: String) -> CmdResult<DeviceCode> {
     async {
-        let client_id = client_id.trim().to_string();
-        if client_id.is_empty() {
-            bail!("请先填写 GitHub OAuth App 的 Client ID");
-        }
-        state.update_config(|c| c.github.client_id = client_id.clone())?;
+        // Your own OAuth App when you filled one in, else the one built into Kero.
+        let own = client_id.trim().to_string();
+        let client_id = if own.is_empty() {
+            filled(BUILTIN_ID)
+                .map(str::to_string)
+                .ok_or_else(|| anyhow!("请先填写 GitHub OAuth App 的 Client ID"))?
+        } else {
+            state.update_config(|c| c.github.client_id = own.clone())?;
+            own
+        };
+        *PENDING_CLIENT.lock().unwrap() = client_id.clone();
         let resp = http()
             .post("https://github.com/login/device/code")
             .header("Accept", "application/json")
@@ -189,11 +281,23 @@ pub async fn github_device_start(app: AppHandle, state: State<'_, AppState>, cli
         if code.device_code.is_empty() {
             bail!("GitHub 没有返回登录码，请检查 Client ID");
         }
+        // Computers open GitHub's page at once. On iPhone the code has to be seen (and copied)
+        // first, so the screen opens the page itself (`github_device_open`).
+        #[cfg(desktop)]
         let _ = app.opener().open_url(code.verification_uri.as_str(), None::<&str>);
+        #[cfg(mobile)]
+        let _ = &app;
         Ok::<_, anyhow::Error>(code)
     }
     .await
     .map_err(to_err)
+}
+
+/// Open the page where the device-flow code is typed: in a sheet over Kero on iPhone (Kero stays
+/// in front and goes on asking GitHub for the result), in the browser on computers.
+#[tauri::command]
+pub fn github_device_open(app: AppHandle) -> CmdResult<()> {
+    crate::authweb::open(&app, "https://github.com/login/device").map_err(to_err)
 }
 
 #[derive(Serialize)]
@@ -207,7 +311,8 @@ pub struct DevicePoll {
 #[tauri::command]
 pub async fn github_device_poll(state: State<'_, AppState>, device_code: String) -> CmdResult<DevicePoll> {
     async {
-        let client_id = state.config_snapshot().github.client_id;
+        let pending = PENDING_CLIENT.lock().unwrap().clone();
+        let client_id = if pending.is_empty() { state.config_snapshot().github.client_id } else { pending };
         let resp = http()
             .post("https://github.com/login/oauth/access_token")
             .header("Accept", "application/json")
@@ -220,6 +325,7 @@ pub async fn github_device_poll(state: State<'_, AppState>, device_code: String)
             .await?;
         let v: Value = resp.json().await?;
         if let Some(t) = v.get("access_token").and_then(|t| t.as_str()) {
+            crate::authweb::close();
             let info = finish_login(&state, t).await?;
             return Ok(DevicePoll {
                 status: "ok".into(),
@@ -381,6 +487,48 @@ pub async fn github_create_repo(name: String) -> CmdResult<RepoInfo> {
             }
         })?;
         Ok::<_, anyhow::Error>(repo_info(&v))
+    }
+    .await
+    .map_err(to_err)
+}
+
+/// What a Kero data folder has at its top once a computer synced it.
+const DATA_MARKERS: [&str; 3] = [".kero", "journal", "templates"];
+
+/// The repository this account keeps its Kero data in, when that can be told: a private
+/// repository you can write to that looks like a data folder. Repositories with "kero" in the
+/// name or description come first, then the most recently updated; at most 12 are opened.
+#[tauri::command]
+pub async fn github_find_data_repo() -> CmdResult<Option<RepoInfo>> {
+    async {
+        let t = token()?;
+        let v = get_json("/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator", &t).await?;
+        let mut repos: Vec<(u8, RepoInfo)> = v
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .iter()
+            .filter(|r| {
+                r["private"].as_bool().unwrap_or(false)
+                    && r["permissions"]["push"].as_bool().unwrap_or(false)
+                    && !r["archived"].as_bool().unwrap_or(false)
+            })
+            .map(|r| {
+                let named = |k: &str| r[k].as_str().unwrap_or("").to_lowercase().contains("kero");
+                (if named("name") || named("description") { 0 } else { 1 }, repo_info(r))
+            })
+            .collect();
+        // Stable: GitHub's "recently updated" order is kept within each group.
+        repos.sort_by_key(|(rank, _)| *rank);
+        for (_, r) in repos.into_iter().take(12) {
+            let names = root_names(&r.full_name, &t).await.unwrap_or_default();
+            let data = names.iter().any(|n| DATA_MARKERS.contains(&n.as_str()));
+            let code = names.iter().any(|n| CODE_MARKERS.contains(&n.as_str()));
+            if data && !code {
+                return Ok(Some(r));
+            }
+        }
+        Ok::<_, anyhow::Error>(None)
     }
     .await
     .map_err(to_err)

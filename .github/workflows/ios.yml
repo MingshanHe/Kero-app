@@ -91,10 +91,16 @@ jobs:
           KERO_ONEDRIVE_CLIENT_ID: ${{ vars.KERO_ONEDRIVE_CLIENT_ID }}
           KERO_GOOGLE_CLIENT_ID: ${{ vars.KERO_GOOGLE_CLIENT_ID || secrets.KERO_GOOGLE_CLIENT_ID }}
           KERO_GOOGLE_CLIENT_SECRET: ${{ secrets.KERO_GOOGLE_CLIENT_SECRET || vars.KERO_GOOGLE_CLIENT_SECRET }}
+          # GitHub sign-in built into Kero (optional): Kero's own GitHub OAuth App. With the ID and the
+          # secret, signing in is one tap on GitHub's page; with the ID alone it is a code to type.
+          KERO_GITHUB_CLIENT_ID: ${{ vars.KERO_GITHUB_CLIENT_ID || secrets.KERO_GITHUB_CLIENT_ID }}
+          KERO_GITHUB_CLIENT_SECRET: ${{ secrets.KERO_GITHUB_CLIENT_SECRET || vars.KERO_GITHUB_CLIENT_SECRET }}
           KERO_FEEDBACK_URL: ${{ vars.KERO_FEEDBACK_URL }}
           KERO_FEEDBACK_REPO: ${{ vars.KERO_FEEDBACK_REPO }}
         run: |
           set -o pipefail
+          # The values above reach cargo through a file (see scripts/ios-build-env.sh).
+          bash scripts/ios-build-env.sh
           npx tauri ios build --target aarch64-sim --debug --ci 2>&1 | tee build.log
 
       - name: Report errors
@@ -159,6 +165,10 @@ jobs:
           KERO_ONEDRIVE_CLIENT_ID: ${{ vars.KERO_ONEDRIVE_CLIENT_ID }}
           KERO_GOOGLE_CLIENT_ID: ${{ vars.KERO_GOOGLE_CLIENT_ID || secrets.KERO_GOOGLE_CLIENT_ID }}
           KERO_GOOGLE_CLIENT_SECRET: ${{ secrets.KERO_GOOGLE_CLIENT_SECRET || vars.KERO_GOOGLE_CLIENT_SECRET }}
+          # GitHub sign-in built into Kero (optional): Kero's own GitHub OAuth App. With the ID and the
+          # secret, signing in is one tap on GitHub's page; with the ID alone it is a code to type.
+          KERO_GITHUB_CLIENT_ID: ${{ vars.KERO_GITHUB_CLIENT_ID || secrets.KERO_GITHUB_CLIENT_ID }}
+          KERO_GITHUB_CLIENT_SECRET: ${{ secrets.KERO_GITHUB_CLIENT_SECRET || vars.KERO_GITHUB_CLIENT_SECRET }}
           KERO_FEEDBACK_URL: ${{ vars.KERO_FEEDBACK_URL }}
           KERO_FEEDBACK_REPO: ${{ vars.KERO_FEEDBACK_REPO }}
           APPLE_DEVELOPMENT_TEAM: "AAAAAAAAAA"
@@ -173,6 +183,7 @@ jobs:
           xcodegen generate --spec project.unsigned.yml
           rm project.unsigned.yml
           cd "$GITHUB_WORKSPACE"
+          bash scripts/ios-build-env.sh
           npx tauri ios build --target aarch64 --build-number "${{ github.run_number }}" --ci 2>&1 | tee ipa.log || true
           cp ipa.log "$GITHUB_WORKSPACE/shots/" 2>/dev/null || mkdir -p "$GITHUB_WORKSPACE/shots"
           archive=$( (find "$GITHUB_WORKSPACE/src-tauri/gen/apple" "$HOME/Library/Developer/Xcode/Archives" -maxdepth 6 -type d -name "*.xcarchive" 2>/dev/null || true) | head -1)

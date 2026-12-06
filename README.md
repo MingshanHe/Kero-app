@@ -22,6 +22,7 @@
   - TestFlight：GitHub Actions 的 **iOS TestFlight** 工作流签名并上传（发布标签时自动运行），需要 Apple Developer Program 和仓库里的 App Store Connect API 密钥，见 [docs/IOS.md](docs/IOS.md#通过-testflight-安装需要-apple-developer-program)。
   - 内测用户：通过 AltStore Classic / SideStore 从网页安装。安装包放在内测许可证服务器，每个许可证有自己的源链接。
 - **许可证**：一个内测许可证可以同时用在一台电脑和一台手机上。
+- **第一次设置**：用 Google 登录（许可证登记的是这个邮箱时自动激活）→ 用 GitHub 登录（自动找到电脑用的数据仓库）→ 允许通知。内置的 GitHub 登录来自构建变量 `KERO_GITHUB_CLIENT_ID` / `KERO_GITHUB_CLIENT_SECRET`，见 [docs/IOS.md](docs/IOS.md#第一次设置)。
 
 ## v1.3.2 修复内置 Google 登录
 

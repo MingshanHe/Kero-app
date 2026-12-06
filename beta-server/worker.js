@@ -5,6 +5,8 @@
 //   /latest.json      update feed for beta builds
 //   POST /api/activate   {key, deviceId, deviceName, version, os}
 //   POST /api/validate   same body
+//   POST /api/activate-google   {idToken, deviceId, deviceName, version, os}: the license issued
+//                               to the Google account the ID token is for (GOOGLE_CLIENT_ID)
 //   POST /download       form {key, os}            → installer
 //   GET  /api/file/:os   headers X-Kero-Key/Device → installer (in-app update)
 //   GET  /altstore/:token.json   AltStore / SideStore source for one license
@@ -107,6 +109,9 @@ async function body(req) {
 
 // ------------------------------------------------------------------ app API
 
+/** One computer plus one phone (the iPhone app) per key. */
+const slotOf = (os) => (os === "ios" || os === "android" ? "phone" : "device");
+
 /** Shared check for activate / validate. */
 async function check(env, b, bind) {
   const key = normKey(b.key);
@@ -115,9 +120,8 @@ async function check(env, b, bind) {
   if (!rec || !deviceId) return { ok: false, error: "invalid" };
   if (rec.revoked) return { ok: false, error: "revoked" };
   let changed = false;
-  // One computer plus one phone (the iPhone app) per key.
   const os = String(b.os || "").slice(0, 16);
-  const slot = os === "ios" || os === "android" ? "phone" : "device";
+  const slot = slotOf(os);
   if (!rec[slot]) {
     if (!bind) return { ok: false, error: "invalid" };
     rec[slot] = {
@@ -139,6 +143,86 @@ async function check(env, b, bind) {
   }
   if (changed) await putLicense(env, rec);
   return { ok: true, license: { name: rec.name || "", email: rec.email || "", key: key } };
+}
+
+// ------------------------------------------------------------------ activation with a Google account
+
+let GOOGLE_KEYS = { at: 0, keys: [] };
+
+/** Google's public signing keys, kept for an hour (they rotate every few days). */
+async function googleKeys(force) {
+  if (!force && GOOGLE_KEYS.keys.length && Date.now() - GOOGLE_KEYS.at < 3600_000) return GOOGLE_KEYS.keys;
+  const res = await fetch("https://www.googleapis.com/oauth2/v3/certs");
+  const data = await res.json();
+  GOOGLE_KEYS = { at: Date.now(), keys: Array.isArray(data.keys) ? data.keys : [] };
+  return GOOGLE_KEYS.keys;
+}
+
+function b64url(s) {
+  const t = s.replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(t + "=".repeat((4 - (t.length % 4)) % 4)), (c) => c.charCodeAt(0));
+}
+
+/**
+ * The address a Google ID token is for, or null: signed by Google, issued to Kero's own OAuth
+ * client (env.GOOGLE_CLIENT_ID), not expired, and the address verified by Google.
+ */
+export async function googleEmail(env, idToken) {
+  const aud = String(env.GOOGLE_CLIENT_ID || "").trim();
+  const parts = String(idToken || "").split(".");
+  if (!aud || parts.length !== 3) return null;
+  let head, claims;
+  try {
+    head = JSON.parse(new TextDecoder().decode(b64url(parts[0])));
+    claims = JSON.parse(new TextDecoder().decode(b64url(parts[1])));
+  } catch {
+    return null;
+  }
+  if (head.alg !== "RS256" || !head.kid) return null;
+  let jwk = (await googleKeys(false)).find((k) => k.kid === head.kid);
+  if (!jwk && Date.now() - GOOGLE_KEYS.at > 60_000) jwk = (await googleKeys(true)).find((k) => k.kid === head.kid);
+  if (!jwk) return null;
+  let ok = false;
+  try {
+    const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64url(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1]));
+  } catch {
+    return null;
+  }
+  if (!ok) return null;
+  if (claims.iss !== "https://accounts.google.com" && claims.iss !== "accounts.google.com") return null;
+  if (claims.aud !== aud || !(Number(claims.exp) * 1000 > Date.now())) return null;
+  if (claims.email_verified !== true && claims.email_verified !== "true") return null;
+  return String(claims.email || "").trim().toLowerCase() || null;
+}
+
+/**
+ * Activate without typing the key: the app proves a Google account, and the license issued to
+ * that address (its "email" in /admin) is bound to the device as /api/activate would. The answer
+ * carries the key, which the app keeps as if it had been typed.
+ */
+async function activateGoogle(env, b) {
+  if (!String(env.GOOGLE_CLIENT_ID || "").trim()) return { ok: false, error: "unavailable" };
+  const email = await googleEmail(env, b.idToken);
+  if (!email) return { ok: false, error: "google" };
+  const deviceId = String(b.deviceId || "").slice(0, 64);
+  if (!deviceId) return { ok: false, error: "invalid" };
+  const slot = slotOf(String(b.os || "").slice(0, 16));
+  const mine = (await listLicenses(env)).filter((m) => String(m.email || "").trim().toLowerCase() === email);
+  if (!mine.length) return { ok: false, error: "no_license" };
+  // This device's own license first, then one whose place for this kind of device is free.
+  let free = null;
+  let live = 0;
+  for (const m of mine) {
+    const rec = await getLicense(env, m.key);
+    if (!rec || rec.revoked) continue;
+    live++;
+    if (rec[slot] && rec[slot].id === deviceId) return check(env, { ...b, key: rec.key }, true);
+    if (!rec[slot] && !free) free = rec;
+  }
+  if (!live) return { ok: false, error: "revoked" };
+  if (!free) return { ok: false, error: "other_device" };
+  return check(env, { ...b, key: free.key }, true);
 }
 
 // ------------------------------------------------------------------ iPhone (AltStore / SideStore)
@@ -363,6 +447,7 @@ export default {
 
       if (path === "/api/activate" && req.method === "POST") return json(await check(env, await body(req), true));
       if (path === "/api/validate" && req.method === "POST") return json(await check(env, await body(req), false));
+      if (path === "/api/activate-google" && req.method === "POST") return json(await activateGoogle(env, await body(req)));
 
       // Download page: check a key before showing the buttons.
       if (path === "/api/check" && req.method === "POST") {

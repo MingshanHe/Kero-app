@@ -40,6 +40,10 @@ jobs:
         env:
           KERO_GOOGLE_CLIENT_ID: ${{ vars.KERO_GOOGLE_CLIENT_ID || secrets.KERO_GOOGLE_CLIENT_ID }}
           KERO_GOOGLE_CLIENT_SECRET: ${{ secrets.KERO_GOOGLE_CLIENT_SECRET || vars.KERO_GOOGLE_CLIENT_SECRET }}
+          # GitHub sign-in built into Kero (optional): Kero's own GitHub OAuth App. With the ID and the
+          # secret, signing in is one tap on GitHub's page; with the ID alone it is a code to type.
+          KERO_GITHUB_CLIENT_ID: ${{ vars.KERO_GITHUB_CLIENT_ID || secrets.KERO_GITHUB_CLIENT_ID }}
+          KERO_GITHUB_CLIENT_SECRET: ${{ secrets.KERO_GITHUB_CLIENT_SECRET || vars.KERO_GITHUB_CLIENT_SECRET }}
         run: ruby scripts/google-client.rb --warn
       - name: Type-check and build
         shell: bash
@@ -194,6 +198,10 @@ jobs:
           # can be a repository variable or a secret.
           KERO_GOOGLE_CLIENT_ID: ${{ vars.KERO_GOOGLE_CLIENT_ID || secrets.KERO_GOOGLE_CLIENT_ID }}
           KERO_GOOGLE_CLIENT_SECRET: ${{ secrets.KERO_GOOGLE_CLIENT_SECRET || vars.KERO_GOOGLE_CLIENT_SECRET }}
+          # GitHub sign-in built into Kero (optional): Kero's own GitHub OAuth App. With the ID and the
+          # secret, signing in is one tap on GitHub's page; with the ID alone it is a code to type.
+          KERO_GITHUB_CLIENT_ID: ${{ vars.KERO_GITHUB_CLIENT_ID || secrets.KERO_GITHUB_CLIENT_ID }}
+          KERO_GITHUB_CLIENT_SECRET: ${{ secrets.KERO_GITHUB_CLIENT_SECRET || vars.KERO_GITHUB_CLIENT_SECRET }}
         run: |
           set -o pipefail
           # The bundler downloads its installer tools (WiX, NSIS and plugins) from GitHub releases,

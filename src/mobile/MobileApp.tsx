@@ -18,7 +18,7 @@ import { TodoScreen } from "./Todo";
 import { MeScreen } from "./Me";
 import { CaptureSheet } from "./Capture";
 import { EventSheet } from "./EventSheet";
-import { LicenseGate } from "./Settings";
+import { Onboarding, needsOnboarding } from "./Onboarding";
 
 export function MobileApp() {
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -57,6 +57,8 @@ function Shell({ info, setInfo, prefs }: { info: AppInfo; setInfo: (i: AppInfo) 
   const [scheduled, setScheduled] = useState(0);
   const [expiryMs, setExpiryMs] = useState(0);
   const [sync, setSync] = useState<SyncStatus | null>(null);
+  // The first-run steps (Google, GitHub, notifications); they stay up until they are finished.
+  const [onboarding, setOnboarding] = useState(() => needsOnboarding(info, prefs));
   const loadGen = useRef(0);
 
   // The info the screens use: the sample backend has its own (demo accounts etc.).
@@ -238,10 +240,10 @@ function Shell({ info, setInfo, prefs }: { info: AppInfo; setInfo: (i: AppInfo) 
     dark,
   };
 
-  if (!sample && info.license.locked) {
+  if (!sample && (info.license.locked || onboarding)) {
     return (
       <Ctx.Provider value={ctx}>
-        <LicenseGate />
+        <Onboarding onDone={() => setOnboarding(false)} />
         <ToastHost />
       </Ctx.Provider>
     );

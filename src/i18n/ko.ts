@@ -4,6 +4,7 @@ import { ko012 } from "./v012";
 import { ko110 } from "./v110";
 import { ko120 } from "./v120";
 import { ko130 } from "./v130";
+import { ko140 } from "./v140";
 
 const koFeatures = {
   "nav.ideas": "아이디어",
@@ -624,6 +625,7 @@ export const ko: Dict = {
   ...ko110,
   ...ko120,
   ...ko130,
+  ...ko140,
   "fmt.longDate": "yyyy년 M월 d일 EEEE",
   "fmt.month": "yyyy년 M월",
   "fmt.monthDay": "M월 d일",
