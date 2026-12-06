@@ -1,0 +1,2 @@
+/Users/runner/work/Kero-app/Kero-app/src-tauri/gen/apple/build/arm64-sim/Kero.app
+/Users/runner/Library/Developer/Xcode/DerivedData/kero-dqrstwhyjqgmqpeaavqcpaxecpjp/Build/Products/debug-iphonesimulator/Kero.app

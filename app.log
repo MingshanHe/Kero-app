@@ -1,0 +1,743 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-06 15:41:53.194 Df Kero[11325:93a3] [com.apple.xpc:connection] [0x600003d08000] activating connection: mach=true listener=false peer=false name=com.apple.cfprefsd.daemon
+2026-12-06 15:41:53.204 Df Kero[11325:93a3] [com.apple.UserNotifications:Connections] [app.kero.mobile] Creating a user notification center
+2026-12-06 15:41:53.220 Df Kero[11325:93a3] (libMobileGestalt.dylib) No persisted cache on this platform.
+2026-12-06 15:41:53.225 Df Kero[11325:93a3] [com.apple.runningboard:connection] Initializing connection
+2026-12-06 15:41:53.225 Df Kero[11325:93a3] [com.apple.runningboard:process] Removing all cached process handles
+2026-12-06 15:41:53.225 Df Kero[11325:93a3] [com.apple.xpc:connection] [0x1099086c0] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-06 15:41:53.259 Df Kero[11325:93b0] [com.apple.UIKit:BackgroundTask] Creating new assertion because there is no existing background assertion.
+2026-12-06 15:41:53.260 Df Kero[11325:93b0] [com.apple.UIKit:BackgroundTask] Creating new background assertion
+2026-12-06 15:41:53.260 Df Kero[11325:93b0] [com.apple.UIKit:BackgroundTask] Created new background assertion <BKSProcessAssertion: 0x600002101a40>
+2026-12-06 15:41:53.260 Df Kero[11325:93b0] [com.apple.runningboard:connection] Creating connection to com.apple.runningboard
+2026-12-06 15:41:53.260 Df Kero[11325:93b0] [com.apple.xpc:connection] [0x600003d00000] activating connection: mach=true listener=false peer=false name=com.apple.runningboard
+2026-12-06 15:41:53.260 Df Kero[11325:93bc] [com.apple.runningboard:connection] Sending handshake request attempt #1 to server
+2026-12-06 15:41:53.263 Df Kero[11325:93a3] [com.apple.UIKit:Application] Deactivation reason added: 10; deactivation reasons: 0 -> 1024; animating application lifecycle event: 0
+2026-12-06 15:41:53.263 Df Kero[11325:93bc] [com.apple.runningboard:connection] Handshake succeeded
+2026-12-06 15:41:53.263 Df Kero[11325:93bc] [com.apple.runningboard:connection] Identity resolved as app<app.kero.mobile((null))>
+2026-12-06 15:41:53.264 Df Kero[11325:93b0] [com.apple.UIKit:BackgroundTask] Incrementing reference count for background assertion <BKSProcessAssertion: 0x600002101a40>
+2026-12-06 15:41:53.264 Df Kero[11325:93b0] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x600001702c40>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 563 (elapsed = 0).
+2026-12-06 15:41:53.264 Df Kero[11325:93b0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UIApplicationSceneKeyboardSettings on FBSSceneSettings
+2026-12-06 15:41:53.266 Df Kero[11325:93b0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneOcclusionSettings> on FBSSceneSettings
+2026-12-06 15:41:53.267 Df Kero[11325:93b0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneInterfaceProtectionSceneSettings> on FBSSceneSettings
+2026-12-06 15:41:53.270 A  Kero[11325:93b8] (RunningBoardServices) didChangeInheritances
+2026-12-06 15:41:53.275 A  Kero[11325:93b8] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-06 15:41:53.285 Df Kero[11325:93b0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UIHomeAffordanceHostSceneSettings> on FBSSceneSettings
+2026-12-06 15:41:53.285 Df Kero[11325:93b0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISystemShellSceneHostingEnvironmentSettings on FBSSceneSettings
+2026-12-06 15:41:53.286 E  Kero[11325:0] [com.apple.os_debug_log:] assertion failed: 24H232 22F77: libxpc.dylib + 72720 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x7d
+2026-12-06 15:41:53.287 Df Kero[11325:93b0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneRenderingEnvironmentSettings on FBSSceneSettings
+2026-12-06 15:41:53.287 Df Kero[11325:93a3] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.open
+2026-12-06 15:41:53.287 Df Kero[11325:93b0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneTransitioningHostSettings> on FBSSceneSettings
+2026-12-06 15:41:53.288 Df Kero[11325:93b0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingContentSizePreferenceClientSettings> on FBSSceneClientSettings
+2026-12-06 15:41:53.288 Df Kero[11325:93b0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneHostingTraitCollectionPropagationSettings on FBSSceneSettings
+2026-12-06 15:41:53.290 Df Kero[11325:93a3] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.workspace-service
+2026-12-06 15:41:53.290 Df Kero[11325:93b0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationSettings> on FBSSceneSettings
+2026-12-06 15:41:53.291 Df Kero[11325:93a3] [com.apple.FrontBoard:Common] FBSWorkspace registering source: com.apple.frontboard.systemappservices
+2026-12-06 15:41:53.291 Df Kero[11325:93b0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationClientSettings> on FBSSceneClientSettings
+2026-12-06 15:41:53.291 Df Kero[11325:93b0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingEventDeferringSettings> on FBSSceneSettings
+2026-12-06 15:41:53.292 Df Kero[11325:93b0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneSettings
+2026-12-06 15:41:53.292 Df Kero[11325:93b0] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneClientSettings
+2026-12-06 15:41:53.294 Df Kero[11325:93a3] [com.apple.FrontBoard:Common] FBSWorkspace connected to endpoint : <BSServiceConnectionEndpoint: 0x60000170cbc0; target: com.apple.frontboard.systemappservices; service: com.apple.frontboard.workspace-service>
+2026-12-06 15:41:53.294 Df Kero[11325:93a3] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x600002c07680 com.apple.frontboard.systemappservices> attempting immediate handshake from activate
+2026-12-06 15:41:53.295 Df Kero[11325:93a3] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x600002c07680 com.apple.frontboard.systemappservices> sent handshake
+2026-12-06 15:41:53.295 Df Kero[11325:93a3] [com.apple.runningboard:general] Added observer for process assertions expiration warning: <_RBSExpirationWarningClient: 0x60000021c5a0>
+2026-12-06 15:41:53.309 Df Kero[11325:93be] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneSettingsCore on FBSSceneSettings
+2026-12-06 15:41:53.316 Df Kero[11325:93a3] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x109b08300> for initial
+2026-12-06 15:41:53.316 Df Kero[11325:93be] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneClientSettingsCore on FBSSceneClientSettings
+2026-12-06 15:41:53.317 Df Kero[11325:93a3] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x109b08300> for CADisplay KVO
+2026-12-06 15:41:53.317 Df Kero[11325:93be] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneSettings setting counterpart class: UIApplicationSceneSettings
+2026-12-06 15:41:53.319 Df Kero[11325:93be] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneClientSettings setting counterpart class: UIApplicationSceneClientSettings
+2026-12-06 15:41:53.320 Df Kero[11325:93be] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneTransitionContextCore on FBSSceneTransitionContext
+2026-12-06 15:41:53.322 Df Kero[11325:93a3] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 1, category name = (null)
+2026-12-06 15:41:53.323 Df Kero[11325:93a3] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 0, category name = (null)
+2026-12-06 15:41:53.339 Df Kero[11325:93a3] [com.apple.dt.xctest:Default] Registering for test daemon availability notify post.
+2026-12-06 15:41:53.339 Df Kero[11325:93a3] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-06 15:41:53.340 Df Kero[11325:93a3] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-06 15:41:53.341 Df Kero[11325:93a3] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-06 15:41:53.343 Df Kero[11325:93a3] [com.apple.UIKit:Application] Deactivation reason added: 11; deactivation reasons: 1024 -> 3072; animating application lifecycle event: 0
+2026-12-06 15:41:53.345 Df Kero[11325:93a3] [com.apple.UIKit:ViewServices] Launching as view service: NO
+2026-12-06 15:41:53.517 Df Kero[11325:93a3] (WebCore) 0x109909bc0 - ResourceMonitorThrottler::Initialized with count: 5, duration: 86400, maxHosts: 100
+2026-12-06 15:41:53.517 Df Kero[11325:93a3] (WebKit) 0x1099099c8 - WebsiteDataStore::WebsiteDataStore sessionID=1
+2026-12-06 15:41:53.523 A  Kero[11325:93bc] (libsystem_containermanager.dylib) container_system_group_path_for_identifier
+2026-12-06 15:41:53.523 Df Kero[11325:93bc] [com.apple.containermanager:xpc] Requesting container lookup; class = 13, identifier = (null), group_identifier = systemgroup.com.apple.configurationprofiles, create = 1, temp = 0, euid = 501, uid = 501
+2026-12-06 15:41:53.523 A  Kero[11325:93bc] (libsystem_containermanager.dylib) container_query_t
+2026-12-06 15:41:53.523 Df Kero[11325:93bc] [com.apple.containermanager:xpc] Query; euid = 501, uid = 501, class = 13, identifier = [(null)](0), flags = 900000003
+2026-12-06 15:41:53.534 Df Kero[11325:93bc] [com.apple.containermanager:unspecified] container_query_get_single_result: success
+2026-12-06 15:41:53.535 A  Kero[11325:93bc] (libsystem_containermanager.dylib) container_copy_object
+2026-12-06 15:41:53.535 Df Kero[11325:93bc] [com.apple.containermanager:unspecified] container_system_group_path_for_identifier: success
+2026-12-06 15:41:53.535 Df Kero[11325:93bc] [com.apple.ManagedConfiguration:MC] Got system group container path from MCM for systemgroup.com.apple.configurationprofiles: /Users/runner/Library/Developer/CoreSimulator/Devices/C3C16630-7AE6-482B-AEEA-A3C11730F79F/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
+2026-12-06 15:41:53.543 A  Kero[11325:93a3] (TCC) TCCAccessRequest() IPC
+2026-12-06 15:41:53.543 Df Kero[11325:93a3] [com.apple.xpc:connection] [0x600003d000f0] activating connection: mach=true listener=false peer=false name=com.apple.tccd
+2026-12-06 15:41:53.560 Df Kero[11325:93a3] [com.apple.xpc:connection] [0x600003d000f0] invalidated after the last release of the connection object
+2026-12-06 15:41:53.561 A  Kero[11325:93a3] (TCC) TCCAccessRequest() IPC
+2026-12-06 15:41:53.561 Df Kero[11325:93a3] [com.apple.xpc:connection] [0x600003d09a40] activating connection: mach=true listener=false peer=false name=com.apple.tccd
+2026-12-06 15:41:53.565 Df Kero[11325:93a3] [com.apple.xpc:connection] [0x600003d09a40] invalidated after the last release of the connection object
+2026-12-06 15:41:53.596 Df Kero[11325:93a3] (WebKit) 0x119000900 - [PID=0] WebProcessCache::updateCapacity: Cache is disabled because process swap on navigation is disabled
+2026-12-06 15:41:53.608 Df Kero[11325:93a3] (libMobileGestalt.dylib) No persisted cache on this platform.
+2026-12-06 15:41:53.644 Df Kero[11325:93bf] [com.apple.xpc:connection] [0x600003d09a40] activating connection: mach=true listener=false peer=false name=com.apple.webprivacyd
+2026-12-06 15:41:53.653 Df Kero[11325:93a3] [com.apple.WebKit:Process] 0x109b04088 - PageConfiguration::delaysWebProcessLaunchUntilFirstLoad() -> false because of associated processPool value
+2026-12-06 15:41:53.653 Df Kero[11325:93a3] [com.apple.WebKit:Process] 0x10a83ba08 - WebProcessPool::createWebPage: Not delaying WebProcess launch
+2026-12-06 15:41:53.655 Df Kero[11325:93a3] [com.apple.WebKit:Process] 0x119000e20 - [PID=0] WebProcessProxy::constructor:
+2026-12-06 15:41:53.659 Df Kero[11325:93b9] [com.apple.xpc:connection] [0x109c0ed70] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-06 15:41:53.661 Df Kero[11325:93b9] [com.apple.BackBoard:MousePointer] Activating Connection: <(null):0x60000210c190>
+2026-12-06 15:41:53.666 Df Kero[11325:93bc] [com.apple.xpc:connection] [0x10990a3c0] activating connection: mach=true listener=false peer=false name=com.apple.lsd.mapdb
+2026-12-06 15:41:53.705 Df Kero[11325:93a3] [com.apple.avkit:AVKit] +[AVPictureInPicturePlatformAdapter isPictureInPictureSupported]_block_invoke isPictureInPictureSupported NO
+2026-12-06 15:41:53.705 Df Kero[11325:93bc] [com.apple.extensionkit:launch] Launching process with config: bundleID: com.apple.WebKit.WebContent instance ID: Optional([_EXExtensionInstanceIdentifier: FCEDE89C-1934-403E-9634-9C120941741D])
+2026-12-06 15:41:53.722 Df Kero[11325:93a3] (libMobileGestalt.dylib) No persisted cache on this platform.
+2026-12-06 15:41:53.722 Df Kero[11325:93a3] [com.apple.xpc:connection] [0x600003d043c0] activating connection: mach=true listener=false peer=false name=com.apple.IOSurface.Remote
+2026-12-06 15:41:53.728 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119001510 - [PID=0, throttler=0x119000eb0] ProcessThrottler::Activity::Activity: Starting foreground activity / 'Process initialization'
+2026-12-06 15:41:53.736 Df Kero[11325:93bf] [com.apple.xpc:connection] [0x600003d041e0] activating connection: mach=true listener=false peer=false name=com.apple.accessibility.mediaaccessibilityd
+2026-12-06 15:41:53.743 Df Kero[11325:93a3] [com.apple.WebKit:Loading] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::constructor:
+2026-12-06 15:41:53.749 Df Kero[11325:93a3] [com.apple.WebKit:Media] PlaybackSessionManagerProxy::PlaybackSessionManagerProxy(E388FBA4)
+2026-12-06 15:41:53.751 Df Kero[11325:93a3] [com.apple.WebKit:Fullscreen] PlaybackSessionManagerProxy::VideoPresentationManagerProxy(E388FBA4)
+2026-12-06 15:41:53.760 Df Kero[11325:93a3] [com.apple.WebKit:Process] 0x119000e20 - [PID=0] WebProcessProxy::addExistingWebPage: webPage=0x10a03ba18, pageProxyID=10, webPageID=11
+2026-12-06 15:41:53.762 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSwapping] 0x119000900 - [PID=0] WebProcessCache::updateCapacity: Cache is disabled by client
+2026-12-06 15:41:53.765 Df Kero[11325:93a3] (libMobileGestalt.dylib) No persisted cache on this platform.
+2026-12-06 15:41:53.765 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119001570 - [PID=0, throttler=0x119002790] ProcessThrottler::Activity::Activity: Starting foreground activity / 'Process initialization'
+2026-12-06 15:41:53.774 Df Kero[11325:93a3] [com.apple.WebKit:TextInteraction] Conforming to BrowserEngineKit text input protocol
+2026-12-06 15:41:53.814 Df Kero[11325:93a3] [com.apple.WebKit:Loading] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::loadRequest:
+2026-12-06 15:41:53.816 Df Kero[11325:93a3] [com.apple.runningboard:connection] Creating side-channel connection to com.apple.runningboard
+2026-12-06 15:41:53.816 Df Kero[11325:93a3] [com.apple.xpc:connection] [0x600003d003c0] activating connection: mach=true listener=false peer=false name=com.apple.runningboard
+2026-12-06 15:41:53.817 Df Kero[11325:93a3] [com.apple.runningboard:process] Hit the server for a process handle c90d4b000002c3d that resolved to: [app<app.kero.mobile((null))>:11325]
+2026-12-06 15:41:53.817 Df Kero[11325:93a3] [com.apple.WebKit:Process] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::WebPageProxy::shouldForceForegroundPriorityForClientNavigation() returns 1 based on PageClient::canTakeForegroundAssertions()
+2026-12-06 15:41:53.820 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119003f30 - [PID=0, throttler=0x119000eb0] ProcessThrottler::Activity::Activity: Starting foreground activity / 'Client navigation'
+2026-12-06 15:41:53.820 Df Kero[11325:93a3] [com.apple.WebKit:Loading] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::loadRequestWithNavigationShared:
+2026-12-06 15:41:53.822 Df Kero[11325:93a3] [com.apple.WebKit:Process] 0x1190082f0 - NetworkProcessProxy::NetworkProcessProxy
+2026-12-06 15:41:53.826 Df Kero[11325:93a3] [com.apple.CFNetwork:Default] Initializing CFHTTPCookieStorage singleton
+2026-12-06 15:41:53.826 Df Kero[11325:93a3] [com.apple.CFNetwork:Default] Creating default cookie storage with process/bundle identifier
+2026-12-06 15:41:53.828 Df Kero[11325:93a3] [com.apple.network:] networkd_settings_read_from_file initialized networkd settings by reading plist directly
+2026-12-06 15:41:53.828 Df Kero[11325:93a3] [com.apple.network:] networkd_settings_read_from_file initialized networkd settings by reading plist directly
+2026-12-06 15:41:53.832 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119003f60 - [PID=0, throttler=0x119008380] ProcessThrottler::Activity::Activity: Starting foreground activity / 'Process initialization'
+2026-12-06 15:41:53.837 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x1190020c0 - NavigationState is taking a process network assertion because a page load started
+2026-12-06 15:41:53.837 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119003fc0 - [PID=0, throttler=0x119000eb0] ProcessThrottler::Activity::Activity: Starting background activity / 'Page Load'
+2026-12-06 15:41:53.841 Df Kero[11325:93a3] [com.apple.WebKit:ViewState] 0x10a844000 - WKApplicationStateTrackingView: View with page [0x10a03ba18, pageProxyID=10] was added to a window, _lastObservedStateWasBackground=0, isNowBackground=0
+2026-12-06 15:41:53.877 Df Kero[11325:93be] [com.apple.xpc:connection] [0x109b11010] activating connection: mach=true listener=false peer=false name=com.apple.fontservicesd
+2026-12-06 15:41:53.913 Df Kero[11325:93a3] [com.apple.WebKit:ViewState] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::updateActivityState: view visibility state changed 0 -> 1
+2026-12-06 15:41:53.924 Df Kero[11325:93a3] [com.apple.BackBoard:Keyboard] Activating connection to server: (null)
+2026-12-06 15:41:53.924 Df Kero[11325:93a3] [com.apple.BackBoard:Keyboard] server remote target <BSXPCServiceConnectionProxy<BKSKeyboardServiceClientToServerIPC>: 0x600002916ae0>
+2026-12-06 15:41:53.925 Df Kero[11325:93a3] [com.apple.BackBoard:Keyboard] currently observing: YES
+2026-12-06 15:41:53.926 Df Kero[11325:93a3] [com.apple.BackBoard:Keyboard] connected: (
+    "<BKSHIDKeyboardDevice: 0x6000002592e0> {\134n    senderID: 0xACEFADE00000003;\134n    transport: <nil>;\134n    language: <nil>;\134n    layout: US;\134n    countryCode: 0;\134n    standardType: 4294967295;\134n    subinterfaceID: 0;\134n    capsLockKeyHasLanguageSwitchLabel: NO;\134n    globeKeyLabelHasGlobeSymbol: NO;\134n}"
+)
+2026-12-06 15:41:53.926 Df Kero[11325:93a3] [com.apple.BackBoard:Keyboard] currently observing: NO
+2026-12-06 15:41:53.926 Df Kero[11325:93a3] [com.apple.BackBoard:Keyboard] disconnected: (
+    "<BKSHIDKeyboardDevice: 0x6000002592e0> {\134n    senderID: 0xACEFADE00000003;\134n    transport: <nil>;\134n    language: <nil>;\134n    layout: US;\134n    countryCode: 0;\134n    standardType: 4294967295;\134n    subinterfaceID: 0;\134n    capsLockKeyHasLanguageSwitchLabel: NO;\134n    globeKeyLabelHasGlobeSymbol: NO;\134n}"
+)
+2026-12-06 15:41:53.926 Df Kero[11325:93a3] [com.apple.BackBoard:Keyboard] currently observing: YES
+2026-12-06 15:41:53.927 Df Kero[11325:93a3] [com.apple.BackBoard:Keyboard] connected: (
+    "<BKSHIDKeyboardDevice: 0x600000259580> {\134n    senderID: 0xACEFADE00000003;\134n    transport: <nil>;\134n    language: <nil>;\134n    layout: US;\134n    countryCode: 0;\134n    standardType: 4294967295;\134n    subinterfaceID: 0;\134n    capsLockKeyHasLanguageSwitchLabel: NO;\134n    globeKeyLabelHasGlobeSymbol: NO;\134n}"
+)
+2026-12-06 15:41:53.927 Df Kero[11325:93a3] [com.apple.BackBoard:Keyboard] currently observing: NO
+2026-12-06 15:41:53.927 Df Kero[11325:93a3] [com.apple.BackBoard:Keyboard] disconnected: (
+    "<BKSHIDKeyboardDevice: 0x600000259580> {\134n    senderID: 0xACEFADE00000003;\134n    transport: <nil>;\134n    language: <nil>;\134n    layout: US;\134n    countryCode: 0;\134n    standardType: 4294967295;\134n    subinterfaceID: 0;\134n    capsLockKeyHasLanguageSwitchLabel: NO;\134n    globeKeyLabelHasGlobeSymbol: NO;\134n}"
+)
+2026-12-06 15:41:53.936 Df Kero[11325:93a3] [com.apple.UIKit:HardwareKeyboard] -[UIApplication GSKeyboardForHWLayout:senderID:forceRebuild:createIfNeeded:], New hardware layout is created with US layout and 0 standardType.
+2026-12-06 15:41:53.937 Df Kero[11325:93a3] [com.apple.BackBoard:Keyboard] currently observing: YES
+2026-12-06 15:41:53.938 Df Kero[11325:93a3] [com.apple.BackBoard:Keyboard] connected: (
+    "<BKSHIDKeyboardDevice: 0x6000002596c0> {\134n    senderID: 0xACEFADE00000003;\134n    transport: <nil>;\134n    language: <nil>;\134n    layout: US;\134n    countryCode: 0;\134n    standardType: 4294967295;\134n    subinterfaceID: 0;\134n    capsLockKeyHasLanguageSwitchLabel: NO;\134n    globeKeyLabelHasGlobeSymbol: NO;\134n}"
+)
+2026-12-06 15:41:53.938 Df Kero[11325:93a3] [com.apple.BackBoard:Keyboard] currently observing: NO
+2026-12-06 15:41:53.938 Df Kero[11325:93a3] [com.apple.BackBoard:Keyboard] disconnected: (
+    "<BKSHIDKeyboardDevice: 0x6000002596c0> {\134n    senderID: 0xACEFADE00000003;\134n    transport: <nil>;\134n    language: <nil>;\134n    layout: US;\134n    countryCode: 0;\134n    standardType: 4294967295;\134n    subinterfaceID: 0;\134n    capsLockKeyHasLanguageSwitchLabel: NO;\134n    globeKeyLabelHasGlobeSymbol: NO;\134n}"
+)
+2026-12-06 15:41:53.941 Df Kero[11325:93a3] [com.apple.WebKit:ViewState] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::viewIsBecomingVisible:
+2026-12-06 15:41:53.943 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because the view is visible
+2026-12-06 15:41:53.944 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119009500 - [PID=0, throttler=0x119000eb0] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is visible'
+2026-12-06 15:41:53.948 Df Kero[11325:93a3] [com.apple.WebKit:ViewState] 0x10b02b400 (pageProxyID=10) -[WKWebView _endLiveResize]
+2026-12-06 15:41:54.049 Df Kero[11325:93a3] [com.apple.UIKit:Application] Deactivation reason removed: 10; deactivation reasons: 3072 -> 2048; animating application lifecycle event: 0
+2026-12-06 15:41:54.049 Df Kero[11325:93a3] [com.apple.UIKit:EventBus] Event Timing Profile for Touch: not found, path="/System/Library/EventTimingProfiles/Sim.Touch.plist"
+2026-12-06 15:41:54.049 Df Kero[11325:93a3] [com.apple.UIKit:EventBus] Event Timing Profile for Pencil: not found, path="/System/Library/EventTimingProfiles/Sim.Pencil.plist"
+2026-12-06 15:41:54.049 Df Kero[11325:93a3] [com.apple.UIKit:UpdateScheduler] Selected display: name=LCD (PurpleMain), id=1
+2026-12-06 15:41:54.082 Df Kero[11325:93a3] [com.apple.UIKit:BackgroundTask] Will add backgroundTask with taskName: Persistent SceneSession Map Update, expirationHandler: <__NSGlobalBlock__: 0x1e6965d48>
+2026-12-06 15:41:54.082 Df Kero[11325:93a3] [com.apple.UIKit:BackgroundTask] Reusing background assertion <BKSProcessAssertion: 0x600002101a40>
+2026-12-06 15:41:54.082 Df Kero[11325:93a3] [com.apple.UIKit:BackgroundTask] Incrementing reference count for background assertion <BKSProcessAssertion: 0x600002101a40>
+2026-12-06 15:41:54.082 Df Kero[11325:93a3] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x600001725a40>: taskID = 2, taskName = Persistent SceneSession Map Update, creationTime = 564 (elapsed = 0).
+2026-12-06 15:41:54.083 Df Kero[11325:93a3] [com.apple.UIKit:Application] Deactivation reason added: 5; deactivation reasons: 2048 -> 2080; animating application lifecycle event: 1
+2026-12-06 15:41:54.083 Df Kero[11325:93a3] [com.apple.UIKit:InterfaceStyle] Should send trait collection or coordinate space update, interface style 1 -> 1, <UIWindowScene: 0x109b17110> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:41:54.084 Df Kero[11325:93a3] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x109b17110> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:41:54.084 Df Kero[11325:93a3] [com.apple.UIKit:HomeAffordanceObservation] Initializing: <_UIHomeAffordanceSceneNotifier: 0x600002916df0>; with scene: <UIWindowScene: 0x109b17110>
+2026-12-06 15:41:54.084 Df Kero[11325:93a3] [com.apple.BacklightServices:scenes] 0x600000c1ecd0 setDelegate:<0x600000c1b9f0 _UIBacklightEnvironment> hasDelegate:YES for environment:sceneID:app.kero.mobile-default
+2026-12-06 15:41:54.086 Df Kero[11325:93a3] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x109b17110> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:41:54.086 Df Kero[11325:93a3] [com.apple.UIKit:EventDeferring] [0x600002912a00] Initialized with scene: <UIWindowScene: 0x109b17110>; behavior: <_UIEventDeferringBehavior_iOS: 0x60000025b020>; availableForProcess: 1, systemShellManagesKeyboardFocus: 1
+2026-12-06 15:41:54.095 Df Kero[11325:93a3] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x60000210f890; process scope; status: target> was:none
+2026-12-06 15:41:54.096 Df Kero[11325:93a3] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to LastOneWins
+2026-12-06 15:41:54.096 Df Kero[11325:93a3] [com.apple.UIKit:KeyWindow] Scene target of keyboard event deferring environment did change: 1; scene: UIWindowScene: 0x109b17110; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aapp.kero.mobile-default
+2026-12-06 15:41:54.096 Df Kero[11325:93a3] [com.apple.UIKit:EventDeferring] [0x600002912a00] Scene target of event deferring environments did update: scene: 0x109b17110; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-06 15:41:54.096 Df Kero[11325:93a3] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x109b17110; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aapp.kero.mobile-default
+2026-12-06 15:41:54.096 Df Kero[11325:93a3] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to SystemShellManaged
+2026-12-06 15:41:54.096 Df Kero[11325:93a3] [com.apple.UIKit:KeyWindow] Key window needs update: 0; currentKeyWindowScene: 0x0; evaluatedKeyWindowScene: 0x109b17110; currentApplicationKeyWindow: 0x0; evaluatedApplicationKeyWindow: 0x0; reason: UIWindowScene: 0x109b17110: Window scene became target of keyboard environment
+2026-12-06 15:41:54.096 Df Kero[11325:93a3] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x109b17110> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:41:54.097 Df Kero[11325:93a3] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x109b17110> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:41:54.098 Df Kero[11325:93a3] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x109b17110> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:41:54.100 Df Kero[11325:93a3] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UIApplicationSceneDisplaySettings> on FBSSceneSettings
+2026-12-06 15:41:54.102 Df Kero[11325:93a3] [com.apple.WebKit:ViewState] 0x119000d00 - ApplicationStateTracker::ApplicationStateTracker(): m_isInBackground=1
+2026-12-06 15:41:54.105 Df Kero[11325:93a3] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x109b17110> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:41:54.106 Df Kero[11325:93a3] [com.apple.WebKit:ViewState] 0x119000d00 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-06 15:41:54.106 Df Kero[11325:93a3] [com.apple.WebKit:ViewState] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-06 15:41:54.107 Df Kero[11325:93a3] [com.apple.WebKit:ViewState] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::viewIsBecomingVisible:
+2026-12-06 15:41:54.117 Df Kero[11325:93a3] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:app.kero.mobile-default  persistentID: 59B8615F-3D88-4A7E-B1EA-FC02559684C9
+2026-12-06 15:41:54.117 Df Kero[11325:93a3] [com.apple.UIKit:Application] Ignoring already applied deactivation reason: 5; deactivation reasons: 2080
+2026-12-06 15:41:54.117 Df Kero[11325:93a3] [com.apple.UIKit:Application] Deactivation reason added: 12; deactivation reasons: 2080 -> 6176; animating application lifecycle event: 1
+2026-12-06 15:41:54.122 Df Kero[11325:93a3] [com.apple.UIKit:Application] Deactivation reason removed: 11; deactivation reasons: 6176 -> 4128; animating application lifecycle event: 1
+2026-12-06 15:41:54.125 Df Kero[11325:93a3] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x109b17110> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:41:54.128 Df Kero[11325:93b8] [com.apple.UIIntelligenceSupport:xpc] establishing connection to agent
+2026-12-06 15:41:54.129 Df Kero[11325:93b8] [com.apple.xpc:session] [0x60000210e210] Session created.
+2026-12-06 15:41:54.129 Df Kero[11325:93b8] [com.apple.xpc:session] [0x60000210e210] Session created from connection [0x600003d24870]
+2026-12-06 15:41:54.130 Df Kero[11325:93b8] [com.apple.xpc:connection] [0x600003d24870] activating connection: mach=true listener=false peer=false name=com.apple.uiintelligencesupport.agent
+2026-12-06 15:41:54.131 Df Kero[11325:93b8] [com.apple.xpc:session] [0x60000210e210] Session activated
+2026-12-06 15:41:54.161 Df Kero[11325:93a3] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [00D543A9-13C8-40B0-B962-0C09B2A5CC59] (reporting strategy default)>
+2026-12-06 15:41:54.161 Df Kero[11325:93a3] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [74845E9C-A840-482D-A430-9A97EF6414BE] (reporting strategy default)>
+2026-12-06 15:41:54.161 Df Kero[11325:93a3] [com.apple.network:activity] Set activity <nw_activity 50:1 [00D543A9-13C8-40B0-B962-0C09B2A5CC59] (reporting strategy default)> as the global parent
+2026-12-06 15:41:54.161 Df Kero[11325:93a3] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 1
+2026-12-06 15:41:54.161 Df Kero[11325:93a3] [com.apple.UIKit:BackgroundTask] Ending task with identifier 1 and description: <_UIBackgroundTaskInfo: 0x600001702c40>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 563 (elapsed = 1), _expireHandler: (null)
+2026-12-06 15:41:54.161 Df Kero[11325:93a3] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x600002101a40> (used by background task with identifier 1: <_UIBackgroundTaskInfo: 0x600001702c40>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 563 (elapsed = 1))
+2026-12-06 15:41:54.167 Df Kero[11325:93a3] [com.apple.UIKit:UpdateScheduler] Target list changed: <CADisplay:LCD PurpleMain>
+2026-12-06 15:41:54.168 Df Kero[11325:93a3] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x109b17110> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:41:54.168 Df Kero[11325:93a3] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:app.kero.mobile-default  persistentID: 59B8615F-3D88-4A7E-B1EA-FC02559684C9
+2026-12-06 15:41:54.168 Df Kero[11325:93a3] [com.apple.UIKit:Application] Deactivation reason removed: 12; deactivation reasons: 4128 -> 32; animating application lifecycle event: 1
+2026-12-06 15:41:54.168 Df Kero[11325:93a3] [com.apple.KeyboardArbiter:Client] Send setDeactivating: N (-DeactivationReason:SuspendedEventsOnly)
+2026-12-06 15:41:54.168 Df Kero[11325:93a3] [com.apple.UIKit:Application] Deactivation reason removed: 5; deactivation reasons: 32 -> 0; animating application lifecycle event: 0
+2026-12-06 15:41:54.168 Df Kero[11325:93a3] [com.apple.WebKit:Fullscreen] PlaybackSessionManagerProxy::applicationDidBecomeActive(E388FBA4)
+2026-12-06 15:41:54.170 Df Kero[11325:93a3] [com.apple.UIKit:KeyWindow] Key window API is scene-level: YES
+2026-12-06 15:41:54.170 Df Kero[11325:93a3] (Foundation) Kero layout: window {{0, 0}, {393, 852}} web {{0, 0}, {393, 852}} safe {59, 0, 34, 0} insets {59, 0, 34, 0}
+2026-12-06 15:41:54.171 A  Kero[11325:93be] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:41:54.175 A  Kero[11325:93b8] (RunningBoardServices) didChangeInheritances
+2026-12-06 15:41:54.176 A  Kero[11325:93be] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:41:54.180 A  Kero[11325:93be] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:41:54.183 A  Kero[11325:93b8] (RunningBoardServices) didChangeInheritances
+2026-12-06 15:41:54.184 A  Kero[11325:93be] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:41:54.185 A  Kero[11325:93be] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:41:54.199 A  Kero[11325:93be] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:41:54.202 Df Kero[11325:93a3] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:app.kero.mobile-default  persistentID: 59B8615F-3D88-4A7E-B1EA-FC02559684C9
+2026-12-06 15:41:54.202 Df Kero[11325:93a3] [com.apple.KeyboardArbiter:Client] startConnection
+2026-12-06 15:41:54.203 Df Kero[11325:93a3] [com.apple.xpc:connection] [0x109b18110] activating connection: mach=true listener=false peer=false name=com.apple.UIKit.KeyboardManagement.hosted
+2026-12-06 15:41:54.204 Df Kero[11325:93a3] (Foundation) Kero layout applied: web {{0, 0}, {393, 852}} insets {0, 0, 0, 0}
+2026-12-06 15:41:54.206 Df Kero[11325:93a3] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:app.kero.mobile-default  persistentID: 59B8615F-3D88-4A7E-B1EA-FC02559684C9
+2026-12-06 15:41:54.207 Df Kero[11325:93a3] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:app.kero.mobile-default  persistentID: 59B8615F-3D88-4A7E-B1EA-FC02559684C9
+2026-12-06 15:41:54.211 Df Kero[11325:93a3] [com.apple.KeyboardArbiter:Client] handleKeyboardChange: set currentKeyboard:N (wasKeyboard:N)
+2026-12-06 15:41:54.211 Df Kero[11325:93a3] [com.apple.UIKit:KeyboardSceneDelegate] forceReloadInputViews
+2026-12-06 15:41:54.211 Df Kero[11325:93a3] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder: <(null): 0x0; >, automaticKeyboard: 0, force: 1
+2026-12-06 15:41:54.212 Df Kero[11325:93a3] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, found custom inputView: <(null): 0x0>, customInputViewController: <(null): 0x0>
+2026-12-06 15:41:54.212 Df Kero[11325:93a3] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, found inputAccessoryView: <(null): 0x0>
+2026-12-06 15:41:54.212 Df Kero[11325:93a3] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, responderRequiresKeyboard 0 (automaticKeyboardEnabled: 0, activeInstance: <(null): 0x0>, self.isOnScreen: 0, requiresKBWhenFirstResponder: 0)
+2026-12-06 15:41:54.212 Df Kero[11325:93a3] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, useKeyboard 0 (allowsSystemInputView: 1, !inputView <(null): 0x0>, responderRequiresKeyboard 0)
+2026-12-06 15:41:54.212 Df Kero[11325:93a3] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, configuring _responderWithoutAutomaticAppearanceEnabled: <(null): 0x0> (_automaticAppearEnabled: 1)
+2026-12-06 15:41:54.213 Df Kero[11325:93a3] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, needsIVPlaceholder: 0, needsIAVPlaceholder: 0, needsInputSetWithPlaceholder: 0
+2026-12-06 15:41:54.213 Df Kero[11325:93a3] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder returning: <<UIInputViewSet: 0x600003500790>; (empty)>
+2026-12-06 15:41:54.214 Df Kero[11325:93a3] [com.apple.UIKit:KeyboardArbiterClientLog] isWritingToolsHandlingKeyboardTracking:Y (WT ready:Y, Arbiter ready:Y)
+2026-12-06 15:41:54.218 A  Kero[11325:93be] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:41:54.227 A  Kero[11325:93be] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:41:54.236 A  Kero[11325:93be] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:41:54.240 A  Kero[11325:93be] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:41:54.242 A  Kero[11325:93be] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:41:54.252 Df Kero[11325:93a3] [com.apple.network:activity] <nw_activity 50:1 [00D543A9-13C8-40B0-B962-0C09B2A5CC59] (global parent) (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 2654ms
+2026-12-06 15:41:54.253 Df Kero[11325:93a3] [com.apple.network:activity] <nw_activity 50:2 [74845E9C-A840-482D-A430-9A97EF6414BE] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 2654ms
+2026-12-06 15:41:54.253 Df Kero[11325:93a3] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [00D543A9-13C8-40B0-B962-0C09B2A5CC59] (global parent) (reporting strategy default) complete (reason success)>
+2026-12-06 15:41:54.253 Df Kero[11325:93a3] [com.apple.network:activity] Unset the global parent activity
+2026-12-06 15:41:54.331 A  Kero[11325:93b8] (RunningBoardServices) didChangeInheritances
+2026-12-06 15:41:54.332 A  Kero[11325:93b9] (RunningBoardServices) didChangeInheritances
+2026-12-06 15:41:54.345 Df Kero[11325:93b8] [app.kero.mobile:app] [stderr] 2026-12-06 15:41:54.171 Kero[11325:37795] Kero layout: window {{0, 0}, {393, 852}} web {{0, 0}, {393, 852}} safe {59, 0, 34, 0} insets {59, 0, 34, 0}
+2026-12-06 15:41:54.205 Kero[11325:37795] Kero layout applied: web {{0, 0}, {393, 852}} insets {0, 0, 0, 0}
+2026-12-06 15:41:54.434 A  Kero[11325:93b9] (RunningBoardServices) didChangeInheritances
+2026-12-06 15:41:54.591 Df Kero[11325:93b9] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 2
+2026-12-06 15:41:54.591 Df Kero[11325:93b9] [com.apple.UIKit:BackgroundTask] Ending task with identifier 2 and description: <_UIBackgroundTaskInfo: 0x600001725a40>: taskID = 2, taskName = Persistent SceneSession Map Update, creationTime = 564 (elapsed = 1), _expireHandler: <__NSGlobalBlock__: 0x1e6965d48>
+2026-12-06 15:41:54.591 Df Kero[11325:93b9] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x600002101a40> (used by background task with identifier 2: <_UIBackgroundTaskInfo: 0x600001725a40>: taskID = 2, taskName = Persistent SceneSession Map Update, creationTime = 564 (elapsed = 1))
+2026-12-06 15:41:54.591 Df Kero[11325:93b9] [com.apple.UIKit:BackgroundTask] Will invalidate assertion: <BKSProcessAssertion: 0x600002101a40> for task identifier: 2
+2026-12-06 15:41:54.600 Df Kero[11325:93bc] [com.apple.runningboard:process] Starting death monitoring for handle [xpcservice<com.apple.WebKit.WebContent([app<app.kero.mobile((null))>:11325])>{vt hash: 71395982}[uuid:FCEDE89C-1934-403E-9634-9C120941741D]:11338]
+2026-12-06 15:41:54.615 Df Kero[11325:93bc] [com.apple.extensionkit:launch] Created new process ExtensionProcess: bundleID: com.apple.WebKit.WebContent instance ID: Optional([_EXExtensionInstanceIdentifier: FCEDE89C-1934-403E-9634-9C120941741D]) pid: 11338.
+2026-12-06 15:41:54.616 Df Kero[11325:93bc] [com.apple.extensionkit:launch] Launching process with config: bundleID: com.apple.WebKit.GPU instance ID: Optional([_EXExtensionInstanceIdentifier: 4F246857-6559-4805-B633-6BE80F664718])
+2026-12-06 15:41:54.617 Df Kero[11325:93b9] [com.apple.WebKit:Process] AssertionCapability::AssertionCapability: taking assertion Foreground
+2026-12-06 15:41:54.622 Df Kero[11325:93a3] [com.apple.xpc:connection] [0x109c083b0] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-06 15:41:54.777 Df Kero[11325:93a3] [com.apple.WebKit:Process] 0x119000e20 - [PID=11338] WebProcessProxy::didFinishLaunching:
+2026-12-06 15:41:54.778 F  Kero[11325:93a3] [com.apple.WebKit:Process] WebContent process (0x119000e20) took 1.117080 seconds to launch
+2026-12-06 15:41:54.778 A  Kero[11325:93a3] (libsystem_trace.dylib) Activity for state dumps
+2026-12-06 15:41:54.782 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119000eb0 - [PID=11338] ProcessThrottler::didConnectToProcess
+2026-12-06 15:41:54.782 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119000eb0 - [PID=11338] ProcessThrottler::setThrottleState: Updating process assertion type to 3 (foregroundActivities=3, backgroundActivities=6)
+2026-12-06 15:41:54.783 Df Kero[11325:93a3] [com.apple.WebKit:Process] AssertionCapability::AssertionCapability: taking assertion Foreground
+2026-12-06 15:41:54.784 Df Kero[11325:93bc] [com.apple.runningboard:process] Starting death monitoring for handle [xpcservice<com.apple.WebKit.GPU([app<app.kero.mobile((null))>:11325])>{vt hash: 223737757}[uuid:4F246857-6559-4805-B633-6BE80F664718]:11340]
+2026-12-06 15:41:54.784 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x60000172a6c0 - WKProcessAssertionBackgroundTaskManager: beginBackgroundTaskWithName
+2026-12-06 15:41:54.785 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] WKProcessAssertionBackgroundTaskManager: Took a FinishTaskInterruptable assertion for own process
+2026-12-06 15:41:54.785 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119000e20 - [PID=11338] WebProcessProxy::didChangeThrottleState: type=2
+2026-12-06 15:41:54.785 Df Kero[11325:93b9] [com.apple.WebKit:ProcessSuspension] 0x11900bea0 - ProcessAssertion::acquireSync Trying to take RBS assertion 'WebProcess Foreground Assertion' for process with PID=11338
+2026-12-06 15:41:54.785 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119000e20 - [PID=11338] WebProcessProxy::didChangeThrottleState(Foreground) Taking foreground assertion for network process
+2026-12-06 15:41:54.785 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119009590 - [PID=0, throttler=0x119008380] ProcessThrottler::Activity::Activity: Starting foreground activity / 'Networking for foreground view(s)'
+2026-12-06 15:41:54.785 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x1190095c0 - [PID=0, throttler=0x119002790] ProcessThrottler::Activity::Activity: Starting foreground activity / 'GPU for foreground view(s)'
+2026-12-06 15:41:54.785 Df Kero[11325:93a3] [com.apple.WebKit:Process] 0x1190082f0 - NetworkProcessProxy::sendXPCEndpointToProcess(0x119000e20) state = 1 has connection = 1 XPC endpoint message = 0x0
+2026-12-06 15:41:54.787 Df Kero[11325:93b9] [com.apple.WebKit:ProcessSuspension] 0x11900bea0 - ProcessAssertion() Successfully granted capability
+2026-12-06 15:41:54.795 Df Kero[11325:93bc] [com.apple.extensionkit:launch] Created new process ExtensionProcess: bundleID: com.apple.WebKit.GPU instance ID: Optional([_EXExtensionInstanceIdentifier: 4F246857-6559-4805-B633-6BE80F664718]) pid: 11340.
+2026-12-06 15:41:54.795 Df Kero[11325:93bc] [com.apple.extensionkit:launch] Launching process with config: bundleID: com.apple.WebKit.Networking instance ID: Optional([_EXExtensionInstanceIdentifier: 395B929A-7F4F-4297-B541-812FF6644AFE])
+2026-12-06 15:41:54.795 Df Kero[11325:93b9] [com.apple.WebKit:Process] AssertionCapability::AssertionCapability: taking assertion Foreground
+2026-12-06 15:41:54.796 Df Kero[11325:93a3] [com.apple.xpc:connection] [0x109b1a9d0] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-06 15:41:54.796 E  Kero[11325:93bc] [com.apple.extensionkit:default] Failed to resolve host network app id to config: bundleID: com.apple.WebKit.Networking instance ID: Optional([_EXExtensionInstanceIdentifier: 395B929A-7F4F-4297-B541-812FF6644AFE])
+2026-12-06 15:41:54.813 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119001510 - [PID=11338, throttler=0x119000eb0] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'Process initialization'
+2026-12-06 15:41:54.813 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x1190082f0 - NetworkProcessProxy::getNetworkProcessConnection: Taking a background assertion because web process pid 11338 (core identifier 9) is requesting a connection
+2026-12-06 15:41:54.985 Df Kero[11325:93a3] [com.apple.WebKit:Process] 0x119002700 - GPUProcessProxy::didFinishLaunching:
+2026-12-06 15:41:54.985 F  Kero[11325:93a3] [com.apple.WebKit:Process] GPU process (0x119002700) took 1.221376 seconds to launch
+2026-12-06 15:41:54.985 A  Kero[11325:93a3] (libsystem_trace.dylib) Activity for state dumps
+2026-12-06 15:41:54.985 Df Kero[11325:93a3] [com.apple.WebKit:Process] 0x119002700 - GPUProcessProxy::connectionWillOpen:
+2026-12-06 15:41:54.985 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119002790 - [PID=11340] ProcessThrottler::didConnectToProcess
+2026-12-06 15:41:54.985 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119002790 - [PID=11340] ProcessThrottler::setThrottleState: Updating process assertion type to 3 (foregroundActivities=2, backgroundActivities=1)
+2026-12-06 15:41:54.985 Df Kero[11325:93a3] [com.apple.WebKit:Process] AssertionCapability::AssertionCapability: taking assertion Foreground
+2026-12-06 15:41:54.985 Df Kero[11325:93a3] [com.apple.WebKit:Process] 0x1190082f0 - NetworkProcessProxy::sendXPCEndpointToProcess(0x119002700) state = 1 has connection = 1 XPC endpoint message = 0x0
+2026-12-06 15:41:54.986 Df Kero[11325:93b9] [com.apple.WebKit:ProcessSuspension] 0x11900e330 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess Foreground Assertion' for process with PID=11340
+2026-12-06 15:41:54.987 A  Kero[11325:93b8] (CoreServicesInternal) CFURLCreateBookmarkData
+2026-12-06 15:41:54.989 Df Kero[11325:93b9] [com.apple.WebKit:ProcessSuspension] 0x11900e330 - ProcessAssertion() Successfully granted capability
+2026-12-06 15:41:55.025 Df Kero[11325:93a3] (Foundation) Kero layout: window {{0, 0}, {393, 852}} web {{0, 0}, {393, 852}} safe {59, 0, 34, 0} insets {0, 0, 0, 0}
+2026-12-06 15:41:55.029 Df Kero[11325:93a3] (Foundation) Kero layout applied: web {{0, 0}, {393, 852}} insets {0, 0, 0, 0}
+2026-12-06 15:41:55.061 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119001570 - [PID=11340, throttler=0x119002790] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'Process initialization'
+2026-12-06 15:41:55.071 Df Kero[11325:93bc] [com.apple.runningboard:process] Starting death monitoring for handle [xpcservice<com.apple.WebKit.Networking([app<app.kero.mobile((null))>:11325])>{vt hash: 114736818}[uuid:395B929A-7F4F-4297-B541-812FF6644AFE]:11342]
+2026-12-06 15:41:55.080 Df Kero[11325:93bc] [com.apple.extensionkit:launch] Created new process ExtensionProcess: bundleID: com.apple.WebKit.Networking instance ID: Optional([_EXExtensionInstanceIdentifier: 395B929A-7F4F-4297-B541-812FF6644AFE]) pid: 11342.
+2026-12-06 15:41:55.080 Df Kero[11325:93bc] [com.apple.WebKit:Process] AssertionCapability::AssertionCapability: taking assertion Foreground
+2026-12-06 15:41:55.081 Df Kero[11325:93a3] [com.apple.xpc:connection] [0x109c15990] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-06 15:41:55.245 Df Kero[11325:93a3] [com.apple.WebKit:Process] 0x1190082f0 - NetworkProcessProxy::didFinishLaunching
+2026-12-06 15:41:55.245 F  Kero[11325:93a3] [com.apple.WebKit:Process] Networking process (0x1190082f0) took 1.423193 seconds to launch
+2026-12-06 15:41:55.245 A  Kero[11325:93a3] (libsystem_trace.dylib) Activity for state dumps
+2026-12-06 15:41:55.245 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119008380 - [PID=11342] ProcessThrottler::didConnectToProcess
+2026-12-06 15:41:55.245 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119008380 - [PID=11342] ProcessThrottler::setThrottleState: Updating process assertion type to 3 (foregroundActivities=2, backgroundActivities=2)
+2026-12-06 15:41:55.245 Df Kero[11325:93a3] [com.apple.WebKit:Process] AssertionCapability::AssertionCapability: taking assertion Foreground
+2026-12-06 15:41:55.245 Df Kero[11325:93b8] [com.apple.WebKit:ProcessSuspension] 0x11900e3f0 - ProcessAssertion::acquireSync Trying to take RBS assertion 'NetworkProcess Foreground Assertion' for process with PID=11342
+2026-12-06 15:41:55.246 Df Kero[11325:93b8] [com.apple.WebKit:ProcessSuspension] 0x11900e3f0 - ProcessAssertion() Successfully granted capability
+2026-12-06 15:41:55.252 Df Kero[11325:93a3] [com.apple.WebKit:Process] 0x1190082f0 - NetworkProcessProxy::sendXPCEndpointToProcess(0x119000e20) state = 1 has connection = 1 XPC endpoint message = 0x600003d24ff0
+2026-12-06 15:41:55.252 Df Kero[11325:93a3] [com.apple.WebKit:Process] 0x1190082f0 - NetworkProcessProxy::sendXPCEndpointToProcess(0x119002700) state = 1 has connection = 1 XPC endpoint message = 0x600003d24ff0
+2026-12-06 15:41:55.368 Df Kero[11325:93bc] [app.kero.mobile:app] [stderr] 2026-12-06 15:41:55.025 Kero[11325:37795] Kero layout: window {{0, 0}, {393, 852}} web {{0, 0}, {393, 852}} safe {59, 0, 34, 0} insets {0, 0, 0, 0}
+2026-12-06 15:41:55.029 Kero[11325:37795] Kero layout applied: web {{0, 0}, {393, 852}} insets {0, 0, 0, 0}
+2026-12-06 15:41:55.396 E  Kero[11325:93a3] [com.apple.WebKit:ResourceLoadStatistics] Failed to request storage access quirks from WebPrivacy.
+2026-12-06 15:41:55.396 E  Kero[11325:93a3] [com.apple.WebKit:ResourceLoadStatistics] Failed to request storage access user agent string quirks from WebPrivacy.
+2026-12-06 15:41:55.418 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119003f60 - [PID=11342, throttler=0x119008380] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'Process initialization'
+2026-12-06 15:41:55.551 Df Kero[11325:93bc] [com.apple.xpc:connection] [0x109c083b0] Re-initialization successful; calling out to event handler with XPC_ERROR_CONNECTION_INTERRUPTED
+2026-12-06 15:41:55.833 Df Kero[11325:93a3] (Foundation) Kero layout: window {{0, 0}, {393, 852}} web {{0, 0}, {393, 852}} safe {59, 0, 34, 0} insets {0, 0, 0, 0}
+2026-12-06 15:41:55.835 Df Kero[11325:93a3] (Foundation) Kero layout applied: web {{0, 0}, {393, 852}} insets {0, 0, 0, 0}
+2026-12-06 15:41:55.892 Df Kero[11325:93a3] [com.apple.WebKit:Loading] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=11338] WebPageProxy::decidePolicyForNavigationAction: frameID=14, isMainFrame=1, navigationID=29
+2026-12-06 15:41:55.899 A  Kero[11325:93b8] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-06 15:41:55.900 Df Kero[11325:93b8] [com.apple.xpc:connection] [0x600003d00780] activating connection: mach=true listener=false peer=false name=com.apple.Safari.SafeBrowsing.Service
+2026-12-06 15:41:55.901 Df Kero[11325:93a3] [com.apple.WebKit:AppSSO] 0x119000710 - SOAuthorizationCoordinator::tryAuthorize
+2026-12-06 15:41:55.915 A  Kero[11325:93a3] (AppSSO) canPerformAuthorizationWithURL
+2026-12-06 15:41:55.917 A  Kero[11325:93a3] (AppSSOCore) canPerformAuthorizationWithURL
+2026-12-06 15:41:55.918 A  Kero[11325:93a3] (AppSSOCore) canPerformAuthorizationWithURL
+2026-12-06 15:41:55.919 A  Kero[11325:93a3] (AppSSOCore) canPerformAuthorizationWithURL
+2026-12-06 15:41:55.921 Df Kero[11325:93a3] [com.apple.authkit:siwa] Should process URL called
+2026-12-06 15:41:55.922 Df Kero[11325:93a3] [com.apple.authkit:siwa] Fetching native takeover URLs
+2026-12-06 15:41:55.923 Df Kero[11325:93a3] [com.apple.xpc:connection] [0x109b1ba70] activating connection: mach=true listener=false peer=false name=com.apple.ak.authorizationservices.xpc
+2026-12-06 15:41:55.950 Df Kero[11325:93a3] [com.apple.authkit:siwa] Native takeover URLs fetched
+2026-12-06 15:41:55.950 Df Kero[11325:93a3] [com.apple.authkit:siwa] URL shouldn't be processed
+2026-12-06 15:41:55.950 Df Kero[11325:93a3] [com.apple.AppSSO:SOConfigurationClient] -[SOConfigurationClient init]  on <SOConfigurationClient: 0x60000025e5a0>
+2026-12-06 15:41:55.950 Df Kero[11325:93a3] [com.apple.xpc:connection] [0x1099194d0] activating connection: mach=true listener=false peer=false name=com.apple.AppSSO.service-xpc
+2026-12-06 15:41:55.951 Df Kero[11325:93a3] [com.apple.AppSSO:SOServiceConnection] <SOServiceConnection: 0x60000025e640>: new XPC connection
+2026-12-06 15:41:55.951 Df Kero[11325:93a3] [com.apple.AppSSO:SOConfigurationClient] -[SOConfigurationClient _reloadConfig]  on <SOConfigurationClient: 0x60000025e5a0>
+2026-12-06 15:41:55.951 Df Kero[11325:93a3] [com.apple.AppSSO:SOClient] -[SOClient configurationWithCompletion:]  on <SOClient: 0x6000000073c0>
+2026-12-06 15:41:56.275 Df Kero[11325:93b8] [app.kero.mobile:app] [stderr] 2026-12-06 15:41:55.834 Kero[11325:37795] Kero layout: window {{0, 0}, {393, 852}} web {{0, 0}, {393, 852}} safe {59, 0, 34, 0} insets {0, 0, 0, 0}
+2026-12-06 15:41:55.835 Kero[11325:37795] Kero layout applied: web {{0, 0}, {393, 852}} insets {0, 0, 0, 0}
+2026-12-06 15:41:56.842 Df Kero[11325:93a3] [com.apple.AppSSO:SOClient] configurationWithCompletion: success = YES, error = (null)
+2026-12-06 15:41:56.843 Df Kero[11325:93a3] [com.apple.WebKit:AppSSO] 0x119000710 - SOAuthorizationCoordinator::tryAuthorize: The requested URL is not registered for AppSSO handling. No further action needed.
+2026-12-06 15:41:56.843 E  Kero[11325:93a3] [com.apple.WebKit:ResourceLoadStatistics] Failed to request query parameters from WebPrivacy.
+2026-12-06 15:41:56.844 Df Kero[11325:93a3] (Foundation) Kero layout: window {{0, 0}, {393, 852}} web {{0, 0}, {393, 852}} safe {59, 0, 34, 0} insets {0, 0, 0, 0}
+2026-12-06 15:41:56.849 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119002700 - GPUProcessProxy is taking a background assertion because a web process is requesting a connection
+2026-12-06 15:41:56.851 Df Kero[11325:93a3] (Foundation) Kero layout applied: web {{0, 0}, {393, 852}} insets {0, 0, 0, 0}
+2026-12-06 15:41:56.852 Df Kero[11325:93a3] [com.apple.WebKit:ResourceLoadStatistics] StorageAccessPromptQuirkController::didUpdateCachedListData: Loaded 1 storage access prompt(s) quirks from WebPrivacy.
+2026-12-06 15:41:56.871 Df Kero[11325:93a3] [com.apple.WebKit:Process] 0x119002700 - GPUProcessProxy::didCreateContextForVisibilityPropagation: webPageProxyID: 10, pagePID: 11, contextID: 3610787466
+2026-12-06 15:41:56.873 Df Kero[11325:93a3] [com.apple.WebKit:Process] Created visibility propagation interaction <_UIVisibilityPropagationInteraction: 0x60000260a280> for process with PID=11340
+2026-12-06 15:41:57.026 A  Kero[11325:93a3] (libsystem_containermanager.dylib) container_system_group_path_for_identifier
+2026-12-06 15:41:57.026 Df Kero[11325:93a3] [com.apple.containermanager:xpc] Requesting container lookup; class = 13, identifier = com.apple.nsurlsessiond, group_identifier = systemgroup.com.apple.nsurlstoragedresources, create = 1, temp = 0, euid = 501, uid = 501
+2026-12-06 15:41:57.026 A  Kero[11325:93a3] (libsystem_containermanager.dylib) container_query_t
+2026-12-06 15:41:57.026 Df Kero[11325:93a3] [com.apple.containermanager:xpc] Query; euid = 501, uid = 501, class = 13, identifier = [com.apple.nsurlsessiond](1), flags = 900000003
+2026-12-06 15:41:57.027 Df Kero[11325:93a3] [com.apple.containermanager:unspecified] container_query_get_single_result: success
+2026-12-06 15:41:57.027 A  Kero[11325:93a3] (libsystem_containermanager.dylib) container_copy_object
+2026-12-06 15:41:57.027 Df Kero[11325:93a3] [com.apple.containermanager:unspecified] container_system_group_path_for_identifier: success
+2026-12-06 15:41:58.268 Df Kero[11325:93b8] [app.kero.mobile:app] [stderr] 2026-12-06 15:41:56.844 Kero[11325:37795] Kero layout: window {{0, 0}, {393, 852}} web {{0, 0}, {393, 852}} safe {59, 0, 34, 0} insets {0, 0, 0, 0}
+2026-12-06 15:41:56.851 Kero[11325:37795] Kero layout applied: web {{0, 0}, {393, 852}} insets {0, 0, 0, 0}
+2026-12-06 15:41:58.323 Df Kero[11325:93a3] [com.apple.WebKit:Loading] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=11338] WebPageProxy::decidePolicyForNavigationAction: listener called: frameID=14, isMainFrame=1, navigationID=29, policyAction=0, safeBrowsingWarning=0, isAppBoundDomain=0, wasNavigationIntercepted=0
+2026-12-06 15:41:58.325 Df Kero[11325:93a3] [com.apple.WebKit:Loading] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=11338] WebPageProxy::receivedNavigationActionPolicyDecision: frameID=14, isMainFrame=1, navigationID=29, policyAction=0
+2026-12-06 15:41:58.326 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSwapping] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=11338] WebPageProxy::decidePolicyForNavigationAction: keep using process 11338 for navigation, reason=Process has not yet committed any provisional loads
+2026-12-06 15:41:58.326 Df Kero[11325:93a3] [com.apple.WebKit:Process] 0x119000e20 - [PID=11338] WebProcessProxy::canTerminateAuxiliaryProcess: returns false (pageCount=1, provisionalPageCount=0, suspendedPageCount=0, m_isInProcessCache=0, m_shutdownPreventingScopeCounter=0)
+2026-12-06 15:41:58.331 Df Kero[11325:93a3] [com.apple.WebKit:Loading] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=11338] WebPageProxy::didStartProvisionalLoadForFrame: frameID=14, isMainFrame=1
+2026-12-06 15:41:58.331 Df Kero[11325:93a3] [com.apple.WebKit:Loading] 0x119000e20 - [PID=11338] WebProcessProxy::didStartProvisionalLoadForMainFrame:
+2026-12-06 15:41:58.400 Df Kero[11325:93a3] [com.apple.WebKit:Loading] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=11338] WebPageProxy::didNavigateWithNavigationDataShared:
+2026-12-06 15:41:58.475 Df Kero[11325:93a3] [com.apple.WebKit:Loading] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=11338] WebPageProxy::didCommitLoadForFrame: frameID=14, isMainFrame=1
+2026-12-06 15:41:58.539 E  Kero[11325:93a3] [com.apple.WebKit:ResourceLoadStatistics] Failed to request allowed query parameters from WebPrivacy.
+2026-12-06 15:41:58.943 Df Kero[11325:93a3] [com.apple.WebKit:Loading] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=11338] WebPageProxy::didFinishLoadForFrame: frameID=14, isMainFrame=1
+2026-12-06 15:41:58.943 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x1190020c0 - NavigationState will release its process network assertion soon because the page load completed
+2026-12-06 15:41:58.943 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119003f30 - [PID=11338, throttler=0x119000eb0] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'Client navigation'
+2026-12-06 15:41:58.944 E  Kero[11325:93a3] [com.apple.WebKit:ResourceLoadStatistics] Failed to request restricted opener domains from WebPrivacy
+2026-12-06 15:41:59.202 Df Kero[11325:93a3] [com.apple.WebKit:Loading] 0x10a03ba18 - [pageProxyID=10, webPageID=11, PID=11338] WebPageProxy::didFinishDocumentLoadForFrame: frameID=14, isMainFrame=1
+2026-12-06 15:41:59.803 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119001510 - [PID=11338, throttler=0x119000eb0] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-06 15:41:59.806 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119001510 - [PID=11338, throttler=0x119000eb0] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-06 15:41:59.821 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119001570 - [PID=11338, throttler=0x119000eb0] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-06 15:41:59.824 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119001570 - [PID=11338, throttler=0x119000eb0] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-06 15:41:59.844 Df Kero[11325:93bd] [com.apple.UserNotifications:Connections] [app.kero.mobile] Getting notification settings (async)
+2026-12-06 15:41:59.847 Df Kero[11325:93bd] [com.apple.xpc:connection] [0x109b1bcc0] activating connection: mach=true listener=false peer=false name=com.apple.usernotifications.listener
+2026-12-06 15:41:59.848 A  Kero[11325:9480] (libsystem_containermanager.dylib) container_create_or_lookup_app_group_path_by_app_group_identifier
+2026-12-06 15:41:59.848 Df Kero[11325:9480] [com.apple.containermanager:xpc] Requesting app group container lookup; identifier = group.app.kero.mobile, euid = 501, uid = 501, platform = 7
+2026-12-06 15:41:59.859 Df Kero[11325:93b0] [com.apple.UserNotifications:Connections] [app.kero.mobile] Getting notification settings (async)
+2026-12-06 15:41:59.915 Df Kero[11325:93bd] [com.apple.UserNotifications:Connections] [app.kero.mobile] Got notification settings [ hasResult: 1 hasCompletionHandler: 1 ]
+2026-12-06 15:41:59.925 Df Kero[11325:9480] [com.apple.containermanager:sandbox] Consumed sandbox extension; path = [/Users/runner/Library/Developer/CoreSimulator/Devices/C3C16630-7AE6-482B-AEEA-A3C11730F79F/data/Containers/Shared/AppGroup/CE6F82D5-96F7-4359-BBEA-3A630EEF9F7D], handle = 0
+2026-12-06 15:41:59.926 Df Kero[11325:9480] [com.apple.containermanager:unspecified] container_create_or_lookup_app_group_path_by_app_group_identifier: success
+2026-12-06 15:41:59.926 A  Kero[11325:9480] (libsystem_containermanager.dylib) container_create_or_lookup_app_group_path_by_app_group_identifier
+2026-12-06 15:41:59.926 Df Kero[11325:9480] [com.apple.containermanager:unspecified] container_create_or_lookup_app_group_path_by_app_group_identifier: success
+2026-12-06 15:41:59.929 Df Kero[11325:93b0] [com.apple.UserNotifications:Connections] [app.kero.mobile] Got notification settings [ hasResult: 1 hasCompletionHandler: 1 ]
+2026-12-06 15:41:59.942 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x1190015d0 - [PID=11338, throttler=0x119000eb0] ProcessThrottler::Activity::Activity: Starting foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-06 15:42:00.089 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x1190015d0 - [PID=11338, throttler=0x119000eb0] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'WebPageProxy::runJavaScriptInFrameInScriptWorld'
+2026-12-06 15:42:00.461 A  Kero[11325:9482] (libsystem_containermanager.dylib) container_create_or_lookup_app_group_path_by_app_group_identifier
+2026-12-06 15:42:00.465 Df Kero[11325:9482] [com.apple.containermanager:unspecified] container_create_or_lookup_app_group_path_by_app_group_identifier: success
+2026-12-06 15:42:00.465 A  Kero[11325:9482] (libsystem_containermanager.dylib) container_create_or_lookup_app_group_path_by_app_group_identifier
+2026-12-06 15:42:00.465 Df Kero[11325:9482] [com.apple.containermanager:unspecified] container_create_or_lookup_app_group_path_by_app_group_identifier: success
+2026-12-06 15:42:00.495 Df Kero[11325:93a3] [com.apple.chrono:widget] Creating WidgetCenter connection.
+2026-12-06 15:42:00.503 Df Kero[11325:93a3] [com.apple.xpc:connection] [0x109b237c0] activating connection: mach=true listener=false peer=false name=com.apple.chrono.widgetcenterconnection
+2026-12-06 15:42:00.523 Df Kero[11325:93b0] [com.apple.chrono:widget] reloadAllTimelines() - reloaded all timelines
+2026-12-06 15:42:01.944 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x1190020c0 NavigationState is releasing background process assertion because a page load completed
+2026-12-06 15:42:01.944 Df Kero[11325:93a3] [com.apple.WebKit:ProcessSuspension] 0x119003fc0 - [PID=11338, throttler=0x119000eb0] ProcessThrottler::Activity::invalidate: Ending background activity / 'Page Load'
+2026-12-06 15:42:29.408 Df Kero[11325:93a3] [com.apple.runningboard:process] Hit the server for a process handle c90d4b000002c3d that resolved to: [app<app.kero.mobile((null))>:11325]
+2026-12-06 15:42:29.410 Df Kero[11325:93a3] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:app.kero.mobile-default  persistentID: 59B8615F-3D88-4A7E-B1EA-FC02559684C9
+2026-12-06 15:42:29.410 Df Kero[11325:93a3] [com.apple.UIKit:InterfaceStyle] Scene did update interface style to 2, <UIWindowScene: 0x109b17110> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:42:29.491 Df Kero[11325:93a3] [com.apple.UIKit:Orientation] <UIWindowScene: 0x109b17110> (59B8615F-3D88-4A7E-B1EA-FC02559684C9) Scene updated orientation preferences: none -> ( Pu )
+2026-12-06 15:42:29.492 Df Kero[11325:93a3] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x109b17110> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:42:29.504 Df Kero[11325:93a3] [com.apple.UIKit:InterfaceStyle] Push traits update to screen for new style 2, <UIWindowScene: 0x109b17110> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:42:30.270 Df Kero[11325:93a3] [com.apple.UIKit:EventEnvironment] Enqueuing clear events of window: <_UIWindowSceneUserInterfaceStyleAnimationSnapshotWindow: 0x109919de0>; contextId: 0xBB7A01BD
+2026-12-06 15:42:30.271 Df Kero[11325:93a3] [com.apple.UIKit:EventEnvironment] Performing clear events of window: <_UIWindowSceneUserInterfaceStyleAnimationSnapshotWindow: 0x109919de0>; contextId: 0x0
+2026-12-06 15:42:52.812 Df Kero[13831:ad92] [com.apple.xpc:connection] [0x600003d00000] activating connection: mach=true listener=false peer=false name=com.apple.cfprefsd.daemon
+2026-12-06 15:42:52.817 Df Kero[13831:ad92] [com.apple.UserNotifications:Connections] [app.kero.mobile] Creating a user notification center
+2026-12-06 15:42:52.820 A  Kero[13831:add3] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-06 15:42:52.822 Df Kero[13831:add4] [com.apple.runningboard:connection] Initializing connection
+2026-12-06 15:42:52.822 Df Kero[13831:add4] [com.apple.runningboard:process] Removing all cached process handles
+2026-12-06 15:42:52.823 Df Kero[13831:add4] [com.apple.xpc:connection] [0x10a9069f0] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-06 15:42:52.823 Df Kero[13831:add6] (libMobileGestalt.dylib) No persisted cache on this platform.
+2026-12-06 15:42:52.824 Df Kero[13831:add8] [com.apple.runningboard:connection] Sending handshake request attempt #1 to server
+2026-12-06 15:42:52.825 Df Kero[13831:add8] [com.apple.runningboard:connection] Creating connection to com.apple.runningboard
+2026-12-06 15:42:52.833 Df Kero[13831:add8] [com.apple.xpc:connection] [0x600003d04000] activating connection: mach=true listener=false peer=false name=com.apple.runningboard
+2026-12-06 15:42:52.835 Df Kero[13831:ad92] [com.apple.UIKit:Application] Deactivation reason added: 10; deactivation reasons: 0 -> 1024; animating application lifecycle event: 0
+2026-12-06 15:42:52.836 A  Kero[13831:add3] (RunningBoardServices) didChangeInheritances
+2026-12-06 15:42:52.836 Df Kero[13831:add8] [com.apple.runningboard:connection] Handshake succeeded
+2026-12-06 15:42:52.836 Df Kero[13831:add8] [com.apple.runningboard:connection] Identity resolved as app<app.kero.mobile((null))>
+2026-12-06 15:42:52.836 Df Kero[13831:adcc] [com.apple.UIKit:BackgroundTask] Creating new assertion because there is no existing background assertion.
+2026-12-06 15:42:52.836 Df Kero[13831:adcc] [com.apple.UIKit:BackgroundTask] Creating new background assertion
+2026-12-06 15:42:52.836 Df Kero[13831:adcc] [com.apple.UIKit:BackgroundTask] Created new background assertion <BKSProcessAssertion: 0x600002103020>
+2026-12-06 15:42:52.836 E  Kero[13831:0] [com.apple.os_debug_log:] assertion failed: 24H232 22F77: libxpc.dylib + 72720 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x7d
+2026-12-06 15:42:52.836 Df Kero[13831:ad92] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.open
+2026-12-06 15:42:52.837 Df Kero[13831:adcc] [com.apple.UIKit:BackgroundTask] Incrementing reference count for background assertion <BKSProcessAssertion: 0x600002103020>
+2026-12-06 15:42:52.837 Df Kero[13831:adcc] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x600001709e00>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 623 (elapsed = 0).
+2026-12-06 15:42:52.837 Df Kero[13831:adcc] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UIApplicationSceneKeyboardSettings on FBSSceneSettings
+2026-12-06 15:42:52.837 Df Kero[13831:ad92] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.workspace-service
+2026-12-06 15:42:52.837 Df Kero[13831:ad92] [com.apple.FrontBoard:Common] FBSWorkspace registering source: com.apple.frontboard.systemappservices
+2026-12-06 15:42:52.838 Df Kero[13831:adcc] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneOcclusionSettings> on FBSSceneSettings
+2026-12-06 15:42:52.838 Df Kero[13831:adcc] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneInterfaceProtectionSceneSettings> on FBSSceneSettings
+2026-12-06 15:42:52.839 Df Kero[13831:ad92] [com.apple.FrontBoard:Common] FBSWorkspace connected to endpoint : <BSServiceConnectionEndpoint: 0x60000170d600; target: com.apple.frontboard.systemappservices; service: com.apple.frontboard.workspace-service>
+2026-12-06 15:42:52.839 Df Kero[13831:adcc] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UIHomeAffordanceHostSceneSettings> on FBSSceneSettings
+2026-12-06 15:42:52.839 Df Kero[13831:ad92] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x600002c01c00 com.apple.frontboard.systemappservices> attempting immediate handshake from activate
+2026-12-06 15:42:52.839 Df Kero[13831:adcc] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISystemShellSceneHostingEnvironmentSettings on FBSSceneSettings
+2026-12-06 15:42:52.839 Df Kero[13831:adcc] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneRenderingEnvironmentSettings on FBSSceneSettings
+2026-12-06 15:42:52.839 Df Kero[13831:ad92] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x600002c01c00 com.apple.frontboard.systemappservices> sent handshake
+2026-12-06 15:42:52.839 Df Kero[13831:adcc] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneTransitioningHostSettings> on FBSSceneSettings
+2026-12-06 15:42:52.839 Df Kero[13831:ad92] [com.apple.runningboard:general] Added observer for process assertions expiration warning: <_RBSExpirationWarningClient: 0x60000020f960>
+2026-12-06 15:42:52.840 Df Kero[13831:adcc] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingContentSizePreferenceClientSettings> on FBSSceneClientSettings
+2026-12-06 15:42:52.840 Df Kero[13831:adcc] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneHostingTraitCollectionPropagationSettings on FBSSceneSettings
+2026-12-06 15:42:52.841 Df Kero[13831:adcc] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationSettings> on FBSSceneSettings
+2026-12-06 15:42:52.842 Df Kero[13831:adcc] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationClientSettings> on FBSSceneClientSettings
+2026-12-06 15:42:52.842 Df Kero[13831:adcc] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingEventDeferringSettings> on FBSSceneSettings
+2026-12-06 15:42:52.842 Df Kero[13831:adcc] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneSettings
+2026-12-06 15:42:52.842 Df Kero[13831:adcc] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneClientSettings
+2026-12-06 15:42:52.843 Df Kero[13831:add7] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneSettingsCore on FBSSceneSettings
+2026-12-06 15:42:52.844 Df Kero[13831:ad92] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x10a80b990> for initial
+2026-12-06 15:42:52.844 Df Kero[13831:ad92] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x10a80b990> for CADisplay KVO
+2026-12-06 15:42:52.844 Df Kero[13831:add7] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneClientSettingsCore on FBSSceneClientSettings
+2026-12-06 15:42:52.845 Df Kero[13831:ad92] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 1, category name = (null)
+2026-12-06 15:42:52.845 Df Kero[13831:ad92] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 0, category name = (null)
+2026-12-06 15:42:52.846 Df Kero[13831:add7] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneSettings setting counterpart class: UIApplicationSceneSettings
+2026-12-06 15:42:52.846 Df Kero[13831:add7] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneClientSettings setting counterpart class: UIApplicationSceneClientSettings
+2026-12-06 15:42:52.846 Df Kero[13831:add7] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneTransitionContextCore on FBSSceneTransitionContext
+2026-12-06 15:42:52.847 Df Kero[13831:ad92] [com.apple.dt.xctest:Default] Registering for test daemon availability notify post.
+2026-12-06 15:42:52.848 Df Kero[13831:ad92] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-06 15:42:52.848 Df Kero[13831:ad92] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-06 15:42:52.848 Df Kero[13831:ad92] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-06 15:42:52.848 Df Kero[13831:ad92] [com.apple.UIKit:Application] Deactivation reason added: 11; deactivation reasons: 1024 -> 3072; animating application lifecycle event: 0
+2026-12-06 15:42:52.849 Df Kero[13831:ad92] [com.apple.UIKit:ViewServices] Launching as view service: NO
+2026-12-06 15:42:52.920 Df Kero[13831:ad92] (WebCore) 0x10a80dcc0 - ResourceMonitorThrottler::Initialized with count: 5, duration: 86400, maxHosts: 100
+2026-12-06 15:42:52.920 Df Kero[13831:ad92] (WebKit) 0x10a80dac8 - WebsiteDataStore::WebsiteDataStore sessionID=1
+2026-12-06 15:42:52.924 A  Kero[13831:add9] (libsystem_containermanager.dylib) container_system_group_path_for_identifier
+2026-12-06 15:42:52.924 Df Kero[13831:add9] [com.apple.containermanager:xpc] Requesting container lookup; class = 13, identifier = (null), group_identifier = systemgroup.com.apple.configurationprofiles, create = 1, temp = 0, euid = 501, uid = 501
+2026-12-06 15:42:52.924 A  Kero[13831:add9] (libsystem_containermanager.dylib) container_query_t
+2026-12-06 15:42:52.924 Df Kero[13831:add9] [com.apple.containermanager:xpc] Query; euid = 501, uid = 501, class = 13, identifier = [(null)](0), flags = 900000003
+2026-12-06 15:42:52.933 A  Kero[13831:ad92] (TCC) TCCAccessRequest() IPC
+2026-12-06 15:42:52.933 Df Kero[13831:ad92] [com.apple.xpc:connection] [0x600003d004b0] activating connection: mach=true listener=false peer=false name=com.apple.tccd
+2026-12-06 15:42:52.935 Df Kero[13831:add9] [com.apple.containermanager:unspecified] container_query_get_single_result: success
+2026-12-06 15:42:52.935 A  Kero[13831:add9] (libsystem_containermanager.dylib) container_copy_object
+2026-12-06 15:42:52.935 Df Kero[13831:add9] [com.apple.containermanager:unspecified] container_system_group_path_for_identifier: success
+2026-12-06 15:42:52.935 Df Kero[13831:add9] [com.apple.ManagedConfiguration:MC] Got system group container path from MCM for systemgroup.com.apple.configurationprofiles: /Users/runner/Library/Developer/CoreSimulator/Devices/C3C16630-7AE6-482B-AEEA-A3C11730F79F/data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles
+2026-12-06 15:42:52.946 Df Kero[13831:ad92] [com.apple.xpc:connection] [0x600003d004b0] invalidated after the last release of the connection object
+2026-12-06 15:42:52.947 A  Kero[13831:ad92] (TCC) TCCAccessRequest() IPC
+2026-12-06 15:42:52.947 Df Kero[13831:ad92] [com.apple.xpc:connection] [0x600003d08b40] activating connection: mach=true listener=false peer=false name=com.apple.tccd
+2026-12-06 15:42:52.949 Df Kero[13831:ad92] [com.apple.xpc:connection] [0x600003d08b40] invalidated after the last release of the connection object
+2026-12-06 15:42:52.968 Df Kero[13831:ad92] (WebKit) 0x11a000900 - [PID=0] WebProcessCache::updateCapacity: Cache is disabled because process swap on navigation is disabled
+2026-12-06 15:42:52.979 Df Kero[13831:ad92] (libMobileGestalt.dylib) No persisted cache on this platform.
+2026-12-06 15:42:53.006 Df Kero[13831:add8] [com.apple.xpc:connection] [0x600003d004b0] activating connection: mach=true listener=false peer=false name=com.apple.webprivacyd
+2026-12-06 15:42:53.012 Df Kero[13831:ad92] [com.apple.WebKit:Process] 0x10ab0fce8 - PageConfiguration::delaysWebProcessLaunchUntilFirstLoad() -> false because of associated processPool value
+2026-12-06 15:42:53.012 Df Kero[13831:ad92] [com.apple.WebKit:Process] 0x10b81b608 - WebProcessPool::createWebPage: Not delaying WebProcess launch
+2026-12-06 15:42:53.016 Df Kero[13831:ad92] [com.apple.WebKit:Process] 0x11a000e20 - [PID=0] WebProcessProxy::constructor:
+2026-12-06 15:42:53.021 Df Kero[13831:add8] [com.apple.xpc:connection] [0x10a80f3d0] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-06 15:42:53.023 Df Kero[13831:add8] [com.apple.BackBoard:MousePointer] Activating Connection: <(null):0x60000210d040>
+2026-12-06 15:42:53.025 Df Kero[13831:add7] [com.apple.xpc:connection] [0x10a80a2a0] activating connection: mach=true listener=false peer=false name=com.apple.lsd.mapdb
+2026-12-06 15:42:53.039 Df Kero[13831:add3] [com.apple.extensionkit:launch] Launching process with config: bundleID: com.apple.WebKit.WebContent instance ID: Optional([_EXExtensionInstanceIdentifier: E9FF9DD7-61FD-4B95-926F-24BF59DC9EF5])
+2026-12-06 15:42:53.042 Df Kero[13831:ad92] [com.apple.avkit:AVKit] +[AVPictureInPicturePlatformAdapter isPictureInPictureSupported]_block_invoke isPictureInPictureSupported NO
+2026-12-06 15:42:53.054 Df Kero[13831:ad92] (libMobileGestalt.dylib) No persisted cache on this platform.
+2026-12-06 15:42:53.054 Df Kero[13831:ad92] [com.apple.xpc:connection] [0x600003d054a0] activating connection: mach=true listener=false peer=false name=com.apple.IOSurface.Remote
+2026-12-06 15:42:53.057 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a001510 - [PID=0, throttler=0x11a000eb0] ProcessThrottler::Activity::Activity: Starting foreground activity / 'Process initialization'
+2026-12-06 15:42:53.060 Df Kero[13831:add8] [com.apple.xpc:connection] [0x600003d08c30] activating connection: mach=true listener=false peer=false name=com.apple.accessibility.mediaaccessibilityd
+2026-12-06 15:42:53.072 Df Kero[13831:ad92] [com.apple.WebKit:Loading] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::constructor:
+2026-12-06 15:42:53.075 Df Kero[13831:ad92] [com.apple.WebKit:Media] PlaybackSessionManagerProxy::PlaybackSessionManagerProxy(E388FBA4)
+2026-12-06 15:42:53.075 Df Kero[13831:ad92] [com.apple.WebKit:Fullscreen] PlaybackSessionManagerProxy::VideoPresentationManagerProxy(E388FBA4)
+2026-12-06 15:42:53.079 Df Kero[13831:ad92] [com.apple.WebKit:Process] 0x11a000e20 - [PID=0] WebProcessProxy::addExistingWebPage: webPage=0x10b040a18, pageProxyID=10, webPageID=11
+2026-12-06 15:42:53.080 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSwapping] 0x11a000900 - [PID=0] WebProcessCache::updateCapacity: Cache is disabled by client
+2026-12-06 15:42:53.082 Df Kero[13831:ad92] (libMobileGestalt.dylib) No persisted cache on this platform.
+2026-12-06 15:42:53.082 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a001570 - [PID=0, throttler=0x11a002790] ProcessThrottler::Activity::Activity: Starting foreground activity / 'Process initialization'
+2026-12-06 15:42:53.084 Df Kero[13831:ad92] [com.apple.WebKit:TextInteraction] Conforming to BrowserEngineKit text input protocol
+2026-12-06 15:42:53.115 Df Kero[13831:ad92] [com.apple.WebKit:Loading] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::loadRequest:
+2026-12-06 15:42:53.116 Df Kero[13831:ad92] [com.apple.runningboard:connection] Creating side-channel connection to com.apple.runningboard
+2026-12-06 15:42:53.116 Df Kero[13831:ad92] [com.apple.xpc:connection] [0x600003d05590] activating connection: mach=true listener=false peer=false name=com.apple.runningboard
+2026-12-06 15:42:53.116 Df Kero[13831:ad92] [com.apple.runningboard:process] Hit the server for a process handle 1e70eaf500003607 that resolved to: [app<app.kero.mobile((null))>:13831]
+2026-12-06 15:42:53.117 Df Kero[13831:ad92] [com.apple.WebKit:Process] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::WebPageProxy::shouldForceForegroundPriorityForClientNavigation() returns 1 based on PageClient::canTakeForegroundAssertions()
+2026-12-06 15:42:53.117 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a003f30 - [PID=0, throttler=0x11a000eb0] ProcessThrottler::Activity::Activity: Starting foreground activity / 'Client navigation'
+2026-12-06 15:42:53.117 Df Kero[13831:ad92] [com.apple.WebKit:Loading] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::loadRequestWithNavigationShared:
+2026-12-06 15:42:53.118 Df Kero[13831:ad92] [com.apple.WebKit:Process] 0x11a0082f0 - NetworkProcessProxy::NetworkProcessProxy
+2026-12-06 15:42:53.120 Df Kero[13831:ad92] [com.apple.CFNetwork:Default] Initializing CFHTTPCookieStorage singleton
+2026-12-06 15:42:53.120 Df Kero[13831:ad92] [com.apple.CFNetwork:Default] Creating default cookie storage with process/bundle identifier
+2026-12-06 15:42:53.122 Df Kero[13831:ad92] [com.apple.network:] networkd_settings_read_from_file initialized networkd settings by reading plist directly
+2026-12-06 15:42:53.122 Df Kero[13831:ad92] [com.apple.network:] networkd_settings_read_from_file initialized networkd settings by reading plist directly
+2026-12-06 15:42:53.124 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a003f60 - [PID=0, throttler=0x11a008380] ProcessThrottler::Activity::Activity: Starting foreground activity / 'Process initialization'
+2026-12-06 15:42:53.125 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a0020c0 - NavigationState is taking a process network assertion because a page load started
+2026-12-06 15:42:53.125 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a003fc0 - [PID=0, throttler=0x11a000eb0] ProcessThrottler::Activity::Activity: Starting background activity / 'Page Load'
+2026-12-06 15:42:53.127 Df Kero[13831:ad92] [com.apple.WebKit:ViewState] 0x10b03b400 - WKApplicationStateTrackingView: View with page [0x10b040a18, pageProxyID=10] was added to a window, _lastObservedStateWasBackground=0, isNowBackground=0
+2026-12-06 15:42:53.152 Df Kero[13831:add8] [com.apple.xpc:connection] [0x10ab08950] activating connection: mach=true listener=false peer=false name=com.apple.fontservicesd
+2026-12-06 15:42:53.167 Df Kero[13831:ad92] [com.apple.WebKit:ViewState] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::updateActivityState: view visibility state changed 0 -> 1
+2026-12-06 15:42:53.171 Df Kero[13831:ad92] [com.apple.BackBoard:Keyboard] Activating connection to server: (null)
+2026-12-06 15:42:53.171 Df Kero[13831:ad92] [com.apple.BackBoard:Keyboard] server remote target <BSXPCServiceConnectionProxy<BKSKeyboardServiceClientToServerIPC>: 0x600002915f10>
+2026-12-06 15:42:53.171 Df Kero[13831:ad92] [com.apple.BackBoard:Keyboard] currently observing: YES
+2026-12-06 15:42:53.171 Df Kero[13831:ad92] [com.apple.BackBoard:Keyboard] connected: (
+    "<BKSHIDKeyboardDevice: 0x600000246560> {\134n    senderID: 0xACEFADE00000003;\134n    transport: <nil>;\134n    language: <nil>;\134n    layout: US;\134n    countryCode: 0;\134n    standardType: 4294967295;\134n    subinterfaceID: 0;\134n    capsLockKeyHasLanguageSwitchLabel: NO;\134n    globeKeyLabelHasGlobeSymbol: NO;\134n}"
+)
+2026-12-06 15:42:53.171 Df Kero[13831:ad92] [com.apple.BackBoard:Keyboard] currently observing: NO
+2026-12-06 15:42:53.172 Df Kero[13831:ad92] [com.apple.BackBoard:Keyboard] disconnected: (
+    "<BKSHIDKeyboardDevice: 0x600000246560> {\134n    senderID: 0xACEFADE00000003;\134n    transport: <nil>;\134n    language: <nil>;\134n    layout: US;\134n    countryCode: 0;\134n    standardType: 4294967295;\134n    subinterfaceID: 0;\134n    capsLockKeyHasLanguageSwitchLabel: NO;\134n    globeKeyLabelHasGlobeSymbol: NO;\134n}"
+)
+2026-12-06 15:42:53.172 Df Kero[13831:ad92] [com.apple.BackBoard:Keyboard] currently observing: YES
+2026-12-06 15:42:53.172 Df Kero[13831:ad92] [com.apple.BackBoard:Keyboard] connected: (
+    "<BKSHIDKeyboardDevice: 0x600000246800> {\134n    senderID: 0xACEFADE00000003;\134n    transport: <nil>;\134n    language: <nil>;\134n    layout: US;\134n    countryCode: 0;\134n    standardType: 4294967295;\134n    subinterfaceID: 0;\134n    capsLockKeyHasLanguageSwitchLabel: NO;\134n    globeKeyLabelHasGlobeSymbol: NO;\134n}"
+)
+2026-12-06 15:42:53.172 Df Kero[13831:ad92] [com.apple.BackBoard:Keyboard] currently observing: NO
+2026-12-06 15:42:53.172 Df Kero[13831:ad92] [com.apple.BackBoard:Keyboard] disconnected: (
+    "<BKSHIDKeyboardDevice: 0x600000246800> {\134n    senderID: 0xACEFADE00000003;\134n    transport: <nil>;\134n    language: <nil>;\134n    layout: US;\134n    countryCode: 0;\134n    standardType: 4294967295;\134n    subinterfaceID: 0;\134n    capsLockKeyHasLanguageSwitchLabel: NO;\134n    globeKeyLabelHasGlobeSymbol: NO;\134n}"
+)
+2026-12-06 15:42:53.176 Df Kero[13831:ad92] [com.apple.UIKit:HardwareKeyboard] -[UIApplication GSKeyboardForHWLayout:senderID:forceRebuild:createIfNeeded:], New hardware layout is created with US layout and 0 standardType.
+2026-12-06 15:42:53.177 Df Kero[13831:ad92] [com.apple.BackBoard:Keyboard] currently observing: YES
+2026-12-06 15:42:53.177 Df Kero[13831:ad92] [com.apple.BackBoard:Keyboard] connected: (
+    "<BKSHIDKeyboardDevice: 0x60000025ae40> {\134n    senderID: 0xACEFADE00000003;\134n    transport: <nil>;\134n    language: <nil>;\134n    layout: US;\134n    countryCode: 0;\134n    standardType: 4294967295;\134n    subinterfaceID: 0;\134n    capsLockKeyHasLanguageSwitchLabel: NO;\134n    globeKeyLabelHasGlobeSymbol: NO;\134n}"
+)
+2026-12-06 15:42:53.177 Df Kero[13831:ad92] [com.apple.BackBoard:Keyboard] currently observing: NO
+2026-12-06 15:42:53.177 Df Kero[13831:ad92] [com.apple.BackBoard:Keyboard] disconnected: (
+    "<BKSHIDKeyboardDevice: 0x60000025ae40> {\134n    senderID: 0xACEFADE00000003;\134n    transport: <nil>;\134n    language: <nil>;\134n    layout: US;\134n    countryCode: 0;\134n    standardType: 4294967295;\134n    subinterfaceID: 0;\134n    capsLockKeyHasLanguageSwitchLabel: NO;\134n    globeKeyLabelHasGlobeSymbol: NO;\134n}"
+)
+2026-12-06 15:42:53.178 Df Kero[13831:ad92] [com.apple.WebKit:ViewState] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::viewIsBecomingVisible:
+2026-12-06 15:42:53.178 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because the view is visible
+2026-12-06 15:42:53.178 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a009500 - [PID=0, throttler=0x11a000eb0] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is visible'
+2026-12-06 15:42:53.180 Df Kero[13831:ad92] [com.apple.WebKit:ViewState] 0x10b034e00 (pageProxyID=10) -[WKWebView _endLiveResize]
+2026-12-06 15:42:53.197 Df Kero[13831:add3] [com.apple.runningboard:process] Starting death monitoring for handle [xpcservice<com.apple.WebKit.WebContent([app<app.kero.mobile((null))>:13831])>{vt hash: 71395982}[uuid:E9FF9DD7-61FD-4B95-926F-24BF59DC9EF5]:13836]
+2026-12-06 15:42:53.212 Df Kero[13831:add3] [com.apple.extensionkit:launch] Created new process ExtensionProcess: bundleID: com.apple.WebKit.WebContent instance ID: Optional([_EXExtensionInstanceIdentifier: E9FF9DD7-61FD-4B95-926F-24BF59DC9EF5]) pid: 13836.
+2026-12-06 15:42:53.212 Df Kero[13831:add3] [com.apple.extensionkit:launch] Launching process with config: bundleID: com.apple.WebKit.GPU instance ID: Optional([_EXExtensionInstanceIdentifier: FA8EC245-BBF8-4893-9DC0-CEC887ADF2C9])
+2026-12-06 15:42:53.212 Df Kero[13831:add8] [com.apple.WebKit:Process] AssertionCapability::AssertionCapability: taking assertion Foreground
+2026-12-06 15:42:53.248 Df Kero[13831:ad92] [com.apple.UIKit:Application] Deactivation reason removed: 10; deactivation reasons: 3072 -> 2048; animating application lifecycle event: 0
+2026-12-06 15:42:53.249 Df Kero[13831:ad92] [com.apple.UIKit:EventBus] Event Timing Profile for Touch: not found, path="/System/Library/EventTimingProfiles/Sim.Touch.plist"
+2026-12-06 15:42:53.249 Df Kero[13831:ad92] [com.apple.UIKit:EventBus] Event Timing Profile for Pencil: not found, path="/System/Library/EventTimingProfiles/Sim.Pencil.plist"
+2026-12-06 15:42:53.249 Df Kero[13831:ad92] [com.apple.UIKit:UpdateScheduler] Selected display: name=LCD (PurpleMain), id=1
+2026-12-06 15:42:53.268 Df Kero[13831:ad92] [com.apple.UIKit:Application] Deactivation reason added: 5; deactivation reasons: 2048 -> 2080; animating application lifecycle event: 1
+2026-12-06 15:42:53.268 Df Kero[13831:ad92] [com.apple.UIKit:InterfaceStyle] Should send trait collection or coordinate space update, interface style 2 -> 2, <UIWindowScene: 0x10ab13e80> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:42:53.270 Df Kero[13831:ad92] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x10ab13e80> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:42:53.271 Df Kero[13831:ad92] [com.apple.UIKit:HomeAffordanceObservation] Initializing: <_UIHomeAffordanceSceneNotifier: 0x600002911a40>; with scene: <UIWindowScene: 0x10ab13e80>
+2026-12-06 15:42:53.272 Df Kero[13831:ad92] [com.apple.BacklightServices:scenes] 0x600000c29650 setDelegate:<0x600000c29470 _UIBacklightEnvironment> hasDelegate:YES for environment:sceneID:app.kero.mobile-default
+2026-12-06 15:42:53.273 Df Kero[13831:ad92] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x10ab13e80> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:42:53.273 Df Kero[13831:ad92] [com.apple.UIKit:EventDeferring] [0x6000029119d0] Initialized with scene: <UIWindowScene: 0x10ab13e80>; behavior: <_UIEventDeferringBehavior_iOS: 0x60000025e960>; availableForProcess: 1, systemShellManagesKeyboardFocus: 1
+2026-12-06 15:42:53.277 Df Kero[13831:ad92] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x600002118050; process scope; status: target> was:none
+2026-12-06 15:42:53.277 Df Kero[13831:ad92] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to LastOneWins
+2026-12-06 15:42:53.277 Df Kero[13831:ad92] [com.apple.UIKit:KeyWindow] Scene target of keyboard event deferring environment did change: 1; scene: UIWindowScene: 0x10ab13e80; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aapp.kero.mobile-default
+2026-12-06 15:42:53.277 Df Kero[13831:ad92] [com.apple.UIKit:EventDeferring] [0x6000029119d0] Scene target of event deferring environments did update: scene: 0x10ab13e80; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-06 15:42:53.277 Df Kero[13831:ad92] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x10ab13e80; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aapp.kero.mobile-default
+2026-12-06 15:42:53.277 Df Kero[13831:ad92] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to SystemShellManaged
+2026-12-06 15:42:53.277 Df Kero[13831:ad92] [com.apple.UIKit:KeyWindow] Key window needs update: 0; currentKeyWindowScene: 0x0; evaluatedKeyWindowScene: 0x10ab13e80; currentApplicationKeyWindow: 0x0; evaluatedApplicationKeyWindow: 0x0; reason: UIWindowScene: 0x10ab13e80: Window scene became target of keyboard environment
+2026-12-06 15:42:53.279 Df Kero[13831:ad92] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x10ab13e80> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:42:53.280 Df Kero[13831:ad92] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x10ab13e80> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:42:53.280 Df Kero[13831:ad92] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x10ab13e80> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:42:53.281 Df Kero[13831:ad92] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UIApplicationSceneDisplaySettings> on FBSSceneSettings
+2026-12-06 15:42:53.285 Df Kero[13831:ad92] [com.apple.WebKit:ViewState] 0x11a000d00 - ApplicationStateTracker::ApplicationStateTracker(): m_isInBackground=1
+2026-12-06 15:42:53.285 Df Kero[13831:ad92] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x10ab13e80> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:42:53.286 Df Kero[13831:ad92] [com.apple.WebKit:ViewState] 0x11a000d00 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-06 15:42:53.286 Df Kero[13831:ad92] [com.apple.WebKit:ViewState] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-06 15:42:53.287 Df Kero[13831:ad92] [com.apple.WebKit:ViewState] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=0] WebPageProxy::viewIsBecomingVisible:
+2026-12-06 15:42:53.296 Df Kero[13831:ad92] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:app.kero.mobile-default  persistentID: 59B8615F-3D88-4A7E-B1EA-FC02559684C9
+2026-12-06 15:42:53.297 Df Kero[13831:ad92] [com.apple.UIKit:Application] Ignoring already applied deactivation reason: 5; deactivation reasons: 2080
+2026-12-06 15:42:53.297 Df Kero[13831:ad92] [com.apple.UIKit:Application] Deactivation reason added: 12; deactivation reasons: 2080 -> 6176; animating application lifecycle event: 1
+2026-12-06 15:42:53.298 Df Kero[13831:ad92] [com.apple.UIKit:Application] Deactivation reason removed: 11; deactivation reasons: 6176 -> 4128; animating application lifecycle event: 1
+2026-12-06 15:42:53.300 Df Kero[13831:ad92] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x10ab13e80> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:42:53.302 Df Kero[13831:ad92] [com.apple.xpc:connection] [0x10ab18d20] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-06 15:42:53.319 Df Kero[13831:ad92] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [A031E4DA-6BB8-4689-B7EC-4C2F1E2B0D85] (reporting strategy default)>
+2026-12-06 15:42:53.319 Df Kero[13831:ad92] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [57B29236-FE57-4EF8-A2F0-28EAA5542103] (reporting strategy default)>
+2026-12-06 15:42:53.319 Df Kero[13831:ad92] [com.apple.network:activity] Set activity <nw_activity 50:1 [A031E4DA-6BB8-4689-B7EC-4C2F1E2B0D85] (reporting strategy default)> as the global parent
+2026-12-06 15:42:53.319 Df Kero[13831:ad92] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 1
+2026-12-06 15:42:53.319 Df Kero[13831:ad92] [com.apple.UIKit:BackgroundTask] Ending task with identifier 1 and description: <_UIBackgroundTaskInfo: 0x600001709e00>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 623 (elapsed = 0), _expireHandler: (null)
+2026-12-06 15:42:53.319 Df Kero[13831:ad92] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x600002103020> (used by background task with identifier 1: <_UIBackgroundTaskInfo: 0x600001709e00>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 623 (elapsed = 0))
+2026-12-06 15:42:53.320 Df Kero[13831:ad92] [com.apple.UIKit:BackgroundTask] Will invalidate assertion: <BKSProcessAssertion: 0x600002103020> for task identifier: 1
+2026-12-06 15:42:53.322 Df Kero[13831:ad92] [com.apple.UIKit:UpdateScheduler] Target list changed: <CADisplay:LCD PurpleMain>
+2026-12-06 15:42:53.323 Df Kero[13831:ad92] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:app.kero.mobile-default  persistentID: 59B8615F-3D88-4A7E-B1EA-FC02559684C9
+2026-12-06 15:42:53.323 A  Kero[13831:ad92] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:42:53.325 Df Kero[13831:ad92] [com.apple.UIKit:KeyWindow] Key window API is scene-level: YES
+2026-12-06 15:42:53.325 Df Kero[13831:ad92] (Foundation) Kero layout: window {{0, 0}, {393, 852}} web {{0, 0}, {393, 852}} safe {59, 0, 34, 0} insets {59, 0, 34, 0}
+2026-12-06 15:42:53.327 Df Kero[13831:ad92] [com.apple.WebKit:ResourceLoadStatistics] StorageAccessPromptQuirkController::didUpdateCachedListData: Loaded 1 storage access prompt(s) quirks from WebPrivacy.
+2026-12-06 15:42:53.329 Df Kero[13831:ad92] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x10ab13e80> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:42:53.329 Df Kero[13831:ad92] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:app.kero.mobile-default  persistentID: 59B8615F-3D88-4A7E-B1EA-FC02559684C9
+2026-12-06 15:42:53.329 Df Kero[13831:ad92] [com.apple.UIKit:Application] Deactivation reason removed: 12; deactivation reasons: 4128 -> 32; animating application lifecycle event: 1
+2026-12-06 15:42:53.330 Df Kero[13831:ad92] [com.apple.KeyboardArbiter:Client] Send setDeactivating: N (-DeactivationReason:SuspendedEventsOnly)
+2026-12-06 15:42:53.330 Df Kero[13831:ad92] [com.apple.UIKit:Application] Deactivation reason removed: 5; deactivation reasons: 32 -> 0; animating application lifecycle event: 0
+2026-12-06 15:42:53.330 Df Kero[13831:ad92] [com.apple.WebKit:Fullscreen] PlaybackSessionManagerProxy::applicationDidBecomeActive(E388FBA4)
+2026-12-06 15:42:53.332 Df Kero[13831:ad92] [com.apple.KeyboardArbiter:Client] startConnection
+2026-12-06 15:42:53.333 Df Kero[13831:ad92] [com.apple.xpc:connection] [0x10a904280] activating connection: mach=true listener=false peer=false name=com.apple.UIKit.KeyboardManagement.hosted
+2026-12-06 15:42:53.335 Df Kero[13831:ad92] (Foundation) Kero layout applied: web {{0, 0}, {393, 852}} insets {0, 0, 0, 0}
+2026-12-06 15:42:53.335 Df Kero[13831:ad92] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:app.kero.mobile-default  persistentID: 59B8615F-3D88-4A7E-B1EA-FC02559684C9
+2026-12-06 15:42:53.336 Df Kero[13831:ad92] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:app.kero.mobile-default  persistentID: 59B8615F-3D88-4A7E-B1EA-FC02559684C9
+2026-12-06 15:42:53.339 Df Kero[13831:ad92] [com.apple.KeyboardArbiter:Client] handleKeyboardChange: set currentKeyboard:N (wasKeyboard:N)
+2026-12-06 15:42:53.339 Df Kero[13831:ad92] [com.apple.UIKit:KeyboardSceneDelegate] forceReloadInputViews
+2026-12-06 15:42:53.339 Df Kero[13831:ad92] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder: <(null): 0x0; >, automaticKeyboard: 0, force: 1
+2026-12-06 15:42:53.339 Df Kero[13831:ad92] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, found custom inputView: <(null): 0x0>, customInputViewController: <(null): 0x0>
+2026-12-06 15:42:53.339 Df Kero[13831:ad92] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, found inputAccessoryView: <(null): 0x0>
+2026-12-06 15:42:53.339 Df Kero[13831:ad92] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, responderRequiresKeyboard 0 (automaticKeyboardEnabled: 0, activeInstance: <(null): 0x0>, self.isOnScreen: 0, requiresKBWhenFirstResponder: 0)
+2026-12-06 15:42:53.339 Df Kero[13831:ad92] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, useKeyboard 0 (allowsSystemInputView: 1, !inputView <(null): 0x0>, responderRequiresKeyboard 0)
+2026-12-06 15:42:53.339 Df Kero[13831:ad92] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, configuring _responderWithoutAutomaticAppearanceEnabled: <(null): 0x0> (_automaticAppearEnabled: 1)
+2026-12-06 15:42:53.339 Df Kero[13831:ad92] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder, needsIVPlaceholder: 0, needsIAVPlaceholder: 0, needsInputSetWithPlaceholder: 0
+2026-12-06 15:42:53.340 Df Kero[13831:ad92] [com.apple.UIKit:KeyboardSceneDelegate] _inputViewsForResponder returning: <<UIInputViewSet: 0x6000035040b0>; (empty)>
+2026-12-06 15:42:53.353 Df Kero[13831:ad92] [com.apple.UIKit:KeyboardArbiterClientLog] isWritingToolsHandlingKeyboardTracking:Y (WT ready:Y, Arbiter ready:Y)
+2026-12-06 15:42:53.355 Df Kero[13831:add7] [com.apple.UIIntelligenceSupport:xpc] establishing connection to agent
+2026-12-06 15:42:53.371 A  Kero[13831:add9] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:42:53.371 A  Kero[13831:add8] (RunningBoardServices) didChangeInheritances
+2026-12-06 15:42:53.374 Df Kero[13831:add7] [com.apple.xpc:session] [0x60000211cb90] Session created.
+2026-12-06 15:42:53.374 Df Kero[13831:add7] [com.apple.xpc:session] [0x60000211cb90] Session created from connection [0x600003d000f0]
+2026-12-06 15:42:53.378 Df Kero[13831:add7] [com.apple.xpc:connection] [0x600003d000f0] activating connection: mach=true listener=false peer=false name=com.apple.uiintelligencesupport.agent
+2026-12-06 15:42:53.378 Df Kero[13831:ad92] [com.apple.WebKit:Process] 0x11a000e20 - [PID=13836] WebProcessProxy::didFinishLaunching:
+2026-12-06 15:42:53.378 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a000eb0 - [PID=13836] ProcessThrottler::didConnectToProcess
+2026-12-06 15:42:53.379 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a000eb0 - [PID=13836] ProcessThrottler::setThrottleState: Updating process assertion type to 3 (foregroundActivities=3, backgroundActivities=6)
+2026-12-06 15:42:53.379 Df Kero[13831:ad92] [com.apple.WebKit:Process] AssertionCapability::AssertionCapability: taking assertion Foreground
+2026-12-06 15:42:53.380 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x60000170eb80 - WKProcessAssertionBackgroundTaskManager: beginBackgroundTaskWithName
+2026-12-06 15:42:53.381 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] WKProcessAssertionBackgroundTaskManager: Took a FinishTaskInterruptable assertion for own process
+2026-12-06 15:42:53.381 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a000e20 - [PID=13836] WebProcessProxy::didChangeThrottleState: type=2
+2026-12-06 15:42:53.381 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a000e20 - [PID=13836] WebProcessProxy::didChangeThrottleState(Foreground) Taking foreground assertion for network process
+2026-12-06 15:42:53.382 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a009590 - [PID=0, throttler=0x11a008380] ProcessThrottler::Activity::Activity: Starting foreground activity / 'Networking for foreground view(s)'
+2026-12-06 15:42:53.382 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a0095c0 - [PID=0, throttler=0x11a002790] ProcessThrottler::Activity::Activity: Starting foreground activity / 'GPU for foreground view(s)'
+2026-12-06 15:42:53.382 Df Kero[13831:ad92] [com.apple.WebKit:Process] 0x11a0082f0 - NetworkProcessProxy::sendXPCEndpointToProcess(0x11a000e20) state = 1 has connection = 1 XPC endpoint message = 0x0
+2026-12-06 15:42:53.383 Df Kero[13831:add7] [com.apple.xpc:session] [0x60000211cb90] Session activated
+2026-12-06 15:42:53.383 Df Kero[13831:adcc] [com.apple.WebKit:ProcessSuspension] 0x11a00bea0 - ProcessAssertion::acquireSync Trying to take RBS assertion 'WebProcess Foreground Assertion' for process with PID=13836
+2026-12-06 15:42:53.388 Df Kero[13831:adf0] [app.kero.mobile:app] [stderr] 2026-12-06 15:42:53.325 Kero[13831:44434] Kero layout: window {{0, 0}, {393, 852}} web {{0, 0}, {393, 852}} safe {59, 0, 34, 0} insets {59, 0, 34, 0}
+2026-12-06 15:42:53.335 Kero[13831:44434] Kero layout applied: web {{0, 0}, {393, 852}} insets {0, 0, 0, 0}
+2026-12-06 15:42:53.391 A  Kero[13831:add9] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:42:53.396 Df Kero[13831:adcc] [com.apple.WebKit:ProcessSuspension] 0x11a00bea0 - ProcessAssertion() Successfully granted capability
+2026-12-06 15:42:53.397 A  Kero[13831:add9] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:42:53.399 Df Kero[13831:ad92] [com.apple.network:activity] <nw_activity 50:1 [A031E4DA-6BB8-4689-B7EC-4C2F1E2B0D85] (global parent) (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 1490ms
+2026-12-06 15:42:53.399 Df Kero[13831:ad92] [com.apple.network:activity] <nw_activity 50:2 [57B29236-FE57-4EF8-A2F0-28EAA5542103] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 1490ms
+2026-12-06 15:42:53.399 Df Kero[13831:ad92] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [A031E4DA-6BB8-4689-B7EC-4C2F1E2B0D85] (global parent) (reporting strategy default) complete (reason success)>
+2026-12-06 15:42:53.399 Df Kero[13831:ad92] [com.apple.network:activity] Unset the global parent activity
+2026-12-06 15:42:53.400 A  Kero[13831:add9] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:42:53.403 A  Kero[13831:add9] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:42:53.406 A  Kero[13831:add9] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:42:53.408 Df Kero[13831:add3] [com.apple.runningboard:process] Starting death monitoring for handle [xpcservice<com.apple.WebKit.GPU([app<app.kero.mobile((null))>:13831])>{vt hash: 223737757}[uuid:FA8EC245-BBF8-4893-9DC0-CEC887ADF2C9]:13837]
+2026-12-06 15:42:53.409 A  Kero[13831:add9] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:42:53.410 A  Kero[13831:add9] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:42:53.414 A  Kero[13831:add9] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:42:53.416 A  Kero[13831:add9] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-06 15:42:53.418 Df Kero[13831:add3] [com.apple.extensionkit:launch] Created new process ExtensionProcess: bundleID: com.apple.WebKit.GPU instance ID: Optional([_EXExtensionInstanceIdentifier: FA8EC245-BBF8-4893-9DC0-CEC887ADF2C9]) pid: 13837.
+2026-12-06 15:42:53.418 Df Kero[13831:add3] [com.apple.extensionkit:launch] Launching process with config: bundleID: com.apple.WebKit.Networking instance ID: Optional([_EXExtensionInstanceIdentifier: 5C5D149F-C17F-4CE4-BC1C-E8A2414C4516])
+2026-12-06 15:42:53.418 Df Kero[13831:add7] [com.apple.WebKit:Process] AssertionCapability::AssertionCapability: taking assertion Foreground
+2026-12-06 15:42:53.419 E  Kero[13831:add3] [com.apple.extensionkit:default] Failed to resolve host network app id to config: bundleID: com.apple.WebKit.Networking instance ID: Optional([_EXExtensionInstanceIdentifier: 5C5D149F-C17F-4CE4-BC1C-E8A2414C4516])
+2026-12-06 15:42:53.420 Df Kero[13831:ad92] [com.apple.xpc:connection] [0x10a90fbd0] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-06 15:42:53.422 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a001510 - [PID=13836, throttler=0x11a000eb0] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'Process initialization'
+2026-12-06 15:42:53.422 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a0082f0 - NetworkProcessProxy::getNetworkProcessConnection: Taking a background assertion because web process pid 13836 (core identifier 9) is requesting a connection
+2026-12-06 15:42:53.562 Df Kero[13831:ad92] [com.apple.WebKit:Process] 0x11a002700 - GPUProcessProxy::didFinishLaunching:
+2026-12-06 15:42:53.562 Df Kero[13831:ad92] [com.apple.WebKit:Process] 0x11a002700 - GPUProcessProxy::connectionWillOpen:
+2026-12-06 15:42:53.562 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a002790 - [PID=13837] ProcessThrottler::didConnectToProcess
+2026-12-06 15:42:53.562 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a002790 - [PID=13837] ProcessThrottler::setThrottleState: Updating process assertion type to 3 (foregroundActivities=2, backgroundActivities=1)
+2026-12-06 15:42:53.562 Df Kero[13831:ad92] [com.apple.WebKit:Process] AssertionCapability::AssertionCapability: taking assertion Foreground
+2026-12-06 15:42:53.562 Df Kero[13831:ad92] [com.apple.WebKit:Process] 0x11a0082f0 - NetworkProcessProxy::sendXPCEndpointToProcess(0x11a002700) state = 1 has connection = 1 XPC endpoint message = 0x0
+2026-12-06 15:42:53.563 Df Kero[13831:add8] [com.apple.WebKit:ProcessSuspension] 0x11a00eed0 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess Foreground Assertion' for process with PID=13837
+2026-12-06 15:42:53.563 A  Kero[13831:adf0] (CoreServicesInternal) CFURLCreateBookmarkData
+2026-12-06 15:42:53.566 Df Kero[13831:add8] [com.apple.WebKit:ProcessSuspension] 0x11a00eed0 - ProcessAssertion() Successfully granted capability
+2026-12-06 15:42:53.618 Df Kero[13831:add3] [com.apple.runningboard:process] Starting death monitoring for handle [xpcservice<com.apple.WebKit.Networking([app<app.kero.mobile((null))>:13831])>{vt hash: 114736818}[uuid:5C5D149F-C17F-4CE4-BC1C-E8A2414C4516]:13838]
+2026-12-06 15:42:53.628 Df Kero[13831:add3] [com.apple.extensionkit:launch] Created new process ExtensionProcess: bundleID: com.apple.WebKit.Networking instance ID: Optional([_EXExtensionInstanceIdentifier: 5C5D149F-C17F-4CE4-BC1C-E8A2414C4516]) pid: 13838.
+2026-12-06 15:42:53.629 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a001570 - [PID=13837, throttler=0x11a002790] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'Process initialization'
+2026-12-06 15:42:53.629 Df Kero[13831:add3] [com.apple.WebKit:Process] AssertionCapability::AssertionCapability: taking assertion Foreground
+2026-12-06 15:42:53.630 Df Kero[13831:ad92] [com.apple.xpc:connection] [0x10a813790] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-06 15:42:53.799 Df Kero[13831:ad92] [com.apple.WebKit:Process] 0x11a0082f0 - NetworkProcessProxy::didFinishLaunching
+2026-12-06 15:42:53.799 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a008380 - [PID=13838] ProcessThrottler::didConnectToProcess
+2026-12-06 15:42:53.799 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a008380 - [PID=13838] ProcessThrottler::setThrottleState: Updating process assertion type to 3 (foregroundActivities=2, backgroundActivities=2)
+2026-12-06 15:42:53.799 Df Kero[13831:ad92] [com.apple.WebKit:Process] AssertionCapability::AssertionCapability: taking assertion Foreground
+2026-12-06 15:42:53.799 Df Kero[13831:adf0] [com.apple.WebKit:ProcessSuspension] 0x11a00ef90 - ProcessAssertion::acquireSync Trying to take RBS assertion 'NetworkProcess Foreground Assertion' for process with PID=13838
+2026-12-06 15:42:53.800 Df Kero[13831:adf0] [com.apple.WebKit:ProcessSuspension] 0x11a00ef90 - ProcessAssertion() Successfully granted capability
+2026-12-06 15:42:53.803 Df Kero[13831:ad92] [com.apple.WebKit:Process] 0x11a0082f0 - NetworkProcessProxy::sendXPCEndpointToProcess(0x11a000e20) state = 1 has connection = 1 XPC endpoint message = 0x600003d17570
+2026-12-06 15:42:53.803 Df Kero[13831:ad92] [com.apple.WebKit:Process] 0x11a0082f0 - NetworkProcessProxy::sendXPCEndpointToProcess(0x11a002700) state = 1 has connection = 1 XPC endpoint message = 0x600003d17570
+2026-12-06 15:42:53.831 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a003f60 - [PID=13838, throttler=0x11a008380] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'Process initialization'
+2026-12-06 15:42:53.866 A  Kero[13831:adf0] (RunningBoardServices) didChangeInheritances
+2026-12-06 15:42:53.905 A  Kero[13831:add7] (RunningBoardServices) didChangeInheritances
+2026-12-06 15:42:53.913 Df Kero[13831:adf0] [com.apple.xpc:connection] [0x10ab18d20] Re-initialization successful; calling out to event handler with XPC_ERROR_CONNECTION_INTERRUPTED
+2026-12-06 15:42:54.101 Df Kero[13831:ad92] [com.apple.WebKit:Loading] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=13836] WebPageProxy::decidePolicyForNavigationAction: frameID=14, isMainFrame=1, navigationID=29
+2026-12-06 15:42:54.104 A  Kero[13831:add7] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-06 15:42:54.104 Df Kero[13831:add7] [com.apple.xpc:connection] [0x600003d22ee0] activating connection: mach=true listener=false peer=false name=com.apple.Safari.SafeBrowsing.Service
+2026-12-06 15:42:54.107 Df Kero[13831:ad92] [com.apple.WebKit:AppSSO] 0x11a000710 - SOAuthorizationCoordinator::tryAuthorize
+2026-12-06 15:42:54.118 A  Kero[13831:ad92] (AppSSO) canPerformAuthorizationWithURL
+2026-12-06 15:42:54.119 A  Kero[13831:ad92] (AppSSOCore) canPerformAuthorizationWithURL
+2026-12-06 15:42:54.121 A  Kero[13831:ad92] (AppSSOCore) canPerformAuthorizationWithURL
+2026-12-06 15:42:54.121 A  Kero[13831:ad92] (AppSSOCore) canPerformAuthorizationWithURL
+2026-12-06 15:42:54.122 Df Kero[13831:ad92] [com.apple.authkit:siwa] Should process URL called
+2026-12-06 15:42:54.122 Df Kero[13831:ad92] [com.apple.authkit:siwa] Fetching native takeover URLs
+2026-12-06 15:42:54.124 Df Kero[13831:ad92] [com.apple.xpc:connection] [0x10a909ef0] activating connection: mach=true listener=false peer=false name=com.apple.ak.authorizationservices.xpc
+2026-12-06 15:42:54.139 Df Kero[13831:ad92] [com.apple.authkit:siwa] Native takeover URLs fetched
+2026-12-06 15:42:54.139 Df Kero[13831:ad92] [com.apple.authkit:siwa] URL shouldn't be processed
+2026-12-06 15:42:54.139 Df Kero[13831:ad92] [com.apple.AppSSO:SOConfigurationClient] -[SOConfigurationClient init]  on <SOConfigurationClient: 0x600000268680>
+2026-12-06 15:42:54.141 Df Kero[13831:ad92] [com.apple.xpc:connection] [0x10ab0c450] activating connection: mach=true listener=false peer=false name=com.apple.AppSSO.service-xpc
+2026-12-06 15:42:54.141 Df Kero[13831:ad92] [com.apple.AppSSO:SOServiceConnection] <SOServiceConnection: 0x600000268840>: new XPC connection
+2026-12-06 15:42:54.141 Df Kero[13831:ad92] [com.apple.WebKit:AppSSO] 0x11a000710 - SOAuthorizationCoordinator::tryAuthorize: The requested URL is not registered for AppSSO handling. No further action needed.
+2026-12-06 15:42:54.143 A  Kero[13831:ad92] (libsystem_containermanager.dylib) container_system_group_path_for_identifier
+2026-12-06 15:42:54.143 Df Kero[13831:ad92] [com.apple.containermanager:xpc] Requesting container lookup; class = 13, identifier = com.apple.nsurlsessiond, group_identifier = systemgroup.com.apple.nsurlstoragedresources, create = 1, temp = 0, euid = 501, uid = 501
+2026-12-06 15:42:54.143 A  Kero[13831:ad92] (libsystem_containermanager.dylib) container_query_t
+2026-12-06 15:42:54.143 Df Kero[13831:ad92] [com.apple.containermanager:xpc] Query; euid = 501, uid = 501, class = 13, identifier = [com.apple.nsurlsessiond](1), flags = 900000003
+2026-12-06 15:42:54.144 Df Kero[13831:ad92] [com.apple.containermanager:unspecified] container_query_get_single_result: success
+2026-12-06 15:42:54.144 A  Kero[13831:ad92] (libsystem_containermanager.dylib) container_copy_object
+2026-12-06 15:42:54.144 Df Kero[13831:ad92] [com.apple.containermanager:unspecified] container_system_group_path_for_identifier: success
+2026-12-06 15:42:54.145 Df Kero[13831:ad92] [com.apple.WebKit:Loading] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=13836] WebPageProxy::decidePolicyForNavigationAction: listener called: frameID=14, isMainFrame=1, navigationID=29, policyAction=0, safeBrowsingWarning=0, isAppBoundDomain=0, wasNavigationIntercepted=0
+2026-12-06 15:42:54.145 Df Kero[13831:ad92] [com.apple.WebKit:Loading] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=13836] WebPageProxy::receivedNavigationActionPolicyDecision: frameID=14, isMainFrame=1, navigationID=29, policyAction=0
+2026-12-06 15:42:54.146 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a002700 - GPUProcessProxy is taking a background assertion because a web process is requesting a connection
+2026-12-06 15:42:54.146 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSwapping] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=13836] WebPageProxy::decidePolicyForNavigationAction: keep using process 13836 for navigation, reason=Process has not yet committed any provisional loads
+2026-12-06 15:42:54.146 Df Kero[13831:ad92] [com.apple.WebKit:Process] 0x11a000e20 - [PID=13836] WebProcessProxy::canTerminateAuxiliaryProcess: returns false (pageCount=1, provisionalPageCount=0, suspendedPageCount=0, m_isInProcessCache=0, m_shutdownPreventingScopeCounter=0)
+2026-12-06 15:42:54.151 Df Kero[13831:ad92] [com.apple.WebKit:Process] 0x11a002700 - GPUProcessProxy::didCreateContextForVisibilityPropagation: webPageProxyID: 10, pagePID: 11, contextID: 4065137716
+2026-12-06 15:42:54.152 Df Kero[13831:ad92] [com.apple.WebKit:Process] Created visibility propagation interaction <_UIVisibilityPropagationInteraction: 0x600002600de0> for process with PID=13837
+2026-12-06 15:42:54.159 Df Kero[13831:ad92] [com.apple.WebKit:Loading] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=13836] WebPageProxy::didStartProvisionalLoadForFrame: frameID=14, isMainFrame=1
+2026-12-06 15:42:54.159 Df Kero[13831:ad92] [com.apple.WebKit:Loading] 0x11a000e20 - [PID=13836] WebProcessProxy::didStartProvisionalLoadForMainFrame:
+2026-12-06 15:42:54.168 Df Kero[13831:ad92] (Foundation) Kero layout: window {{0, 0}, {393, 852}} web {{0, 0}, {393, 852}} safe {59, 0, 34, 0} insets {0, 0, 0, 0}
+2026-12-06 15:42:54.170 Df Kero[13831:ad92] (Foundation) Kero layout applied: web {{0, 0}, {393, 852}} insets {0, 0, 0, 0}
+2026-12-06 15:42:54.172 Df Kero[13831:add7] [app.kero.mobile:app] [stderr] 2026-12-06 15:42:54.168 Kero[13831:44434] Kero layout: window {{0, 0}, {393, 852}} web {{0, 0}, {393, 852}} safe {59, 0, 34, 0} insets {0, 0, 0, 0}
+2026-12-06 15:42:54.170 Kero[13831:44434] Kero layout applied: web {{0, 0}, {393, 852}} insets {0, 0, 0, 0}
+2026-12-06 15:42:54.256 Df Kero[13831:ad92] [com.apple.WebKit:Loading] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=13836] WebPageProxy::didNavigateWithNavigationDataShared:
+2026-12-06 15:42:54.269 Df Kero[13831:ad92] [com.apple.WebKit:Loading] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=13836] WebPageProxy::didCommitLoadForFrame: frameID=14, isMainFrame=1
+2026-12-06 15:42:54.416 Df Kero[13831:ad92] [com.apple.WebKit:Loading] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=13836] WebPageProxy::didFinishLoadForFrame: frameID=14, isMainFrame=1
+2026-12-06 15:42:54.416 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a0020c0 - NavigationState will release its process network assertion soon because the page load completed
+2026-12-06 15:42:54.416 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a003f30 - [PID=13836, throttler=0x11a000eb0] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'Client navigation'
+2026-12-06 15:42:54.556 Df Kero[13831:ad92] [com.apple.WebKit:Loading] 0x10b040a18 - [pageProxyID=10, webPageID=11, PID=13836] WebPageProxy::didFinishDocumentLoadForFrame: frameID=14, isMainFrame=1
+2026-12-06 15:42:54.785 Df Kero[13831:add3] [com.apple.UserNotifications:Connections] [app.kero.mobile] Getting notification settings (async)
+2026-12-06 15:42:54.790 Df Kero[13831:add3] [com.apple.xpc:connection] [0x10a90fcf0] activating connection: mach=true listener=false peer=false name=com.apple.usernotifications.listener
+2026-12-06 15:42:54.828 Df Kero[13831:add7] [com.apple.UserNotifications:Connections] [app.kero.mobile] Got notification settings [ hasResult: 1 hasCompletionHandler: 1 ]
+2026-12-06 15:42:54.998 Df Kero[13831:ad92] (Foundation) Kero layout: window {{0, 0}, {393, 852}} web {{0, 0}, {393, 852}} safe {59, 0, 34, 0} insets {0, 0, 0, 0}
+2026-12-06 15:42:54.999 Df Kero[13831:add7] [app.kero.mobile:app] [stderr] 2026-12-06 15:42:54.998 Kero[13831:44434] Kero layout: window {{0, 0}, {393, 852}} web {{0, 0}, {393, 852}} safe {59, 0, 34, 0} insets {0, 0, 0, 0}
+2026-12-06 15:42:54.999 Df Kero[13831:ad92] (Foundation) Kero layout applied: web {{0, 0}, {393, 852}} insets {0, 0, 0, 0}
+2026-12-06 15:42:55.000 Df Kero[13831:add7] [app.kero.mobile:app] [stderr] 2026-12-06 15:42:54.999 Kero[13831:44434] Kero layout applied: web {{0, 0}, {393, 852}} insets {0, 0, 0, 0}
+2026-12-06 15:42:55.831 Df Kero[13831:ad92] (Foundation) Kero layout: window {{0, 0}, {393, 852}} web {{0, 0}, {393, 852}} safe {59, 0, 34, 0} insets {0, 0, 0, 0}
+2026-12-06 15:42:55.831 Df Kero[13831:add7] [app.kero.mobile:app] [stderr] 2026-12-06 15:42:55.831 Kero[13831:44434] Kero layout: window {{0, 0}, {393, 852}} web {{0, 0}, {393, 852}} safe {59, 0, 34, 0} insets {0, 0, 0, 0}
+2026-12-06 15:42:55.832 Df Kero[13831:ad92] (Foundation) Kero layout applied: web {{0, 0}, {393, 852}} insets {0, 0, 0, 0}
+2026-12-06 15:42:55.833 Df Kero[13831:add7] [app.kero.mobile:app] [stderr] 2026-12-06 15:42:55.832 Kero[13831:44434] Kero layout applied: web {{0, 0}, {393, 852}} insets {0, 0, 0, 0}
+2026-12-06 15:42:57.418 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a0020c0 NavigationState is releasing background process assertion because a page load completed
+2026-12-06 15:42:57.418 Df Kero[13831:ad92] [com.apple.WebKit:ProcessSuspension] 0x11a003fc0 - [PID=13836, throttler=0x11a000eb0] ProcessThrottler::Activity::invalidate: Ending background activity / 'Page Load'
+2026-12-06 15:43:07.535 Df Kero[13831:ad92] [com.apple.runningboard:process] Hit the server for a process handle 1e70eaf500003607 that resolved to: [app<app.kero.mobile((null))>:13831]
+2026-12-06 15:43:07.536 Df Kero[13831:ad92] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:app.kero.mobile-default  persistentID: 59B8615F-3D88-4A7E-B1EA-FC02559684C9
+2026-12-06 15:43:07.536 Df Kero[13831:ad92] [com.apple.UIKit:InterfaceStyle] Scene did update interface style to 1, <UIWindowScene: 0x10ab13e80> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:43:07.580 Df Kero[13831:ad92] [com.apple.UIKit:Orientation] <UIWindowScene: 0x10ab13e80> (59B8615F-3D88-4A7E-B1EA-FC02559684C9) Scene updated orientation preferences: none -> ( Pu )
+2026-12-06 15:43:07.581 Df Kero[13831:ad92] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10ab13e80> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:43:07.586 Df Kero[13831:ad92] [com.apple.UIKit:InterfaceStyle] Push traits update to screen for new style 1, <UIWindowScene: 0x10ab13e80> (59B8615F-3D88-4A7E-B1EA-FC02559684C9)
+2026-12-06 15:43:08.165 Df Kero[13831:ad92] [com.apple.UIKit:EventEnvironment] Enqueuing clear events of window: <_UIWindowSceneUserInterfaceStyleAnimationSnapshotWindow: 0x10a820330>; contextId: 0xFAE458CE
+2026-12-06 15:43:08.166 Df Kero[13831:ad92] [com.apple.UIKit:EventEnvironment] Performing clear events of window: <_UIWindowSceneUserInterfaceStyleAnimationSnapshotWindow: 0x10a820330>; contextId: 0x0
