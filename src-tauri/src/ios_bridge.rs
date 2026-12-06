@@ -1,9 +1,10 @@
 //! Calls into the Swift code that ships inside the iPhone app
 //! (gen/apple/Sources/kero/KeroBridge.swift): the in-app sign-in sheet, the
-//! home-screen widget's shared folder, and the install's expiry date.
+//! home-screen widget's shared folder, the install's expiry date and the share
+//! sheet.
 //!
-//! Swift hands Rust its function pointers at launch (`kero_set_bridge`, called
-//! from main.mm before the app starts), so the Rust library never references a
+//! Swift hands Rust its function pointers at launch (`kero_set_bridge` and
+//! `kero_set_share_bridge`, called before the app starts), so the Rust library never references a
 //! Swift symbol directly — it also builds as a dylib, where those would be
 //! unresolved.
 
@@ -19,6 +20,7 @@ static AUTH_OPEN: AtomicUsize = AtomicUsize::new(0);
 static AUTH_CLOSE: AtomicUsize = AtomicUsize::new(0);
 static WIDGET_UPDATE: AtomicUsize = AtomicUsize::new(0);
 static PROFILE_EXPIRY: AtomicUsize = AtomicUsize::new(0);
+static SHARE_FILE: AtomicUsize = AtomicUsize::new(0);
 static AUTH_CANCELLED: AtomicBool = AtomicBool::new(false);
 
 /// Called once by Swift at launch.
@@ -28,6 +30,13 @@ pub extern "C" fn kero_set_bridge(auth_open: StrFn, auth_close: VoidFn, widget_u
     AUTH_CLOSE.store(auth_close as usize, Ordering::SeqCst);
     WIDGET_UPDATE.store(widget_update as usize, Ordering::SeqCst);
     PROFILE_EXPIRY.store(profile_expiry as usize, Ordering::SeqCst);
+}
+
+/// Called once by Swift at launch, next to `kero_set_bridge` (a function of its own, so that
+/// one keeps its signature): the share sheet.
+#[no_mangle]
+pub extern "C" fn kero_set_share_bridge(share_file: StrFn) {
+    SHARE_FILE.store(share_file as usize, Ordering::SeqCst);
 }
 
 /// Called by Swift when the user closes the sign-in sheet.
@@ -66,6 +75,18 @@ pub fn take_auth_cancelled() -> bool {
 pub fn widget_update(json: &str) {
     if let (Some(f), Ok(c)) = (str_fn(&WIDGET_UPDATE), CString::new(json)) {
         f(c.as_ptr());
+    }
+}
+
+/// Put up the system share sheet for a file (its full path). False when the Swift side isn't
+/// there to do it.
+pub fn share_file(path: &str) -> bool {
+    match (str_fn(&SHARE_FILE), CString::new(path)) {
+        (Some(f), Ok(c)) => {
+            f(c.as_ptr());
+            true
+        }
+        _ => false,
     }
 }
 

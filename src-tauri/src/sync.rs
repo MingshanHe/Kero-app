@@ -1282,6 +1282,63 @@ pub fn start(app: AppHandle) {
     });
 }
 
+// ---------------------------------------------------------------- one file on request
+
+/// One file of the data folder straight from the sync remote, for the files this device leaves
+/// out of sync (the iPhone skips PDFs): `None` when sync isn't set up or the remote doesn't have
+/// the file. Nothing is recorded in the sync state, and nothing needs to be: a path that is left
+/// out stays left out whether or not the file is here (never uploaded, never deleted), and a path
+/// that does sync is found to be the same on both sides at the next run.
+pub async fn fetch_remote_file(app: &AppHandle, rel: &str) -> Result<Option<Vec<u8>>> {
+    let st = app.state::<AppState>();
+    let cfg = st.config_snapshot();
+    if !configured(&cfg) {
+        return Ok(None);
+    }
+    crate::license::require_pro(&st)?;
+    if let Some(p) = cfg.cloud.cloud_provider().and_then(crate::cloud::Provider::parse) {
+        let folder = crate::cloud::clean_folder(&cfg.cloud.folder);
+        let client = crate::cloud::client_id(&cfg.cloud, p)?;
+        let token = crate::cloud::access_token(p, &client).await?;
+        return match crate::cloud::download(p, &token, &folder, rel).await {
+            Ok(bytes) => Ok(Some(bytes)),
+            Err(e) if crate::cloud::is_not_found(&e) => Ok(None),
+            Err(e) => Err(e),
+        };
+    }
+    let repo = cfg.github.repo.clone();
+    let branch = if cfg.github.branch.is_empty() { "main".to_string() } else { cfg.github.branch.clone() };
+    let token = github::token()?;
+    let Some((dir, name)) = rel.rsplit_once('/') else { return Ok(None) };
+    // The folder's listing gives the file's blob id; the blob then comes the way sync downloads
+    // it (the contents API itself only carries files up to 1 MB).
+    let dir: String = dir.split('/').map(|s| urlencoding::encode(s).into_owned()).collect::<Vec<_>>().join("/");
+    let listing = match github::get_json(&format!("/repos/{repo}/contents/{dir}?ref={}", urlencoding::encode(&branch)), &token).await {
+        Ok(v) => v,
+        // No such folder in the repository.
+        Err(e) if github::status_of(&e) == Some(404) => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    let mut found: Option<(String, u64)> = None;
+    for e in listing.as_array().into_iter().flatten() {
+        if e["type"].as_str() == Some("file") && e["name"].as_str() == Some(name) {
+            if let Some(sha) = e["sha"].as_str() {
+                found = Some((sha.to_string(), e["size"].as_u64().unwrap_or(0)));
+            }
+            break;
+        }
+    }
+    let Some((sha, size)) = found else { return Ok(None) };
+    if size > MAX_FILE {
+        bail!("{rel}: 文件太大（超过 95 MB），无法从 GitHub 下载");
+    }
+    let bytes = github::get_raw(&format!("/repos/{repo}/git/blobs/{sha}"), &token).await?;
+    if blob_sha(&bytes) != sha {
+        bail!("{rel}: 下载内容校验失败");
+    }
+    Ok(Some(bytes))
+}
+
 // ---------------------------------------------------------------- commands
 
 #[tauri::command]

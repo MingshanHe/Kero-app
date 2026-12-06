@@ -6,6 +6,10 @@
 //! Code plugins run in a sandboxed frame in the window; the frontend checks every call. What can
 //! only happen here is checked again here: a plugin reads only its own files and data, and the
 //! network only reaches the hosts its manifest names, and only when it was given "network".
+//!
+//! The iPhone app has the core (listing, files, storage, network, secrets, installing from GitHub,
+//! saving a plugin written on the phone); development folders, installing from a file and the
+//! "Make a plugin" helper are for computers (`#[cfg(desktop)]`).
 #![cfg_attr(mobile, allow(dead_code))]
 
 use crate::commands::{to_err, CmdResult};
@@ -15,13 +19,17 @@ use anyhow::{anyhow, bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
+#[cfg(desktop)]
+use std::collections::HashMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::State;
+#[cfg(desktop)]
+use tauri::{AppHandle, Emitter, Manager};
 
 pub const DIR: &str = "plugins";
 const MANIFEST: &str = "kero-plugin.json";
@@ -69,7 +77,7 @@ pub struct InstalledEntry {
     pub version: String,
     /// Of the zip it was installed from.
     pub sha256: String,
-    /// "zip", "registry", "github" or "dev".
+    /// "zip", "registry", "github", "dev" or "local" (written on this device).
     pub source: String,
     /// "owner/name" on GitHub, when it came from there.
     pub repo: String,
@@ -106,12 +114,17 @@ fn update_installed<F: FnOnce(&mut Installed)>(root: &Path, f: F) -> Result<Inst
 
 // ---------------------------------------------------------------- where a plugin's files are
 
-fn read_manifest(dir: &Path) -> Result<Value> {
-    let text = std::fs::read_to_string(dir.join(MANIFEST)).with_context(|| format!("找不到 {MANIFEST}：{}", dir.display()))?;
-    let v: Value = serde_json::from_str(&text).map_err(|e| anyhow!("{MANIFEST} 格式不对：{e}"))?;
+/// kero-plugin.json: JSON with a proper id (the frontend checks the rest, lib/plugins/manifest).
+fn parse_manifest(text: &str) -> Result<Value> {
+    let v: Value = serde_json::from_str(text).map_err(|e| anyhow!("{MANIFEST} 格式不对：{e}"))?;
     let id = v.get("id").and_then(|x| x.as_str()).unwrap_or("");
     check_id(id)?;
     Ok(v)
+}
+
+fn read_manifest(dir: &Path) -> Result<Value> {
+    let text = std::fs::read_to_string(dir.join(MANIFEST)).with_context(|| format!("找不到 {MANIFEST}：{}", dir.display()))?;
+    parse_manifest(&text)
 }
 
 /// A development folder: its dist/ (where the template builds to), or the folder itself.
@@ -426,8 +439,10 @@ pub struct FetchResponse {
 
 // ---------------------------------------------------------------- development folders (live reload)
 
+#[cfg(desktop)]
 static DEV_WATCHERS: Mutex<Option<HashMap<String, notify_debouncer_mini::Debouncer<notify_debouncer_mini::notify::RecommendedWatcher>>>> = Mutex::new(None);
 
+#[cfg(desktop)]
 fn watch_dev(app: &AppHandle, path: &str) {
     use notify_debouncer_mini::notify::RecursiveMode;
     let Some(root) = dev_root(path) else { return };
@@ -447,6 +462,7 @@ fn watch_dev(app: &AppHandle, path: &str) {
 }
 
 /// Start watching this computer's development folders (at start-up).
+#[cfg(desktop)]
 pub fn init(app: &AppHandle) {
     for p in app.state::<AppState>().config_snapshot().dev_plugins {
         watch_dev(app, &p);
@@ -471,6 +487,7 @@ fn now_secs() -> i64 {
     chrono::Utc::now().timestamp()
 }
 
+#[cfg(desktop)]
 fn watch_hangs(app: AppHandle) {
     std::thread::spawn(move || {
         let mut stale_since: Option<i64> = None;
@@ -543,6 +560,7 @@ pub fn plugin_file(state: State<'_, AppState>, id: String, path: String) -> CmdR
 }
 
 /// Install a plugin from a .zip file on this computer.
+#[cfg(desktop)]
 #[tauri::command(async)]
 pub fn plugin_install_file(state: State<'_, AppState>, path: String) -> CmdResult<Value> {
     (|| -> Result<Value> {
@@ -719,6 +737,7 @@ pub fn plugin_secret_set(id: String, key: String, value: String) -> CmdResult<()
 }
 
 /// Load a plugin from a folder on this computer (while developing it).
+#[cfg(desktop)]
 #[tauri::command(async)]
 pub fn plugin_dev_add(app: AppHandle, state: State<'_, AppState>, path: String) -> CmdResult<Value> {
     (|| -> Result<Value> {
@@ -735,6 +754,7 @@ pub fn plugin_dev_add(app: AppHandle, state: State<'_, AppState>, path: String) 
     .map_err(to_err)
 }
 
+#[cfg(desktop)]
 #[tauri::command(async)]
 pub fn plugin_dev_remove(state: State<'_, AppState>, path: String) -> CmdResult<()> {
     (|| -> Result<()> {
@@ -745,6 +765,94 @@ pub fn plugin_dev_remove(state: State<'_, AppState>, path: String) -> CmdResult<
         Ok(())
     })()
     .map_err(to_err)
+}
+
+// ---------------------------------------------------------------- a plugin written on this device
+
+/// One text file of a plugin written on this device (`plugin_save_files`).
+#[derive(Debug, Deserialize)]
+pub struct PluginFile {
+    /// Inside the plugin's folder: "kero-plugin.json", "main.js", "views/card.js".
+    pub path: String,
+    pub content: String,
+}
+
+/// All the files of such a plugin together.
+const MAX_SAVE_BYTES: usize = 512 * 1024;
+const MAX_SAVE_FILES: usize = 100;
+/// Folders deep: "a/b/c/d/e/file" at most.
+const MAX_SAVE_DEPTH: usize = 6;
+
+/// Check the files of a plugin written on this device and pack them as the zip the installer
+/// takes, so there is one way in for a plugin's code (`install_zip_as`), with all its checks.
+fn pack_files(id: &str, files: &[PluginFile]) -> Result<Vec<u8>> {
+    use std::io::Write as _;
+    check_id(id)?;
+    if files.len() > MAX_SAVE_FILES {
+        bail!("插件里的文件太多（超过 {MAX_SAVE_FILES} 个）");
+    }
+    let mut total = 0usize;
+    let mut seen: Vec<String> = Vec::new();
+    let mut manifest: Option<&str> = None;
+    for f in files {
+        // Plain relative names: no "..", nothing hidden, nothing that starts at the root.
+        safe_rel(&f.path)?;
+        if f.path.split('/').count() > MAX_SAVE_DEPTH {
+            bail!("不允许的插件文件：{}", f.path);
+        }
+        if f.path == "data" || f.path.starts_with("data/") {
+            bail!("插件里不能有 data/ 文件夹（那是留给插件自己的数据的）");
+        }
+        // Twice the same file (iPhone and Mac folders don't tell upper from lower case).
+        let key = f.path.to_ascii_lowercase();
+        if seen.contains(&key) {
+            bail!("插件文件重复：{}", f.path);
+        }
+        seen.push(key);
+        total += f.content.len();
+        if total > MAX_SAVE_BYTES {
+            bail!("插件太大（超过 512 KB）");
+        }
+        if f.path == MANIFEST {
+            manifest = Some(f.content.as_str());
+        }
+    }
+    let Some(text) = manifest else { bail!("插件里缺少 {MANIFEST}") };
+    let m = parse_manifest(text)?;
+    let own = m.get("id").and_then(|x| x.as_str()).unwrap_or("");
+    if own != id {
+        bail!("{MANIFEST} 里的 id 是「{own}」，不是「{id}」");
+    }
+    let mut buf = std::io::Cursor::new(Vec::new());
+    {
+        let mut z = zip::ZipWriter::new(&mut buf);
+        let opts = zip::write::SimpleFileOptions::default();
+        for f in files {
+            z.start_file(f.path.as_str(), opts)?;
+            z.write_all(f.content.as_bytes())?;
+        }
+        z.finish()?;
+    }
+    Ok(buf.into_inner())
+}
+
+/// Create or replace `plugins/<id>/` with these files (its data folder is kept, the old code goes
+/// to the trash) and list it in installed.json, turned on. What it was allowed before stays; a
+/// new plugin starts with no permissions, as after any install.
+fn save_files(root: &Path, id: &str, files: &[PluginFile]) -> Result<()> {
+    let zip = pack_files(id, files)?;
+    install_zip_as(root, &zip, "local", "", None, Some(id))?;
+    update_installed(root, |inst| {
+        inst.plugins.entry(id.to_string()).or_default().enabled = true;
+    })?;
+    Ok(())
+}
+
+/// Save a plugin written on this device (the iPhone's AI-made plugins): text files only, 512 KB
+/// in all, `kero-plugin.json` among them with this id.
+#[tauri::command(async)]
+pub fn plugin_save_files(state: State<'_, AppState>, id: String, files: Vec<PluginFile>) -> CmdResult<()> {
+    (|| -> Result<()> { save_files(&state.require_root()?, &id, &files) })().map_err(to_err)
 }
 
 // ---------------------------------------------------------------- the plugin directory and GitHub
@@ -848,6 +956,7 @@ pub async fn plugin_install_github(state: State<'_, AppState>, repo: String, url
 }
 
 /// Write a new plugin from the template into an empty folder (the "Make a plugin" helper).
+#[cfg(desktop)]
 #[tauri::command(async)]
 pub fn plugin_scaffold(dir: String, files: BTreeMap<String, String>) -> CmdResult<()> {
     (|| -> Result<()> {
@@ -955,6 +1064,52 @@ mod tests {
         assert!(install_zip(&root, &data, "zip", "", None).is_err());
         assert!(!root.join("plugins/ok-id").exists());
         assert!(!root.join("../escape.js").exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn save_files_checks_and_installs() {
+        let root = tmp("save");
+        let f = |p: &str, c: &str| PluginFile { path: p.to_string(), content: c.to_string() };
+        let manifest = r#"{"id":"my-card","version":"0.1.0","kind":"code","main":"main.js"}"#;
+        save_files(&root, "my-card", &[f("kero-plugin.json", manifest), f("main.js", "v1"), f("views/card.js", "x")]).unwrap();
+        assert_eq!(std::fs::read_to_string(root.join("plugins/my-card/main.js")).unwrap(), "v1");
+        assert!(root.join("plugins/my-card/views/card.js").is_file());
+        let inst = read_installed(&root);
+        assert!(inst.plugins["my-card"].enabled);
+        assert_eq!(inst.plugins["my-card"].source, "local");
+        assert_eq!(inst.plugins["my-card"].version, "0.1.0");
+        assert!(inst.plugins["my-card"].granted.is_empty());
+        // Saving again replaces the code; the plugin's data and what it was allowed stay.
+        std::fs::create_dir_all(root.join("plugins/my-card/data")).unwrap();
+        std::fs::write(root.join("plugins/my-card/data/storage.json"), "{}").unwrap();
+        update_installed(&root, |inst| {
+            inst.plugins.entry("my-card".to_string()).or_default().granted = vec!["network".to_string()];
+        })
+        .unwrap();
+        save_files(&root, "my-card", &[f("kero-plugin.json", manifest), f("main.js", "v2")]).unwrap();
+        assert_eq!(std::fs::read_to_string(root.join("plugins/my-card/main.js")).unwrap(), "v2");
+        assert!(!root.join("plugins/my-card/views").exists());
+        assert_eq!(std::fs::read_to_string(root.join("plugins/my-card/data/storage.json")).unwrap(), "{}");
+        let inst = read_installed(&root);
+        assert!(inst.plugins["my-card"].enabled);
+        assert_eq!(inst.plugins["my-card"].granted, vec!["network".to_string()]);
+        // Refused, and the plugin stays as it was.
+        assert!(save_files(&root, "other-id", &[f("kero-plugin.json", manifest)]).is_err(), "another id");
+        assert!(save_files(&root, "Bad Id", &[f("kero-plugin.json", manifest)]).is_err());
+        assert!(save_files(&root, "my-card", &[f("main.js", "x")]).is_err(), "no manifest");
+        assert!(save_files(&root, "my-card", &[f("kero-plugin.json", "{")]).is_err(), "broken manifest");
+        for bad in ["../x.js", "/abs.js", ".env", "a//b.js", "views/../../x.js", "data/storage.json", "a/b/c/d/e/f/g.js", "MAIN.JS"] {
+            assert!(save_files(&root, "my-card", &[f("kero-plugin.json", manifest), f("main.js", "v3"), f(bad, "x")]).is_err(), "{bad}");
+        }
+        let big = "x".repeat(600 * 1024);
+        assert!(save_files(&root, "my-card", &[f("kero-plugin.json", manifest), f("big.js", big.as_str())]).is_err(), "too big");
+        assert_eq!(std::fs::read_to_string(root.join("plugins/my-card/main.js")).unwrap(), "v2");
+        // A plugin from somewhere else with this id isn't taken over.
+        let z = zip_of(&[("kero-plugin.json", r#"{"id":"from-github","version":"1.0.0"}"#), ("main.js", "theirs")]);
+        install_zip(&root, &z, "github", "a/b", None).unwrap();
+        assert!(save_files(&root, "from-github", &[f("kero-plugin.json", r#"{"id":"from-github"}"#), f("main.js", "mine")]).is_err());
+        assert_eq!(std::fs::read_to_string(root.join("plugins/from-github/main.js")).unwrap(), "theirs");
         let _ = std::fs::remove_dir_all(&root);
     }
 

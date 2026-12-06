@@ -1,7 +1,7 @@
 // Native pieces of Kero for iPhone, called from Rust (src-tauri/src/ios_bridge.rs)
 // through function pointers handed over at launch:
-// the in-app sign-in sheet, the home-screen widget's shared data, and the date
-// a free-account install expires.
+// the in-app sign-in sheet, the home-screen widget's shared data, the date
+// a free-account install expires, and the share sheet.
 
 import AuthenticationServices
 import Foundation
@@ -36,6 +36,7 @@ func keroAppGroupID() -> String {
 @_cdecl("kero_bridge_register")
 public func keroBridgeRegister() {
     kero_set_bridge(keroAuthOpen, keroAuthClose, keroWidgetUpdate, keroProfileExpiry)
+    kero_set_share_bridge(keroShareFile)
     keroFullScreenWebView()
 }
 
@@ -149,6 +150,32 @@ func keroWidgetUpdate(_ json: UnsafePointer<CChar>?) {
     }
     DispatchQueue.main.async {
         WidgetCenter.shared.reloadAllTimelines()
+    }
+}
+
+// MARK: - Share sheet
+
+/// Put up the system share sheet (AirDrop, Save to Files, Mail, Messages…) for a file: an
+/// export, a receipt, a paper's PDF. Rust passes the file's full path (src-tauri/src/share.rs).
+func keroShareFile(_ path: UnsafePointer<CChar>?) {
+    guard let path else { return }
+    let url = URL(fileURLWithPath: String(cString: path))
+    DispatchQueue.main.async {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+        guard let window = windows.first(where: { $0.isKeyWindow }) ?? windows.first,
+              var top = window.rootViewController
+        else { return }
+        // Over whatever is on top already (a photo picker, another sheet).
+        while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        // An iPad shows it as a popover, which has to hang on something: the middle of the
+        // screen, without an arrow.
+        if let popover = sheet.popoverPresentationController, let anchor = top.view {
+            popover.sourceView = anchor
+            popover.sourceRect = CGRect(x: anchor.bounds.midX, y: anchor.bounds.midY, width: 0, height: 0)
+            popover.permittedArrowDirections = []
+        }
+        top.present(sheet, animated: true)
     }
 }
 

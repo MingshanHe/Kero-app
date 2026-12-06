@@ -369,6 +369,36 @@ pub fn paper_pdf_path(state: State<'_, AppState>, id: String) -> CmdResult<Optio
     .map_err(to_err)
 }
 
+/// Make sure the paper's PDF is on this device. The iPhone leaves PDFs out of sync, so a PDF that
+/// is missing is downloaded from the sync remote (GitHub, OneDrive or Dropbox) into the paper's
+/// folder; sync itself goes on ignoring it there. False: the paper has no PDF, sync isn't set
+/// up, or the remote doesn't have the file (not uploaded yet). Network and sign-in problems are
+/// errors.
+#[tauri::command]
+pub async fn library_pdf_fetch(app: AppHandle, id: String) -> CmdResult<bool> {
+    let run = async {
+        let (file, rel) = {
+            let state = app.state::<AppState>();
+            let dir = paper_dir(&state, &id)?;
+            let meta = read_meta(&dir).ok_or_else(|| anyhow!("文献不存在：{id}"))?;
+            let Some(name) = meta.pdf else { return Ok(false) };
+            if name.is_empty() || name.contains('/') || name.contains('\\') || name.starts_with('.') {
+                bail!("无效的 PDF 文件名");
+            }
+            (dir.join(&name), format!("{LIBRARY_DIR}/{id}/{name}"))
+        };
+        if file.is_file() {
+            return Ok(true);
+        }
+        let Some(bytes) = crate::sync::fetch_remote_file(&app, &rel).await? else { return Ok(false) };
+        tauri::async_runtime::spawn_blocking(move || write_atomic(&file, &bytes))
+            .await
+            .map_err(|e| anyhow!("保存 PDF 失败：{e}"))??;
+        Ok::<bool, anyhow::Error>(true)
+    };
+    run.await.map_err(to_err)
+}
+
 fn read_text(path: &Path) -> Result<Option<String>> {
     match std::fs::read_to_string(path) {
         Ok(s) => Ok(Some(s)),
