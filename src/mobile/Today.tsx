@@ -59,7 +59,12 @@ export function TodayScreen() {
     <Page
       title={t(greeting(now.getHours()))}
       eyebrow={`${fmt.monthDay(now)} ${fmt.weekdayLong(now)}`}
-      right={Companion ? <Companion /> : <IconBtn icon={<RefreshCw size={18} className={m.loading ? "m-spin" : undefined} />} label={t("m.refresh")} onClick={() => void m.reload()} />}
+      right={
+        <>
+          <IconBtn icon={<RefreshCw size={18} className={m.loading ? "m-spin" : undefined} />} label={t("m.refresh")} onClick={() => void m.reload()} />
+          {Companion && <Companion />}
+        </>
+      }
     >
       {m.sample && <SampleBanner />}
       {expDays !== null && expDays <= 2 && expDays >= 0 && (

@@ -1,0 +1,350 @@
+/* The pet on the phone. The pet itself is drawn by components/pet (PetSprite + its own pet.css);
+   this is the paper around it. */
+
+/* ------------------------------------------------------------ Today's header */
+.k-pet-chip.k-pet-comp {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.k-pet-comp:active {
+  transform: scale(0.97);
+}
+.k-pet-comp-say {
+  max-width: 116px;
+  padding: 6px 10px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--card);
+  color: var(--label2);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ------------------------------------------------------------ the stage */
+.k-pet-stage {
+  position: relative;
+  min-height: 248px;
+  padding: 18px 16px 16px;
+  border-radius: var(--r-card);
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.k-pet-stage.small {
+  min-height: 0;
+  padding: 6px 0 14px;
+  background: none;
+}
+.k-pet-stage-pet {
+  position: relative;
+  display: block;
+  border-radius: 24px;
+}
+/* The ground it stands on. */
+.k-pet-stage-pet::before {
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 2px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--fill2);
+}
+.k-pet-stage-pet.away {
+  opacity: 0.28;
+}
+.k-pet-stage-pet:active {
+  transform: scale(0.98);
+}
+.k-pet-say {
+  max-width: 100%;
+  padding: 9px 14px;
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--label);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ------------------------------------------------------------ who it is */
+.k-pet-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 6px 10px;
+}
+.k-pet-name {
+  font: 600 22px/1.2 var(--serif);
+}
+.k-pet-meta {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--label2);
+}
+.k-pet-gap {
+  margin: 4px 0 12px;
+  line-height: 1.45;
+}
+.k-pet-progress {
+  height: 4px;
+  margin: 0 6px;
+  border-radius: 2px;
+  background: var(--fill);
+  overflow: hidden;
+}
+.k-card .k-pet-progress {
+  margin: 0;
+}
+.k-pet-progress > i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--tint);
+}
+.k-pet-coins {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.k-btn .k-pet-coins {
+  font-size: inherit;
+}
+.k-pet-coins > i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--yellow);
+}
+.k-pet-pic {
+  width: 30px;
+  font-size: 24px;
+  line-height: 1;
+  text-align: center;
+}
+.k-pet-on {
+  flex: none;
+  color: var(--tint);
+}
+
+/* ------------------------------------------------------------ needs and what to do */
+.k-card + .k-pet-care {
+  margin-top: 10px;
+}
+.k-card.k-pet-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 96px;
+}
+.k-pet-tile-act {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--tint);
+}
+.k-pet-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 7px 8px;
+}
+.k-pet-bar-label {
+  font-size: 13px;
+  color: var(--label2);
+}
+.k-pet-bar-num {
+  font: 600 17px/1 var(--serif);
+  font-variant-numeric: tabular-nums;
+}
+.k-pet-bar-track {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--fill);
+  overflow: hidden;
+}
+.k-pet-bar-track > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--tint);
+}
+.k-pet-bar-track.mid > i {
+  background: var(--orange);
+}
+.k-pet-bar-track.low > i {
+  background: var(--red);
+}
+.k-pet-btns {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.k-pet-btns > .k-btn {
+  flex: 1;
+}
+.k-pet-btns.col {
+  flex-direction: column;
+  margin-top: 0;
+}
+.k-pet-adopt {
+  margin: 16px 6px 14px;
+}
+.k-pet-adopt p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ------------------------------------------------------------ work */
+.k-pet-seg {
+  margin-bottom: 10px;
+}
+.k-pet-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.k-pet-step {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--fill2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.k-pet-days {
+  min-width: 44px;
+  text-align: center;
+  font: 600 18px/1 var(--serif);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ diary */
+.k-pet-diary-date {
+  margin-bottom: 6px;
+  font: 600 16px/1.3 var(--serif);
+}
+
+/* ------------------------------------------------------------ chat */
+.k-pet-hello {
+  margin: 4px 0 12px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--label2);
+}
+.k-pet-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.k-pet-line {
+  max-width: 84%;
+  padding: 9px 13px;
+  border-radius: 18px;
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.k-pet-line.assistant {
+  align-self: flex-start;
+  border-bottom-left-radius: 6px;
+  background: var(--card);
+}
+.k-pet-line.user {
+  align-self: flex-end;
+  border-bottom-right-radius: 6px;
+  background: var(--tint-soft);
+  color: var(--tint-ink);
+}
+.k-pet-chat-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  outline: 0;
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 16px;
+  color: var(--label);
+}
+.k-pet-chat-input::placeholder {
+  color: var(--label3);
+}
+.k-pet-send {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--on-tint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ------------------------------------------------------------ friends */
+.k-pet-lede {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.k-pet-points {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--label2);
+}
+.k-pet-points li + li {
+  margin-top: 5px;
+}
+.k-pet-code {
+  margin: 8px 0 14px;
+  font: 600 30px/1.1 var(--serif);
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+.k-pet-wait {
+  margin-top: 12px;
+}
+.k-pet-friend {
+  padding: 0 16px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.k-pet-bio {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.k-pet-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.m-sheet-body > .k-pet-btns {
+  margin-top: 14px;
+}
