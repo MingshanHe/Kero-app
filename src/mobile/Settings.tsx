@@ -13,8 +13,9 @@ import { GithubConnect } from "./Github";
 import { OneDriveConnect } from "./OneDrive";
 import { Btn, Card, Dot, Field, Item, List, Note, Page, Sec, Segmented, Toggle, toast } from "./ui";
 
-export function licenseLabel(lic: { state: string; pro: boolean; trialDaysLeft: number; beta: boolean }, t: TFn): string {
-  if (lic.state === "unchecked") return t("m.lic.free");
+export function licenseLabel(lic: { state: string; pro: boolean; trialDaysLeft: number; beta: boolean; store?: boolean }, t: TFn): string {
+  if (lic.store) return lic.pro ? t("k.pro.title") : t("m.lic.free");
+  if (lic.state === "unchecked" || lic.state === "free") return t("m.lic.free");
   if (lic.state === "trial") return t("m.lic.trial", { n: lic.trialDaysLeft });
   if (lic.pro || lic.state === "active" || lic.state === "beta") return t("m.lic.active");
   return t("m.lic.inactive");
@@ -120,11 +121,13 @@ export function RemindersPage() {
 
 export function AccountsPage() {
   const { t } = useI18n();
+  const m = useM();
   return (
     <Page title={t("k.me.accounts")}>
       <GoogleBlock />
       <SyncBlock />
-      <LicenseBlock />
+      {/* App Store builds: the license is on the Kero Pro page, next to the purchase. */}
+      {!m.info.license.store && <LicenseBlock />}
     </Page>
   );
 }
@@ -509,7 +512,9 @@ export function AboutPage() {
         <Item title={t("m.me.version")} value={m.info.version} />
         {exp && <Item title={t("m.about.expires")} value={`${fmt.monthDay(exp)} ${String(exp.getHours()).padStart(2, "0")}:${String(exp.getMinutes()).padStart(2, "0")}`} />}
         <Item title={t("m.about.data")} sub={m.info.dataDir ?? ""} />
-        <Item tone="tint" title={t("m.about.website")} onClick={() => void api.openUrl("https://mingshanhe.github.io/Kero-app/")} />
+        {/* App Store builds: no link to the website (it sells Kero), only the privacy policy. */}
+        {!m.info.license.store && <Item tone="tint" title={t("m.about.website")} onClick={() => void api.openUrl("https://mingshanhe.github.io/Kero-app/")} />}
+        <Item tone="tint" title={t("k.pro.privacy")} onClick={() => void api.openUrl("https://mingshanhe.github.io/Kero-app/privacy.html")} />
       </List>
       {exp && <Note>{t("m.about.expiresHint")}</Note>}
     </Page>

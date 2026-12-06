@@ -20,6 +20,7 @@ import * as mail from "./mail";
 import * as plan from "./plan";
 import * as today from "./today";
 import * as widgets from "./widgets";
+import * as pro from "./pro";
 
 export const zhMobile = {
   ...core.zh,
@@ -42,6 +43,7 @@ export const zhMobile = {
   ...plan.zh,
   ...today.zh,
   ...widgets.zh,
+  ...pro.zh,
 };
 
 export const enMobile = {
@@ -65,6 +67,7 @@ export const enMobile = {
   ...plan.en,
   ...today.en,
   ...widgets.en,
+  ...pro.en,
 };
 
 export const jaMobile = {
@@ -88,6 +91,7 @@ export const jaMobile = {
   ...plan.ja,
   ...today.ja,
   ...widgets.ja,
+  ...pro.ja,
 };
 
 export const koMobile = {
@@ -111,4 +115,5 @@ export const koMobile = {
   ...plan.ko,
   ...today.ko,
   ...widgets.ko,
+  ...pro.ko,
 };

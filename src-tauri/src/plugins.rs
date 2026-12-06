@@ -915,6 +915,10 @@ pub async fn plugin_install_github(state: State<'_, AppState>, repo: String, url
     if !valid_repo(&repo) {
         return Err(to_err(anyhow!("仓库地址不对：{repo}（应该是 owner/name）")));
     }
+    // App Store builds install only what the plugin directory lists (App Review guideline 4.7).
+    if url.is_none() && crate::license::appstore_mode() {
+        return Err(to_err(anyhow!("Only plugins from the Kero plugin directory can be installed in this version.")));
+    }
     let root = state.require_root().map_err(to_err)?;
     let (zip_url, source) = match &url {
         Some(u) => {

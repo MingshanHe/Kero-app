@@ -11,6 +11,11 @@
 //! license server instead (beta-server/): each beta key is bound to one
 //! computer on first activation, the app can't be used without a key, and a
 //! key the developer revokes stops working at the next check.
+//!
+//! App Store builds of the iPhone app (KERO_APPSTORE set at compile time) have no lock and no
+//! trial: the core app is free, and Kero Pro is unlocked by the in-app purchase (storekit.rs) or
+//! by a license key bought on the website (Lemon Squeezy, as on the computer). They never show
+//! a link to buy on the website (App Review guideline 3.1.1).
 
 use crate::commands::{to_err, AppInfo, CmdResult};
 use crate::config::{Config, LicenseConfig};
@@ -31,6 +36,11 @@ const OFFLINE_GRACE_DAYS: i64 = 45;
 
 fn env_or_none(v: Option<&'static str>) -> Option<&'static str> {
     v.map(str::trim).filter(|s| !s.is_empty())
+}
+
+/// App Store build of the iPhone app: in-app purchase, no beta server, no buy link.
+pub fn appstore_mode() -> bool {
+    env_or_none(option_env!("KERO_APPSTORE")).is_some_and(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
 }
 
 pub fn store_id() -> Option<&'static str> {
@@ -54,6 +64,9 @@ const DEFAULT_BETA_URL: &str = "https://kero-beta.hemingshan1999.workers.dev";
 /// unless it was built for the Lemon Squeezy store (KERO_LS_STORE_ID), so
 /// there's no build that runs without a license.
 pub fn beta_url() -> Option<&'static str> {
+    if appstore_mode() {
+        return None;
+    }
     if let Some(u) = env_or_none(option_env!("KERO_BETA_URL")) {
         return Some(u.trim_end_matches('/'));
     }
@@ -99,7 +112,7 @@ pub fn beta_url_candidates(url: &str) -> Vec<String> {
 }
 
 pub fn licensing_enabled() -> bool {
-    store_id().is_some() || beta_mode()
+    store_id().is_some() || beta_mode() || appstore_mode()
 }
 
 /// Beta: re-check every few hours; locked after this long without a check.
@@ -167,6 +180,10 @@ pub struct LicenseStatus {
     pub locked: bool,
     /// Why the last key stopped working ("revoked" | "other_device" | "invalid" | "").
     pub notice: String,
+    /// App Store build: Kero Pro is sold as an in-app purchase here, never through a link.
+    pub store: bool,
+    /// Kero Pro comes from the App Store purchase on this Apple ID.
+    pub apple: bool,
 }
 
 fn parse_time(s: &Option<String>) -> Option<DateTime<Utc>> {
@@ -193,6 +210,8 @@ pub fn compute(lic: &LicenseConfig, enabled: bool, now: DateTime<Utc>) -> Licens
         beta: false,
         locked: false,
         notice: lic.notice.clone(),
+        store: false,
+        apple: false,
     };
     if !enabled {
         return st;
@@ -242,8 +261,32 @@ pub fn compute_beta(lic: &LicenseConfig, now: DateTime<Utc>) -> LicenseStatus {
     st
 }
 
+/// App Store builds: free core app; Pro from the in-app purchase or a website license key.
+pub fn compute_store(lic: &LicenseConfig, now: DateTime<Utc>) -> LicenseStatus {
+    let mut st = compute(lic, true, now);
+    st.store = true;
+    st.buy_url = String::new();
+    st.trial_days_left = 0;
+    if lic.apple {
+        st.state = "active".into();
+        st.pro = true;
+        st.apple = true;
+        if !lic.activated {
+            st.product = "Kero Pro".into();
+        }
+        return st;
+    }
+    if !lic.activated {
+        st.state = "free".into();
+        st.pro = false;
+    }
+    st
+}
+
 pub fn status_of(c: &Config) -> LicenseStatus {
-    if beta_mode() {
+    if appstore_mode() {
+        compute_store(&c.license, Utc::now())
+    } else if beta_mode() {
         compute_beta(&c.license, Utc::now())
     } else {
         compute(&c.license, licensing_enabled(), Utc::now())
@@ -256,6 +299,14 @@ pub fn require_pro(state: &AppState) -> Result<()> {
     let st = status_of(&cfg);
     if st.pro {
         return Ok(());
+    }
+    if st.store {
+        bail!("{}", match cfg.lang().as_str() {
+            "en" => "This is a Kero Pro feature. Unlock Kero Pro in Me → Kero Pro.",
+            "ja" => "この機能は Kero Pro です。「自分 → Kero Pro」でロックを解除してください。",
+            "ko" => "이 기능은 Kero Pro 기능입니다. 「나 → Kero Pro」에서 잠금을 해제하세요.",
+            _ => "这是 Kero Pro 功能。请在「我 → Kero Pro」中解锁。",
+        });
     }
     if st.beta {
         bail!("{}", match cfg.lang().as_str() {
@@ -280,6 +331,16 @@ pub fn require_pro(state: &AppState) -> Result<()> {
 
 /// Record the first launch (trial start) once.
 pub fn init(app: &AppHandle) {
+    crate::storekit::init(app);
+    if appstore_mode() {
+        // Whether this Apple ID owns Kero Pro (a refund takes it away); the answer updates the
+        // license by itself (apple_apply).
+        tauri::async_runtime::spawn(async {
+            if let Err(e) = crate::storekit::request("entitlements", Value::Null).await {
+                crate::klog!("StoreKit entitlements: {e:#}");
+            }
+        });
+    }
     if beta_mode() {
         beta_start(app.clone());
         return;
@@ -288,6 +349,25 @@ pub fn init(app: &AppHandle) {
         return;
     }
     let st = app.state::<AppState>();
+    let cfg = st.config_snapshot();
+    if !appstore_mode() {
+        record_trial_start(&st);
+    }
+    // Re-check an activated license in the background when it's due.
+    if cfg.license.activated {
+        let due = parse_time(&cfg.license.last_validated)
+            .map(|t| Utc::now() - t > Duration::days(REVALIDATE_DAYS))
+            .unwrap_or(true);
+        if due {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                let _ = validate(&app).await;
+            });
+        }
+    }
+}
+
+fn record_trial_start(st: &AppState) {
     let cfg = st.config_snapshot();
     let kc = trial_start_from_keychain();
     let local = parse_time(&cfg.license.trial_started);
@@ -304,18 +384,6 @@ pub fn init(app: &AppHandle) {
     }
     if local != Some(start) {
         let _ = st.update_config(|c| c.license.trial_started = Some(start.to_rfc3339()));
-    }
-    // Re-check an activated license in the background when it's due.
-    if cfg.license.activated {
-        let due = parse_time(&cfg.license.last_validated)
-            .map(|t| Utc::now() - t > Duration::days(REVALIDATE_DAYS))
-            .unwrap_or(true);
-        if due {
-            let app = app.clone();
-            tauri::async_runtime::spawn(async move {
-                let _ = validate(&app).await;
-            });
-        }
     }
 }
 
@@ -444,12 +512,17 @@ async fn activate(app: &AppHandle, key: &str) -> Result<()> {
     Ok(())
 }
 
+/// Drop the license key on this device (the App Store purchase stays: it belongs to the Apple ID).
 fn forget(app: &AppHandle) -> Result<()> {
     clear_secret();
     app.state::<AppState>().update_config(|c| {
-        let trial = c.license.trial_started.clone();
+        let old = std::mem::take(&mut c.license);
         c.license = LicenseConfig {
-            trial_started: trial,
+            trial_started: old.trial_started,
+            apple: old.apple,
+            apple_transaction: old.apple_transaction,
+            apple_checked: old.apple_checked,
+            apple_account: old.apple_account,
             ..Default::default()
         };
     })?;
@@ -792,6 +865,114 @@ pub fn license_status(state: State<'_, AppState>) -> LicenseStatus {
     status_of(&state.config_snapshot())
 }
 
+// ---------------------------------------------------------------- App Store purchase
+
+/// What StoreKit said (storekit.rs): when the answer knows whether this Apple ID owns Kero Pro
+/// ("entitled"), remember it and tell the windows. Answers without it (a cancelled purchase, a
+/// failed request) change nothing.
+#[cfg_attr(not(mobile), allow(dead_code))]
+pub fn apple_apply(app: &AppHandle, v: &Value) {
+    if !appstore_mode() || v["productId"].as_str() != Some(crate::storekit::product_id()) {
+        return;
+    }
+    let Some(entitled) = v["entitled"].as_bool() else { return };
+    let st = app.state::<AppState>();
+    let before = status_of(&st.config_snapshot());
+    let tx = v["transactionId"].as_str().unwrap_or("").to_string();
+    let now = Utc::now().to_rfc3339();
+    let _ = st.update_config(|c| {
+        let l = &mut c.license;
+        l.apple = entitled;
+        l.apple_transaction = if entitled { tx.clone() } else { String::new() };
+        l.apple_checked = Some(now.clone());
+    });
+    if status_of(&st.config_snapshot()) != before {
+        broadcast(app);
+    }
+}
+
+/// The random id sent with a purchase (StoreKit's appAccountToken), so the license server can
+/// later match the transaction to the Google account it is linked with. Made once per install.
+fn apple_account(app: &AppHandle) -> String {
+    let st = app.state::<AppState>();
+    let cur = st.config_snapshot().license.apple_account;
+    if !cur.is_empty() {
+        return cur;
+    }
+    let mut b: [u8; 16] = rand::random();
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    let h: String = b.iter().map(|x| format!("{x:02x}")).collect();
+    let id = format!("{}-{}-{}-{}-{}", &h[0..8], &h[8..12], &h[12..16], &h[16..20], &h[20..32]);
+    let _ = st.update_config(|c| c.license.apple_account = id.clone());
+    id
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoreProduct {
+    /// The App Store knows the product (false before it is set up in App Store Connect).
+    pub available: bool,
+    /// Price in the user's App Store currency, as Apple writes it ("US$19.99", "¥148").
+    pub price: String,
+    pub name: String,
+}
+
+/// Kero Pro's price in this App Store.
+#[tauri::command]
+pub async fn store_product() -> CmdResult<StoreProduct> {
+    let v = crate::storekit::request("product", Value::Null).await.map_err(to_err)?;
+    Ok(StoreProduct {
+        available: v["found"].as_bool().unwrap_or(false),
+        price: v["price"].as_str().unwrap_or("").to_string(),
+        name: v["name"].as_str().unwrap_or("").to_string(),
+    })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorePurchase {
+    /// "ok" | "cancelled" | "pending" (waits for approval, e.g. Ask to Buy) | "failed"
+    pub status: String,
+    /// Why it failed, in StoreKit's words.
+    pub error: String,
+    pub info: AppInfo,
+}
+
+/// Buy Kero Pro with Apple's sheet. No sign-in needed first: this iPhone is unlocked right away.
+#[tauri::command]
+pub async fn store_purchase(app: AppHandle) -> CmdResult<StorePurchase> {
+    let token = apple_account(&app);
+    let v = crate::storekit::request("purchase", serde_json::json!({ "accountToken": token }))
+        .await
+        .map_err(to_err)?;
+    let status = if v["entitled"].as_bool() == Some(true) {
+        "ok"
+    } else {
+        match v["error"].as_str().unwrap_or("") {
+            "cancelled" => "cancelled",
+            "pending" => "pending",
+            _ => "failed",
+        }
+    };
+    Ok(StorePurchase {
+        status: status.into(),
+        error: v["message"].as_str().unwrap_or("").to_string(),
+        info: AppInfo::from_config(&app.state::<AppState>().config_snapshot()),
+    })
+}
+
+/// "Restore Purchases": ask the App Store again for what this Apple ID owns.
+#[tauri::command]
+pub async fn store_restore(app: AppHandle) -> CmdResult<AppInfo> {
+    let v = crate::storekit::request("restore", Value::Null).await.map_err(to_err)?;
+    if v["entitled"].as_bool().is_none() {
+        let why = v["message"].as_str().unwrap_or("");
+        return Err(to_err(anyhow!("App Store: {}", if why.is_empty() { "the purchases could not be checked" } else { why })));
+    }
+    Ok(AppInfo::from_config(&app.state::<AppState>().config_snapshot()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -852,6 +1033,27 @@ mod tests {
         let st = compute_beta(&lic, t("2026-10-05T00:00:00Z"));
         assert_eq!(st.state, "offline");
         assert!(st.locked);
+    }
+
+    #[test]
+    fn app_store_build_is_free_without_lock_and_pro_with_the_purchase() {
+        let now = t("2026-10-01T00:00:00Z");
+        let st = compute_store(&LicenseConfig::default(), now);
+        assert_eq!(st.state, "free");
+        assert!(st.store && !st.pro && !st.locked && !st.apple);
+        assert!(st.buy_url.is_empty());
+        let bought = LicenseConfig { apple: true, ..Default::default() };
+        let st = compute_store(&bought, now);
+        assert_eq!(st.state, "active");
+        assert!(st.pro && st.apple && !st.locked);
+        // A website license key works too, with the usual offline grace.
+        let key = LicenseConfig {
+            activated: true,
+            last_validated: Some("2026-09-20T00:00:00Z".into()),
+            ..Default::default()
+        };
+        let st = compute_store(&key, now);
+        assert!(st.pro && !st.apple && st.state == "active");
     }
 
     #[test]

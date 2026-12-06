@@ -213,6 +213,10 @@ jobs:
           rm -rf Payload Kero.ipa && mkdir Payload
           cp -R "$archive/Products/Applications/Kero.app" Payload/
           ls Payload/Kero.app/PlugIns || true
+          # The App Store refuses uploads without privacy manifests.
+          for f in Payload/Kero.app/PrivacyInfo.xcprivacy Payload/Kero.app/PlugIns/KeroWidget.appex/PrivacyInfo.xcprivacy; do
+            if [ -f "$f" ]; then echo "::notice title=Privacy manifest::$f is there"; else echo "::error title=Privacy manifest::$f is missing"; fi
+          done
           # Ad-hoc signature carrying the entitlements (App Group), so AltStore /
           # SideStore know what to request when they sign with the tester's Apple ID.
           if [ -d Payload/Kero.app/PlugIns/KeroWidget.appex ]; then

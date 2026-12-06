@@ -14,6 +14,7 @@ import { dayEntries, type MobileData } from "../data";
 import { Markdown } from "../Markdown";
 import { useNav } from "../nav";
 import { AccountsPage } from "../Settings";
+import { ProPage } from "../Pro";
 import { Btn, Empty, IconBtn, Item, List, Page, toast } from "../ui";
 import { AiSettingsPage, useAiReady } from "./ai";
 
@@ -130,9 +131,15 @@ export function AssistantPage() {
   if (!m.info.license.pro)
     return (
       <Page title={t("k.mod.assistant")}>
-        <Empty icon={<Sparkles size={36} />} title={t("k.assistant.proTitle")} body={t("k.assistant.proBody")}>
-          <Btn onClick={() => nav.push(() => <AccountsPage />)}>{t("k.me.accounts")}</Btn>
-        </Empty>
+        {m.info.license.store ? (
+          <Empty icon={<Sparkles size={36} />} title={t("k.pro.needTitle")} body={t("k.pro.assistantBody")}>
+            <Btn onClick={() => nav.push(() => <ProPage />)}>{t("k.pro.open")}</Btn>
+          </Empty>
+        ) : (
+          <Empty icon={<Sparkles size={36} />} title={t("k.assistant.proTitle")} body={t("k.assistant.proBody")}>
+            <Btn onClick={() => nav.push(() => <AccountsPage />)}>{t("k.me.accounts")}</Btn>
+          </Empty>
+        )}
       </Page>
     );
   if (!ready)

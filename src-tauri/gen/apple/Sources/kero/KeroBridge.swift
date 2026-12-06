@@ -1,7 +1,8 @@
 // Native pieces of Kero for iPhone, called from Rust (src-tauri/src/ios_bridge.rs)
 // through function pointers handed over at launch:
 // the in-app sign-in sheet, the home-screen widgets' shared data and what was tapped
-// on them, the date a free-account install expires, and the share sheet.
+// on them, the date a free-account install expires, the share sheet, and in-app purchases
+// (KeroStore.swift).
 
 import AuthenticationServices
 import Foundation
@@ -38,6 +39,7 @@ public func keroBridgeRegister() {
     kero_set_bridge(keroAuthOpen, keroAuthClose, keroWidgetUpdate, keroProfileExpiry)
     kero_set_share_bridge(keroShareFile)
     kero_set_widget_bridge(keroWidgetTakeActions)
+    kero_set_store_bridge(keroStoreRequest)
     keroFullScreenWebView()
 }
 

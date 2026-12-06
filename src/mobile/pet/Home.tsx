@@ -61,6 +61,7 @@ const USE_TITLE: Record<Use, TKey> = { food: "pet.feed", clean: "pet.bath", toy:
 export function PetPage() {
   const { t, lang, fmt } = useI18n();
   const nav = useNav();
+  const store = useM().info.license.store;
   const [news, setNews] = useState<string[]>([]);
   const [hatching, setHatching] = useState(false);
   const say = useCallback((text: string) => setNews((l) => [...l.filter((x) => x !== text), text].slice(-3)), []);
@@ -238,7 +239,8 @@ export function PetPage() {
           <Item lead={<Sparkles size={19} />} title={t("pet.tab.wardrobe")} chevron onClick={() => nav.push(() => <WardrobePage />)} />
           <Item lead={<BookOpen size={19} />} title={t("pet.diary")} chevron onClick={() => nav.push(() => <DiaryPage />)} />
           <Item lead={<MessageSquare size={19} />} title={t("pet.chat")} chevron onClick={() => nav.push(() => <ChatPage />)} />
-          <Item lead={<Users size={19} />} title={t("social.friends")} trail={<FriendsNews s={s} />} chevron onClick={() => nav.push(() => <FriendsPage />)} />
+          {/* App Store builds leave pet friends out for now: other people's messages need Report and Block first (guideline 1.2). */}
+          {!store && <Item lead={<Users size={19} />} title={t("social.friends")} trail={<FriendsNews s={s} />} chevron onClick={() => nav.push(() => <FriendsPage />)} />}
         </List>
         <Note>{t("k.pet.earnNote")}</Note>
       </Sec>

@@ -66,7 +66,7 @@ let info: AppInfo = {
   widget: { enabled: false, level: "bottom", effect: "blur", opacity: 0.72, allSpaces: true, layout: null },
   pet: { enabled: false, top: true, size: 1, sticker: true, walk: false, reminders: true },
   platform: "macos",
-  license: { state: "active", pro: true, trialDaysLeft: 0, email: "mingshan.demo@gmail.com", name: "Mingshan", product: "Kero Pro · 3 devices", keyHint: "38b1…4d51", activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString(), buyUrl: "https://mingshanhe.github.io/Kero-app/#pricing", beta: false, locked: false, notice: "" },
+  license: { state: "active", pro: true, trialDaysLeft: 0, email: "mingshan.demo@gmail.com", name: "Mingshan", product: "Kero Pro · 3 devices", keyHint: "38b1…4d51", activationLimit: 3, activationUsage: 2, deviceName: "Kero · MacBook-Pro", lastValidated: new Date().toISOString(), buyUrl: "https://mingshanhe.github.io/Kero-app/#pricing", beta: false, locked: false, notice: "", store: false, apple: false },
   update: { autoCheck: true, skipVersion: "" },
   mail: { notify: true, intervalMin: 3 },
   feedback: { direct: true, issuesUrl: "https://github.com/MingshanHe/kero-feedback/issues" },
@@ -77,6 +77,11 @@ let info: AppInfo = {
 if (typeof location !== "undefined" && /[?&]beta=1/.test(location.search)) {
   const notice = (location.search.match(/notice=(\w+)/) || [])[1] || "";
   info = { ...info, license: { ...info.license, state: "beta", beta: true, locked: true, pro: false, notice, product: "", keyHint: "", email: "", name: "" } };
+}
+
+// Preview the App Store build without Pro: ?appstore=1.
+if (typeof location !== "undefined" && /[?&]appstore=1/.test(location.search)) {
+  info = { ...info, license: { ...info.license, state: "free", store: true, apple: false, pro: false, buyUrl: "", product: "", keyHint: "", email: "", name: "", deviceName: "", activationLimit: null, activationUsage: null, lastValidated: null } };
 }
 
 const projectNotes: Record<string, string> = {};
@@ -1608,7 +1613,17 @@ export const mockApi: Api = {
   },
   licenseRefresh: async () => delay({ ...info, license: { ...info.license, lastValidated: new Date().toISOString() } }, 400),
   onLicenseChanged: async () => () => {},
+  storeProduct: async () => delay({ available: true, price: "US$19.99", name: "Kero Pro" }, 300),
+  storePurchase: async () => {
+    info = { ...info, license: { ...info.license, state: "active", pro: true, apple: true, product: info.license.product || "Kero Pro" } };
+    return delay({ status: "ok" as const, error: "", info: { ...info } }, 900);
+  },
+  storeRestore: async () => delay({ ...info }, 700),
   licenseDeactivate: async () => {
+    if (info.license.store) {
+      info = { ...info, license: { ...info.license, state: info.license.apple ? "active" : "free", pro: info.license.apple, email: "", name: "", keyHint: "", deviceName: "", lastValidated: null } };
+      return delay({ ...info }, 400);
+    }
     info = { ...info, license: { ...info.license, state: "trial", email: "", name: "", product: "", keyHint: "", activationLimit: null, activationUsage: null, deviceName: "", lastValidated: null } };
     return delay({ ...info }, 400);
   },

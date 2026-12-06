@@ -135,8 +135,12 @@ export interface FeedbackInput {
 }
 
 export interface LicenseStatus {
-  /** "unchecked" (no store configured in this build) | "active" | "trial" | "expired" | "offline" */
-  state: "unchecked" | "active" | "trial" | "expired" | "offline" | "beta";
+  /** "unchecked" (no store configured in this build) | "active" | "trial" | "expired" | "offline" | "beta" | "free" (App Store build without Pro) */
+  state: "unchecked" | "active" | "trial" | "expired" | "offline" | "beta" | "free";
+  /** App Store build of the iPhone app: Pro is an in-app purchase, never a link to buy elsewhere. */
+  store: boolean;
+  /** Pro comes from the App Store purchase on this Apple ID. */
+  apple: boolean;
   /** Beta build: Kero's own license server, one computer per key. */
   beta: boolean;
   /** The whole app is unavailable until a valid key is entered (beta). */

@@ -95,6 +95,14 @@ pub struct LicenseConfig {
     pub trial_started: Option<String>,
     /// Beta: why the last key stopped working (shown on the lock screen).
     pub notice: String,
+    /// App Store build: this Apple ID owns Kero Pro (as StoreKit last said).
+    pub apple: bool,
+    /// The purchase's original transaction id.
+    pub apple_transaction: String,
+    /// When StoreKit last answered.
+    pub apple_checked: Option<String>,
+    /// Random id sent with the purchase (appAccountToken), made once per install.
+    pub apple_account: String,
 }
 
 /// The desktop pet's window (per machine: screens differ; the pet itself is in the data folder).

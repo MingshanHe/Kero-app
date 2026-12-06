@@ -59,6 +59,17 @@ export function AiSettingsPage() {
   /** Save the fields of this page. Everything else of the service (the pet's and the avatar
    *  painter's models, the two switches) is sent back as it is, so nothing is wiped. */
   const save = async () => {
+    // A new key starts sending personal content to a third-party AI service: ask first (App
+    // Review guideline 5.1.2(i)).
+    if (apiKey.trim()) {
+      let service = baseUrl.trim();
+      try {
+        service = new URL(service).host || service;
+      } catch {
+        // Not a full address: show it as typed.
+      }
+      if (!(await api.confirm(t("k.assistant.consent", { service: service || provider })))) throw new Error(t("k.assistant.consentNo"));
+    }
     const input: AiSettingsInput = {
       provider,
       baseUrl: baseUrl.trim(),

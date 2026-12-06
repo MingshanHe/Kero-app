@@ -11,6 +11,7 @@ export const zh = {
   "k.assistant.noModels": "没有拿到模型列表，可以直接填写模型名称。",
   "k.assistant.pickModel": "选择模型",
   "k.assistant.keyNote": "密钥只保存在这台手机的钥匙串里，不会同步，电脑上的设置不受影响。使用 AI 时，相关内容会发送给你填写的服务。",
+ 
   "k.assistant.test": "测试",
   "k.assistant.testOk": "连接正常，模型回复：{reply}",
 
@@ -46,6 +47,7 @@ export const en: Keys = {
   "k.assistant.noModels": "The service returned no list. You can type the model name yourself.",
   "k.assistant.pickModel": "Choose a model",
   "k.assistant.keyNote": "The key stays in this phone's keychain and is never synced; your computer's settings are not changed. When you use AI, the related content is sent to the service you set here.",
+ 
   "k.assistant.test": "Test",
   "k.assistant.testOk": "It works. The model replied: {reply}",
 
@@ -79,6 +81,7 @@ export const ja: Keys = {
   "k.assistant.noModels": "モデル一覧を取得できませんでした。モデル名を直接入力できます。",
   "k.assistant.pickModel": "モデルを選択",
   "k.assistant.keyNote": "キーはこの iPhone のキーチェーンにだけ保存され、同期されません。パソコンの設定は変わりません。AI を使うとき、関連する内容は設定したサービスに送信されます。",
+ 
   "k.assistant.test": "テスト",
   "k.assistant.testOk": "接続できました。モデルの返事：{reply}",
 
@@ -112,6 +115,7 @@ export const ko: Keys = {
   "k.assistant.noModels": "모델 목록을 받지 못했습니다. 모델 이름을 직접 입력할 수 있습니다.",
   "k.assistant.pickModel": "모델 선택",
   "k.assistant.keyNote": "키는 이 iPhone의 키체인에만 저장되고 동기화되지 않으며, 컴퓨터의 설정은 바뀌지 않습니다. AI를 사용할 때 관련 내용이 설정한 서비스로 전송됩니다.",
+ 
   "k.assistant.test": "테스트",
   "k.assistant.testOk": "연결되었습니다. 모델의 답: {reply}",
 

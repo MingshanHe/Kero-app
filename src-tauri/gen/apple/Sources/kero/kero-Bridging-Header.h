@@ -8,3 +8,7 @@ void kero_set_share_bridge(void (*share_file)(const char *));
 void kero_set_widget_bridge(void (*take_actions)(void));
 void kero_widget_actions(const char *json);
 void kero_auth_cancelled(void);
+// In-app purchases (KeroStore.swift): Rust hands StoreKit a request (JSON) through `request`;
+// Swift answers later, on any thread, through `kero_store_reply`.
+void kero_set_store_bridge(void (*request)(const char *));
+void kero_store_reply(const char *json);
