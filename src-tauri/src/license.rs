@@ -182,8 +182,10 @@ pub struct LicenseStatus {
     pub notice: String,
     /// App Store build: Kero Pro is sold as an in-app purchase here, never through a link.
     pub store: bool,
-    /// Kero Pro comes from the App Store purchase on this Apple ID.
+    /// Kero Pro comes from the App Store subscription on this Apple ID.
     pub apple: bool,
+    /// End of the subscription period paid for (it renews then unless cancelled).
+    pub apple_expires: Option<String>,
 }
 
 fn parse_time(s: &Option<String>) -> Option<DateTime<Utc>> {
@@ -212,6 +214,7 @@ pub fn compute(lic: &LicenseConfig, enabled: bool, now: DateTime<Utc>) -> Licens
         notice: lic.notice.clone(),
         store: false,
         apple: false,
+        apple_expires: None,
     };
     if !enabled {
         return st;
@@ -261,13 +264,19 @@ pub fn compute_beta(lic: &LicenseConfig, now: DateTime<Utc>) -> LicenseStatus {
     st
 }
 
-/// App Store builds: free core app; Pro from the in-app purchase or a website license key.
+/// How long past the end of a paid period Kero Pro stays on while StoreKit has not said otherwise
+/// (a renewal not seen yet: offline, or Apple still retrying the payment).
+const APPLE_GRACE_DAYS: i64 = 3;
+
+/// App Store builds: free core app; Pro from the subscription or a website license key.
 pub fn compute_store(lic: &LicenseConfig, now: DateTime<Utc>) -> LicenseStatus {
     let mut st = compute(lic, true, now);
     st.store = true;
     st.buy_url = String::new();
     st.trial_days_left = 0;
-    if lic.apple {
+    let paid = !matches!(parse_time(&lic.apple_expires), Some(end) if now - end > Duration::days(APPLE_GRACE_DAYS));
+    if lic.apple && paid {
+        st.apple_expires = lic.apple_expires.clone();
         st.state = "active".into();
         st.pro = true;
         st.apple = true;
@@ -520,6 +529,7 @@ fn forget(app: &AppHandle) -> Result<()> {
         c.license = LicenseConfig {
             trial_started: old.trial_started,
             apple: old.apple,
+            apple_expires: old.apple_expires,
             apple_transaction: old.apple_transaction,
             apple_checked: old.apple_checked,
             apple_account: old.apple_account,
@@ -867,8 +877,8 @@ pub fn license_status(state: State<'_, AppState>) -> LicenseStatus {
 
 // ---------------------------------------------------------------- App Store purchase
 
-/// What StoreKit said (storekit.rs): when the answer knows whether this Apple ID owns Kero Pro
-/// ("entitled"), remember it and tell the windows. Answers without it (a cancelled purchase, a
+/// What StoreKit said (storekit.rs): when the answer knows whether this Apple ID has the Kero Pro
+/// subscription ("entitled", and "expires"), remember it and tell the windows. Answers without it (a cancelled purchase, a
 /// failed request) change nothing.
 #[cfg_attr(not(mobile), allow(dead_code))]
 pub fn apple_apply(app: &AppHandle, v: &Value) {
@@ -884,6 +894,7 @@ pub fn apple_apply(app: &AppHandle, v: &Value) {
         let l = &mut c.license;
         l.apple = entitled;
         l.apple_transaction = if entitled { tx.clone() } else { String::new() };
+        l.apple_expires = if entitled { v["expires"].as_str().map(str::to_string) } else { None };
         l.apple_checked = Some(now.clone());
     });
     if status_of(&st.config_snapshot()) != before {
@@ -913,19 +924,31 @@ fn apple_account(app: &AppHandle) -> String {
 pub struct StoreProduct {
     /// The App Store knows the product (false before it is set up in App Store Connect).
     pub available: bool,
-    /// Price in the user's App Store currency, as Apple writes it ("US$19.99", "¥148").
+    /// Price per period in the user's App Store currency, as Apple writes it ("US$3.99", "¥600").
     pub price: String,
     pub name: String,
+    /// The subscription period: `period_value` × "day" | "week" | "month" | "year".
+    pub period_value: u32,
+    pub period_unit: String,
+    /// A free trial this Apple ID can still have (0 = none).
+    pub trial_value: u32,
+    pub trial_unit: String,
 }
 
-/// Kero Pro's price in this App Store.
+/// Kero Pro's price, period and free trial in this App Store.
 #[tauri::command]
 pub async fn store_product() -> CmdResult<StoreProduct> {
     let v = crate::storekit::request("product", Value::Null).await.map_err(to_err)?;
+    let num = |k: &str| v[k].as_u64().unwrap_or(0) as u32;
+    let text = |k: &str| v[k].as_str().unwrap_or("").to_string();
     Ok(StoreProduct {
         available: v["found"].as_bool().unwrap_or(false),
-        price: v["price"].as_str().unwrap_or("").to_string(),
-        name: v["name"].as_str().unwrap_or("").to_string(),
+        price: text("price"),
+        name: text("name"),
+        period_value: num("periodValue").max(1),
+        period_unit: if text("periodUnit").is_empty() { "month".into() } else { text("periodUnit") },
+        trial_value: num("trialValue"),
+        trial_unit: text("trialUnit"),
     })
 }
 
@@ -939,7 +962,8 @@ pub struct StorePurchase {
     pub info: AppInfo,
 }
 
-/// Buy Kero Pro with Apple's sheet. No sign-in needed first: this iPhone is unlocked right away.
+/// Subscribe to Kero Pro with Apple's sheet. No sign-in needed first: this iPhone is unlocked
+/// right away.
 #[tauri::command]
 pub async fn store_purchase(app: AppHandle) -> CmdResult<StorePurchase> {
     let token = apple_account(&app);
@@ -962,10 +986,20 @@ pub async fn store_purchase(app: AppHandle) -> CmdResult<StorePurchase> {
     })
 }
 
-/// "Restore Purchases": ask the App Store again for what this Apple ID owns.
+/// "Restore Purchases": ask the App Store again for what this Apple ID has.
 #[tauri::command]
 pub async fn store_restore(app: AppHandle) -> CmdResult<AppInfo> {
-    let v = crate::storekit::request("restore", Value::Null).await.map_err(to_err)?;
+    store_ask(app, "restore").await
+}
+
+/// "Manage Subscription": Apple's sheet to change or cancel it; then what this Apple ID has.
+#[tauri::command]
+pub async fn store_manage(app: AppHandle) -> CmdResult<AppInfo> {
+    store_ask(app, "manage").await
+}
+
+async fn store_ask(app: AppHandle, op: &str) -> CmdResult<AppInfo> {
+    let v = crate::storekit::request(op, Value::Null).await.map_err(to_err)?;
     if v["entitled"].as_bool().is_none() {
         let why = v["message"].as_str().unwrap_or("");
         return Err(to_err(anyhow!("App Store: {}", if why.is_empty() { "the purchases could not be checked" } else { why })));
@@ -1046,6 +1080,14 @@ mod tests {
         let st = compute_store(&bought, now);
         assert_eq!(st.state, "active");
         assert!(st.pro && st.apple && !st.locked);
+        // The subscription: on through the paid period and a short grace, then free until StoreKit
+        // reports a renewal.
+        let sub = |end: &str| LicenseConfig { apple: true, apple_expires: Some(end.into()), ..Default::default() };
+        let st = compute_store(&sub("2026-10-20T00:00:00Z"), now);
+        assert!(st.pro && st.apple && st.apple_expires.as_deref() == Some("2026-10-20T00:00:00Z"));
+        assert!(compute_store(&sub("2026-09-29T00:00:00Z"), now).pro);
+        let st = compute_store(&sub("2026-09-20T00:00:00Z"), now);
+        assert!(!st.pro && !st.apple && st.state == "free");
         // A website license key works too, with the usual offline grace.
         let key = LicenseConfig {
             activated: true,

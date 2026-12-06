@@ -3,15 +3,19 @@
 //! request through ios_bridge.rs and waits for the answer, which comes back on another thread.
 //! Every answer that says whether Kero Pro is owned also updates the license (license.rs).
 //!
-//! The purchase is one non-consumable product (KERO_IAP_PRODUCT_ID, default
-//! "com.mingshanhe.kero.pro"). Requests:
-//! - "product": its price and name in the App Store of the user's country;
-//! - "purchase": buy it (Apple's sheet; may also end "cancelled" or "pending" for Ask to Buy);
+//! Kero Pro is one auto-renewable monthly subscription (KERO_IAP_PRODUCT_ID, default
+//! "com.mingshanhe.kero.pro.monthly"). Requests:
+//! - "product": its price, period and free trial (if this Apple ID can still have one) in the App
+//!   Store of the user's country;
+//! - "purchase": subscribe (Apple's sheet; may also end "cancelled" or "pending" for Ask to Buy);
 //! - "restore": sync with the App Store, then the same answer as "entitlements";
-//! - "entitlements": whether this Apple ID owns it (works offline from StoreKit's cache).
+//! - "entitlements": whether this Apple ID has it now and until when (works offline from
+//!   StoreKit's cache);
+//! - "manage": Apple's sheet to change or cancel the subscription, then "entitlements".
 //!
-//! Swift also forwards transactions that arrive by themselves ("update": an approved Ask to Buy,
-//! a purchase made on another device, a refund).
+//! Swift also forwards what happens by itself ("update": a renewal, an approved Ask to Buy, a
+//! purchase on another device, a refund) and re-checks every time the app comes to the
+//! foreground.
 
 use anyhow::Result;
 use serde_json::Value;
@@ -24,7 +28,7 @@ pub fn product_id() -> &'static str {
     option_env!("KERO_IAP_PRODUCT_ID")
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .unwrap_or("com.mingshanhe.kero.pro")
+        .unwrap_or("com.mingshanhe.kero.pro.monthly")
 }
 
 /// At start-up: where StoreKit's answers go.
@@ -92,7 +96,7 @@ pub async fn request(op: &str, extra: Value) -> Result<Value> {
             anyhow::bail!("{}", unavailable());
         }
         // Buying waits for the person at Apple's sheet (and maybe a password or Face ID).
-        let wait = std::time::Duration::from_secs(if op == "purchase" { 900 } else { 90 });
+        let wait = std::time::Duration::from_secs(if op == "purchase" || op == "manage" { 900 } else { 90 });
         let got = tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(wait)).await;
         pending::take(id);
         match got {

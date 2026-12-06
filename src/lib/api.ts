@@ -59,6 +59,17 @@ import { mockApi } from "./mock";
 import type { DriveFile, DriveKind, DrivePerson, DriveRole } from "./drive";
 
 /** Something you did that earns the pet a reward (see lib/pet/engine.ts Activity). */
+
+/** Kero Pro in this App Store: price per `periodValue` × `periodUnit`, and a free trial (trialValue 0 = none). */
+export interface StoreProduct {
+  available: boolean;
+  price: string;
+  name: string;
+  periodValue: number;
+  periodUnit: "day" | "week" | "month" | "year";
+  trialValue: number;
+  trialUnit: "" | "day" | "week" | "month" | "year";
+}
 export interface PetActivity {
   key: string;
   kind: "journal" | "focus" | "task" | "paper" | "submit" | "accepted";
@@ -421,12 +432,14 @@ export interface Api {
   licenseActivateGoogle(email: string): Promise<{ status: "ok" | "no_license" | "other_device" | "revoked" | "google" | "unavailable"; info: AppInfo }>;
   licenseRefresh(): Promise<AppInfo>;
   licenseDeactivate(): Promise<AppInfo>;
-  /** App Store build: Kero Pro's price in this App Store (available false before it is set up in App Store Connect). */
-  storeProduct(): Promise<{ available: boolean; price: string; name: string }>;
-  /** Buy Kero Pro with Apple's sheet; "pending" waits for approval (Ask to Buy). */
+  /** App Store build: Kero Pro's price per period and the free trial this Apple ID can still have (available false before it is set up in App Store Connect). */
+  storeProduct(): Promise<StoreProduct>;
+  /** Subscribe to Kero Pro with Apple's sheet; "pending" waits for approval (Ask to Buy). */
   storePurchase(): Promise<{ status: "ok" | "cancelled" | "pending" | "failed"; error: string; info: AppInfo }>;
   /** Restore Purchases: ask the App Store again what this Apple ID owns. */
   storeRestore(): Promise<AppInfo>;
+  /** Apple's sheet to change or cancel the subscription; then what this Apple ID has. */
+  storeManage(): Promise<AppInfo>;
   onLicenseChanged(cb: (info: AppInfo) => void): Promise<Unlisten>;
   updateCheck(): Promise<UpdateStatus>;
   updateStatus(): Promise<UpdateStatus>;
@@ -783,6 +796,7 @@ const tauriApi: Api = {
   storeProduct: () => invoke("store_product"),
   storePurchase: () => invoke("store_purchase"),
   storeRestore: () => invoke("store_restore"),
+  storeManage: () => invoke("store_manage"),
   onLicenseChanged: (cb) => listen<AppInfo>("license-changed", (e) => cb(e.payload)),
   updateCheck: () => invoke("update_check"),
   updateStatus: () => invoke("update_status"),

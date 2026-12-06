@@ -95,8 +95,10 @@ pub struct LicenseConfig {
     pub trial_started: Option<String>,
     /// Beta: why the last key stopped working (shown on the lock screen).
     pub notice: String,
-    /// App Store build: this Apple ID owns Kero Pro (as StoreKit last said).
+    /// App Store build: this Apple ID has the Kero Pro subscription (as StoreKit last said).
     pub apple: bool,
+    /// End of the subscription period paid for (RFC 3339), as StoreKit last said.
+    pub apple_expires: Option<String>,
     /// The purchase's original transaction id.
     pub apple_transaction: String,
     /// When StoreKit last answered.
